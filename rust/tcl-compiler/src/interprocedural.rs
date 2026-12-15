@@ -39,6 +39,7 @@ mod transfer;
 pub(crate) use completion::CompletionWalk;
 pub(crate) use eager::{DefinitionReach, EagerInvocations};
 pub use transfer::TransferSummaries;
+pub(crate) use transfer::components as procedure_components;
 pub(crate) use transfer::{CallTransfer, ModuleInputs, ModuleProcedures, Rerun, RerunStance};
 
 /// Depth cap shared by every `Script`/`Statement`-tree recursion in this

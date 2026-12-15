@@ -49,6 +49,9 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{BTreeSet, HashMap, VecDeque};
+use tcl_registry::frame_effect::FrameLevel;
+
+use super::upvar_info::{compose_frame, ir_frame_level, lower_frame_body, selected_frame_context};
 
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
@@ -61,20 +64,20 @@ use crate::var_observability::{State, stmt_gen};
 
 // One cache per immutable body. Statement addresses distinguish statements
 // that share a span. Namespace and alias resolution remain in each pass.
-struct BodySubstitutions<'a> {
+pub(super) struct BodySubstitutions<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
 }
 
 impl<'a> BodySubstitutions<'a> {
-    fn new(registry: &'a tcl_registry::CommandRegistry) -> Self {
+    pub(super) fn new(registry: &'a tcl_registry::CommandRegistry) -> Self {
         Self {
             registry,
             entries: FxHashMap::default(),
         }
     }
 
-    fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
+    pub(super) fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
         self.entries
             .entry(std::ptr::from_ref(stmt))
             .or_insert_with(|| evaluated_command_substitutions(stmt, self.registry))
@@ -164,6 +167,17 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
+    detect_global_write_procs_observing_bodies(module, registry, aliases, |_, _, _| {})
+}
+
+/// Share each original procedure's recovered substitutions with the
+/// sibling caller-frame walk before dropping the per-body cache.
+pub(super) fn detect_global_write_procs_observing_bodies<'m>(
+    module: &'m Module,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    mut observe_body: impl FnMut(&'m String, &'m crate::ir::Procedure, &mut BodySubstitutions<'_>),
+) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
     let mut direct_calls: HashMap<String, BTreeSet<String>> = HashMap::new();
     // Iterate procedures in a deterministic (qualified-name) order, for the same
@@ -179,8 +193,14 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     for (qname, proc) in &entries {
-        let (mut info, calls, calls_opaque) =
-            body_global_writes_and_calls(&proc.body, registry, aliases, &proc.execution_namespace);
+        let mut substitutions = BodySubstitutions::new(registry);
+        let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
+            &proc.body,
+            &mut substitutions,
+            aliases,
+            &proc.execution_namespace,
+        );
+        observe_body(qname, proc, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
         for key in registered_keys(qname) {
             own.entry(key.clone()).or_default().union_from(&info);
@@ -294,8 +314,9 @@ pub(crate) fn own_frame_global_writes(
     namespace: &str,
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
+    let mut substitutions = BodySubstitutions::new(registry);
     let (mut info, calls, calls_opaque) =
-        body_global_writes_and_calls(body, registry, aliases, namespace);
+        body_global_writes_and_calls(body, &mut substitutions, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
     for callee in calls {
         match procedures.get(&callee) {
@@ -318,13 +339,12 @@ fn registered_keys(qname: &str) -> Vec<String> {
 
 fn body_global_writes_and_calls(
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> (GlobalWriteInfo, BTreeSet<String>, bool) {
-    let mut substitutions = BodySubstitutions::new(registry);
-    let info = own_body_global_writes(body, &mut substitutions, aliases, namespace);
-    let (calls, opaque) = direct_call_targets(body, &mut substitutions, aliases, namespace);
+    let info = own_body_global_writes(body, substitutions, aliases, namespace);
+    let (calls, opaque) = direct_call_targets(body, substitutions, aliases, namespace);
     (info, calls, opaque)
 }
 
@@ -478,66 +498,63 @@ fn collect_global_frame_effects(
     namespace: &str,
     info: &mut GlobalWriteInfo,
 ) {
-    collect_global_frame_effects_in_frame(script, registry, aliases, namespace, false, info);
+    collect_global_frame_effects_in_frame(
+        script,
+        registry,
+        aliases,
+        namespace,
+        FrameLevel::Relative(0),
+        info,
+    );
 }
 
-/// Continue the global-frame pass under a known selected frame.  A nested
-/// `uplevel 0` inherits its enclosing selected frame: inside `uplevel #0`, it
-/// still writes globals, whereas inside `uplevel 1` it still writes the
-/// caller.  Keeping that transform here prevents a nested [`Statement::UpFrame`]
-/// from being silently treated as a body in the defining procedure's frame.
+/// Continue the global-frame pass using the same frame composition as
+/// the caller-frame summary. A relative step from an absolute frame can
+/// land in the global frame even when neither level word is `#0`.
 fn collect_global_frame_effects_in_frame(
     script: &Script,
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
     namespace: &str,
-    in_global_frame: bool,
+    current: FrameLevel,
     info: &mut GlobalWriteInfo,
 ) {
-    use tcl_registry::frame_effect::FrameLevel;
-
     for stmt in &script.statements {
         if !stmt.is_executable_invocation() {
             continue;
         }
         match stmt {
             Statement::UpFrame {
-                absolute: true,
-                frame_shift: 0,
+                absolute,
+                frame_shift,
                 body,
                 ..
             } => {
-                record_global_upframe_body(body, registry, aliases, info);
-                collect_global_frame_effects_in_frame(body, registry, aliases, "::", true, info);
-                continue;
-            }
-            // Relative level zero preserves the selected frame.  It is a
-            // global-frame script only when its enclosing literal body had
-            // already selected `#0`.
-            Statement::UpFrame {
-                absolute: false,
-                frame_shift: 0,
-                body,
-                ..
-            } if in_global_frame => {
-                record_global_upframe_body(body, registry, aliases, info);
-                collect_global_frame_effects_in_frame(body, registry, aliases, "::", true, info);
-                continue;
-            }
-            Statement::UpFrame { body, .. } => {
-                // A different selected frame is not globally enumerable, but
-                // an absolute `#0` nested inside it still is; keep walking to
-                // find that explicit reset without attributing ordinary body
-                // writes to the global frame.
+                let Some(selected) =
+                    compose_frame(current, ir_frame_level(*absolute, *frame_shift))
+                else {
+                    continue;
+                };
+                let body_namespace = if selected.is_global_frame() {
+                    record_global_upframe_body(body, registry, aliases, info);
+                    "::"
+                } else {
+                    namespace
+                };
                 collect_global_frame_effects_in_frame(
-                    body, registry, aliases, namespace, false, info,
+                    body,
+                    registry,
+                    aliases,
+                    body_namespace,
+                    selected,
+                    info,
                 );
                 continue;
             }
             Statement::Call { .. } | Statement::Barrier { .. } => {
                 let execution_namespace = ExecutionNamespace::exact(namespace);
                 for invocation in aliases.resolve_statement(stmt, registry, namespace) {
-                    use crate::command_binding::{ResolvedFrameBody, ResolvedFrameBodySelection};
+                    use crate::command_binding::ResolvedFrameBody;
                     use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 
                     // Namespace bodies execute outside the procedure's variable frame.
@@ -548,23 +565,16 @@ fn collect_global_frame_effects_in_frame(
                     }
                     let body =
                         invocation.resolved_frame_body(registry, aliases, &execution_namespace);
-                    let selected_global = |selection| match selection {
-                        ResolvedFrameBodySelection::Current => in_global_frame,
-                        ResolvedFrameBodySelection::Selected(FrameLevel::Absolute(0)) => true,
-                        ResolvedFrameBodySelection::Selected(FrameLevel::Relative(0)) => {
-                            in_global_frame
-                        }
-                        ResolvedFrameBodySelection::Selected(
-                            FrameLevel::Relative(_) | FrameLevel::Absolute(_) | FrameLevel::Dynamic,
-                        ) => false,
+                    let selected_global = |selection| {
+                        selected_frame_context(current, selection)
+                            .is_some_and(FrameLevel::is_global_frame)
                     };
                     match body {
                         ResolvedFrameBody::Readable { source, selection }
                             if selected_global(selection) =>
                         {
-                            if !record_literal_global_body(&source, registry, aliases, info) {
-                                info.opaque_global_frame = true;
-                            }
+                            let module = lower_frame_body(&source, registry);
+                            record_global_upframe_body(&module.top_level, registry, aliases, info);
                         }
                         ResolvedFrameBody::Opaque { selection } if selected_global(selection) => {
                             info.opaque_global_frame = true;
@@ -592,7 +602,7 @@ fn collect_global_frame_effects_in_frame(
                 registry,
                 aliases,
                 &body_namespace,
-                in_global_frame,
+                current,
                 info,
             );
         }
@@ -615,32 +625,6 @@ fn record_global_upframe_body(
         record_global_frame_write(&name, info);
     }
     info.opaque_global_frame |= projection.opaque_variable_frame;
-}
-
-fn record_literal_global_body(
-    source: &str,
-    registry: &tcl_registry::CommandRegistry,
-    aliases: &ModuleCommandBindings,
-    info: &mut GlobalWriteInfo,
-) -> bool {
-    let config = registry
-        .profile()
-        .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
-            tcl_lexer::LexerConfig::from_grammar(profile.grammar)
-        });
-    let module =
-        crate::lowering::lower_to_ir_with_dialect(source, registry, config, registry.profile());
-    // An alias-baked `uplevel #0` reaches this path as an ordinary call, so
-    // its body did not participate in the original module lowering. Project
-    // the freshly lowered body through the original module's closed bindings:
-    // a later `interp alias {} put {} set x` must be just as visible here as
-    // it is for a directly lowered `Statement::UpFrame`.
-    let projection = script_value_write_projection(&module.top_level, registry, aliases, "::");
-    for name in projection.literal_names {
-        record_global_frame_write(&name, info);
-    }
-    info.opaque_global_frame |= projection.opaque_variable_frame;
-    true
 }
 
 /// Whether any statement in `script` (recursively) assigns through a
@@ -2004,6 +1988,14 @@ mod tests {
         let info = detect_global_write_procs_with_registry(&m, &registry);
         assert_eq!(info["::setter"].names, BTreeSet::from(["x".to_owned()]));
         assert!(!info["::setter"].opaque_global_frame);
+    }
+
+    #[test]
+    fn relative_step_from_an_absolute_frame_can_reach_global() {
+        let module = module("proc deep {} {uplevel #3 {uplevel 3 {::set count 2}}}");
+        let summaries = detect_global_write_procs(&module);
+        let info = &summaries["::deep"];
+        assert!(info.names.contains("count"), "{info:?}");
     }
 
     #[test]

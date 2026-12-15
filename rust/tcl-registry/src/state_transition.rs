@@ -303,6 +303,24 @@ pub enum CallerFrameSelection {
     Explicit(TransitionSubject),
 }
 
+impl CallerFrameSelection {
+    /// The selected frame under the invocation's release. An unplaced
+    /// operand remains dynamic, and a malformed literal selects no frame.
+    #[must_use]
+    pub fn frame_level(
+        &self,
+        registry: &crate::CommandRegistry,
+    ) -> Option<crate::frame_effect::FrameLevel> {
+        use crate::frame_effect::FrameLevel;
+        match self {
+            Self::DefaultCaller => Some(FrameLevel::DEFAULT),
+            Self::Explicit(level) => level.literal().map_or(Some(FrameLevel::Dynamic), |word| {
+                FrameLevel::parse_in(word, registry)
+            }),
+        }
+    }
+}
+
 /// The target cell of a local variable alias.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VariableAliasTarget {
@@ -769,6 +787,15 @@ impl StateTransitions {
     pub fn command_bindings(&self) -> impl Iterator<Item = &CommandBindingTransition> {
         self.facts.iter().filter_map(|fact| match &fact.transition {
             StateTransition::CommandBinding(binding) => Some(binding),
+            _ => None,
+        })
+    }
+
+    /// The variable-cell links in Tcl evaluation order. An operand can
+    /// retain a source-word position even when its value is dynamic.
+    pub fn variable_aliases(&self) -> impl Iterator<Item = &VariableCellAliasTransition> {
+        self.facts.iter().filter_map(|fact| match &fact.transition {
+            StateTransition::VariableCellAlias(alias) => Some(alias),
             _ => None,
         })
     }

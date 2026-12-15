@@ -27,7 +27,7 @@ mod program_four;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
@@ -1128,4 +1128,138 @@ fn sharedvar_writes_survive_diag_and_opt() {
         assert!(!statements.contains("set scratch"), "{label}: {optimised}");
         assert!(!optimised.contains("O109"), "{label}: {optimised}");
     }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_write_three_frames_out() {
+    let program = r"proc deep {} {uplevel 3 {::set x 2}}
+proc w2 {} {deep}
+proc w1 {} {w2}
+proc outer {} {set x 1; w1; return $x}
+puts [outer]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "2\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_write_through_an_embedded_wrapper() {
+    for (inner, middle, outer) in [
+        ("set result [deep]", "w2", "w1"),
+        ("deep", "set result [w2]", "w1"),
+        ("deep", "w2", "set result [w1]"),
+    ] {
+        let program = format!(
+            "proc deep {{}} {{uplevel 3 {{::set x 2}}}}\n\
+             proc w2 {{}} {{{inner}}}\n\
+             proc w1 {{}} {{{middle}}}\n\
+             proc outer {{}} {{set x 1; {outer}; return $x}}\n\
+             puts [outer]\n"
+        );
+        for (series, tclsh) in tclshs_from("8.4") {
+            assert_eq!(run_tclsh(&tclsh, &program), Some((true, "2\n".to_owned())));
+            rewrite_behaves_alike(&program, series, &tclsh);
+        }
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_store_through_an_embedded_upvar() {
+    let program = r"proc p {} {set _ [upvar #0 g local]; set local 1}
+set g 0
+p
+puts $g
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "1\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_store_through_a_computed_pair() {
+    let program = r"proc paired {} {
+    set first 1
+    set second 2
+    set source second
+    set alias right
+    upvar 0 first left $source $alias
+    set left 3
+    set right 4
+    return [list $first $second]
+}
+puts [paired]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "3 4\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_caller_write_from_an_embedded_upvar() {
+    let program = r"proc p {} {set _ [upvar 1 x local]; set local 2}
+proc c {} {set x 1; p; return $x}
+puts [c]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "2\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_computed_pair_from_a_workspace_pack() {
+    let pack = r"speclib probe 2.1 {
+    command probe::alias {
+        arity 2..
+        traits {CREATES_SCOPE_ALIAS}
+        state_transitions {
+            argument_shape Positional
+            resolver from-frame-effect
+        }
+        frame_effect -level-word ArityParity -layout AliasPairs
+    }
+}
+";
+    let workspace = scratch_workspace("frame-alias", Some(pack));
+    let bootstrap = "namespace eval ::probe {}\ninterp alias {} ::probe::alias {} ::upvar\n";
+    for (alias_call, expected) in [
+        ("probe::alias 1 known a $name b", "2\n"),
+        ("probe::alias 1 known a x b", "2\n"),
+        ("upvar 1 known a $name b", "2\n"),
+        ("probe::alias 1 known a spare b", "1\n"),
+    ] {
+        let program = format!(
+            "proc p {{name}} {{{alias_call}; set b 2}}\n\
+             proc c {{}} {{set x 1; set known 0; p x; return $x}}\n\
+             puts [c]\n"
+        );
+        for (series, tclsh) in tclshs_from("8.4") {
+            let optimised = run_tcl_in(
+                &workspace,
+                &[
+                    "opt",
+                    "--source",
+                    &program,
+                    "--profile",
+                    "full",
+                    "--dialect",
+                    &format!("tcl{series}"),
+                ],
+            );
+            let original = run_tclsh_file(Path::new(&tclsh), &format!("{bootstrap}{program}"))
+                .expect("original Tcl outcome");
+            assert!(original.success(), "{original:?}");
+            assert_eq!(original.stdout, expected.as_bytes());
+            assert_eq!(
+                run_tclsh_file(Path::new(&tclsh), &format!("{bootstrap}{optimised}")),
+                Some(original),
+                "tclsh{series}: {alias_call}\n{optimised}"
+            );
+        }
+    }
+    std::fs::remove_dir_all(workspace).expect("remove the scratch workspace");
 }

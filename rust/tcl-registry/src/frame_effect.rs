@@ -72,7 +72,7 @@ use tcl_syntax::number::ParseFlags;
 /// Which stack frame an `upvar` / `uplevel` level word selects.
 ///
 /// `Relative(1)` — the caller — is the default whenever the word is absent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum FrameLevel {
     /// `N` — *N* frames up from the current one. `Relative(0)` is the
     /// current frame itself (`uplevel 0 …` re-enters it; `upvar 0 x y`
