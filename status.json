@@ -2218,8 +2218,9 @@
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
-    "status": "reproduced",
-    "note": "Fresh exploratory Tcllib replay reproduces the missing Clay class and three connect navigation gaps. The cat.tcl control and all six Tcl 8.6–9.1 reference builds pass. Dedicated worktree verification is pending. Factory-prefix analysis remains in #1655. [Evidence](notes/1956/README.md)."
+    "status": "investigating",
+    "note": "Fresh exploratory Tcllib replay reproduces the missing Clay classes and all three connect navigation gaps. The cat.tcl control and all six Tcl 8.6–9.1 reference builds pass. The dedicated 4aea90ba6 worktree has the class symbol and wrapped method callback regressions prepared for the fresh baseline. Factory-prefix analysis remains in #1655. [Evidence](notes/1956/README.md).",
+    "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
     "status": "reproduced",
