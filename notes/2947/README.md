@@ -31,3 +31,5 @@ At `2a4306281`, `cargo test --locked -p tcl-compiler --lib` passed 7,166 tests w
 Fresh `2a4306281` CLI, LSP server and TclVM products passed the same 56 diagnostic and execution comparisons and all 192 rewrites. The candidate removes the dead assignment in both procedure-label variants on every profile. All original and rewritten Tcl runs agree on stdout, stderr, the result and exit status. The focused CLI test passed. The complete `tcl-compiler` and `tcl-cli` suites are running.
 
 The complete `cargo test --locked -p tcl-compiler -p tcl-cli` run passed 11,184 tests and doctests on `2a4306281`, including all five regressions, with zero failures and six existing ignored tests. The branch merged current `rust` `7a085a92c` into `1b58da135`. Its fresh replay and repeated suites are queued behind the #2946 merged replay.
+
+Fresh integrated `1b58da135` products repeated all 56 CLI, settled LSP and TclVM comparisons and 192 exact Tcl rewrites against the eight pinned releases. The collision and renamed control both lose the same dead assignment. The touched-crate suites are running again on this head.
