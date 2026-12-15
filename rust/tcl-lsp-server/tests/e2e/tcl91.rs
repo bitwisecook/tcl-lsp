@@ -1030,3 +1030,112 @@ fn tk_attribute_table_factory_respects_other_commands_on_the_namespace_path() {
         );
     }
 }
+
+#[test]
+fn named_instance_receivers_use_the_namespace_path_at_the_call() {
+    let mut lsp = Lsp::tcl();
+    let source = r"# tcl-dialect: tcl9.1
+oo::class create A {method alpha {} {return alpha}}
+oo::class create B {method beta {} {return beta}}
+A create obj
+namespace eval shim {}
+B create ::shim::obj
+namespace eval app {
+    obj alpha
+    namespace path ::shim
+    obj beta
+    ::obj alpha
+}
+";
+    let reset =
+        format!("{source}namespace eval app {{\n    namespace path {{}}\n    obj alpha\n}}\n");
+    for (source, reset_path) in [(source, false), (reset.as_str(), true)] {
+        let uri = unique_uri("tcl");
+        let diagnostics = lsp.open_ready(&uri, source);
+        let mut sites = vec![
+            (7, 9, "A", "alpha"),
+            (9, 9, "B", "beta"),
+            (10, 11, "A", "alpha"),
+        ];
+        if reset_path {
+            sites.push((14, 9, "A", "alpha"));
+        }
+        for (line, column, class, method) in sites {
+            let hover = hover_text(&lsp.hover(&uri, line, column));
+            assert!(
+                hover.contains(&format!("::{class}::{method}")),
+                "expected hover for {class}::{method} at line {line}, got {hover:?}"
+            );
+            assert!(labels(&lsp.completion(&uri, line, column)).contains(method));
+        }
+        assert!(!codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+    }
+}
+
+#[test]
+fn named_instance_receivers_respect_namespace_local_alias_and_class_commands() {
+    let mut lsp = Lsp::tcl();
+    for (setup, expected_hover, expected_completion) in [
+        (
+            "interp alias {} ::app::obj {} ::obj",
+            "tableName pathnames",
+            true,
+        ),
+        ("interp alias {} ::app::obj {} list", "", false),
+        (
+            "oo::class create ::app::obj {self method pathnames {} {return local}}",
+            "::app::obj::pathnames",
+            true,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\ntk attribtable obj\n\
+             namespace eval app {{}}\n{setup}\nnamespace eval app {{\n    obj pathnames\n\
+                 ::obj pathnames\n}}\n"
+        );
+        let diagnostics = lsp.open_ready(&uri, &source);
+        let rooted = hover_text(&lsp.hover(&uri, 7, 11));
+        assert!(rooted.contains("tableName pathnames"), "{rooted:?}");
+        assert!(labels(&lsp.completion(&uri, 7, 10)).contains("pathnames"));
+        let local = hover_text(&lsp.hover(&uri, 6, 9));
+        if expected_hover.is_empty() {
+            assert!(
+                !local.contains("tableName pathnames"),
+                "the command installed by {setup} shadows the table, got {local:?}"
+            );
+        } else {
+            assert!(
+                local.contains(expected_hover),
+                "hover for {setup} was {local:?}"
+            );
+        }
+        assert_eq!(
+            labels(&lsp.completion(&uri, 6, 8)).contains("pathnames"),
+            expected_completion,
+            "completion for {setup}"
+        );
+        assert!(!codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+    }
+
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+oo::class create A {method alpha {} {return alpha}}
+A create obj
+namespace eval app {}
+interp alias {} ::app::obj {} list
+namespace eval app {
+    obj pathnames
+    ::obj alpha
+}
+",
+    );
+    let codes = codes(&diagnostics);
+    assert!(
+        !codes.contains("W307") && !codes.contains("W308"),
+        "the local alias is a literal command, got {diagnostics:?}"
+    );
+    assert!(hover_text(&lsp.hover(&uri, 7, 11)).contains("::A::alpha"));
+}
