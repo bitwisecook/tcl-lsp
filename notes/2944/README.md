@@ -25,3 +25,5 @@ A probe linked against freshly built `rust` `d74864b26` found the outer conditio
 The focused regression passed on `3fcb00263`. Fresh `tcl-cli`, `tcl-lsp-server` and `tcl-vm-cli` products on the same commit repeat all 64 initial comparisons and all 72 [W140 load-order comparisons](../2943/README.md) with the same transcripts and positions. The settled LSP W304 edit selects the same argument and preserves stdout, stderr, Tcl result and exit status under all eight Tcl references. The compiler suite, `make rust-check` and `make prep-pr` are running one at a time.
 
 `cargo test --locked -p tcl-compiler` passed 10,715 tests, with six existing ignored cases. `make rust-check` passed. `make prep-pr NPROC=4` reached the Rust smoke tier after formatting, code generation, lint and type checks passed.
+
+The Rust smoke tier passed all 30 tests and `make prep-pr NPROC=4` left the worktree clean. The exact tested head `3fcb00263b657ac003003feed6fc4cb24be8b211` is open into `rust` at `d74864b26`. CI and review are pending. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033)
