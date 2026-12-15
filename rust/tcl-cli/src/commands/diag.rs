@@ -440,6 +440,7 @@ fn collect_rows(
     let doc = DocumentSource {
         pass: SourcePass::Tcl {
             line_length: DEFAULT_LINE_LENGTH,
+            stub_commands: &standalone.analysis.stub_commands,
         },
         ..doc
     };
