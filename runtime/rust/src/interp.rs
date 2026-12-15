@@ -45,7 +45,7 @@ use tcl_core_types::{OoId, RecursionLimit};
 use tcl_runtime_api::codegen_abi::NATIVE_PROC_STATUS_DECLINED;
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStack};
 use tcl_runtime_api::guard::{
-    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken,
+    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken, NamespaceEvent,
 };
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
@@ -2310,21 +2310,8 @@ impl Interp {
         self.invalidate_guard_domain(GuardDomain::Interpreter);
     }
 
-    /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace structure and lifecycle, `namespace import` and
-    /// `forget`, and interpreter topology.
-    ///
-    /// Any other command-table mutation does not come here. What a guard needs
-    /// of its command is decided when it is checked, by resolving the guarded
-    /// name to a token generation and finding an attestation there
-    /// ([`Self::attested_identities`]), so replacing, deleting, renaming,
-    /// hiding, or aliasing one command invalidates that command's guards and no
-    /// other's.
-    pub(crate) fn invalidate_command_environment(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::CommandEnvironment);
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+    pub(crate) fn on_namespace_event(&self, event: NamespaceEvent) {
+        self.guards.borrow_mut().on_namespace_event(event);
     }
 
     /// Command names in the current namespace, filtered through the selected
@@ -3455,10 +3442,11 @@ impl Interp {
 
     /// The namespace tree (mutable) — for the `namespace` builtin's mutations
     /// (`export`/`import`/`forget`/`path`).
-    pub(crate) fn namespaces_mut(&self) -> std::cell::RefMut<'_, Namespaces> {
-        // This escape hatch is used only by namespace/OO mutators. Invalidate
-        // conservatively before exposing mutable namespace state.
-        self.invalidate_command_environment();
+    pub(crate) fn namespaces_mut(
+        &self,
+        event: NamespaceEvent,
+    ) -> std::cell::RefMut<'_, Namespaces> {
+        self.on_namespace_event(event);
         self.namespaces.borrow_mut()
     }
 
@@ -3926,7 +3914,7 @@ impl Interp {
             .find_namespace(self.current_ns.get(), name)
             .is_none()
         {
-            self.invalidate_command_environment();
+            self.on_namespace_event(NamespaceEvent::Created);
         }
         let target = self
             .namespaces
@@ -5860,7 +5848,7 @@ impl Interp {
     /// Resolve (creating if needed) a namespace by name, relative to the current
     /// namespace — for `apply`'s optional namespace term.
     pub(crate) fn ensure_namespace(&mut self, name: &[u8]) -> NsId {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Ensured);
         self.namespaces
             .borrow_mut()
             .ensure_namespace(self.current_ns.get(), name)
@@ -5872,7 +5860,7 @@ impl Interp {
     /// where the command and its owned namespace must both join the dying
     /// generation.
     pub(crate) fn ensure_command_owned_namespace(&mut self, name: &[u8]) -> NsId {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Ensured);
         self.namespaces
             .borrow_mut()
             .ensure_command_owned_namespace(self.current_ns.get(), name)
@@ -5885,14 +5873,14 @@ impl Interp {
     /// `-namespace bar` names `::bar` even when called from inside another
     /// namespace (tclsh 9.0.4-pinned).
     pub(crate) fn ensure_global_namespace(&mut self, name: &[u8]) -> NsId {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Ensured);
         self.namespaces.borrow_mut().ensure_namespace(GLOBAL, name)
     }
 
     /// Delete the namespace `ns` (by id), e.g. an OO object's instance namespace
     /// when the object is destroyed.
     pub(crate) fn delete_namespace_by_id(&mut self, ns: NsId) {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Deleted);
         if self.defer_namespace_teardown(ns) {
             return;
         }
@@ -9533,7 +9521,7 @@ impl Interp {
     /// registering it as a command in this interp. Returns the name.
     pub(crate) fn create_child(&mut self, name: Option<Vec<u8>>) -> Vec<u8> {
         self.invalidate_interpreter_policy();
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
         let name = name.unwrap_or_else(|| {
             let n = format!("interp{}", self.interp_counter.get());
             self.interp_counter.set(self.interp_counter.get() + 1);
@@ -9617,7 +9605,7 @@ impl Interp {
             self.invalidate_interpreter_policy();
             self.children.borrow_mut().remove(name);
             self.namespaces.borrow_mut().delete(GLOBAL, name);
-            self.invalidate_command_environment();
+            self.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
         }
         Some(r)
     }
@@ -10426,7 +10414,7 @@ impl Interp {
                     self.children.borrow_mut().remove(name);
                 }
                 self.namespaces.borrow_mut().delete(GLOBAL, name);
-                self.invalidate_command_environment();
+                self.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
                 true
             }
         }
