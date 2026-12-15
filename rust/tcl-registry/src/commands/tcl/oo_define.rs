@@ -411,6 +411,19 @@ pub(crate) fn oo_definer_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     roles
 }
 
+fn definition_script_at(args: &[&str]) -> Option<u8> {
+    let [_, script] = args else { return None };
+    (!OO_DEFINE_SUBCOMMANDS.contains(script)).then_some(1)
+}
+
+/// The script form of a Tcllib dialect definer executes in its definition scope.
+pub(crate) fn dialect_definition_script_timing(args: &[&str]) -> Vec<(u8, ScriptTiming)> {
+    definition_script_at(args)
+        .map(|index| (index, ScriptTiming::SameInvocation))
+        .into_iter()
+        .collect()
+}
+
 /// Resolve body argument indices for `oo::define` / `oo::objdefine`.
 ///
 /// * `oo::define Target body` (script form, when `args[1]` is not a
@@ -428,8 +441,8 @@ pub(crate) fn oo_definer_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
 ///   bodies after each `-set` / `-get` flag.
 pub(crate) fn oo_define_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     let n = args.len();
-    if n == 2 && !OO_DEFINE_SUBCOMMANDS.contains(&args[1]) {
-        return vec![(1, ArgRole::Body)];
+    if let Some(index) = definition_script_at(args) {
+        return vec![(index, ArgRole::Body)];
     }
     if n < 2 {
         return Vec::new();

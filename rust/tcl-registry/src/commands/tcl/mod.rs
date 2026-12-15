@@ -126,11 +126,11 @@ mod oo_classvariable;
 mod oo_configurable;
 mod oo_copy;
 mod oo_define;
-pub(crate) use oo_define::oo_definer_arg_roles;
 pub use oo_define::{
     TclOoPropertyKind, TclOoPropertyOption, resolve_tcloo_property_kind,
     resolve_tcloo_property_option,
 };
+pub(crate) use oo_define::{dialect_definition_script_timing, oo_definer_arg_roles};
 mod oo_helpers;
 mod oo_link;
 mod oo_my;

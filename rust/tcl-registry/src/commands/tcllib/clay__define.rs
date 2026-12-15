@@ -18,7 +18,7 @@
 
 //! The Tcllib Clay class definer.
 
-use crate::commands::tcl::oo_definer_arg_roles;
+use crate::commands::tcl::{dialect_definition_script_timing, oo_definer_arg_roles};
 use crate::prelude::*;
 
 pub fn spec() -> CommandSpec {
@@ -32,6 +32,7 @@ pub fn spec() -> CommandSpec {
         arg_role_resolver: Some(oo_definer_arg_roles),
         arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
         body_kind: BodyKind::Structural,
+        script_timing_resolver: Some(dialect_definition_script_timing),
         hover: Some(HoverSnippet::brief(
             "Create a Clay class or extend an existing class.",
             &[

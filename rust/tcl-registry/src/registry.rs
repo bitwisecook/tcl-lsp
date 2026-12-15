@@ -4394,9 +4394,8 @@ impl CommandRegistry {
         option_variable_scope_at(options, args, scan_start, index)
     }
 
-    /// Classify one body argument of a typed control-flow invocation.
-    /// Dynamic clause grammar stays here beside the registry hook, so a
-    /// consumer never recognises a command or structural keyword by name.
+    /// Classify one body argument from its invocation's timing and control
+    /// descriptors. Dynamic clause grammar stays beside the registry hook.
     #[must_use]
     pub fn control_arm_semantics(
         &self,
@@ -4406,6 +4405,17 @@ impl CommandRegistry {
     ) -> Option<ControlArmSemantics> {
         use crate::hooks::LoweringHookId;
         let resolved = self.resolve_call(name, args, None)?;
+        if resolved.sub.is_none()
+            && resolved.spec.definition_body.is_some()
+            && resolved.spec.body_kind == crate::BodyKind::Structural
+            && let Some(timing) = resolved.spec.script_timing_resolver
+            && timing(args).into_iter().any(|(index, phase)| {
+                usize::from(index) == body_index
+                    && phase == crate::hover::ScriptTiming::SameInvocation
+            })
+        {
+            return Some(ControlArmSemantics::FrameBoundary);
+        }
         match resolved.lowering_hook? {
             LoweringHookId::If => {
                 if !control_chain_is_well_formed(resolved.spec, args, None)? {
