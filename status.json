@@ -1892,12 +1892,12 @@
   },
   "2944": {
     "status": "fixing",
-    "note": "Fresh rust e1dd49daf passed all 64 baseline comparisons. The fail-first test at 559c21caf failed because the shared loop view was absent. The 3fcb00263 candidate adds the loop view and shares deferred sites with isolated body fragments. The regression now reads condition spans from the lowered loops. The rerun follows the merged #2940 product replay. [Evidence](notes/2944/README.md).",
+    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. The compiler suite is running, with both pre-PR gates queued. [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
     "status": "reproduced",
-    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory 3a5eef699 replay confirms all five duplicate notices, 20 CLI/LSP arity pairs and 32 Tcl controls. The worktree advanced to e1dd49daf with its fail-first regression unchanged. [Repro and controls](notes/2945/README.md).",
+    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory 3a5eef699 replay confirms all five duplicate notices, 20 CLI/LSP arity pairs and 32 Tcl controls. The worktree advanced to d74864b26 with its fail-first regression unchanged. [Repro and controls](notes/2945/README.md).",
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {

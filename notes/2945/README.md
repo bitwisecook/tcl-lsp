@@ -9,3 +9,5 @@ For the one-root alias control, move the second link into the first folder and o
 The expanded exploratory replay preserved the CLI and settled LSP arity positions in all 20 rows across the five Tcl release profiles. The duplicate pack notice appears in all five two-root rows and in none of the 15 controls. All 32 execution controls agree across the eight pinned Tcl interpreters. The dedicated branch `codex/audit-2945-pack-identity` starts at `06e0bc15a`. Its regression also checks that removing the unused alias preserves the selected path and set key. Run `cargo test --locked -p tcl-spectcl --lib one_installed_pack_keeps_its_identity_across_workspace_roots` after the current worktree releases the shared target.
 
 The replay on exploratory products at `3a5eef699` confirmed the same 20 diagnostic pairs and the duplicate declaration in all five two-root rows. The dedicated worktree advanced to `rust` `e1dd49daf` with the staged regression byte-for-byte unchanged. Its fresh baseline is queued.
+
+The issue worktree fast-forwarded to `rust` `d74864b26`. The fail-first regression is byte-for-byte unchanged, and the shared target is currently with #2944.
