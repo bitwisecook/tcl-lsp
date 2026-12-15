@@ -2210,13 +2210,20 @@ impl Analyser {
         } else {
             at
         };
-        crate::naming::bareword_resolution_candidates(&ns, head)
+        self.has_live_user_proc_at(head, &ns, lookup_at)
+    }
+
+    fn has_live_user_proc_at(&self, head: &str, namespace: &str, at: u32) -> bool {
+        if self.result.all_procs.is_empty() {
+            return false;
+        }
+        crate::naming::bareword_resolution_candidates(namespace, head)
             .iter()
             .any(|name| {
                 self.result.proc_declarations(name).any(|def| {
                     let defined_at = def.name_span.start();
-                    super::indirection::in_effect(&self.result, defined_at, lookup_at)
-                        && self.fact_live_for_call(name, defined_at, lookup_at)
+                    super::indirection::in_effect(&self.result, defined_at, at)
+                        && self.fact_live_for_call(name, defined_at, at)
                 })
             })
     }
@@ -5675,6 +5682,7 @@ impl Analyser {
                         .resolved,
                 )
                 && std::ptr::eq(resolved, spec)
+                && !self.has_live_user_proc_at(cmd_name, creation_ns, site_offset)
             {
                 let qualified = crate::naming::qualify(creation_ns, name);
                 let class = class.class_name.to_owned();
