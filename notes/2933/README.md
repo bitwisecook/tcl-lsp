@@ -111,3 +111,14 @@ The full `tcl-vm-cli` suite passed all 59 tests on `0d4d9b37e`. `make rust-check
 The review of `c0eac4523e227fcd70ef6834bb642b70eba9aa15` completed with zero findings and no inline review threads. CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207)
 
 [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) merged at `rust` `f95c03d899c0422caf9a1f0f64c6c67dec507401` after 32 passing CI checks, 16 expected skips and a clean review. Fresh merged verification is queued behind the Tk namespace test. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207)
+
+
+## Merged verification
+
+Fresh native CLI, language server and TclVM binaries and the standalone example at `rust` `f95c03d899c0422caf9a1f0f64c6c67dec507401` produced the same four replay matrices as the candidate. Across Tcl 8.4.20, 8.5.19, 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0, all 112 primary and 32 original-control CLI, settled LSP and TclVM comparisons pass. The standalone example matches 141 successful transcripts. It matches the first message and exit status in three unsupported-class cases, where Tclsh also emits a stack trace.
+
+All 144 corresponding-release and generic rewrites and all 192 original-control rewrites preserve stdout, stderr, Tcl result and exit status. Applying release-specific rewrites to other releases accounts for the 42 differences in the full 432-row primary matrix. No differences appear in the Tcl releases the corresponding-profile and generic optimisations target.
+
+Build the products with `cargo build --locked -p tcl-cli -p tcl-lsp-server -p tcl-vm-cli` and the standalone example with `cargo build --locked --manifest-path runtime/rust/Cargo.toml --features engine --example run_script`. Run the fixtures referenced above with `tcl_probe.py --require-fresh` and `--show-suppressed` for diagnostic comparisons. The test commands above cover the expression arithmetic, release-specific double fold, real search, double arguments, signed format precision and numeric errors. The extra `tcl-cmd-core` regression `tcl_8_4_double_classification_uses_the_c_reader` and the existing compiler `the_three_incr_models_agree` control both pass. [Verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7740833095)
+
+The shared numeric reads and classic expression arithmetic are verified. C167 and C231 remain on #2933 for increment dispatch and its rewrites. Pinned Tcl 9.0 and 9.1 wrap a compiled local immediate at the wide boundary while top-level Tcl promotes. The broad branch `codex/audit-2933-number-read` at `4e5c766bc` retains the red increment cases and candidate code. Its existing compiler control disagrees at the Tcl 9 boundary. The remaining fix needs the dispatch distinction and the unchanged control.

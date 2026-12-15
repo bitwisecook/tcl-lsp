@@ -15,3 +15,5 @@ Defer with C212 to the shared numeric read. `tcl-registry::commands::tcl::string
 ## Recheck on c66259ff8
 
 The fresh CLI at `c66259ff8` produces the same 20 mismatches out of 75 original and rewritten executions, using the five optimiser profiles and Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The `literal-double.tcl` witness still changes the first result from `0` to `1` on each of the Tcl 8.5 and 8.6 profiles. This confirms the optimiser symptom for the [shared numeric-read issue #2933](https://github.com/bitwisecook/tcl-lsp/issues/2933).
+
+Verified complete on a fresh `rust` build at `f95c03d899c0422caf9a1f0f64c6c67dec507401` after [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037). O129 preserves `09` in the Tcl 8.5 and 8.6 rewrite controls. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7740833095)

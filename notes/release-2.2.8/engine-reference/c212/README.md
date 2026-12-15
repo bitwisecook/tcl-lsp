@@ -24,3 +24,5 @@ python3 "$probe" diag "$fixture" --tcl-bin "$products/tcl" \
 python3 "$probe" lsp diagnostics "$fixture" --server-bin "$products/tcl-lsp-server" \
   --language-id "tcl$release" --settle --require-fresh --json
 ```
+
+Verified complete on a fresh `rust` build at `f95c03d899c0422caf9a1f0f64c6c67dec507401` after [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037). Both engines classify `09` and `0x1p3` as doubles on Tcl 8.4, with the prefix, range and suffix controls matching the pins. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7740833095)
