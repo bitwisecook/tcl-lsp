@@ -24,4 +24,6 @@ The worker regression is committed as `eb6ab4549`. The candidate captures the cu
 
 The worker-repin regression passed with the candidate. Both the thread and the pool worker report Tcl 9.0, evaluate `0755` as `755` and return `1 2 3` from `lseq 1 3`. The runtime profile test and all four VM context controls passed. The context controls include the existing child, thread and pool tests for the parent's package floors and overlay.
 
-Fresh `dbca03c80` products passed all eight CLI and settled LSP diagnostic pairs. TclVM and the standalone native runtime matched all five patch-level peers on the child-release fixture. Tcl 8.6.16, 9.0.4 and 9.1b0 matched every field except `package provide Tcl`, where the engine's series flag selects 8.6.18, 9.0.5 and 9.1.0 respectively. All 1,489 registry tests passed. The VM suite is running.
+Fresh `dbca03c80` products passed all eight CLI and settled LSP diagnostic pairs. TclVM and the standalone native runtime matched all five patch-level peers on the child-release fixture. Tcl 8.6.16, 9.0.4 and 9.1b0 matched every field except `package provide Tcl`, where the engine's series flag selects 8.6.18, 9.0.5 and 9.1.0 respectively. All 1,489 registry tests and 1,778 VM tests passed, including coroutine checks for both WASM entry points.
+
+The branch merged the frame-reach changes from `rust` into `3a5eef699` without conflicts. Fresh products, the two crate suites and both release gates are queued on the updated head.
