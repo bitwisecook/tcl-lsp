@@ -1897,7 +1897,7 @@
   },
   "2945": {
     "status": "reproduced",
-    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory 3a5eef699 replay confirms all five duplicate notices, 20 CLI/LSP arity pairs and 32 Tcl controls. On 3fcb00263, removing an unused alias reports a changed set on Tcl 8.6 and 9.0. A real edit updates the CLI and LSP arity diagnostics. The dedicated build and fail-first replay are running at d74864b26. [Repro and controls](notes/2945/README.md).",
+    "note": "The dedicated d74864b26 build reproduced duplicate notices in all five two-root cases and passed all 20 CLI/LSP arity comparisons and 32 Tcl executions. Removing an unused alias reports a changed set on Tcl 8.6 and 9.0. A real edit updates CLI and LSP arity diagnostics. The fail-first Rust regression is running. [Repro and controls](notes/2945/README.md).",
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {
