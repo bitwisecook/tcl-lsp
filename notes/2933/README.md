@@ -81,3 +81,5 @@ The `codex/audit-2933-number-read` branch retains the increment-dispatch candida
 The shared-reads branch advanced to `rust` `599108928` with the same regression diff. Its replay covers 112 diagnostic pairs and 432 interpreter rewrites, including 144 selected-release and generic rows. The test sequence runs the six numeric regressions individually and then runs `cargo test --locked -p tcl-compiler --test value_transfer_witnesses the_three_incr_models_agree` unchanged as a control.
 
 The numeric-read worktree fast-forwarded to `rust` `7a085a92c` after #2946 merged. The six-regression diff is byte for byte unchanged. The prepared production patch applies on this base while preserving the landed character reader and variable error contracts.
+
+The dedicated fresh numeric-read baseline at `7a085a92c` started after #2947 passed both local gates. It builds CLI, LSP, TclVM and the standalone example before the product and rewrite matrices, then runs the six regressions and the existing increment witness.

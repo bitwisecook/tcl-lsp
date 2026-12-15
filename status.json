@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 7a085a92c with six regressions and the existing compiler witness intact. Its fresh baseline is queued. [Numeric read evidence](notes/2933/README.md).",
+    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 7a085a92c with six regressions and the existing compiler witness intact. Its fresh baseline is building while PR #3036 runs in CI. [Numeric read evidence](notes/2933/README.md).",
     "owner": "2.2.8 audit, codex/audit-2933-shared-reads"
   },
   "2934": {
@@ -1907,8 +1907,8 @@
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
-    "status": "fixing",
-    "note": "Tracks S26, C119 and C120. Fresh 599108928 products pass all 56 CLI, settled LSP and TclVM comparisons and 192 Tcl rewrites. The procedure label collision keeps the dead store on the generic and Tcl 8.5–9.1 profiles. All five regressions fail for their expected reasons at 4710f5c76. All four compiler regressions and 7,166 compiler library tests pass on 2a4306281. Fresh 2a4306281 products passed all 56 CLI, settled LSP and TclVM comparisons and 192 Tcl rewrites. O126 removes the dead assignment in both label cases. The CLI regression passed and the full touched-crate suites passed 11,184 tests and doctests. The fresh integrated 1b58da135 build repeated all 56 product comparisons and 192 Tcl rewrites. Both touched-crate suites passed 11,184 tests and doctests again. The generated checks passed. The equivalent CLI fixture at aaf0415d0 passed its focused replay and make rust-check. make prep-pr is running. [Repros](notes/2947/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7733020921).",
+    "status": "in review",
+    "note": "Tracks S26, C119 and C120. Fresh 599108928 products pass all 56 CLI, settled LSP and TclVM comparisons and 192 Tcl rewrites. The procedure label collision keeps the dead store on the generic and Tcl 8.5–9.1 profiles. All five regressions fail for their expected reasons at 4710f5c76. All four compiler regressions and 7,166 compiler library tests pass on 2a4306281. Fresh 2a4306281 products passed all 56 CLI, settled LSP and TclVM comparisons and 192 Tcl rewrites. O126 removes the dead assignment in both label cases. The CLI regression passed and the full touched-crate suites passed 11,184 tests and doctests. The fresh integrated 1b58da135 build repeated all 56 product comparisons and 192 Tcl rewrites. Both touched-crate suites passed 11,184 tests and doctests again. The final head aaf0415d0 passed both gates and all 30 smoke tests. [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) is open for CI and review. [Repros](notes/2947/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7733020921).",
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {

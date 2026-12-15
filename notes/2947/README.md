@@ -37,3 +37,5 @@ Fresh integrated `1b58da135` products repeated all 56 CLI, settled LSP and TclVM
 The integrated `1b58da135` head passed the complete `tcl-compiler` and `tcl-cli` suites again with 11,184 passes, zero failures and six existing ignored tests and doctests. The command-role ledger refresh and value-transfer drift check run before the two required local gates.
 
 The generated registry ledger and value-transfer checks passed on the integrated tree. Clippy requested simpler raw-string delimiters in the CLI regression. Commit `aaf0415d0` preserves the exact Tcl fixture bytes and assertions, and the focused CLI regression passes on that head. `make rust-check` passed, and `make prep-pr` is running.
+
+Both local gates and all 30 smoke tests passed on `aaf0415d04ef37d328b10a5abb492926d9272a9e`. [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) is open against `rust` `7a085a92c`.
