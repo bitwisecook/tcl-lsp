@@ -41,3 +41,5 @@ The generated registry ledger and value-transfer checks passed on the integrated
 Both local gates and all 30 smoke tests passed on `aaf0415d04ef37d328b10a5abb492926d9272a9e`. [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) is open against `rust` `7a085a92c`.
 
 The exact `aaf0415d04ef37d328b10a5abb492926d9272a9e` review completed with no findings or unresolved items. CI is running. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3036#issuecomment-7735615435)
+
+[PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks, 16 expected skips and a clean review. The fresh merged verification is queued behind the active #2933 tests.
