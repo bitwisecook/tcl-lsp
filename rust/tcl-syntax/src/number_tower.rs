@@ -57,6 +57,65 @@
 //! (any double operand routes the whole operation to `f64` *before* these
 //! functions are reached, mirroring `Tcl_GetNumberFromObj`).
 
+use crate::expr::BinOp;
+
+/// A refusal from Tcl 8.4's fixed-width integer operations.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClassicIntError {
+    /// The divisor of `/` or `%` is zero.
+    DivideByZero,
+    /// The operator does not act on two wide integers.
+    UnsupportedOperator,
+}
+
+/// Tcl 8.4's LP64 arithmetic. Integer results wrap, large shift counts
+/// collapse, and negative counts follow the reference's machine shift.
+///
+/// # Errors
+/// Returns an error for a zero divisor or an unsupported operator.
+pub fn classic_int_arith(op: BinOp, x: i64, y: i64) -> Result<i64, ClassicIntError> {
+    use BinOp::{Add, BitAnd, BitOr, BitXor, Div, LShift, Mod, Mul, RShift, Sub};
+
+    let shift = |count: i64| u32::try_from(count & 63).unwrap_or(0);
+    let result = match op {
+        Add => x.wrapping_add(y),
+        Sub => x.wrapping_sub(y),
+        Mul => x.wrapping_mul(y),
+        Div | Mod if y == 0 => return Err(ClassicIntError::DivideByZero),
+        Div => {
+            let quotient = x.wrapping_div(y);
+            if x.wrapping_rem(y) != 0 && ((x < 0) != (y < 0)) {
+                quotient.wrapping_sub(1)
+            } else {
+                quotient
+            }
+        }
+        Mod => {
+            let rem = x.wrapping_rem(y);
+            if rem != 0 && ((rem < 0) != (y < 0)) {
+                rem.wrapping_add(y)
+            } else {
+                rem
+            }
+        }
+        LShift if y >= 64 => 0,
+        LShift => x.wrapping_shl(shift(y)),
+        RShift if y >= 64 => {
+            if x < 0 {
+                -1
+            } else {
+                0
+            }
+        }
+        RShift => x.wrapping_shr(shift(y)),
+        BitAnd => x & y,
+        BitOr => x | y,
+        BitXor => x ^ y,
+        _ => return Err(ClassicIntError::UnsupportedOperator),
+    };
+    Ok(result)
+}
+
 /// Maximum exponent for integer `**` — C Tcl's `INST_EXPON` limit
 /// (`exponent < 2^28`); larger exponents raise "exponent too large" at
 /// runtime, so no adopter should compute them.

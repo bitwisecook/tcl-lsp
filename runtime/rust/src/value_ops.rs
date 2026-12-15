@@ -39,7 +39,7 @@ use std::rc::Rc;
 
 #[cfg(have_tommath)]
 use tcl_syntax::number::Radix;
-use tcl_syntax::number::{self, Number};
+use tcl_syntax::number::{self, reads::NumberRead, Number};
 #[cfg(have_tommath)]
 use tcl_syntax::value::IntegerMagnitude;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -214,19 +214,12 @@ impl ValueOps for Interp {
         // A held number is its own value (`Tcl_GetDoubleFromObj`), not its
         // spelling, which 8.4 rounds to twelve digits and 8.5 garbles at
         // `INT64_MIN`.
-        if let Some(f) = crate::typed_value::held_number_double(*v).filter(|f| !f.is_nan()) {
-            return Ok(f);
+        let reader = NumberRead::for_runtime();
+        if let Some(value) = crate::typed_value::held_number_double(*v) {
+            return reader.held_double(value);
         }
         let bytes = obj_bytes(*v);
-        let s = String::from_utf8_lossy(&bytes);
-        if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {
-            return Err(ValueError::float_range(value));
-        }
-        match number::parse_whole(s.trim()) {
-            Some(Number::Int(n)) => Ok(n as f64),
-            Some(Number::Double(f)) => Ok(f),
-            _ => Err(ValueError::NotDouble(s.into_owned())),
-        }
+        reader.command_double(&String::from_utf8_lossy(&bytes))
     }
 
     /// Boolean context (`Tcl_GetBooleanFromObj`) through the runtime's one

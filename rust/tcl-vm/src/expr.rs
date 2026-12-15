@@ -620,7 +620,15 @@ fn classic_arith(op: BinOp, left: &Value, right: &Value) -> Result<Value, TclErr
     let lhs = classic_operand(left, errors::OperandSide::Left, op.as_str())?;
     let rhs = classic_operand(right, errors::OperandSide::Right, op.as_str())?;
     if let (Num::Int(x), Num::Int(y)) = (&lhs, &rhs) {
-        return classic_int_arith(op, *x, *y);
+        use tcl_syntax::number_tower::{ClassicIntError, classic_int_arith};
+        return classic_int_arith(op, *x, *y)
+            .map(Value::int)
+            .map_err(|error| match error {
+                ClassicIntError::DivideByZero => divzero(),
+                ClassicIntError::UnsupportedOperator => {
+                    TclError::new("unsupported integer operator")
+                }
+            });
     }
     if is_int_only(op) {
         let (bad, side) = if matches!(lhs, Num::Dbl(_)) {
@@ -640,49 +648,6 @@ fn classic_arith(op: BinOp, left: &Value, right: &Value) -> Result<Value, TclErr
         _ => return Err(TclError::new("unsupported floating-point operator")),
     };
     double_result(result)
-}
-
-/// [`classic_arith`] over two 64-bit integers.
-fn classic_int_arith(op: BinOp, x: i64, y: i64) -> Result<Value, TclError> {
-    use BinOp::{Add, BitAnd, BitOr, BitXor, Div, LShift, Mod, Mul, RShift, Sub};
-    let shift = |count: i64| u32::try_from(count & 63).unwrap_or(0);
-    let result = match op {
-        Add => x.wrapping_add(y),
-        Sub => x.wrapping_sub(y),
-        Mul => x.wrapping_mul(y),
-        Div | Mod if y == 0 => return Err(divzero()),
-        Div => {
-            let quotient = x.wrapping_div(y);
-            if x.wrapping_rem(y) != 0 && ((x < 0) != (y < 0)) {
-                quotient.wrapping_sub(1)
-            } else {
-                quotient
-            }
-        }
-        Mod => {
-            let rem = x.wrapping_rem(y);
-            if rem != 0 && ((rem < 0) != (y < 0)) {
-                rem.wrapping_add(y)
-            } else {
-                rem
-            }
-        }
-        LShift if y >= 64 => 0,
-        LShift => x.wrapping_shl(shift(y)),
-        RShift if y >= 64 => {
-            if x < 0 {
-                -1
-            } else {
-                0
-            }
-        }
-        RShift => x.wrapping_shr(shift(y)),
-        BitAnd => x & y,
-        BitOr => x | y,
-        BitXor => x ^ y,
-        _ => return Err(TclError::new("unsupported integer operator")),
-    };
-    Ok(Value::int(result))
 }
 
 /// Apply an arithmetic / bitwise / shift binary operator to two values.

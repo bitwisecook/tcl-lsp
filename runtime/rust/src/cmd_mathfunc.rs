@@ -196,7 +196,7 @@ pub(crate) fn mathfunc(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         Err(e) => {
-            let err = crate::expr::math_func_err(e);
+            let err = crate::expr::math_func_err(e, interp.runtime_version());
             interp.error_with_code(&err.msg, err.code.as_deref().unwrap_or(b""))
         }
     }
