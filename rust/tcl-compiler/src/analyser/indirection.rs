@@ -329,6 +329,11 @@ fn latest_binding<'a>(result: &'a AnalysisResult, key: &str, as_of: u32) -> Opti
         .max_by_key(|b| b.at)
 }
 
+/// The offset at which the latest rename or alias installed a command slot.
+pub(super) fn binding_offset_at(result: &AnalysisResult, key: &str, as_of: u32) -> Option<u32> {
+    latest_binding(result, key, as_of).map(|binding| binding.at)
+}
+
 /// One command-table binding as [`latest_binding`] resolved it.
 struct Binding<'a> {
     kind: LastHop,

@@ -5802,7 +5802,9 @@ impl Analyser {
                 super::indirection::in_effect(&self.result, defined_at, at)
                     && self.fact_live_for_call(name, defined_at, at)
             });
-            if class_live || self.live_proc_binding(name, at) {
+            let binding_live = super::indirection::binding_offset_at(&self.result, name, at)
+                .is_some_and(|bound_at| self.fact_live_for_call(name, bound_at, at));
+            if class_live || binding_live || self.live_proc_binding(name, at) {
                 return Some(false);
             }
         }
