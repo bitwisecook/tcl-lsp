@@ -2024,3 +2024,25 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         }
     }
 }
+
+#[test]
+fn dead_store_elimination_keeps_procedure_and_body_identities_distinct() {
+    let source = r"proc ::apply#0 {x} {
+    set unused [::consumer $x]
+    return ok
+}
+proc ::consumer {x} {return $x}
+if {[llength [info commands apply]]} {apply {{} {list static}}}
+puts [::apply#0 [lindex $argv 0]]
+";
+    let renamed = source.replace("::apply#0", "::wrapper");
+    for release in ["8.6", "9.0"] {
+        let control = opt_under(&renamed, release);
+        assert!(!statements_of(&control).contains("set unused"), "{control}");
+        let collision = opt_under(source, release);
+        assert!(
+            !statements_of(&collision).contains("set unused"),
+            "the live procedure's definition reach must survive the synthetic body label: {collision}"
+        );
+    }
+}
