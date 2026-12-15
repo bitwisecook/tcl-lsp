@@ -1902,13 +1902,13 @@
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {
-    "status": "fixing",
-    "note": "Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and both sidecar variable-role highlighting gaps. The red commit c7713e384 records the three expected failures and the passing value-role control. All 228 focused tests passed. Fresh 96ef3b1a and integrated 1ca86085e products pass all 32 comment comparisons, 16 exact Tcl rewrites, eight settled token comparisons and 64 native token controls. All 17,757 tests and doctests passed across six touched crates. The candidate 5757feaf9 extracts the existing event-name override after a Clippy length failure and passes the fresh replay. All 17,757 tests and doctests pass on the revised head, including both outside-workspace report tests. The Rust and PR gates are running. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).",
+    "status": "in review",
+    "note": "Tracks S24 and C192. The fresh 91bc60a18 baseline reproduced 16 missing warning, suppression and action outcomes and both sidecar variable-role gaps. The three fail-first regressions failed as expected at c7713e384. Fresh 5757feaf9 products passed 32 comment comparisons, 48 exact Tcl edits including whitespace controls, eight settled token comparisons and 64 native token controls. The six crate suites passed 17,757 tests and doctests. The generated ledger-only head 7842263a passed make rust-check and make prep-pr, including all 30 smoke tests. [PR #3035](https://github.com/bitwisecook/tcl-lsp/pull/3035) is open for CI and review. [Repros](notes/2946/README.md).",
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
     "status": "investigating",
-    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 599108928 has the CLI collision, non-global eager and call-site resolution, nested-method namespace and method/lambda CFG collision regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).",
+    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 599108928 has the CLI collision, non-global eager and call-site resolution, nested-method namespace and method/lambda CFG collision regressions staged. Its fresh baseline is building while #3035 runs in CI. [Repros](notes/2947/README.md).",
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {

@@ -19,3 +19,5 @@ The [method namespace control](repros/method-namespace.tcl) gives a TclOO receiv
 The call-site scan also gets a separate non-global regression. The top-level script is lowered in `::worker`, then the call-site scan must attribute `run worker` to `::worker::run` and `::run global` to `::run`. This checks parameter evidence independently of the eager invocation position test.
 
 The [method label control](repros/method-label-collision.tcl) makes the method and lambda both appear as `::oo::apply#0` in the compiler's body maps. Their locals and executable bodies are distinct. All eight pinned Tcl builds print `method` followed by `lambda` with empty stderr and status 0. The compiler regression checks that the method has its own `methodLocal` and the lambda keeps `lambdaLocal`. It is queued with the dedicated product baseline.
+
+The dedicated fresh baseline at `599108928` started after the two local gates passed for #2946. It rebuilds the CLI, LSP server and TclVM first, then replays five fixtures across eight interpreters, two method controls across the same matrix, and 192 original-versus-rewritten executions before the fail-first tests.

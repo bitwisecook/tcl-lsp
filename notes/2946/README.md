@@ -37,3 +37,7 @@ Fresh `5757feaf9` products pass the same 32 comment, eight token and four whites
 With the alternate temporary path, the existing CLI baseline test passes. The executor places a synthetic Git marker at that path's ancestor, which changes the implicit project root in the two report tests for outside-workspace sources. The same two tests passed at `1ca86085e` with the original test environment. The full `5757feaf9` suite and gates are now running in that environment.
 
 The repeated six-crate suite at `5757feaf9` completed with 17,757 passes, zero failures and 17 existing ignored tests and doctests. The CLI baseline test and both report tests pass in the original test environment. The top-level format and Clippy stage of `make rust-check` has passed on this head. Its remaining checks and `make prep-pr` follow.
+
+The registry-axis check detected stale line references in the generated ledger after the semantic-token refactor. `cargo xtask registry-axes` updated only `docs/generated/registry-axes.md` in `7842263a`. The Rust code and tests match `5757feaf9` byte for byte. Both `make rust-check` and `make prep-pr` passed on `7842263a`, including all 30 smoke tests. [PR #3035](https://github.com/bitwisecook/tcl-lsp/pull/3035) is open against `rust` `599108928`.
+
+The merged replay also checks W115 and the edit when the script role comes from the nearest sidecar, with a next-line suppression and an inline value-role precedence control on both Tcl 8.6 and 9.0.
