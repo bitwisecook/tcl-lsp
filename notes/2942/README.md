@@ -53,3 +53,5 @@ Fresh `a45d61f71` products passed the focused CLI regression and all 40 workspac
 The follow-up passed all 10,714 compiler tests with Tcllib available and all 464 CLI tests. `make rust-check` and `make prep-pr NPROC=4` passed at `a45d61f71`. The pre-push gate left the worktree clean, and the new head is on PR #3031. [Review reply](https://github.com/bitwisecook/tcl-lsp/pull/3031#discussion_r4924040747) [Re-review request](https://github.com/bitwisecook/tcl-lsp/pull/3031#issuecomment-7722909123)
 
 Re-review completed on `a45d61f710f115313932af004006d3df14462e25` with no findings and the original thread resolved. CI is still running on that commit. [Re-review result](https://github.com/bitwisecook/tcl-lsp/pull/3031#issuecomment-7721463875)
+
+PR #3031 merged into `rust` at `e1dd49dafa3cd8d1c4aa4a0767ad108f01325657` after 32 CI checks passed. The exact merge commit is checked out for a clean CLI, LSP, TclVM and reference replay. Both issues remain open pending that verification. [Merged PR](https://github.com/bitwisecook/tcl-lsp/pull/3031)
