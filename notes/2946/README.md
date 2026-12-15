@@ -45,3 +45,5 @@ The merged replay also checks W115 and the edit when the script role comes from 
 The review for `7842263a2373a9915d21a05ced5cc0650e3d5e9e` completed with no findings or unresolved items. CI is running. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3035#issuecomment-7732480193)
 
 [PR #3035](https://github.com/bitwisecook/tcl-lsp/pull/3035) merged to `rust` at `7a085a92c943ece9f22385e09bc7bbb195e2be1b` after 32 passing CI checks, 16 expected skips and a clean review. The merge retains both parents. The fresh verification will run in the issue worktree when the active #2947 suite releases the shared Cargo target.
+
+The merged `7a085a92c` verification started with a clean shared Cargo target after the #2947 candidate suites completed.
