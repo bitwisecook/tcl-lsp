@@ -11,3 +11,17 @@ The source already routes LSP and MCP through the shared `TkUiModel` implementat
 Open [attribute-table.tcl](repros/attribute-table.tcl) under the Tcl 9.1 profile and wait for diagnostics to settle. On fresh `cf778f6b9` products, `textDocument/hover` at 2:13 returns no hover, and `textDocument/completion` at 3:11 returns no items. The toggle-switch control in the same document provides hover at 5:11 and offers `state` at 6:11. Positions are zero-based UTF-16. Tk 9.1.0 creates a command under the literal table name in the caller's namespace and exposes `set`, `get`, `unset`, `clear`, `exists`, `names` and `pathnames`. The descriptor currently has only the creating subcommand. [Upstream C implementation](https://github.com/tcltk/tk/blob/core-9-1-0/generic/tkCmds.c#L731) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7727798542)
 
 For the diagnostic controls, run `tcl_probe.py diag --dialect tcl9.1 --require-fresh --show-suppressed` on the version declaration and `tk attribtable attrs` followed by `attrs set . sample text` and `attrs exists . sample`. CLI and settled LSP both produce no findings. Removing `attrs` from the declaration yields E002 at CLI 2:1 and LSP 1:0. The toggle-switch control is also clear. The pinned Tk 8.4.20, 8.5.19, 8.6.18 and 9.0.4 sources lack `tk attribtable`. The commands in the editor fixture are analysed as text.
+
+`AttribTableProc` confirms the catalogue rows for a table command. Counts exclude the method and table name. [Tk 9.1.0 source](https://github.com/tcltk/tk/blob/core-9-1-0/generic/tkCmds.c#L782)
+
+| Method | Arguments |
+| --- | --- |
+| `set` | `pathName name value ?name value ...?` |
+| `get` | `pathName ?name ?defaultValue??` |
+| `unset` | `pathName name ?name ...?` |
+| `clear` | `pathName` |
+| `exists` | `pathName ?name?` |
+| `names` | `pathName` |
+| `pathnames` | zero arguments |
+
+The registry models a named factory through `CommandSpec::creates_instance_at` and `CommandSpec::object_class`. `SubCommand::defines_command_at` records a callable name. Tk binds a named instance through a subcommand, so registering the seven method rows needs the instance class at that subcommand position.
