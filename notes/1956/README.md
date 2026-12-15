@@ -19,3 +19,5 @@ The fresh baseline at `f95c03d89` started while the Tk PR entered review. It bui
 Fresh `f95c03d89` products reproduce all three missing `connect` navigation sites in `httpd.tcl` on the Tcl 8.6 and 9.0 profiles. The three `Post` sites in `cat.tcl` each resolve to the declaration and all three references. The CLI and settled LSP output differ only by one W120 per file, which the server refines through its package resolver. The two editor regressions each fail at the expected class-symbol or callback-definition assertion.
 
 The `httpd.tcl` core regression also failed at the missing `::httpd::mime` class. Commit `787190a1588d3aee11e11f180fc607e6a1b3bd33` records all three fail-first tests.
+
+Candidate `26c51a4bd` supplies the Clay package identity, TclOO member grammar and create-or-extend form in the registry. Tcl 8.6–9.1 agree that a name alone can create a class, that inline member definitions require an existing class, and that a later inline member definition can replace the method. The fresh candidate replay is queued behind the Tk checks.
