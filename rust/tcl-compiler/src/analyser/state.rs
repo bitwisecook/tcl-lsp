@@ -302,6 +302,46 @@ pub struct PendingInterpEval {
     pub in_body: bool,
 }
 
+/// Diagnostic sites queued during a walk or graft. Each phase drains
+/// its own candidates without visiting sites for the other phases.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(super) struct DeferredDiagnostics {
+    /// The conditional loops the walk examined, each with what its text says
+    /// about its termination (W240 / W241 / W242). The CFG/SSA pass resolves
+    /// each against its unit's branch fact at the condition's span
+    /// ([`Analyser::resolve_loop_terminations`]); what no unit decides is
+    /// reported by [`Analyser::flush_loop_terminations`] as its text says.
+    pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
+    /// `interp eval` sites into a literal child the walk had not seen
+    /// created. [`Analyser::flush_w140_diagnostics`] decides them once every
+    /// creation and call in the document is known.
+    pub(super) pending_w140: Vec<PendingInterpEval>,
+    /// Deferred W304 (missing `--` option terminator) diagnostics whose
+    /// severity/message depend on resolving a `$var` against the **most recent
+    /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
+    /// which scans `Analyser::source`).  An isolated body's `Analyser::source` is only the
+    /// body, so an enclosing-scope `set` is invisible — the lone source-dependent
+    /// W304 branch (`Var`, dynamic, not option-looking).  On the per-item path
+    /// such sites are captured here (rebased token + label + body-local fix /
+    /// span) instead of emitted, and [`Analyser::flush_w304_diagnostics`] classifies
+    /// them in the tail where `Analyser::source` is the full file.  Empty on the
+    /// whole-file path (emitted inline) — byte-identical.
+    pub(super) pending_w304: Vec<(
+        tcl_lexer::Token,
+        String,
+        Vec<super::types::CodeFix>,
+        tcl_lexer::Span,
+    )>,
+}
+
+impl DeferredDiagnostics {
+    pub(super) fn append(&mut self, other: Self) {
+        self.loop_candidates.extend(other.loop_candidates);
+        self.pending_w140.extend(other.pending_w140);
+        self.pending_w304.extend(other.pending_w304);
+    }
+}
+
 /// One entry in [`Analyser::var_command_sites`] —
 /// `(var_name, method_name?, cmd_token_span, in_method)`.
 ///
@@ -609,12 +649,8 @@ pub struct Analyser {
     /// finding anchors at, and the index variable. The proven-word re-run
     /// leaves each of these sites to them.
     pub(super) interval_index_sites: HashSet<(DiagCode, Span, String)>,
-    /// The conditional loops the walk examined, each with what its text says
-    /// about its termination (W240 / W241 / W242). The CFG/SSA pass resolves
-    /// each against its unit's branch fact at the condition's span
-    /// ([`Self::resolve_loop_terminations`]); what no unit decides is
-    /// reported by [`Self::flush_loop_terminations`] as its text says.
-    pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
+    /// Diagnostic sites whose verdict needs the completed walk or its CFG.
+    pub(super) deferred_diagnostics: DeferredDiagnostics,
     /// What the module's callback scripts and variable traces may write, for
     /// the loops the CFG/SSA pass settles
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
@@ -957,10 +993,6 @@ pub struct Analyser {
     pub(super) possible_interp_creates: HashMap<String, Vec<u32>>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
-    /// `interp eval` sites into a literal child the walk had not seen
-    /// created. [`Self::flush_w140_diagnostics`] decides them once every
-    /// creation and call in the document is known.
-    pub(super) pending_w140: Vec<PendingInterpEval>,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1245,7 +1277,7 @@ pub struct Analyser {
     /// (they sit inside an unclosed `proc`).  Captured on the per-item path
     /// only and flushed by [`Self::flush_var_literal_checks`] in the tail,
     /// where `self.source` is the full file — the same split
-    /// [`Self::pending_w304`] uses for the identical reason.
+    /// [`DeferredDiagnostics::pending_w304`] uses for the identical reason.
     pub(super) pending_var_literal_checks: Vec<(DiagCode, String, tcl_lexer::Token)>,
     /// Every offset-keyed synthetic identity this run minted
     /// ([`Self::mint_synthetic_offset_name`]): `@dynns@<off>` /
@@ -1317,22 +1349,6 @@ pub struct Analyser {
     /// qualified name (`result.package_requires`).
     /// [`Self::flush_w143_diagnostics`] applies both in the tail.
     pub(super) pending_w143: Vec<(String, String, bool, super::types::Diagnostic)>,
-    /// Deferred W304 (missing `--` option terminator) diagnostics whose
-    /// severity/message depend on resolving a `$var` against the **most recent
-    /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
-    /// which scans `self.source`).  An isolated body's `self.source` is only the
-    /// body, so an enclosing-scope `set` is invisible — the lone source-dependent
-    /// W304 branch (`Var`, dynamic, not option-looking).  On the per-item path
-    /// such sites are captured here (rebased token + label + body-local fix /
-    /// span) instead of emitted, and [`Self::flush_w304_diagnostics`] classifies
-    /// them in the tail where `self.source` is the full file.  Empty on the
-    /// whole-file path (emitted inline) — byte-identical.
-    pub(super) pending_w304: Vec<(
-        tcl_lexer::Token,
-        String,
-        Vec<super::types::CodeFix>,
-        tcl_lexer::Span,
-    )>,
     /// **Experimental probe flag.**  When `true`, the per-item path does *not*
     /// take the `body_needs_enclosing_context` fallback (bodies that declare /
     /// write enclosing-scope variables or define classes).  Used by the
@@ -1810,7 +1826,7 @@ impl Analyser {
             dsl_gate_sites: Vec::new(),
             proven_sites: Vec::new(),
             interval_index_sites: HashSet::new(),
-            loop_candidates: Vec::new(),
+            deferred_diagnostics: DeferredDiagnostics::default(),
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
@@ -1861,7 +1877,6 @@ impl Analyser {
             dynamic_interp_ops: false,
             possible_interp_creates: HashMap::new(),
             created_interp_keys: HashSet::new(),
-            pending_w140: Vec::new(),
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -1897,7 +1912,6 @@ impl Analyser {
             capture_global_defs: None,
             pending_disabled_commands: Vec::new(),
             pending_w143: Vec::new(),
-            pending_w304: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
             deferred_instance_replays: Vec::new(),
@@ -3712,7 +3726,7 @@ impl Analyser {
         self.registry = None;
         self.possible_interp_creates.clear();
         self.created_interp_keys.clear();
-        self.pending_w140.clear();
+        self.deferred_diagnostics.pending_w140.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
@@ -3733,7 +3747,7 @@ impl Analyser {
         self.deferred_class_creations.clear();
         self.proven_sites.clear();
         self.interval_index_sites.clear();
-        self.loop_candidates.clear();
+        self.deferred_diagnostics.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
         self.pending_bareword_dispatch_sites = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");

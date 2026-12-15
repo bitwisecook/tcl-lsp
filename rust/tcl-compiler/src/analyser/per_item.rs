@@ -1153,7 +1153,7 @@ impl Analyser {
         // rule when it replays the call sites it deferred.
         // `rebase_fragment_pending` has already shifted them.
         self.ensemble_record_offsets.extend(frag.ensemble_offsets);
-        self.loop_candidates.extend(frag.loop_candidates);
+        self.deferred_diagnostics.append(frag.deferred_diagnostics);
         // Replay the body's qualified global reads against the shell's real
         // global scope (rebased to the body's position): a `$::g` read lands as
         // a reference on the enclosing `::g` exactly as a whole-file walk would.
@@ -1182,21 +1182,6 @@ impl Analyser {
             .extend(frag.disabled_commands);
         // Same treatment for the body's deferred W143 sites.
         self.pending_w143.extend(frag.private_ns_calls);
-        // Re-defer the body's source-dependent W304 sites, rebasing the token,
-        // fix, and diagnostic spans to absolute; the tail classifies each `$var`
-        // against the full file source.
-        for (mut tok, label, mut fixes, diag_span) in frag.w304 {
-            tok.span = shift(tok.span, delta);
-            for fix in &mut fixes {
-                fix.span = shift(fix.span, delta);
-            }
-            self.pending_w304
-                .push((tok, label, fixes, shift(diag_span, delta)));
-        }
-        for mut site in frag.w140 {
-            site.span = shift(site.span, delta);
-            self.pending_w140.push(site);
-        }
         // A dynamic interp operation anywhere makes existence unknowable.
         self.dynamic_interp_ops |= frag.dynamic_interp_ops;
         // Queue captured instance creations (offsets already rebased to
@@ -1355,16 +1340,6 @@ pub struct BodyFragment {
     /// shape, so the tail can apply the whole-file `proc` / `package require`
     /// suppressions an isolated body cannot see.
     private_ns_calls: Vec<(String, String, bool, super::types::Diagnostic)>,
-    /// Deferred W304 (missing `--`) sites whose `$var` classification needs the
-    /// whole-file most-recent-`set` resolution (invisible to an isolated body).
-    /// The graft rebases the token + fix + diagnostic spans; the tail classifies
-    /// them against the full source.
-    w304: Vec<(
-        tcl_lexer::Token,
-        String,
-        Vec<super::types::CodeFix>,
-        tcl_lexer::Span,
-    )>,
     /// Captured `TclOO` instance-creation candidates (`(command, args,
     /// creation namespace, site offset)`); the graft queues them (offset
     /// rebased) for the global source-ordered replay
@@ -1407,9 +1382,6 @@ pub struct BodyFragment {
     /// resolution (see
     /// [`super::state::Analyser::pending_var_literal_checks`]).
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
-    /// W140 `interp eval` sites ([`super::state::Analyser::pending_w140`]):
-    /// whether the child exists depends on every creation in the file.
-    w140: Vec<super::state::PendingInterpEval>,
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
     creates_named_interpreter: bool,
@@ -1420,11 +1392,8 @@ pub struct BodyFragment {
     /// the whole-file DFS's "declaration precedes the call site" visibility
     /// rule to an ensemble created inside a proc body.
     ensemble_offsets: std::collections::HashMap<String, u32>,
-    /// The conditional loops the body's walk examined
-    /// ([`super::state::Analyser::loop_candidates`]), body-relative until the
-    /// graft rebases them, so the shell's CFG/SSA pass resolves a loop inside
-    /// a proc body against its unit's branch fact as the whole-file walk does.
-    loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
+    /// Deferred diagnostic sites, body-relative until the graft rebases them.
+    deferred_diagnostics: super::state::DeferredDiagnostics,
     /// Every offset-keyed synthetic identity the isolated pass minted
     /// (`@dynns@<off>` / `@dynclass@<off>` / `@autoname@<off>`), with
     /// **body-relative** offsets — the whole fragment is body-relative, so
@@ -1594,7 +1563,6 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
         private_ns_calls: a.pending_w143,
-        w304: a.pending_w304,
         instances: a.pending_instances.unwrap_or_default(),
         bareword_dispatch_sites: a.pending_bareword_dispatch_sites.unwrap_or_default(),
         walk_aliases: a.command_aliases,
@@ -1606,11 +1574,10 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         instance_class_sites: a.pending_instance_class_sites,
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
-        w140: a.pending_w140,
         dynamic_interp_ops: a.dynamic_interp_ops,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         ensemble_offsets: a.ensemble_record_offsets,
-        loop_candidates: a.loop_candidates,
+        deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
     }
 }
@@ -2251,8 +2218,19 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     for off in frag.ensemble_offsets.values_mut() {
         *off += d;
     }
-    for candidate in &mut frag.loop_candidates {
+    let deferred = &mut frag.deferred_diagnostics;
+    for candidate in &mut deferred.loop_candidates {
         candidate.condition_span = shift(candidate.condition_span, d);
+    }
+    for site in &mut deferred.pending_w140 {
+        site.span = shift(site.span, d);
+    }
+    for (token, _, fixes, diagnostic_span) in &mut deferred.pending_w304 {
+        token.span = shift(token.span, d);
+        for fix in fixes {
+            fix.span = shift(fix.span, d);
+        }
+        *diagnostic_span = shift(*diagnostic_span, d);
     }
     for off in frag.walk_alias_offsets.values_mut() {
         *off += d;

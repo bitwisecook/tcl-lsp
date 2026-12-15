@@ -2249,7 +2249,7 @@ impl Analyser {
             self.lexer_config(),
             &grammar,
         ) {
-            self.loop_candidates.push(candidate);
+            self.deferred_diagnostics.loop_candidates.push(candidate);
         }
         let context = self.analysis_context();
         let numbers = grammar.numbers;

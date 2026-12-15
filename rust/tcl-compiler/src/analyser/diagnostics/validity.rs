@@ -4027,7 +4027,8 @@ impl Analyser {
             && !looks_like_option
             && matches!(tok.kind, tcl_lexer::TokenType::Var)
         {
-            self.pending_w304
+            self.deferred_diagnostics
+                .pending_w304
                 .push((tok, command_label, fixes, diag_span));
             return;
         }
@@ -4130,7 +4131,7 @@ options. To unset a variable whose name begins with `-`, put `--` before it \
     /// to the inline whole-file emission.  No-op on the `analyse` path
     /// (`pending_w304` empty).
     pub(in crate::analyser) fn flush_w304_diagnostics(&mut self) {
-        let pending = std::mem::take(&mut self.pending_w304);
+        let pending = std::mem::take(&mut self.deferred_diagnostics.pending_w304);
         for (tok, command_label, fixes, diag_span) in pending {
             let (severity, message, origin) = self.classify_w304(tok, true, false, &command_label);
             self.result.diagnostics.push(
