@@ -304,7 +304,7 @@ pub struct PendingInterpEval {
 
 /// Diagnostic sites queued during a walk or graft. Each phase drains
 /// its own candidates without visiting sites for the other phases.
-#[derive(Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(super) struct DeferredDiagnostics {
     /// The conditional loops the walk examined, each with what its text says
     /// about its termination (W240 / W241 / W242). The CFG/SSA pass resolves

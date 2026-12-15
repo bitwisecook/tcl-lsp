@@ -20,8 +20,8 @@
 //! has created raises `could not find interpreter`.
 //!
 //! The walk queues each eval whose child it had not seen created
-//! ([`crate::analyser::state::DeferredDiagnostics::pending_w140`]); this pass decides them once the whole
-//! document is known.
+//! ([`crate::analyser::state::DeferredDiagnostics::pending_w140`]); this pass
+//! decides them once the whole document is known.
 //!
 //! - An eval inside a procedure or method body runs at call time, so a
 //!   creation anywhere in the document may precede it.
