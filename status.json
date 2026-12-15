@@ -1882,7 +1882,7 @@
   },
   "2942": {
     "status": "fixing",
-    "note": "Fresh fb95256f8 products confirm O126 removing live stores through embedded and computed alias pairs. The exact CLI regressions failed as expected. The candidate reads resolved variable-cell alias transitions. [Evidence](notes/2942/README.md).",
+    "note": "The initial candidate 2b6cd4136 preserves the computed-pair and embedded global-alias stores in all three focused CLI regressions. Reuse of registry pair positions in the caller summaries is in progress. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
@@ -2208,7 +2208,7 @@
   },
   "1796": {
     "status": "fixing",
-    "note": "Fresh fb95256f8 products confirm the O100 three-frame rewrite. All three CLI regressions failed for their expected outputs. The typed frame-distance candidate is building on the integrated branch. [Repro](notes/2942/README.md).",
+    "note": "The initial candidate 2b6cd4136 passes the original three CLI regressions. A fourth same-issue control still folds the caller return after embedded upvar 1 from 2 to 1 on all eight Tcl references. The extracted fourth regression is red. [Repros](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
