@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "fixing",
-    "note": "Integrated head 3a5eef699 passed the fresh interpreter replay, 1489 registry tests and 1778 VM tests. Both WASM coroutine controls passed. The release gates are running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
+    "note": "Integrated head 3a5eef699 passed the fresh interpreter replay, 1489 registry tests and 1778 VM tests. Both WASM coroutine controls passed. make rust-check passed. The prep-pr smoke suite is running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
