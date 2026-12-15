@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is in review at `d774f32c9fcf20885a79755638602a355866f5bd` for the Tk attribute-table method fix. Fresh CLI and settled LSP agree on all ten namespace/factory cases at 16 editor positions, including both command-replacement orders. All 48 pinned Tcl and Tk reference comparisons and the sampled 22-row catalogue check passed. All 17,034 tests and doctests passed, including 12 focused regressions with 12 existing ignores across the touched crates. Both local gates passed, with 30 smoke tests. Exact-head CI and [re-review](https://github.com/bitwisecook/tcl-lsp/pull/3038#issuecomment-7752405350) are pending. The wider release inventory, integration checks and analysis measurements remain queued. [Controls](notes/1710/README.md).",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) at `d774f32c9` passed 32 CI checks, both local gates, the prior controls and 17,034 tests and doctests. Two re-review findings reproduce on fresh CLI and settled LSP. A later path changes the earlier receiver and raises W308. A local alias or class incorrectly inherits global Tk table hover and completion. Pinned Tcl and Tk agree on the four new fixtures, including the qualified and reset controls. Fail-first tests are queued. The wider release inventory, integration checks and analysis measurements remain queued. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
