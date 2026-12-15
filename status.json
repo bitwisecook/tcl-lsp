@@ -1872,8 +1872,8 @@
     "note": "PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged build passed 718 tests and doctests, 20 C extension controls, and five CLI/settled LSP comparisons. [Evidence](notes/2939/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650)."
   },
   "2940": {
-    "status": "fixing",
-    "note": "[PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032) merged to rust at d74864b26 after 32 passing checks and a clean review at 3a5eef699. The fresh merged interpreter replay and regressions are running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
+    "status": "partly fixed",
+    "note": "S11 verified on fresh rust d74864b26 after [PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032) passed 32 CI checks and review. All eight CLI/LSP pairs and child controls, 27 thread tests, one runtime-profile test and four context controls passed. The issue remains open for C175 in the performance queue. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2940#issuecomment-7725200755) [Evidence](notes/2940/README.md).",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {

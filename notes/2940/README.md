@@ -31,3 +31,7 @@ The branch merged the frame-reach changes from `rust` into `3a5eef699` without c
 Review finished on `3a5eef699a6e87a48596abe229ad577e21a08a95` with no findings or review threads. CI is running on the same head. [Review result](https://github.com/bitwisecook/tcl-lsp/pull/3032#issuecomment-7724546398)
 
 PR #3032 merged to `rust` at `d74864b2628465e49beac34156530da2afa98439` after 32 passing CI checks and a clean review of `3a5eef699`. The merged worktree is detached at the exact commit. The fresh interpreter replay and worker regression checks are running.
+
+Fresh `d74864b26` CLI and settled LSP agreed in all eight rows of the child and grandchild fixture. TclVM and the standalone engine matched each of the five exact Tcl patch levels in stdout, stderr and exit status. The three adjacent references matched after accounting for the patch reported by `package provide Tcl`. The comparison found no other differences.
+
+`cargo test --locked -p tcl-vm --test cmd_thread_e2e` passed all 27 cases. The original failing worker test now passes for both `thread::create` and `tpool`. `cargo test --locked -p tcl-registry --lib runtime_profiles_follow_the_environment_core` passed its regression and `cargo test --locked -p tcl-vm --lib _context` passed all four controls. The controls cover the inherited child and worker contexts and keep the existing numeric boolean context check. The merged worktree is clean. S11 is verified and #2940 remains open for C175. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2940#issuecomment-7725200755)
