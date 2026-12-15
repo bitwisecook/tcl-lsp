@@ -1760,9 +1760,9 @@
   {
     "key": "C192",
     "github_issue": 2946,
-    "status": "in review",
+    "status": "merged",
     "title": "# noqa, W115 and the comment code actions do not reach a script body a document's stub declares",
-    "evidence": "Found by group 13 (2026-12-09) while reviewing PR #2880 (#2365). #2880 uses document_script_comment_facts over DocumentCommandSurface for W153. The next-line suppression pre-scan and W115 still read the catalogue alone. The dedicated baseline at 91bc60a18 reproduces the missing finding, suppression and action across all eight interpreter rows. The fail-first tests report both comment failures at c7713e384. Fresh 5757feaf9 products pass all 32 comment comparisons, 48 original-versus-edited Tcl executions with the whitespace controls, and all 17,757 crate checks. Both gates passed on 7842263a. [PR #3035](https://github.com/bitwisecook/tcl-lsp/pull/3035) is open. [Repros and commands](notes/2946/README.md).",
+    "evidence": "Found by group 13 (2026-12-09) while reviewing PR #2880 (#2365). #2880 uses document_script_comment_facts over DocumentCommandSurface for W153. The next-line suppression pre-scan and W115 still read the catalogue alone. The dedicated baseline at 91bc60a18 reproduces the missing finding, suppression and action across all eight interpreter rows. The fail-first tests report both comment failures at c7713e384. Fresh 5757feaf9 products pass all 32 comment comparisons, 48 original-versus-edited Tcl executions with the whitespace controls, and all 17,757 crate checks. Both gates passed on 7842263a. [PR #3035](https://github.com/bitwisecook/tcl-lsp/pull/3035) merged at 7a085a92c after green CI and clean review. The fresh merged replay is queued. [Repros and commands](notes/2946/README.md).",
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   {

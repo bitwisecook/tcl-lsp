@@ -43,3 +43,5 @@ The registry-axis check detected stale line references in the generated ledger a
 The merged replay also checks W115 and the edit when the script role comes from the nearest sidecar, with a next-line suppression and an inline value-role precedence control on both Tcl 8.6 and 9.0.
 
 The review for `7842263a2373a9915d21a05ced5cc0650e3d5e9e` completed with no findings or unresolved items. CI is running. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3035#issuecomment-7732480193)
+
+[PR #3035](https://github.com/bitwisecook/tcl-lsp/pull/3035) merged to `rust` at `7a085a92c943ece9f22385e09bc7bbb195e2be1b` after 32 passing CI checks, 16 expected skips and a clean review. The merge retains both parents. The fresh verification will run in the issue worktree when the active #2947 suite releases the shared Cargo target.
