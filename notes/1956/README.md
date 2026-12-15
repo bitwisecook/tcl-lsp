@@ -47,3 +47,9 @@ The two compiler namespace-receiver regressions passed on `bca3d1f7f`. Both Clay
 The settled Practcl replay passed on all three Tcl profiles using the same fresh products. Each profile shows 36 classes and resolves the `_MorphPatterns` declaration and call at one-based lines 3747 and 3874. Both positions have one definition and two references. The generated catalogue, pack golden and Spec Studio reference updates are running before full crate checks.
 
 `make codegen` passed, and `cargo xtask pack-goldens` scanned 25 packs with no snapshot changes. The Spec Studio reference test generated the two grammar entries committed in `60b66470f`. The full crate suites and the two local gates are queued behind the Tk fail-first run.
+
+The full run on `60b66470f` passed the compiler and language-server suites and stopped at `tcl-registry`. The existing `every_untyped_body_role_declares_whether_its_body_runs_now` gate identified both new definers as missing a timing declaration. The registry result was 1,088 passing tests and one failure.
+
+The [definition timing fixture](repros/clay-tool-definition-timing.tcl) confirms that both commands run the definition script immediately in its own scope and propagate errors when creating or extending a class. The inline method body runs when the method is called. Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 agree on both transcripts. The Tcl 8.4 and 8.5 pins cannot load Clay. Run the fixture with `TCLLIB_2_0_DIR=/path/to/tcllib-2.0 tclsh9.0 repros/clay-tool-definition-timing.tcl`.
+
+Commit `f044178b6` adds the explicit immediate timing to the two registry specs and derives the frame boundary from the existing structural body descriptor. The registry gate itself is unchanged. Run `cargo test --locked -p tcl-registry --lib every_untyped_body_role_declares_whether_its_body_runs_now -- --nocapture`. The focused gate, fresh corpus replay and both local gates are queued behind the current Tk run.

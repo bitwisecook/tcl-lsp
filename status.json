@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `bca3d1f7f` products pass nine Tcllib corpus rows, nine namespace receiver diagnostic comparisons and the settled Practcl replay on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. All eight focused checks passed, including the pinned httpd.tcl callback test and the registry package census. Catalogue, goldens and reference generation passed. The two grammar reference entries are committed at `60b66470f` and the full suites and gates are queued. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `bca3d1f7f` products pass nine Tcllib corpus rows, nine namespace receiver diagnostic comparisons and the settled Practcl replay on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. All eight focused checks passed, including the pinned httpd.tcl callback test and the registry package census. Catalogue, goldens and reference generation passed. The full run on `60b66470f` passed compiler and LSP suites and found one registry failure for missing definition-script timing. The native Tcllib fixture confirms immediate execution in a separate scope and errors propagating on create and extend. Candidate `f044178b6` supplies the explicit timing in the registry. The unchanged gate, fresh corpus replay and both local gates are queued behind #1710. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
