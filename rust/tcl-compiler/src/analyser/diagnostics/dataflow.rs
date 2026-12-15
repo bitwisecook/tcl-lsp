@@ -3337,3 +3337,36 @@ mod word_reference_tests {
         assert!(word_references_param("puts $x(i)", "x", config));
     }
 }
+
+#[cfg(test)]
+mod loop_view_tests {
+    use super::{HeaderFact, LoopFacts};
+    use crate::compilation_unit::CompilationUnit;
+    use tcl_lexer::Span;
+    use tcl_registry::CommandRegistry;
+
+    #[test]
+    fn nested_loop_facts_keep_the_entry_test_and_the_start_value_together() {
+        let source = r"for {set outer 0} {$outer < 3} {incr outer} {
+    for {set inner 3} {$inner < 3} {incr inner} {error unexpected}
+    set outer 5
+}
+puts $outer
+";
+        let registry = CommandRegistry::build_default();
+        let unit = CompilationUnit::build_for(source, &registry, false);
+        let condition = |text: &str| {
+            let start =
+                u32::try_from(source.find(text).expect("condition")).expect("condition offset");
+            let length = u32::try_from(text.len()).expect("condition length");
+            Span::new(start, start + length)
+        };
+        let outer = LoopFacts::at(&unit.top_level, condition("{$outer < 3}"));
+        let inner = LoopFacts::at(&unit.top_level, condition("{$inner < 3}"));
+
+        assert!(matches!(outer.header(), Some(HeaderFact::Once)));
+        assert!(matches!(inner.header(), Some(HeaderFact::Never)));
+        assert_eq!(outer.start_integer("outer"), Some(0));
+        assert_eq!(inner.start_integer("inner"), Some(3));
+    }
+}
