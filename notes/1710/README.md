@@ -122,3 +122,5 @@ The full compiler, LSP core and language-server suites passed 17,034 tests and d
 The final path fixtures also passed 48 pinned Tcl and Tk reference comparisons. The five Tk fixtures cover the ordinary and qualified factory spellings and the alias, rename and class shadows. Both Tcl 9.1 pins agree using the Tk 9.1.0 reference. Each older pin rejects the fixture's Tk 9.1 requirement. The Tcl-only path fixture runs on all eight pins and exercises the reset and a proc invoked under both paths. The same comparisons are scheduled for the merged replay.
 
 `make rust-check` passed on `d774f32c9`, including formatting, Clippy, the generated-file checks and both registry coverage checks. `make prep-pr` is running on the same head.
+
+`make prep-pr` passed on `d774f32c9fcf20885a79755638602a355866f5bd` with all 30 smoke tests and a clean worktree. The prior review cases and the namespace-path finding were verified on the fresh candidate. [PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is updated to that head for CI and [re-review](https://github.com/bitwisecook/tcl-lsp/pull/3038#issuecomment-7752405350).
