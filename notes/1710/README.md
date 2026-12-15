@@ -142,3 +142,15 @@ The Tcl 8.6, 9.0 and 9.1 profiles all reproduce the two earlier-receiver warning
 A screen of 167 classic and themed widget manual and release pairs identified `canvas rotate` for a product check. Fresh `d774f32c9` records W001 at CLI 5:4 and settled LSP 4:3 on all five release profiles in the [canvas fixture](repros/canvas-rotate.tcl). Hover and completion at zero-based 4:4 omit the method, while the `move` control at 3:4 has both. The classic button `invoke`, classic scrollbar `delta` and themed button `invoke` controls agree on their supported profiles.
 
 The Tk 9.0.4 and 9.1.0 C dispatch tables expose `rotate`, and the upstream `canvas-21` tests cover the method and its arity. Tk 8.4.20, 8.5.19 and 8.6.18 lack that dispatch entry. The false warning on both 9.x profiles and the corresponding editor gaps remain within #1710. The replay used the pinned Tk source and test expectations as its reference. Running the canvas with Tk requires an available display. [Tk 9.0.4 source](https://github.com/tcltk/tk/blob/core-9-0-4/generic/tkCanvas.c#L815) [Tk 9.1.0 tests](https://github.com/tcltk/tk/blob/core-9-1-0/tests/canvas.test#L1118)
+
+## Classic widget option inventory
+
+The same fresh products report TK1003 for six documented options at widget creation and omit their hover and completion. The constructor and `configure` forms are in the three fixtures. The CLI and settled LSP match in all 15 widget and profile comparisons.
+
+| Widget fixture | Options | Tk source and manual coverage | Constructor diagnostics |
+| --- | --- | --- | --- |
+| [frame](repros/classic-frame-options.tcl) | `-backgroundimage`, `-tile` | 9.0.4 and 9.1.0 | CLI 3:10 and 3:30, LSP 2:9 and 2:29 |
+| [panedwindow](repros/classic-panedwindow-options.tcl) | `-proxybackground`, `-proxyborderwidth`, `-proxyrelief` | 8.5.19 through 9.1.0 | CLI 2:16, 2:37 and 2:57, LSP 1:15, 1:36 and 1:56 |
+| [radiobutton](repros/classic-radiobutton-options.tcl) | `-offrelief` | 8.4.20 through 9.1.0 | CLI 2:16, LSP 1:15 |
+
+Use the same fresh-build probe with profiles `tcl8.4`, `tcl8.5`, `tcl8.6`, `tcl9.0` and `tcl9.1`. For each option check `generic/tkFrame.c`, `generic/tkPanedWindow.c` or `generic/tkButton.c` and its widget manual in the pinned Tk source. Hover and completion at one character after each option start are missing on the profiles that support the option. This is part of #1710’s release inventory. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150)

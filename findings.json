@@ -2091,6 +2091,13 @@
     "github_issue": "1710",
     "status": "reproduced",
     "title": "Tk canvas rotate is missing from the 9.0 and 9.1 registry surface",
-    "evidence": "Fresh d774f32c9 CLI and settled LSP report W001 on canvas rotate and offer neither hover nor completion on all five profiles. Tk 9.0.4 and 9.1.0 register rotate in the C widget dispatch table and cover it in canvas-21.1. Tk 8.4–8.6 lack the entry. The move control remains clear with hover and completion on all five profiles. [Repro and source references](notes/1710/README.md#canvas-release-inventory)."
+    "evidence": "Fresh d774f32c9 CLI and settled LSP report W001 on canvas rotate and offer neither hover nor completion on all five profiles. Tk 9.0.4 and 9.1.0 register rotate in the C widget dispatch table and cover it in canvas-21.1. Tk 8.4–8.6 lack the entry. The move control remains clear with hover and completion on all five profiles. [Repro and source references](notes/1710/README.md#canvas-release-inventory). [Existing Tk issue](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150)."
+  },
+  {
+    "key": "C238",
+    "github_issue": "1710",
+    "status": "reproduced",
+    "title": "Classic Tk widget option tables omit frame, panedwindow and radiobutton options",
+    "evidence": "Fresh d774f32c9 CLI and settled LSP report TK1003 on six documented constructor options and omit their option hover and completion. All 15 widget and profile pairs agree. The pinned Tk C tables and manuals document frame backgroundimage and tile on 9.0–9.1, panedwindow proxy options on 8.5–9.1 and radiobutton offrelief on 8.4–9.1. [Repros and commands](notes/1710/README.md#classic-widget-option-inventory) [Existing Tk issue](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150)."
   }
 ]
