@@ -2097,7 +2097,7 @@
   },
   "2994": {
     "status": "investigating",
-    "note": "Tracks C11, C32, C40, C137, C197, C200. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C11, C32, C40, C137, C197, C200 and C240. C240 reproduces W123 for a TclOO instance reached only through namespace path, while hover and completion resolve the method. Six pinned TclOO builds and the qualified control agree. [New repro](notes/2994/README.md) [Residual issue index](notes/residual-issues.md)."
   },
   "2995": {
     "status": "investigating",
@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) at `d774f32c9` passed 32 CI checks, both local gates, the prior controls and 17,034 tests and doctests. Two re-review findings reproduce on fresh CLI and settled LSP. A later path changes the earlier receiver and raises W308. A local alias or class incorrectly inherits global Tk table hover and completion. Pinned Tcl and Tk agree on the four new fixtures, including the qualified and reset controls. Both receiver tests failed for the reported lookups on the reviewed product and are committed at `a11d16e7e`. Candidate `49ad99f01` shares the path timeline and checks the occupied slot. Fresh replay and gates are queued behind #1956. The wider release inventory, integration checks and analysis measurements remain queued. C237 confirms a missing canvas rotate method on the Tk 9.0 and 9.1 profiles. [Evidence](notes/1710/README.md). C238 reproduces six documented widget option gaps in frame, panedwindow and radiobutton.",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) remains in review at `d774f32c9`. Both positioned receiver regressions failed on that head at `a11d16e7e`. Fresh `49ad99f01` passes both review repros, all earlier method and preview controls and the nine TclOO profile replays. The 56 native receiver controls and 48 namespace and factory controls agree. Full suites and gates are running. Wider registry work is recorded as C237 canvas methods, C238 classic widget options and C239 menu id. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {

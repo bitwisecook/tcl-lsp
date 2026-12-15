@@ -162,3 +162,13 @@ Candidate `49ad99f01` publishes the path writes collected by the existing analys
 The native replay also passed all 32 release comparisons under a virtual display. Each pinned Tcl interpreter loaded the matching Tk release library and ran all four fixtures. The canvas accepts `rotate` on Tk 9.0.4 and 9.1.0 and keeps four line coordinates. The earlier releases report an unknown method. The frame options read back as `bg 1` on both 9.x releases. The panedwindow options read back as `red 1 flat` on Tk 8.5–9.1. The radiobutton reads back `flat` on all eight Tcl pins. Older Tk releases reject the unsupported frame and panedwindow options.
 
 With a display available, set `TK_LIBRARY` to the pinned Tk source's `library` directory. Run the pinned `tclsh`, `load /path/to/libtk.so Tk`, and `source` the chosen fixture. Check each interpreter with `info patchlevel` and each toolkit with `set tk_patchLevel`. Use `.c coords 1` for the canvas and `cget` on the three classic widgets for the option values.
+
+## Positioned receiver candidate
+
+Fresh `49ad99f01` CLI and settled LSP pass both receiver review repros, the earlier namespace and factory comparisons, the preview and method controls, and both command replacement orders. The alias that reaches the real table retains its method hover and completion. The local class has its own method hover, and the qualified global table still offers `pathnames`. The TclOO diagnostic replay is clear across the Tcl 8.6, 9.0 and 9.1 profiles. Pinned Tcl and Tk pass 56 receiver controls and another 48 namespace and factory controls.
+
+## Additional widget methods
+
+The broader inventory also reproduces W001 and missing method completion for [canvas imove](repros/canvas-imove.tcl), the [canvas image arity probe](repros/canvas-image-word.tcl), and [menu id](repros/menu-id.tcl) on fresh `49ad99f01` CLI and settled LSP. The [themed scale set control](repros/themed-scale-set.tcl) keeps its hover and completion. Its manual's method label says `see`, but the rendered synopsis and Tk command both say `set`.
+
+The native replay passed 32 controls. Tk 8.6–9.1 move the first canvas point to `2.0 3.0` and retain the second at `10.0 10.0`. Tk 8.4–8.5 reject `imove`. Tk 9.0 and 9.1 recognise `canvas image` and report its required photo argument when called without one. Tk 8.4–8.6 reject the method name. Tk 9.0 and 9.1 return `e001` from the first menu entry, while Tk 8.4–8.6 reject `id`. [Canvas source](https://github.com/tcltk/tk/blob/core-9-1-0/generic/tkCanvas.c#L812) [Menu source](https://github.com/tcltk/tk/blob/core-9-1-0/generic/tkMenu.c#L829)

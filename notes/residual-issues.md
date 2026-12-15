@@ -39,7 +39,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) | C10 | Track loop-selected caller-frame writes through helper calls |
 | [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) | C6, C202, C203, C209, C210 | Resolve ensemble subcommands across files and load order |
 | [#2993](https://github.com/bitwisecook/tcl-lsp/issues/2993) | C7, C201 | Identify the actual TclOO configure override in property diagnostics |
-| [#2994](https://github.com/bitwisecook/tcl-lsp/issues/2994) | C11, C32, C40, C137, C197, C200 | Unify TclOO receiver and target facts for editor navigation |
+| [#2994](https://github.com/bitwisecook/tcl-lsp/issues/2994) | C11, C32, C40, C137, C197, C200, C240 | Unify TclOO receiver and target facts for editor navigation |
 | [#2995](https://github.com/bitwisecook/tcl-lsp/issues/2995) | C17, C189 | Isolate pack and editor test state from the real user profile |
 | [#2996](https://github.com/bitwisecook/tcl-lsp/issues/2996) | C23, C135, C136, C176 | Keep bare and braced variable scanning consistent across parser consumers |
 | [#2997](https://github.com/bitwisecook/tcl-lsp/issues/2997) | C28, C94, C183, C205, C207 | Complete runtime encoding names, source text and channel input parity |
