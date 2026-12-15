@@ -77,7 +77,6 @@
 2946	[audit S24] Fold document stub discovery into DocumentCommandSurface
 2945	[audit S23] Give pack files one shared identity
 2944	[audit S20/S21] Share loop facts and deferred analyser decisions
-2942	[audit S15] Derive upvar pairing from shared registry roles
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2933	[audit S1] Unify release-specific numeric reads
 2915	W210 never checks scripts of a qualified `::tcltest::test`
@@ -131,7 +130,6 @@
 2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
 1956	clay::define declares no class to the analyser, so nothing in a clay-based file navigates
-1796	Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance
 1710	Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage
 1655	analyser: lift the two remaining abstention limits in clay's factory-prefix walk
 940	preview version: Considering {} as a list

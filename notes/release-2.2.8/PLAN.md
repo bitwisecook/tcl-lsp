@@ -87,7 +87,7 @@ S19 / #2943 was already on `rust` through `ca43e8791`. Fresh `fb95256f8` product
 
 The wider backlog includes these older open structural reports.
 
-- **#1796 and S15 / #2942:** [PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) merged at `e1dd49daf` after green CI and clean re-review. All 168 CLI/LSP comparisons, 1,104 Tcl rewrites, affected crate suites and both gates passed on the PR head. The fresh merge replay is queued. [Frame and alias controls](../2942/README.md)
+- **#1796 and S15 / #2942:** verified complete and closed after [PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) merged at `e1dd49daf`. The clean merged build passed all 168 CLI/LSP comparisons, 128 TclVM controls, 1,104 Tcl rewrites, six CLI regressions and 52 compiler regressions. [Frame and alias controls](../2942/README.md)
 - **#2940 / S11:** the fresh interpreter-profile build agrees across all eight CLI and settled LSP child-release comparisons. The worker regression fails after a parent repin with an incompatible command surface. [Profile inheritance evidence](../2940/README.md)
 - **#2945 / S23:** the exploratory multi-root workspace loads one installed spec through two link spellings and publishes a duplicate declaration notice. The one-root aliases and distinct-package controls pass. [Pack identity repro](../2945/README.md)
 - **#1956 and #1655:** exploratory LSP replay reproduces the missing Clay class and `connect` navigation in Tcllib `httpd.tcl`. The `cat.tcl` method control passes. The computed Clay factory is absent in the original and with both known factory-prefix blockers removed from the helper. [Class navigation evidence](../1956/README.md) [Factory prefix evidence](../1655/README.md)
