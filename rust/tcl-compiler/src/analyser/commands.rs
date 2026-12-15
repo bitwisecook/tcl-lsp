@@ -5542,7 +5542,8 @@ impl Analyser {
         // `$g walk … -command cb` recording, dropping the callback edge /
         // reference for an in-proc instance-method callback and diverging the
         // incremental path from the whole-file walk.
-        let bound_registry_factory = self.record_registry_factory_instance(cmd_name, args);
+        let bound_registry_factory =
+            self.record_registry_factory_instance(cmd_name, args, creation_ns);
         self.record_object_copy(cmd_name, args, creation_ns, site_offset);
 
         // Per-item isolated proc body: a *user*-class instance can't be resolved
@@ -5627,38 +5628,56 @@ impl Analyser {
 
     /// Bind an object handle created by a *registry* object-factory — one
     /// resolvable from the registry alone (no `all_classes`), so it is recorded
-    /// eagerly even inside an isolated proc body (unlike a user-class instance,
-    /// which must defer to the graft).  Two shapes:
+    /// eagerly even inside an isolated proc body. User-class instances defer
+    /// to the graft.
     ///
     /// * naming factory  `struct::graph g`         → `g` (via `creates_instance_at`)
+    /// * subcommand factory `tk attribtable a`    → `a` in the caller's namespace
     /// * factory return  `set g [struct::graph …]` → `g`
     ///
     /// Returns whether a binding was recorded.
-    fn record_registry_factory_instance(&mut self, cmd_name: &str, args: &[String]) -> bool {
+    fn record_registry_factory_instance(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+    ) -> bool {
         // Naming factory: a command whose spec declares `creates_instance_at`
         // binds the object command it names positionally (`report::report
         // reportName …`, `struct::graph g`) — the naming shape is registry data,
         // no hardcoded `create` / `new` idiom.
-        let factory = self
-            .registry
-            .as_ref()
-            .and_then(|r| r.get(cmd_name))
-            .and_then(|s| {
-                s.creates_instance_at
-                    .map(|idx| (idx, s.object_class.map(|oc| oc.class_name.to_string())))
-            });
-        if let Some((idx, class_name)) = factory
-            && let Some(name) = args.get(idx as usize)
-            && is_plain_created_name(name)
-            // A `?name?` slot can instead hold a deserialise *operator*
-            // (`struct::graph = $serial` / `:= ` / `as ` / `deserialize `), which
-            // names no object command — never bind the operator token itself.
-            && !matches!(name.as_str(), "=" | ":=" | "as" | "deserialize")
+        if let Some(registry) = self.registry.as_deref()
+            && let Some(spec) = registry.get(cmd_name)
         {
-            let class = class_name.unwrap_or_else(|| cmd_name.to_string());
-            self.bind_registry_instance_class(name.clone(), class);
-            self.result.created_instance_commands.insert(name.clone());
-            return true;
+            if let Some(name) = spec.creates_instance_at.and_then(|at| args.get(usize::from(at)))
+                && is_plain_created_name(name)
+                // A `?name?` slot can instead hold a deserialise *operator*
+                // (`struct::graph = $serial` / `:= ` / `as ` / `deserialize `).
+                && !matches!(name.as_str(), "=" | ":=" | "as" | "deserialize")
+            {
+                let class = spec.object_class.map_or(cmd_name, |class| class.class_name);
+                self.bind_registry_instance_class(name.clone(), class.to_owned());
+                self.result.created_instance_commands.insert(name.clone());
+                return true;
+            }
+            if let Some((word, arguments)) = args.split_first()
+                && let Some((class, at)) = registry.subcommand_instance_factory(
+                    spec,
+                    word,
+                    arguments.len(),
+                    Some(self.analysis_context().context().authoring_query()),
+                )
+                && let Some(name) = arguments.get(at).filter(|name| is_plain_created_name(name))
+            {
+                let qualified = crate::naming::qualify(creation_ns, name);
+                let class = class.class_name.to_owned();
+                self.bind_registry_instance_class(qualified.clone(), class.clone());
+                self.result
+                    .created_instance_commands
+                    .insert(qualified.clone());
+                self.record_qualified_instance_command(qualified, class);
+                return true;
+            }
         }
         // Factory-return: `set g [struct::graph …]` — the registry-factory subset
         // of `class_from_constructor_subst`.  A user-class `[Class new]` returns
@@ -6118,14 +6137,22 @@ impl Analyser {
         self.result.created_instance_commands.insert(name.clone());
         // …plus the namespace-qualified binding the dispatch scanner needs to
         // tell `::a::rex` from `::b::rex`.
+        self.record_qualified_instance_command(crate::naming::qualify(creation_ns, name), class_q);
+        true
+    }
+
+    pub(super) fn record_qualified_instance_command(
+        &mut self,
+        qualified_name: String,
+        class_q: String,
+    ) {
         let binding = super::types::InstanceCommandBinding {
-            qualified_name: crate::naming::qualify(creation_ns, name),
+            qualified_name,
             class_q,
         };
         if !self.result.instance_command_bindings.contains(&binding) {
             self.result.instance_command_bindings.push(binding);
         }
-        true
     }
 
     /// The argument slot naming the new instance when `word` manufactures one

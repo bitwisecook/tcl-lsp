@@ -3397,39 +3397,26 @@ fn method_dispatch_hover(
         return ControlFlow::Break(None);
     }
 
-    // `$obj method` dispatch — when the cursor sits on the
-    // method-name token of an instance-method call and the
-    // instance's class is known, render the method summary.
-    // Checked before the proc lookup so a method call wins over
-    // a same-named proc.
-    if let Some((inst, method, is_dollar)) = crate::definition::instance_method_at_cursor(
+    let Some((inst, method, is_dollar)) = crate::definition::instance_method_at_cursor(
         source,
         line,
         character,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-    ) && let Some(class_q) =
-        crate::definition::receiver_instance_class(analysis, &inst, is_dollar)
+    ) else {
+        return ControlFlow::Continue(());
+    };
+
+    if let Some(class_q) =
+        crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
         && let Some(text) =
             obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
 
-    // `my method` internal dispatch — mirrors
-    // `crate::definition::instance_method_definition`'s own `inst == "my"`
-    // branch: unlike `$obj method`, `my`'s receiver isn't an instance
-    // *variable* (`receiver_instance_class` above only resolves those), it
-    // means "the class whose body lexically encloses this call", found via
-    // `enclosing_class_at`. Without this, a definite, single-target `my
-    // methodName` call has no hover at all, even though go-to-definition and
-    // find-references resolve it.  The shape reproduces identically whether
-    // or not the class is split across a separate `oo::define` block.
-    if let Some((inst, method, _)) = crate::definition::instance_method_at_cursor(
-        source,
-        line,
-        character,
-        tcl_lexer::LexerConfig::for_profile(Some(profile)),
-    ) && crate::definition::is_self_dispatch_keyword(&inst)
+    // `my method` dispatch uses the enclosing class, including a class
+    // declared across separate `oo::define` blocks.
+    if crate::definition::is_self_dispatch_keyword(&inst)
         && let Some(class_q) = crate::definition::enclosing_class_at(analysis, cursor_offset)
         && let Some(text) =
             obj_method_hover_text(analysis, class_q, &method, false, registry, profile)

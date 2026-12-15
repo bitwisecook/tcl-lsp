@@ -1046,6 +1046,9 @@ impl Analyser {
         self.result
             .created_instance_commands
             .extend(r.created_instance_commands);
+        for binding in r.instance_command_bindings {
+            self.record_qualified_instance_command(binding.qualified_name, binding.class_q);
+        }
         self.result
             .ambiguous_instance_names
             .extend(r.ambiguous_instance_names);
@@ -2091,6 +2094,10 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(cls);
     }
     fix_string_set(&mut r.created_instance_commands, fix);
+    for binding in &mut r.instance_command_bindings {
+        fix(&mut binding.qualified_name);
+        fix(&mut binding.class_q);
+    }
     fix_string_set(&mut r.ambiguous_instance_names, fix);
     fix_string_keys(&mut r.object_methods, fix);
 }

@@ -795,13 +795,23 @@ pub(super) const ENTRIES: &[(&str, Example)] = &[
     (
         "creates_instance_at",
         Example {
-            code: "entry .name -width 20\n.name insert end Ada",
+            code: "entry .name -width 20\n.name insert end Ada\ntk attribtable attrs\nattrs pathnames",
             focuses: &[
                 focus(0, ".name", "position 0 names the new object command"),
                 focus(
                     1,
                     ".name insert",
                     "dispatches the widget class's methods, so insert is checked",
+                ),
+                focus(
+                    2,
+                    "attrs",
+                    "position 0 after attribtable names the table command",
+                ),
+                focus(
+                    3,
+                    "attrs pathnames",
+                    "dispatches a method of the attribute table",
                 ),
             ],
         },

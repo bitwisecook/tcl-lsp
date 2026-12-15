@@ -1852,6 +1852,10 @@ fn subcommand_rest(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) {
         nested_rows(sub.sub_subcommands, "sub_subcommands", lost, sub_subcommand),
     );
     d.insert(
+        "creates_instance_at".into(),
+        opt_index(sub.creates_instance_at),
+    );
+    d.insert(
         "defines_command_at".into(),
         opt_index(sub.defines_command_at),
     );
