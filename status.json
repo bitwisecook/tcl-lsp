@@ -1907,8 +1907,8 @@
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
-    "status": "reproduced",
-    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 599108928 has the CLI collision, non-global eager and call-site resolution, nested-method namespace and method/lambda CFG collision regressions staged. The fresh baseline passes 56 CLI, settled LSP and TclVM comparisons and all 192 Tcl rewrites. The label collision still keeps the dead store on the generic and Tcl 8.5–9.1 profiles. The fail-first tests are running. [Repros](notes/2947/README.md).",
+    "status": "fixing",
+    "note": "Tracks S26, C119 and C120. Fresh 599108928 products pass all 56 CLI, settled LSP and TclVM comparisons and 192 Tcl rewrites. The procedure label collision keeps the dead store on the generic and Tcl 8.5–9.1 profiles. All five regressions fail for their expected reasons at 4710f5c76. The execution-namespace and body-identity changes are running through the compiler suite. [Repros](notes/2947/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7733020921).",
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {

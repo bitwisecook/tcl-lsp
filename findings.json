@@ -1236,16 +1236,16 @@
   {
     "key": "C119",
     "github_issue": 2947,
-    "status": "investigating",
+    "status": "fixing",
     "title": "Method and body-unit labels can share a key with a procedure",
-    "evidence": "Found while fixing #2417. Synthetic body-unit labels such as `::apply#0` can match procedure names. `optimiser/elimination.rs` `Defined::of` reads `body_units.get(&fu.name)` for any function unit. The fresh exploratory 3fcb00263 products retain a dead assignment in `::apply#0` and remove it in a renamed procedure on the generic and Tcl 8.5–9.1 profiles. All 16 diagnostic pairs and 96 original/rewrite transcripts agree. The repro and renamed control are in notes/2947/README.md. Use typed method and body-unit roles where a lookup can mix them. See [the design record](notes/2417/final/design.md)."
+    "evidence": "Found while fixing #2417. A real procedure or a TclOO method can share a label with a synthetic lambda. Fresh 599108928 products retain the dead assignment in ::apply#0 and remove it in the renamed procedure on the generic and Tcl 8.5–9.1 profiles. The method/lambda CFG collision gives the lambda the method’s local in the regression. Both regressions fail first at 4710f5c76. [Repros and controls](notes/2947/README.md)."
   },
   {
     "key": "C120",
     "github_issue": 2947,
-    "status": "investigating",
+    "status": "fixing",
     "title": "Script resolution context ignores the top-level namespace",
-    "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. `unit_scope`, the taint caller fallback and `interprocedural/eager` resolve the script's calls from the label `::top`, which gives `::`. They ignore the unit's `top_level_namespace` build option. A unit built for a non-global top-level namespace may resolve unqualified calls against the global namespace. Find a product surface that sets that option before claiming a wrong verdict."
+    "evidence": "Found while fixing #2417. The namespaced-script fixture runs through TclVM and all eight Tcl reference builds with matching output. The fresh compiler baseline attributes a relative call in a script lowered in ::worker to ::run instead of ::worker::run. The eager and call-site regressions fail first at 4710f5c76, as does the method regression for a receiver-selected relative head. [Repros and controls](notes/2947/README.md)."
   },
   {
     "key": "C121",
