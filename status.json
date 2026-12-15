@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 7a085a92c with six regressions and the existing compiler witness intact. Its fresh baseline is building while PR #3036 runs in CI. [Numeric read evidence](notes/2933/README.md).",
+    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 7a085a92c with six regressions and the existing compiler witness intact. Fresh 7a085a92c CLI and settled LSP agree in 112 rows. TclVM matches 79 and the standalone runtime matches 81 native rows. The baseline reproduces the C212 Tcl 8.4 classifier difference and the C228 output change, with 132 of 144 selected-profile and generic rewrites matching. The fail-first tests are running. [Numeric read evidence](notes/2933/README.md).",
     "owner": "2.2.8 audit, codex/audit-2933-shared-reads"
   },
   "2934": {
