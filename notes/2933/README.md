@@ -105,3 +105,5 @@ The first `make rust-check` stopped on four Clippy diagnostics in `rust/tcl-vm-c
 The full `tcl-vm-cli` suite passed all 59 tests on `0d4d9b37e`. `make rust-check` cleared Clippy in the workspace and standalone runtime, then found that the sort numeric parsing row listed the crate-local `real_key` adapter among the public entry points. The documentation correction `c0eac4523` lists the public readers and describes the shared adapter in the row. The direct `xtask owner-resolution` check passed all 58 owner rows. Both gates are running again.
 
 `make rust-check` passed on `c0eac4523`, including all 58 owner rows and the registry, generated-file and dialect checks. `make prep-pr` is running on that head.
+
+[PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) is open against rust `4aea90ba6` at `c0eac4523e227fcd70ef6834bb642b70eba9aa15`. Both local gates and all 30 smoke tests passed. The numeric reader and classic arithmetic are in review. The separate increment dispatch cases remain tracked with C167 and C231.

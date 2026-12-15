@@ -31,3 +31,5 @@ The dedicated `codex/audit-1710-tk-instance` worktree starts from `rust` `599108
 The dedicated worktree fast-forwarded to `rust` `7a085a92c`. The two regression changes are unchanged and remain queued for their fresh baseline.
 
 The dedicated Tk worktree fast-forwarded to `rust` `4aea90ba6`. The two regression changes have the same patch identity and remain queued.
+
+The dedicated fresh `4aea90ba6` baseline is building while the numeric-reader PR is in CI. It runs the CLI and settled LSP geometry and method fixtures before the two fail-first tests.

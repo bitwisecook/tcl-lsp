@@ -443,9 +443,9 @@
   {
     "key": "C34",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "Tcl 8.4 negative dynamic format precision produces different output",
-    "evidence": "Tcl 8.5–9.1 #2212 cases match. Pinned Tcl 8.4 can emit %.0-1ld or %.0-1lx with negative * precision, while TclVM emits empty. Compare shared format release rules and C error/float/string controls. The VM regression failed on the fresh integrated baseline. The shared format candidate passes the five-release standalone matrix. See notes/2933/README.md."
+    "evidence": "Tcl 8.5–9.1 #2212 cases match. Pinned Tcl 8.4 can emit %.0-1ld or %.0-1lx with negative * precision, while TclVM emits empty. Compare shared format release rules and C error/float/string controls. The VM regression failed on the fresh integrated baseline. The shared format candidate passes the five-release standalone matrix. See notes/2933/README.md. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C35",
@@ -534,9 +534,9 @@
   {
     "key": "C46",
     "github_issue": 2933,
-    "status": "reproduced",
+    "status": "in review",
     "title": "Release-less float folding changes Tcl 8.4 output",
-    "evidence": "The #2234 no-release control changed O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agreed. This overlaps the wider #2431 release ambiguity contract. The fresh c66259ff RC passes five CLI and settled LSP comparisons and ten default and generic-dialect rewrites comparing stdout, stderr, source result and exit status. The existing CLI regression will run in the numeric issue worktree. See notes/2933/README.md."
+    "evidence": "The #2234 no-release control changed O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agreed. This overlaps the wider #2431 release ambiguity contract. The fresh c66259ff RC passes five CLI and settled LSP comparisons and ten default and generic-dialect rewrites comparing stdout, stderr, source result and exit status. The existing CLI regression will run in the numeric issue worktree. See notes/2933/README.md. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C47",
@@ -688,23 +688,23 @@
   {
     "key": "C60",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "Tcl 8.4 standalone shifts use the modern integer tower",
-    "evidence": "Pinned Tcl 8.4 reports 0 for expr {1 << 64}; the fresh standalone reports 18446744073709551616. Further shift controls agree for small counts and in Tcl 8.6 and 9.0. Reuse NumberSyntax classic wrapping policy and the shared numeric operation owner. Full receipts are in runtime-proof-review. The staged shared wide-shift helper reuses existing VM semantics and leaves modern numeric operations intact. It covers both directions, including negative legacy counts. Validation is pending. Other classic arithmetic and the result spelling are tracked separately. The active candidate shares the VM’s classic wide operations with the standalone engine. The exact exercise includes large and negative shift counts. See notes/2933/README.md."
+    "evidence": "Pinned Tcl 8.4 reports 0 for expr {1 << 64}; the fresh standalone reports 18446744073709551616. Further shift controls agree for small counts and in Tcl 8.6 and 9.0. Reuse NumberSyntax classic wrapping policy and the shared numeric operation owner. Full receipts are in runtime-proof-review. The staged shared wide-shift helper reuses existing VM semantics and leaves modern numeric operations intact. It covers both directions, including negative legacy counts. Validation is pending. Other classic arithmetic and the result spelling are tracked separately. The active candidate shares the VM’s classic wide operations with the standalone engine. The exact exercise includes large and negative shift counts. See notes/2933/README.md. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C61",
     "github_issue": 2933,
     "status": "fixing",
     "title": "Tcl 8.4 standalone arithmetic promotes classic wrapping integer results",
-    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807). The standalone candidate routes checked wide operations through the same classic owner as the VM. The Tcl 8.4 regression is red on the baseline and the Tcl 8.5–9.1 controls already agree. See notes/2933/README.md."
+    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807). The standalone candidate routes checked wide operations through the same classic owner as the VM. The Tcl 8.4 regression is red on the baseline and the Tcl 8.5–9.1 controls already agree. See notes/2933/README.md. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) covers the classic arithmetic operations, and the increment-dispatch portion remains with C167 and C231. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C62",
     "github_issue": 2933,
-    "status": "reproduced",
+    "status": "in review",
     "title": "Tcl 8.4 standalone prints the minimum wide value with a modern spelling",
-    "evidence": "Pinned Tcl 8.4 prints -8 for a computed minimum wide integer while numeric equality still confirms -9223372036854775808 internally. The VM matches this display using TclVersion::garbles_wide_min. Verify that standalone presentation uses the same release policy after fixing its numeric results. See runtime-proof-review/c60."
+    "evidence": "Pinned Tcl 8.4 prints -8 for a computed minimum wide integer while numeric equality still confirms -9223372036854775808 internally. The VM matches this display using TclVersion::garbles_wide_min. Verify that standalone presentation uses the same release policy after fixing its numeric results. See runtime-proof-review/c60. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C63",
@@ -1423,16 +1423,16 @@
   {
     "key": "C143",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "runtime/rust has no 8.4 double range rule",
-    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason. Group 9 (#2483, branch claude/group9-2483): runtime/rust now applies the shared tcl_syntax::number::refused_range_double in its tower read, double read and operand description; the 8.4 probe matches tclsh 8.4.20."
+    "evidence": "Found while fixing the Codex review on #2795 (#2484). Under 8.4, tclsh 8.4.20 refuses a subnormal double read from a string (`set x 1e-310; expr {$x*1}` -> can't use floating-point value as operand of \"*\"); run_script prints 1e-310. tclvm applies the rule (number::is_out_of_range_double / double_read_rejects_range_error). The subnormal rows of double_string_reread_precision are tclvm-only for this reason. Group 9 (#2483, branch claude/group9-2483): runtime/rust now applies the shared tcl_syntax::number::refused_range_double in its tower read, double read and operand description; the 8.4 probe matches tclsh 8.4.20. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C146",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "lsort -real and lsearch -real parse keys with Rust's float grammar",
-    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read. Group 9 left this out of the #2483 fix: the engines' double read must first take bignum and NaN spellings (C157), or -real keys like 99999999999999999999 would regress. The current candidate routes both real-key consumers through the shared command reader. See notes/2933/README.md for the red regression and native controls."
+    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read. Group 9 left this out of the #2483 fix: the engines' double read must first take bignum and NaN spellings (C157), or -real keys like 99999999999999999999 would regress. The current candidate routes both real-key consumers through the shared command reader. See notes/2933/README.md for the red regression and native controls. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C147",
@@ -1514,16 +1514,16 @@
   {
     "key": "C157",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "The engines' double read refuses bignum spellings and misreports NaN",
-    "evidence": "Found by group 9 while scoping #2483 (rust 79857da256, tclvm and runtime/rust alike). `format %g 99999999999999999999` and `format %g 0x10000000000000000` raise `expected floating-point number but got ...` on 8.4-9.1, where tclsh prints 1e+20 and 1.84467e+19. `format %g NaN`: tclsh 8.4.20 prints nan; 8.5.19 raises `floating point value is Not a Number` (no code); 8.6.18-9.1.0 add `TCL VALUE DOUBLE NAN`. Both engines raise `expected floating-point number but got \"NaN\"`. `lsort -real {NaN 1}` sorts in both engines where 8.5+ raise the NaN error. tclsh 8.4 reads `format %g 017` as 17 (strtod decimal) where both engines print 15. Owner: ValueOps::as_double in each engine through the shared number reader. Blocks C146: routing -real keys through the engine read would regress bignum keys until this lands. The exact VM regression is red and the shared reader matches the native command outcomes across a 1,413-word standalone matrix. Full products and gates are pending. See notes/2933/README.md."
+    "evidence": "Found by group 9 while scoping #2483 (rust 79857da256, tclvm and runtime/rust alike). `format %g 99999999999999999999` and `format %g 0x10000000000000000` raise `expected floating-point number but got ...` on 8.4-9.1, where tclsh prints 1e+20 and 1.84467e+19. `format %g NaN`: tclsh 8.4.20 prints nan; 8.5.19 raises `floating point value is Not a Number` (no code); 8.6.18-9.1.0 add `TCL VALUE DOUBLE NAN`. Both engines raise `expected floating-point number but got \"NaN\"`. `lsort -real {NaN 1}` sorts in both engines where 8.5+ raise the NaN error. tclsh 8.4 reads `format %g 017` as 17 (strtod decimal) where both engines print 15. Owner: ValueOps::as_double in each engine through the shared number reader. Blocks C146: routing -real keys through the engine read would regress bignum keys until this lands. The exact VM regression is red and the shared reader matches the native command outcomes across a 1,413-word standalone matrix. Full products and gates are pending. See notes/2933/README.md. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C158",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "Numeric read errors carry the wrong -errorcode or message",
-    "evidence": "Found by group 9 sweeping #2483 (notes/2483/sweep.tcl, tclvm rust 79857da256 against tclsh 9.0.5): `format %d 0.5`, `format %x 1e300` and `lsort -integer {0.5 1}` give `TCL VALUE NUMBER` where tclsh gives `TCL VALUE INTEGER`; `binary format d abc` and `expr {bool(abc)}` leave errorCode NONE where tclsh sets `TCL VALUE NUMBER`; `expr {isqrt(-1e400)}` raises `integer value too large to represent` where tclsh raises `square root of negative argument` (ARITH DOMAIN). runtime/rust: `expr {double(abc)}` says `expected number but got \"abc\"` where tclsh says `expected floating-point number`; at 8.5 `max(abc,1)`/`min(abc,1)` likewise, with a code tclsh 8.5 does not set. The VM regression failed at the held-value error codes on the fresh integrated baseline. The candidate preserves the numeric representation and shares the binary and math read refusals. See notes/2933/README.md."
+    "evidence": "Found by group 9 sweeping #2483 (notes/2483/sweep.tcl, tclvm rust 79857da256 against tclsh 9.0.5): `format %d 0.5`, `format %x 1e300` and `lsort -integer {0.5 1}` give `TCL VALUE NUMBER` where tclsh gives `TCL VALUE INTEGER`; `binary format d abc` and `expr {bool(abc)}` leave errorCode NONE where tclsh sets `TCL VALUE NUMBER`; `expr {isqrt(-1e400)}` raises `integer value too large to represent` where tclsh raises `square root of negative argument` (ARITH DOMAIN). runtime/rust: `expr {double(abc)}` says `expected number but got \"abc\"` where tclsh says `expected floating-point number`; at 8.5 `max(abc,1)`/`min(abc,1)` likewise, with a code tclsh 8.5 does not set. The VM regression failed at the held-value error codes on the fresh integrated baseline. The candidate preserves the numeric representation and shares the binary and math read refusals. See notes/2933/README.md. [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C159",
@@ -1591,9 +1591,9 @@
   {
     "key": "C168",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "title": "string is wideinteger is bounded to i64 before 9.0, and -failindex reports -1 for a junk-suffixed bignum",
-    "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08)."
+    "evidence": "Found by group 12 during #2333. notes/2333/group12/siw.tcl, siw85.tcl: tclsh 8.5.19 and 8.6.18 accept `string is wideinteger` up to magnitude 2^64-1 (9223372036854775808, -18446744073709551615, 0xffffffffffffffff), command and 8.6 compiled; tclvm caps at i64 on both. sii3.tcl: for `99999999999999999999x` and `18446744073709551615x` tclsh 8.5-9.1 report -failindex 20 (TclParseNumber's stop), tclvm -1 (string_is::scan_integer refuses a past-wide bignum before checking the tail); 8.4 reports -1 whenever strtol's leading value is outside C int. Fix with #2333's string is width change. Owner: group 12 agent (2026-12-08). [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C169",
@@ -1906,10 +1906,10 @@
   {
     "key": "C212",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "owner": "S1 audit, codex/audit-2933-number-read",
     "title": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm",
-    "evidence": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm. Found in the #2333 group 12 vectors on rust fdac253532 (87 of 90 match; the other two are C158). Owner: tcl-cmd-core numeric reads per release (S1), unassigned. The audit confirmed no active PR for C212 and opened a worktree at rust d3f6e2d34. The exact Tcl witness and 25 native reference executions cover leading-zero decimal, hexadecimal, range, NaN payload and Unicode whitespace controls on 8.4–9.1. Fresh TclVM and standalone runtime each match 20 of 25 runs on rust d3f6e2d34. All five Tcl 8.4 fixtures diverge, while every later release matches. The fresh CLI and settled LSP emitted codes agree in all 25 comparisons. Deferred until S1 can supply both the legacy wide-integer and C floating-point reads with their range and fail-index semantics. See notes/release-2.2.8/engine-reference/c212/README.md. The exact numeric core test is red at 09. The standalone candidate reader matches all five references. [S1 progress](notes/2933/README.md)"
+    "evidence": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm. Found in the #2333 group 12 vectors on rust fdac253532 (87 of 90 match; the other two are C158). Owner: tcl-cmd-core numeric reads per release (S1), unassigned. The audit confirmed no active PR for C212 and opened a worktree at rust d3f6e2d34. The exact Tcl witness and 25 native reference executions cover leading-zero decimal, hexadecimal, range, NaN payload and Unicode whitespace controls on 8.4–9.1. Fresh TclVM and standalone runtime each match 20 of 25 runs on rust d3f6e2d34. All five Tcl 8.4 fixtures diverge, while every later release matches. The fresh CLI and settled LSP emitted codes agree in all 25 comparisons. Deferred until S1 can supply both the legacy wide-integer and C floating-point reads with their range and fail-index semantics. See notes/release-2.2.8/engine-reference/c212/README.md. The exact numeric core test is red at 09. The standalone candidate reader matches all five references. [S1 progress](notes/2933/README.md) [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C213",
@@ -2024,10 +2024,10 @@
   {
     "key": "C228",
     "github_issue": 2933,
-    "status": "fixing",
+    "status": "in review",
     "owner": "S1 audit, codex/audit-2933-number-read",
     "title": "O129 folds string is double 09 to true on Tcl 8.5 and 8.6",
-    "evidence": "Fresh tcl opt on rust d3f6e2d34 folds the reported literal and its signed and padded forms to true. Tcl 8.5 and 8.6 return false. Twenty of 75 runtime comparisons changed a value, including on the same profile and release. Stable, hexadecimal and fail-index controls preserve their results. Deferred until the fold and the runtime share the release's classification and can retain inputs whose release is unresolved. See notes/release-2.2.8/c228/README.md. The exact CLI regression stays red on c66259ff8. The fold now uses the shared reader in the working tree. [S1 progress](notes/2933/README.md)"
+    "evidence": "Fresh tcl opt on rust d3f6e2d34 folds the reported literal and its signed and padded forms to true. Tcl 8.5 and 8.6 return false. Twenty of 75 runtime comparisons changed a value, including on the same profile and release. Stable, hexadecimal and fail-index controls preserve their results. Deferred until the fold and the runtime share the release's classification and can retain inputs whose release is unresolved. See notes/release-2.2.8/c228/README.md. The exact CLI regression stays red on c66259ff8. The fold now uses the shared reader in the working tree. [S1 progress](notes/2933/README.md) [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) passed both local gates and 30 smoke tests at `c0eac4523`. [Fresh checks](notes/2933/README.md)."
   },
   {
     "key": "C229",
