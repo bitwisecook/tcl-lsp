@@ -1130,6 +1130,46 @@ fn callback_prefix_target_in_workspace(
     Some((receiver, word.to_owned(), is_classmethod, access))
 }
 
+/// Resolve the class and method side of an external receiver for rename.
+fn external_method_class(
+    analysis: &AnalysisResult,
+    (receiver, method, is_dollar): (&str, &str, bool),
+    cursor: u32,
+    workspace: Option<crate::definition::WorkspaceReceiver<'_>>,
+) -> Option<(String, bool)> {
+    // Substituted class objects can reach class methods directly.
+    if let Some(receiver_class) =
+        crate::definition::class_object_receiver_class(analysis, receiver, cursor)
+        && let Some(class) = crate::definition::classmethod_dispatch_class_in_workspace(
+            analysis,
+            &receiver_class,
+            method,
+            workspace,
+        )
+    {
+        return Some((class, true));
+    }
+    let binding =
+        crate::definition::receiver_class_and_bucket_at(analysis, receiver, is_dollar, cursor);
+    // The workspace can resolve a bare class command in another document.
+    if !is_dollar
+        && !receiver.starts_with('[')
+        && !matches!(
+            binding,
+            Some((_, crate::definition::MethodBucket::Instance))
+        )
+        && let Some(class) = crate::definition::classmethod_dispatch_class_in_workspace(
+            analysis, receiver, method, workspace,
+        )
+    {
+        return Some((class, true));
+    }
+    let class = binding.map(|(class, _)| class.clone()).or_else(|| {
+        crate::definition::workspace_constructed_class(&workspace?, analysis, receiver, cursor)
+    })?;
+    Some((class, false))
+}
+
 /// [`method_target_with_access`] with the **workspace tier** available for
 /// receiver classification.
 ///
@@ -1204,42 +1244,10 @@ pub fn method_target_with_access_in_workspace(
         {
             return Some((class_q.to_owned(), method, false, MethodAccess::Internal));
         }
-        // `[self class] m` / `[info object class $o] m` — a class-side call
-        // on the class the substitution names (#2599).
-        if let Some(receiver_class) =
-            crate::definition::class_object_receiver_class(analysis, &inst, cursor)
-            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
-                analysis,
-                &receiver_class,
-                &method,
-                workspace,
-            )
+        if let Some((class, is_classmethod)) =
+            external_method_class(analysis, (&inst, &method, is_dollar), cursor, workspace)
         {
-            return Some((class_q, method, true, MethodAccess::External));
-        }
-        let binding =
-            crate::definition::receiver_class_and_bucket_at(analysis, &inst, is_dollar, cursor);
-        // A bare class command can dispatch a classmethod from the workspace.
-        // Use the same lookup to exclude an instance binding at that name.
-        if !is_dollar
-            && !inst.starts_with('[')
-            && !matches!(
-                binding,
-                Some((_, crate::definition::MethodBucket::Instance))
-            )
-            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
-                analysis, &inst, &method, workspace,
-            )
-        {
-            return Some((class_q, method, true, MethodAccess::External));
-        }
-        // External `$obj method` — resolve `$obj`'s class.  Always
-        // instance-context too: a classmethod is never reached via `$obj`.
-        let class_q = binding.map(|(class, _)| class.clone()).or_else(|| {
-            crate::definition::workspace_constructed_class(&workspace?, analysis, &inst, cursor)
-        });
-        if let Some(class_q) = class_q {
-            return Some((class_q, method, false, MethodAccess::External));
+            return Some((class, method, is_classmethod, MethodAccess::External));
         }
     }
     // Inside a class body on one of its method / classmethod names — the
