@@ -42,7 +42,7 @@ use tcl_lexer::Span;
 use tcl_registry::{ArgRole, CommandRegistry, ScriptTiming, Traits};
 
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::ir::{CommandTokens, Module, Script, Statement, WordExpr, WordPart};
+use crate::ir::{CommandTokens, ExecutionNamespace, Module, Script, Statement, WordExpr, WordPart};
 use crate::ir_helpers::CommandWord;
 
 /// Where the load may first run each procedure of the module.
@@ -98,19 +98,25 @@ impl EagerInvocations {
         };
 
         let mut load = Self::default();
-        let mut at = |stmt: &Statement, caller: &str| {
-            let mut reach = Reach::default();
-            walk.statement(stmt, caller, &mut reach);
-            load.note(stmt.span().start(), reach);
+        let mut at = |script: &Script, namespace: &ExecutionNamespace| {
+            crate::ir::for_each_statement(script, &mut |stmt| {
+                let mut reach = Reach::default();
+                walk.statement(stmt, namespace, &mut reach);
+                load.note(stmt.span().start(), reach);
+            });
         };
-        crate::ir::for_each_statement(&ir_module.top_level, &mut |stmt| at(stmt, "::top"));
-        for (qname, unit) in &ir_module.body_units {
+        let top_namespace = ExecutionNamespace::exact(ir_module.top_level_command_namespace());
+        at(&ir_module.top_level, &top_namespace);
+        for unit in ir_module.body_units.values() {
             if owner(unit.span).is_none() {
-                crate::ir::for_each_statement(&unit.body, &mut |stmt| at(stmt, qname));
+                at(
+                    &unit.body,
+                    &ExecutionNamespace::exact(unit.execution_namespace.as_str()),
+                );
             }
         }
         for method in ir_module.methods.values() {
-            crate::ir::for_each_statement(&method.body, &mut |stmt| at(stmt, "::top"));
+            at(&method.body, &method.execution_namespace);
         }
 
         // What each procedure's own runs reach: its body and the bodies
@@ -118,15 +124,17 @@ impl EagerInvocations {
         let mut bodies: HashMap<&str, Reach> = HashMap::new();
         for (qname, procedure) in &ir_module.procedures {
             let reach = bodies.entry(qname.as_str()).or_default();
+            let namespace = ExecutionNamespace::exact(procedure.execution_namespace.as_str());
             crate::ir::for_each_statement(&procedure.body, &mut |stmt| {
-                walk.statement(stmt, qname, reach);
+                walk.statement(stmt, &namespace, reach);
             });
         }
-        for (qname, unit) in &ir_module.body_units {
+        for unit in ir_module.body_units.values() {
             if let Some(owner) = owner(unit.span) {
                 let reach = bodies.entry(owner).or_default();
+                let namespace = ExecutionNamespace::exact(unit.execution_namespace.as_str());
                 crate::ir::for_each_statement(&unit.body, &mut |stmt| {
-                    walk.statement(stmt, qname, reach);
+                    walk.statement(stmt, &namespace, reach);
                 });
             }
         }
@@ -385,14 +393,20 @@ struct Invocation<'w> {
 }
 
 impl Walk<'_> {
-    /// What `stmt`, run in `caller`, may run: its own command and the
+    fn target(&self, head: &str, namespace: &ExecutionNamespace) -> Option<String> {
+        super::resolve_internal_call_in_namespace(head, namespace.for_head(head)?, |qname| {
+            self.known.contains(qname)
+        })
+    }
+
+    /// What `stmt`, run in `namespace`, may run: its own command and the
     /// commands its words substitute. The statements nested in it are
     /// visited apart.
-    fn statement(&self, stmt: &Statement, caller: &str, reach: &mut Reach) {
+    fn statement(&self, stmt: &Statement, namespace: &ExecutionNamespace, reach: &mut Reach) {
         let substitutions = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
         reach.unnamed |= substitutions.opaque;
         for words in substitutions.all_commands() {
-            self.recovered(words, caller, reach);
+            self.recovered(words, namespace, reach);
         }
         let (Statement::Call {
             command,
@@ -440,14 +454,14 @@ impl Walk<'_> {
                 }),
                 held,
             },
-            caller,
+            namespace,
             0,
             reach,
         );
     }
 
     /// A command a substitution runs.
-    fn recovered(&self, words: &[CommandWord], caller: &str, reach: &mut Reach) {
+    fn recovered(&self, words: &[CommandWord], namespace: &ExecutionNamespace, reach: &mut Reach) {
         let Some((head, args)) = words.split_first() else {
             return;
         };
@@ -466,7 +480,7 @@ impl Walk<'_> {
                 expands: args.iter().any(|word| word.expanded),
                 held: false,
             },
-            caller,
+            namespace,
             0,
             reach,
         );
@@ -478,12 +492,22 @@ impl Walk<'_> {
     /// nor one the registry describes may run any procedure: a procedure
     /// renamed (`rename runner early`) or aliased, an object, or a command
     /// the `unknown` handler or a package supplies.
-    fn invocation(&self, call: &Invocation<'_>, caller: &str, depth: u32, reach: &mut Reach) {
-        match super::resolve_internal_call(call.head, caller, self.known) {
+    fn invocation(
+        &self,
+        call: &Invocation<'_>,
+        namespace: &ExecutionNamespace,
+        depth: u32,
+        reach: &mut Reach,
+    ) {
+        match self.target(call.head, namespace) {
             Some(target) => {
                 reach.named.insert(target);
             }
-            None if self.registry.get(call.command).is_none() => reach.unnamed = true,
+            None if namespace.for_head(call.head).is_none()
+                || self.registry.get(call.command).is_none() =>
+            {
+                reach.unnamed = true;
+            }
             None => {}
         }
         let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
@@ -492,12 +516,13 @@ impl Walk<'_> {
             reach.unnamed = true;
         }
         if traits.contains(Traits::INVOKES_USER_PROC)
-            && let Some(target) = call
-                .args
-                .first()
-                .and_then(|name| super::resolve_internal_call(name, caller, self.known))
+            && let Some(name) = call.args.first()
         {
-            reach.named.insert(target);
+            if let Some(target) = self.target(name, namespace) {
+                reach.named.insert(target);
+            } else if namespace.for_head(name).is_none() {
+                reach.unnamed = true;
+            }
         }
         if call.held
             || traits.intersects(Traits::DEFINES_PROCEDURE.union(Traits::BODY_RUNS_IN_OWN_FRAME))
@@ -533,7 +558,7 @@ impl Walk<'_> {
                         if role != ArgRole::LambdaLiteral
                             && call.literal.get(index).copied().unwrap_or(false) =>
                     {
-                        self.script(text, caller, depth + 1, reach);
+                        self.script(text, namespace, depth + 1, reach);
                     }
                     _ => reach.unnamed = true,
                 }
@@ -542,7 +567,7 @@ impl Walk<'_> {
     }
 
     /// What a script run at once runs, command by command.
-    fn script(&self, text: &str, caller: &str, depth: u32, reach: &mut Reach) {
+    fn script(&self, text: &str, namespace: &ExecutionNamespace, depth: u32, reach: &mut Reach) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             reach.unnamed = true;
             return;
@@ -556,15 +581,21 @@ impl Walk<'_> {
                 continue;
             }
             let tokens = CommandTokens::from_segmented(&map, self.config, command);
-            self.words(&tokens.word_exprs, caller, depth, reach);
+            self.words(&tokens.word_exprs, namespace, depth, reach);
         }
     }
 
     /// One command of a script: the commands its words substitute, then the
     /// command itself.
-    fn words(&self, words: &[WordExpr], caller: &str, depth: u32, reach: &mut Reach) {
+    fn words(
+        &self,
+        words: &[WordExpr],
+        namespace: &ExecutionNamespace,
+        depth: u32,
+        reach: &mut Reach,
+    ) {
         for word in words {
-            self.substitutions(word, caller, depth, reach);
+            self.substitutions(word, namespace, depth, reach);
         }
         let Some((head, args)) = words.split_first() else {
             return;
@@ -586,30 +617,36 @@ impl Walk<'_> {
                     .any(|word| matches!(word, WordExpr::Expand { .. })),
                 held: false,
             },
-            caller,
+            namespace,
             depth,
             reach,
         );
     }
 
     /// The commands `word` substitutes.
-    fn substitutions(&self, word: &WordExpr, caller: &str, depth: u32, reach: &mut Reach) {
+    fn substitutions(
+        &self,
+        word: &WordExpr,
+        namespace: &ExecutionNamespace,
+        depth: u32,
+        reach: &mut Reach,
+    ) {
         match word {
             WordExpr::CommandSubstitution { spelling, .. } => {
-                self.bracket(spelling, caller, depth, reach);
+                self.bracket(spelling, namespace, depth, reach);
             }
             WordExpr::Template { parts, .. } => {
                 for part in parts {
                     match part {
                         WordPart::CommandSubstitution { spelling, .. } => {
-                            self.bracket(spelling, caller, depth, reach);
+                            self.bracket(spelling, namespace, depth, reach);
                         }
                         WordPart::Opaque { .. } => reach.unnamed = true,
                         WordPart::Text { .. } | WordPart::Variable { .. } => {}
                     }
                 }
             }
-            WordExpr::Expand { word, .. } => self.substitutions(word, caller, depth, reach),
+            WordExpr::Expand { word, .. } => self.substitutions(word, namespace, depth, reach),
             WordExpr::Opaque { .. } => reach.unnamed = true,
             WordExpr::Literal { .. }
             | WordExpr::BracedLiteral { .. }
@@ -618,12 +655,18 @@ impl Walk<'_> {
     }
 
     /// The script a `[…]` substitution runs.
-    fn bracket(&self, spelling: &str, caller: &str, depth: u32, reach: &mut Reach) {
+    fn bracket(
+        &self,
+        spelling: &str,
+        namespace: &ExecutionNamespace,
+        depth: u32,
+        reach: &mut Reach,
+    ) {
         match spelling
             .strip_prefix('[')
             .and_then(|inner| inner.strip_suffix(']'))
         {
-            Some(inner) => self.script(inner, caller, depth + 1, reach),
+            Some(inner) => self.script(inner, namespace, depth + 1, reach),
             None => reach.unnamed = true,
         }
     }
@@ -635,4 +678,77 @@ const fn is_literal(word: &WordExpr) -> bool {
         word,
         WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EagerInvocations;
+    use crate::ir::ExecutionNamespace;
+    use crate::lowering::lower_script_module_for_bytecode;
+    use tcl_lexer::LexerConfig;
+    use tcl_registry::model::ingress::static_context_for;
+
+    #[test]
+    fn eager_invocations_resolve_heads_in_the_runtime_script_namespace() {
+        let source = "proc ::run {} {return global}\nproc run {} {return worker}\nrun\n::run\n";
+        let context = static_context_for("tcl9.0");
+        let module = lower_script_module_for_bytecode(
+            source,
+            "worker",
+            context.commands(),
+            LexerConfig::for_profile(context.commands().profile()),
+            context.commands().profile(),
+            false,
+        );
+        assert_eq!(module.top_level_namespace, "::worker");
+        let position = |command| {
+            u32::try_from(source.find(command).expect("test call") + 1).expect("test call offset")
+        };
+        let eager = EagerInvocations::of(&module, context.commands());
+        assert_eq!(eager.named("::worker::run"), Some(position("\nrun\n")));
+        assert_eq!(eager.named("::run"), Some(position("\n::run\n")));
+    }
+
+    #[test]
+    fn eager_invocations_keep_nested_scripts_distinct_from_the_method_namespace() {
+        let source = r"namespace eval ::worker {}
+proc ::run {} {return global}
+proc ::worker::run {} {return worker}
+oo::class create Example {
+    method invoke {} {
+        run
+        ::run
+        ::namespace eval ::worker {run}
+    }
+}
+";
+        let context = static_context_for("tcl9.0");
+        let module = lower_script_module_for_bytecode(
+            source,
+            "",
+            context.commands(),
+            LexerConfig::for_profile(context.commands().profile()),
+            context.commands().profile(),
+            false,
+        );
+        let method = module.methods.values().next().expect("retained method");
+        assert_eq!(
+            method.execution_namespace,
+            ExecutionNamespace::RuntimeSelected
+        );
+        let position = |prefix: &str| {
+            u32::try_from(source.find(prefix).expect("test call") + prefix.len())
+                .expect("test call offset")
+        };
+        let eager = EagerInvocations::of(&module, context.commands());
+        assert_eq!(
+            eager.runs("::worker::run").collect::<Vec<_>>(),
+            [position("        ::namespace eval ::worker {")],
+        );
+        assert_eq!(
+            eager.runs("::run").collect::<Vec<_>>(),
+            [position("        run\n        ")],
+            "relative method heads must not resolve in the global namespace",
+        );
+    }
 }

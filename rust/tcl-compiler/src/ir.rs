@@ -2228,6 +2228,15 @@ impl Module {
         }
     }
 
+    /// The namespace for the module's script or separately compiled procedure body.
+    pub(crate) fn top_level_command_namespace(&self) -> &str {
+        if self.top_level_namespace.is_empty() {
+            "::"
+        } else {
+            &self.top_level_namespace
+        }
+    }
+
     /// Executable roots whose invocation is independent of an enclosing
     /// statement: the module load script, retained procedures and methods,
     /// and retained replacement methods.
@@ -2243,11 +2252,7 @@ impl Module {
     pub(crate) fn independent_executable_script_roots(&self) -> Vec<(&Script, ExecutionNamespace)> {
         let mut roots = vec![(
             &self.top_level,
-            ExecutionNamespace::exact(if self.top_level_namespace.is_empty() {
-                "::".to_owned()
-            } else {
-                self.top_level_namespace.clone()
-            }),
+            ExecutionNamespace::exact(self.top_level_command_namespace()),
         )];
 
         let mut procedures: Vec<_> = self.procedures.iter().collect();

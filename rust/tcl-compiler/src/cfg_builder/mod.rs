@@ -3854,20 +3854,16 @@ fn build_cfg_inner_with_context(
         }
     };
 
-    let top_namespace = if module.top_level_namespace.is_empty() {
-        "::".to_owned()
-    } else {
-        module.top_level_namespace.clone()
-    };
+    let top_namespace = module.top_level_command_namespace();
     let top_timeline = command_bindings.source_binding_timeline(
         &module.top_level,
         registry,
-        &crate::ir::ExecutionNamespace::exact(top_namespace.as_str()),
+        &crate::ir::ExecutionNamespace::exact(top_namespace),
         true,
         &module.procedures,
     );
     let mut top_builder = new_builder(!defer_top_level)
-        .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace.clone()))
+        .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace))
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
     let mut top_cfg = top_builder.build_top_level_function(&module.top_level);
@@ -4052,7 +4048,7 @@ pub fn build_cfg_procedure_with_upvars_and_config(
 pub(crate) fn build_cfg_function_with_prepared_context(
     name: &str,
     script: &Script,
-    inline_loops: bool,
+    execution_namespace: &str,
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: &PreparedCfgContext,
@@ -4061,8 +4057,8 @@ pub(crate) fn build_cfg_function_with_prepared_context(
     build_cfg_function_with_upvars_inner(
         name,
         script,
-        crate::ir::ExecutionNamespace::exact(command_namespace(name)),
-        inline_loops,
+        crate::ir::ExecutionNamespace::exact(execution_namespace),
+        true,
         registry,
         plain_command_dispatch,
         context.context.clone(),

@@ -269,6 +269,9 @@ lambdas, `namespace eval` bodies) under synthetic qualified names such as
 `::apply#0`; they exist purely so CFG → SSA → SCCP → taint reaches inside the
 body, and at runtime each still executes through its own
 `Statement::Barrier`, so bytecode is unaffected by whether one was recorded.
+Lowering stores each body's execution namespace alongside its label. Call
+resolution uses that namespace, while analysis identifies the body's CFG
+and variable scope by its kind and label.
 `lambda_body_units` names the subset of `body_units` that are closed lambda
 frames, which is the only subset read-before-set (`W210`) runs over.
 
