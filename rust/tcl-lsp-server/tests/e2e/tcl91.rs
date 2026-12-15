@@ -898,3 +898,63 @@ attrs pathnames
         assert!(labels(&lsp.completion(&uri, line, column)).contains("pathnames"));
     }
 }
+
+#[test]
+fn tk_attribute_table_coexists_with_a_namespace_local_object() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+oo::class create C {method bark {} {return local}}
+tk attribtable obj
+namespace eval app {
+    C create obj
+    obj bark
+}
+::app::obj bark
+obj pathnames
+",
+    );
+
+    let hovers: Vec<_> = [(6, 10), (8, 12)]
+        .into_iter()
+        .map(|(line, column)| hover_text(&lsp.hover(&uri, line, column)))
+        .collect();
+    assert!(
+        hovers.iter().all(|hover| hover.contains("bark")),
+        "expected the namespace-local object methods, got {hovers:?}"
+    );
+    for (line, column) in [(6, 9), (8, 11)] {
+        assert!(labels(&lsp.completion(&uri, line, column)).contains("bark"));
+    }
+    assert!(hover_text(&lsp.hover(&uri, 9, 5)).contains("pathnames"));
+    assert!(labels(&lsp.completion(&uri, 9, 5)).contains("pathnames"));
+    assert!(!codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+}
+
+#[test]
+fn tk_attribute_table_factory_observes_proc_declared_after_the_caller() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc make {} {
+    tk attribtable attrs
+    attrs pathnames
+}
+proc tk {args} {return swallowed}
+make
+",
+    );
+
+    let hover = hover_text(&lsp.hover(&uri, 4, 11));
+    assert!(
+        !hover.contains("pathnames"),
+        "expected the later proc declaration to shadow the factory, got {hover:?}"
+    );
+    assert!(!labels(&lsp.completion(&uri, 4, 11)).contains("pathnames"));
+}
