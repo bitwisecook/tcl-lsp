@@ -29,3 +29,5 @@ The focused regression passed on `3fcb00263`. Fresh `tcl-cli`, `tcl-lsp-server` 
 The Rust smoke tier passed all 30 tests and `make prep-pr NPROC=4` left the worktree clean. The exact tested head `3fcb00263b657ac003003feed6fc4cb24be8b211` is open into `rust` at `d74864b26`. CI and review are pending. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033)
 
 Review completed on `3fcb00263b657ac003003feed6fc4cb24be8b211` with no findings or review threads. CI is still running. [Review result](https://github.com/bitwisecook/tcl-lsp/pull/3033#issuecomment-7726244544)
+
+PR #3033 passed 32 CI checks and merged to `rust` at `91bc60a18ed458a5d09159020eecf891a174d066`. The fresh merged product replay and the loop, load-order, option-terminator and isolated-body regressions are running.

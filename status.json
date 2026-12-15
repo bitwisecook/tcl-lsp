@@ -1892,12 +1892,12 @@
   },
   "2944": {
     "status": "fixing",
-    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. All 10,715 compiler tests, both local gates and 30 smoke tests passed. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033) is open into rust at 3fcb00263. Review is clean on that head and CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3033#issuecomment-7726244544) [Evidence](notes/2944/README.md).",
+    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. All 10,715 compiler tests, both local gates and 30 smoke tests passed. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033) merged at rust 91bc60a18 after 32 passing CI checks and a clean review. Fresh merged verification is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3033#issuecomment-7726244544) [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
     "status": "fixing",
-    "note": "Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests then passed with the shared source identity at 132d5395d. The fresh CLI/LSP candidate replay is running. [Repro and controls](notes/2945/README.md).",
+    "note": "Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests passed at 132d5395d. Fresh CLI/LSP removed all five duplicate notices and kept the set key stable when an unused alias was removed. A real spec edit still reloads the commands. The candidate merged current rust into cf778f6b9 for full validation. [Repro and controls](notes/2945/README.md).",
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {
