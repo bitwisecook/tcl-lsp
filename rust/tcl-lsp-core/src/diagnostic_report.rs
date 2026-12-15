@@ -42,7 +42,7 @@ use std::sync::Arc;
 
 use tcl_bigip::rule_extract::{EmbeddedRule, find_embedded_rules};
 use tcl_bigip::validator::{ConfigDiagnostic, validate_bigip_source};
-use tcl_compiler::analyser::types::StubCommandDef;
+use tcl_compiler::analyser::types::{StubCommandDef, build_declared_surface};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::run_all_checks_with_options;
@@ -56,12 +56,12 @@ use tcl_registry::f5::IruleModule;
 
 use crate::diagnostic_policy::{Directives, Finding, Policy, Producer, Report, apply};
 use crate::source_decode::{DecodeReport, encoding_integrity_diagnostics};
-use crate::source_style::{DEFAULT_LINE_ENDING, style_diagnostics};
+use crate::source_style::{DEFAULT_LINE_ENDING, style_diagnostics_with_commands};
 use crate::sslictcl_diagnostics;
 
 /// Which source-text producers run for a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SourcePass {
+pub enum SourcePass<'a> {
     /// A Tcl document: the style pass (W111 line length, W112 trailing
     /// whitespace, W115 comment continuation, W118 line endings) with the
     /// byte-integrity checks (W107, W109). `line_length` is the W111
@@ -69,6 +69,8 @@ pub enum SourcePass {
     Tcl {
         /// `tclLsp.style.lineLength`.
         line_length: usize,
+        /// The analyser's inline and sidecar declarations for this document.
+        stub_commands: &'a [StubCommandDef],
     },
     /// A non-Tcl F5 model document (BIG-IP configuration, iApp APL), which
     /// never runs the Tcl analyser: only the integrity codes and W305, which
@@ -91,7 +93,7 @@ pub struct DocumentSource<'a> {
     /// The document's dialect.
     pub dialect: &'static DialectProfile,
     /// Which source-text producers run.
-    pub pass: SourcePass,
+    pub pass: SourcePass<'a>,
 }
 
 /// The report for one document: `produced` — the findings the surface's own
@@ -109,14 +111,24 @@ pub fn document_report(
     let mut findings = produced;
     let line_index = LineIndex::new_lsp(doc.text);
     match doc.pass {
-        SourcePass::Tcl { line_length } => {
+        SourcePass::Tcl {
+            line_length,
+            stub_commands,
+        } => {
+            let declared =
+                (!stub_commands.is_empty()).then(|| build_declared_surface(stub_commands));
+            let commands = tcl_registry::model::DocumentCommandSurface::new(
+                crate::registry_for_dialect_profile(doc.dialect),
+                declared.as_ref(),
+            );
             findings.extend(
-                style_diagnostics(
+                style_diagnostics_with_commands(
                     doc.text,
                     line_length,
                     DEFAULT_LINE_ENDING,
                     doc.decode,
                     doc.dialect,
+                    commands,
                 )
                 .into_iter()
                 .map(|d| Finding::from_style(d, doc.text, &line_index)),
@@ -616,7 +628,10 @@ mod tests {
             analysis_text: text,
             decode: None,
             dialect: tcl9(),
-            pass: SourcePass::Tcl { line_length: 120 },
+            pass: SourcePass::Tcl {
+                line_length: 120,
+                stub_commands: &[],
+            },
         }
     }
 
@@ -691,7 +706,10 @@ mod tests {
             analysis_text: &analysis_text,
             decode: Some(&decode),
             dialect: tcl9(),
-            pass: SourcePass::Tcl { line_length: 120 },
+            pass: SourcePass::Tcl {
+                line_length: 120,
+                stub_commands: &[],
+            },
         };
         let report = document_report(&doc, Vec::new(), &PolicyBuilder::new().build());
         let at = u32::try_from(text.find('\u{fffd}').expect("a replacement character"))

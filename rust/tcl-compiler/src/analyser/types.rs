@@ -3461,15 +3461,17 @@ impl StubCommandDef {
     }
 }
 
-/// Ingest a slice of [`StubCommandDef`] records as the document's
+/// Ingest [`StubCommandDef`] records as the document's
 /// [`tcl_registry::model::DeclaredSurface`].
 ///
-/// Declarations are ingested in slice order and a later one of the same
+/// Declarations are ingested in order and a later one of the same
 /// name replaces an earlier one, which is both the directive's documented
 /// "last one wins" rule and what makes an inline block override a
 /// workspace sidecar (the caller ingests sidecar declarations first).
 #[must_use]
-pub fn build_declared_surface(defs: &[StubCommandDef]) -> tcl_registry::model::DeclaredSurface {
+pub fn build_declared_surface<'a>(
+    defs: impl IntoIterator<Item = &'a StubCommandDef>,
+) -> tcl_registry::model::DeclaredSurface {
     let mut surface = tcl_registry::model::DeclaredSurface::new();
     for def in defs {
         surface.declare(def.to_declared_command());
