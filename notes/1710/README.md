@@ -68,3 +68,5 @@ The complete Studio suite passed 344 tests on `ced625ddc`. SpecTcl then stopped 
 After the snapshot refresh, `cargo test --locked -p tcl-spec-studio -p tcl-spectcl` passed 344 Studio and 493 SpecTcl tests, with one existing ignore. The remaining four crates' doctests passed 11 tests with one existing ignore. The source files are identical to the head that passed the other 18,505 crate tests. The total is 19,353 passing tests and doctests and 13 existing ignores. `make rust-check` is now running on `630148af3`.
 
 The first `make rust-check` on `630148af3` found that `subcommand_rest` had 103 lines against Clippy's limit of 100. Commit `4e6912dcd` moves the identical factory-field insertion to `subcommand_identity`, which already drafts the other subcommand argument positions. A source comparison confirms that the rest of the file is byte-identical. The full Studio suite and both gates are running on the new head.
+
+The Studio suite passed again on `4e6912dcd`. `make rust-check` passed on that head, including fmt, Clippy, command and callback coverage, and the generated reference checks. `make prep-pr` is running.
