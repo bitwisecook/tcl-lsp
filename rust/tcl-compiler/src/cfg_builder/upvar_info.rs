@@ -672,7 +672,7 @@ fn walk_stmt(
     info: &mut UpvarInfo,
     substitutions: &mut BodySubstitutions<'_>,
 ) {
-    record_embedded_aliases(
+    record_embedded_frame_effects(
         substitutions.get(stmt),
         params,
         registry,
@@ -952,9 +952,9 @@ fn walk_stmt(
     }
 }
 
-/// A substitution runs in the surrounding frame. Recover its alias
+/// A substitution runs in the surrounding frame. Record calls and alias
 /// effects from the same structured words the outer-scope walk reads.
-fn record_embedded_aliases(
+fn record_embedded_frame_effects(
     substitutions: &crate::ir_helpers::EvaluatedCommandSubstitutions,
     params: &[String],
     registry: &CommandRegistry,
@@ -971,10 +971,11 @@ fn record_embedded_aliases(
         };
         if let Some(bindings) = bindings {
             bindings.for_each_resolved_command_words(words, namespace, |target, invocation| {
-                if target.registry_backed
-                    && registry
-                        .frame_effect(&target.command)
-                        .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
+                if !target.registry_backed {
+                    record_plain_call(&target.command, info);
+                } else if registry
+                    .frame_effect(&target.command)
+                    .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
                 {
                     let written: Vec<_> = target
                         .prepended
