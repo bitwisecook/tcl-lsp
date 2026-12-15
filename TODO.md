@@ -23,13 +23,13 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | verified complete | 398 |
 | other chat | 39 |
 | performance test | 34 |
-| investigating | 29 |
+| investigating | 28 |
 | deferred | 18 |
 | reproduced | 16 |
 | performance bad | 5 |
 | blocked | 4 |
 | partly fixed | 4 |
-| fixing | 2 |
+| fixing | 3 |
 | open | 2 |
 | closed not planned | 1 |
 
@@ -399,7 +399,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) [audit S19] Use EagerInvocations for load-time call order — The shared EagerInvocations owner from ca43e8791 and retirement of CallGraph are on rust. A clean fb95256f8 build passed all 72 CLI and settled LSP pairs, 72 exact TclVM transcripts, and all five existing #2289 regressions. GitHub is closed as completed. [Evidence](notes/2943/README.md) and [verification](https://github.com/bitwisecook/tcl-lsp/issues/2943#issuecomment-7718083378).
 - [verified complete] [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) [audit S20/S21] Share loop facts and deferred analyser decisions — [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033) merged at rust 91bc60a18 after 32 passing CI checks and a clean review. The fresh merged build passed all 136 CLI/LSP and TclVM/Tcl comparisons, eight W304 editor-edit controls and 35 focused regressions. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2944#issuecomment-7726893288) [Evidence](notes/2944/README.md).
 - [fixing] [#2945](https://github.com/bitwisecook/tcl-lsp/issues/2945) [audit S23] Give pack files one shared identity — Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests passed at 132d5395d. Fresh CLI/LSP removed all five duplicate notices and kept the set key stable when an unused alias was removed. A real spec edit still reloads the commands. Fresh cf778f6b9 products repeated all 20 arity pairs, both reload controls and 32 Tcl executions on current rust. All 16,207 tests and doctests, both local gates and 30 smoke tests passed. [PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) has a clean review on cf778f6b9 and CI is running. [Repro and controls](notes/2945/README.md).
-- [investigating] [#2946](https://github.com/bitwisecook/tcl-lsp/issues/2946) [audit S24] Fold document stub discovery into DocumentCommandSurface — Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and passed all 16 controls. They also reproduced the two missing sidecar variable-role token cases and passed the six nearby controls. Eight catalogue-body edits and 64 token-fixture executions matched the pinned Tcl references. The four fail-first regressions are running. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).
+- [fixing] [#2946](https://github.com/bitwisecook/tcl-lsp/issues/2946) [audit S24] Fold document stub discovery into DocumentCommandSurface — Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and passed all 16 controls. They also reproduced the two missing sidecar variable-role token cases and passed the six nearby controls. Eight catalogue-body edits and 64 token-fixture executions matched the pinned Tcl references. The red commit c7713e384 records the three expected failures and the passing value-role control. The shared document-surface candidate is running its focused suites. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).
 - [investigating] [#2947](https://github.com/bitwisecook/tcl-lsp/issues/2947) [audit S26] Carry the execution namespace on BodyUnit — Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 91bc60a18 has the CLI collision and non-global call resolution regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).
 - [performance bad] [#2948](https://github.com/bitwisecook/tcl-lsp/issues/2948) [audit P21] Avoid materialising all character units for one string index read — Tracks P21. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [performance test] [#2949](https://github.com/bitwisecook/tcl-lsp/issues/2949) [audit P22] Make Tcl string first and last scale on repeated prefixes — Tracks P22. See the [residual issue index](notes/residual-issues.md) for linked evidence.
