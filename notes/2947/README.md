@@ -33,3 +33,5 @@ Fresh `2a4306281` CLI, LSP server and TclVM products passed the same 56 diagnost
 The complete `cargo test --locked -p tcl-compiler -p tcl-cli` run passed 11,184 tests and doctests on `2a4306281`, including all five regressions, with zero failures and six existing ignored tests. The branch merged current `rust` `7a085a92c` into `1b58da135`. Its fresh replay and repeated suites are queued behind the #2946 merged replay.
 
 Fresh integrated `1b58da135` products repeated all 56 CLI, settled LSP and TclVM comparisons and 192 exact Tcl rewrites against the eight pinned releases. The collision and renamed control both lose the same dead assignment. The touched-crate suites are running again on this head.
+
+The integrated `1b58da135` head passed the complete `tcl-compiler` and `tcl-cli` suites again with 11,184 passes, zero failures and six existing ignored tests and doctests. The command-role ledger refresh and value-transfer drift check run before the two required local gates.
