@@ -2548,9 +2548,6 @@ pub struct AnalysisResult {
     /// last assignment wins, matching the global-by-var-name
     /// shape the W308 emitter already uses.
     pub instance_classes: HashMap<String, String>,
-    /// Constructor bindings from the walk or the per-item instance replay.
-    /// The diagnostic tail uses their positions to assign synthetic body scopes.
-    pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
     /// Owner-attributed object-handle provenance from the compilation unit's
     /// VTA-lite lattice ([`crate::object_types::object_handle_facts`]) — the
     /// carrier the object-handle unification is built on.

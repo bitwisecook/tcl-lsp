@@ -1369,6 +1369,9 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    /// Constructor bindings from the walk or per-item replay, keyed by
+    /// source offset so the diagnostic tail can assign synthetic body scopes.
+    pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
     /// Post-graft instance-creation replay queue for
     /// [`Self::replay_deferred_instances`]: `(site offset, from a method
     /// body, command, args, creation namespace)` — the shell's captures
@@ -1914,6 +1917,7 @@ impl Analyser {
             pending_w143: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            positioned_variable_constructors: std::collections::BTreeMap::new(),
             deferred_instance_replays: Vec::new(),
             pending_bareword_dispatch_sites: None,
             probe_skip_enclosing_fallback: false,
@@ -3739,6 +3743,7 @@ impl Analyser {
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.positioned_variable_constructors.clear();
         self.deferred_instance_replays.clear();
         // Normally drained by the replay, but a walk that never runs the
         // post-walk tail (`analyse_commands` with `finalise: false`) leaves

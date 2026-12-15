@@ -442,7 +442,7 @@ impl Analyser {
         let mut facts = crate::object_types::object_handle_facts(cu, registry);
         facts.add_body_constructors(
             cu,
-            std::mem::take(&mut self.result.positioned_variable_constructors),
+            std::mem::take(&mut self.positioned_variable_constructors),
         );
         self.result.object_handle_facts = facts;
     }
