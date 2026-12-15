@@ -1891,8 +1891,8 @@
     "owner": "2.2.8 audit, codex/audit-2943-eager-invocations"
   },
   "2944": {
-    "status": "investigating",
-    "note": "The dedicated rust build at e1dd49daf passed 64 CLI/LSP diagnostic pairs and TclVM transcripts covering nested loops and deferred diagnostic positions. The fail-first loop-view test is running. [Evidence](notes/2944/README.md).",
+    "status": "fixing",
+    "note": "Fresh rust e1dd49daf passed all 64 baseline comparisons. The fail-first test at 559c21caf failed because the shared loop view was absent. The d9d0b7d9c candidate adds the loop view and shares deferred sites with isolated body fragments. Focused verification is running. [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
