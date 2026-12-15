@@ -1892,7 +1892,7 @@
   },
   "2944": {
     "status": "fixing",
-    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. The compiler suite is running, with both pre-PR gates queued. [Evidence](notes/2944/README.md).",
+    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. All 10,715 compiler tests and make rust-check passed. The Rust smoke phase of make prep-pr is running. [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
