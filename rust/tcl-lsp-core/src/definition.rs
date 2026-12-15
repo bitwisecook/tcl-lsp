@@ -1595,9 +1595,40 @@ pub(crate) fn receiver_instance_class<'a>(
         .map(|cd| &cd.qualified_name)
 }
 
-/// Resolve a receiver at its dispatch site. A named Tcl command can carry a
-/// namespace-qualified instance binding. Variable receivers can fall back to
-/// the compiler's object-type lattice.
+/// Resolve a recorded instance or class at its dispatch site. A named Tcl
+/// command can carry a namespace-qualified instance binding.
+pub(crate) fn receiver_class_from_bindings_at<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+) -> Option<&'a String> {
+    if !is_dollar && !receiver.starts_with('[') && !analysis.instance_command_bindings.is_empty() {
+        let namespace = namespace_context_at(
+            &analysis.global_scope,
+            offset,
+            &analysis.namespace_overrides,
+        );
+        let path = analysis
+            .namespace_paths
+            .get(&namespace)
+            .map_or(&[][..], Vec::as_slice);
+        for name in tcl_syntax::naming::command_resolution_candidates(&namespace, path, receiver) {
+            if analysis.all_procs.contains_key(&name) {
+                break;
+            }
+            if analysis.created_instance_commands.contains(&name)
+                && let Some(class) = analysis.instance_classes.get(&name)
+            {
+                return Some(class);
+            }
+        }
+    }
+    receiver_instance_class(analysis, receiver, is_dollar)
+}
+
+/// Resolve a receiver through its recorded bindings, the object-type lattice
+/// or a constructor substitution.
 ///
 /// `instance_classes` answers first.  When it has no
 /// binding, a **singleton** class in the lattice's scope-keyed map
@@ -1618,24 +1649,7 @@ pub(crate) fn receiver_instance_class_at<'a>(
     is_dollar: bool,
     offset: u32,
 ) -> Option<&'a String> {
-    if !is_dollar && !analysis.instance_command_bindings.is_empty() {
-        let namespace = namespace_context_at(
-            &analysis.global_scope,
-            offset,
-            &analysis.namespace_overrides,
-        );
-        for name in tcl_syntax::naming::bareword_resolution_candidates(&namespace, receiver) {
-            if analysis.all_procs.contains_key(&name) {
-                break;
-            }
-            if analysis.created_instance_commands.contains(&name)
-                && let Some(class) = analysis.instance_classes.get(&name)
-            {
-                return Some(class);
-            }
-        }
-    }
-    if let Some(class) = receiver_instance_class(analysis, receiver, is_dollar) {
+    if let Some(class) = receiver_class_from_bindings_at(analysis, receiver, is_dollar, offset) {
         return Some(class);
     }
     if !is_dollar {

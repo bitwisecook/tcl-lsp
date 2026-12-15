@@ -3406,10 +3406,13 @@ fn method_dispatch_hover(
         return ControlFlow::Continue(());
     };
 
-    if let Some(class_q) =
-        crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
-        && let Some(text) =
-            obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
+    if let Some(class_q) = crate::definition::receiver_class_from_bindings_at(
+        analysis,
+        &inst,
+        is_dollar,
+        cursor_offset,
+    ) && let Some(text) =
+        obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }

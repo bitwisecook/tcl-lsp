@@ -5543,7 +5543,7 @@ impl Analyser {
         // reference for an in-proc instance-method callback and diverging the
         // incremental path from the whole-file walk.
         let bound_registry_factory =
-            self.record_registry_factory_instance(cmd_name, args, creation_ns);
+            self.record_registry_factory_instance(cmd_name, args, creation_ns, site_offset);
         self.record_object_copy(cmd_name, args, creation_ns, site_offset);
 
         // Per-item isolated proc body: a *user*-class instance can't be resolved
@@ -5641,6 +5641,7 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         creation_ns: &str,
+        site_offset: u32,
     ) -> bool {
         // Naming factory: a command whose spec declares `creates_instance_at`
         // binds the object command it names positionally (`report::report
@@ -5668,6 +5669,12 @@ impl Analyser {
                     Some(self.analysis_context().context().authoring_query()),
                 )
                 && let Some(name) = arguments.get(at).filter(|name| is_plain_created_name(name))
+                && let Some(resolved) = registry.get(
+                    self.head_identities
+                        .head_words(cmd_name, site_offset)
+                        .resolved,
+                )
+                && std::ptr::eq(resolved, spec)
             {
                 let qualified = crate::naming::qualify(creation_ns, name);
                 let class = class.class_name.to_owned();
