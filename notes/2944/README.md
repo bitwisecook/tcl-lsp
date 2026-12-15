@@ -13,3 +13,5 @@ The dedicated `codex/audit-2944-loop-facts` branch fast-forwarded from `06e0bc15
 The [nested rotated-loop control](repros/nested-rotated.tcl) prints `6` with empty stderr and exits 0 under all eight Tcl references. In the exploratory `a45d61f71` products, the Tcl 8.6 and 9.0 profiles publish W240 only on the nested loop, at CLI `2:23` and settled LSP `1:22`. It is queued with the six original controls for the dedicated worktree replay.
 
 The [deferred-decision control](repros/deferred-decisions.tcl) prints `42 1 1 1` under all eight Tcl references and under TclVM on the five release profiles. Exploratory `3a5eef699` products agree across both surfaces on Tcl 8.6 and 9.0. W140 appears only on the missing interpreter at CLI `5:17` and settled LSP `4:16`. W304 appears only on the pattern without `--` at CLI `8:12` and settled LSP `7:11`. The dedicated replay now includes both the nested loop and these deferred cases.
+
+The fresh baseline is running in the dedicated worktree at `e1dd49daf`. The eight fixtures cover 64 CLI, settled LSP, TclVM and reference comparisons. The fail-first test follows on the same worktree.
