@@ -5593,6 +5593,9 @@ impl Analyser {
                 }
             }
             if let Some(class_q) = self.class_from_constructor_subst_at(value, Some(site_offset)) {
+                self.result
+                    .positioned_variable_constructors
+                    .insert(site_offset, (var.to_owned(), class_q.clone()));
                 self.result.instance_classes.insert(var.to_owned(), class_q);
                 return;
             }
