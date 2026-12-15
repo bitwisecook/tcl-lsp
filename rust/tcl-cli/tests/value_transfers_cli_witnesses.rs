@@ -1129,3 +1129,50 @@ fn sharedvar_writes_survive_diag_and_opt() {
         assert!(!optimised.contains("O109"), "{label}: {optimised}");
     }
 }
+
+#[test]
+fn frame_alias_rewrites_preserve_a_write_three_frames_out() {
+    let program = r"proc deep {} {uplevel 3 {::set x 2}}
+proc w2 {} {deep}
+proc w1 {} {w2}
+proc outer {} {set x 1; w1; return $x}
+puts [outer]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "2\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_store_through_an_embedded_upvar() {
+    let program = r"proc p {} {set _ [upvar #0 g local]; set local 1}
+set g 0
+p
+puts $g
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "1\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_store_through_a_computed_pair() {
+    let program = r"proc paired {} {
+    set first 1
+    set second 2
+    set source second
+    set alias right
+    upvar 0 first left $source $alias
+    set left 3
+    set right 4
+    return [list $first $second]
+}
+puts [paired]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "3 4\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
