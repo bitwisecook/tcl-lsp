@@ -55,3 +55,5 @@ The follow-up passed all 10,714 compiler tests with Tcllib available and all 464
 Re-review completed on `a45d61f710f115313932af004006d3df14462e25` with no findings and the original thread resolved. CI is still running on that commit. [Re-review result](https://github.com/bitwisecook/tcl-lsp/pull/3031#issuecomment-7721463875)
 
 PR #3031 merged into `rust` at `e1dd49dafa3cd8d1c4aa4a0767ad108f01325657` after 32 CI checks passed. The exact merge commit is checked out for a clean CLI, LSP, TclVM and reference replay. Both issues remain open pending that verification. [Merged PR](https://github.com/bitwisecook/tcl-lsp/pull/3031)
+
+The clean merged build matched all 168 CLI and settled LSP diagnostic pairs and all 128 frame TclVM transcripts. All 1,104 original-versus-rewrite comparisons matched stdout, stderr, Tcl result and exit status. The focused CLI and compiler regressions are running on the same merge commit.

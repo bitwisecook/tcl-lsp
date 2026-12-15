@@ -8,6 +8,6 @@ Fresh product verification will check the original positions and the different v
 
 An exploratory replay on the freshly built frame-alias candidate `5c922a178` matched CLI and settled LSP positions and TclVM and Tcl transcripts in all 48 rows. `w2452.tcl` reports W241 at CLI 1:28, 2:38, 3:38 and 4:47. `exact.tcl` is clear, and `variants.tcl` reports W240 only at 3:15. The three index and range fixtures retain the W230 positions in the #2387 green receipt. Dedicated issue-worktree verification follows.
 
-The dedicated `codex/audit-2944-loop-facts` branch starts at `rust` `06e0bc15a`. Its baseline is queued for the shared Cargo directory. The migration needs to preserve the condition span after loop rotation, along with the separate points at which W140, W304 and loop candidates are decided during the post-walk passes.
+The dedicated `codex/audit-2944-loop-facts` branch fast-forwarded from `06e0bc15a` to `rust` `e1dd49daf` before its baseline. The migration needs to preserve the condition span after loop rotation, along with the separate points at which W140, W304 and loop candidates are decided during the post-walk passes.
 
 The [nested rotated-loop control](repros/nested-rotated.tcl) prints `6` with empty stderr and exits 0 under all eight Tcl references. In the exploratory `a45d61f71` products, the Tcl 8.6 and 9.0 profiles publish W240 only on the nested loop, at CLI `2:23` and settled LSP `1:22`. It is queued with the six original controls for the dedicated worktree replay.
