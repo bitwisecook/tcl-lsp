@@ -887,6 +887,8 @@ pub struct Analyser {
     /// recorded; a dynamic one (`$var` / `[cmd]`) is skipped, keeping the
     /// conservative empty path.
     pub(super) namespace_paths: HashMap<String, Vec<String>>,
+    /// Path replacements held until named factories are resolved.
+    pub(super) namespace_path_writes: HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Variable-as-command call sites; resolved post-walk by W307.
     pub var_command_sites: Vec<VarCommandSite>,
     /// `$cmd`-head dispatch sites: every simple-`$var` command head,
@@ -1865,6 +1867,7 @@ impl Analyser {
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
             namespace_paths: HashMap::new(),
+            namespace_path_writes: HashMap::new(),
             var_command_sites: Vec::new(),
             pending_const_dispatches: Vec::new(),
             pending_instance_class_sites: Vec::new(),
@@ -3754,6 +3757,7 @@ impl Analyser {
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
         self.subcommand_instance_creations.clear();
+        self.namespace_path_writes.clear();
         self.deferred_instance_replays.clear();
         // Normally drained by the replay, but a walk that never runs the
         // post-walk tail (`analyse_commands` with `finalise: false`) leaves

@@ -986,10 +986,9 @@ impl Analyser {
     /// keep each function within the line budget.
     fn merge_fragment_result(
         &mut self,
-        mut r: AnalysisResult,
+        r: AnalysisResult,
         shell_var_keys: &std::collections::HashSet<String>,
     ) {
-        self.merge_namespace_path_writes(std::mem::take(&mut r.namespace_path_writes));
         self.result.all_procs.extend(r.all_procs);
         // Per qualified name, not a flat `extend`: a body that redefines a
         // proc it defines itself carries its own displaced definitions, and a
@@ -1124,8 +1123,7 @@ impl Analyser {
         writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
     ) {
         for (namespace, writes) in writes {
-            self.result
-                .namespace_path_writes
+            self.namespace_path_writes
                 .entry(namespace)
                 .or_default()
                 .extend(writes);
@@ -1138,6 +1136,7 @@ impl Analyser {
     /// qualified reads.  Split out only to keep each function within the
     /// line budget.
     fn graft_fragment_pending(&mut self, db: &DeferredBody, frag: BodyFragment, delta: u32) {
+        self.merge_namespace_path_writes(frag.namespace_path_writes);
         self.ensemble_namespaces.extend(frag.ensembles);
         self.pending_arity.extend(frag.pending_arity);
         self.pending_option_conflicts
@@ -1367,6 +1366,7 @@ pub struct BodyFragment {
     /// (`Analyser::replay_deferred_instances`).
     instances: Vec<(String, Vec<String>, String, u32)>,
     subcommand_instance_creations: Vec<super::state::SubcommandInstanceCreation>,
+    namespace_path_writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Captured bareword named-object dispatch candidates; the
     /// graft queues them (spans rebased) for finalisation right after the
     /// instance-creation replay above, once `instance_classes` is complete.
@@ -1587,6 +1587,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         private_ns_calls: a.pending_w143,
         instances: a.pending_instances.unwrap_or_default(),
         subcommand_instance_creations: a.subcommand_instance_creations,
+        namespace_path_writes: a.namespace_path_writes,
         bareword_dispatch_sites: a.pending_bareword_dispatch_sites.unwrap_or_default(),
         walk_aliases: a.command_aliases,
         walk_renames: a.renamed_commands,
@@ -1803,6 +1804,9 @@ fn rebase_object_member_state(st: &mut super::types::ObjectMemberState, d: u32) 
 /// invariance) guarantees this reproduces an in-place walk exactly.
 fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     rebase_fragment_synthetic_names(frag, d);
+    for write in frag.namespace_path_writes.values_mut().flatten() {
+        write.at += d;
+    }
     rebase_scope(&mut frag.proc_scope, d);
     let r = &mut frag.result;
     for p in r.all_procs.values_mut() {
@@ -1890,9 +1894,6 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
 /// Shift the sites that pull code in: `package`, `source`, `load`, and
 /// `namespace import`/`export`.
 fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
-    for write in r.namespace_path_writes.values_mut().flatten() {
-        write.at += d;
-    }
     for x in &mut r.package_requires {
         x.range = shift(x.range, d);
     }
@@ -2040,16 +2041,6 @@ fn rebase_scope_names(s: &mut super::types::Scope, fix: &impl Fn(&mut String)) {
 /// [`rebase_fragment_synthetic_names`] over the fragment's `AnalysisResult`
 /// fields the graft merges into the shell.
 fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
-    fix_string_keys(&mut r.namespace_path_writes, fix);
-    for entry in r
-        .namespace_path_writes
-        .values_mut()
-        .flatten()
-        .filter_map(|write| write.entries.as_mut())
-        .flatten()
-    {
-        fix(entry);
-    }
     fix_string_keys(&mut r.all_procs, fix);
     for p in r.all_procs.values_mut() {
         fix_proc_names(p, fix);
@@ -2145,6 +2136,16 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
 /// the call-site namespaces and qualified targets the tail resolves against
 /// the merged (absolute-named) maps.
 fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut frag.namespace_path_writes, fix);
+    for entry in frag
+        .namespace_path_writes
+        .values_mut()
+        .flatten()
+        .filter_map(|write| write.entries.as_mut())
+        .flatten()
+    {
+        fix(entry);
+    }
     fix_string_set(&mut frag.ensembles, fix);
     for (_, ns, _, _) in &mut frag.pending_arity {
         fix(ns);

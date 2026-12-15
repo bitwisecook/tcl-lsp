@@ -3891,8 +3891,7 @@ impl Analyser {
         at: u32,
         entries: Option<Vec<String>>,
     ) {
-        self.result
-            .namespace_path_writes
+        self.namespace_path_writes
             .entry(namespace)
             .or_default()
             .push(super::types::NamespacePathWrite {

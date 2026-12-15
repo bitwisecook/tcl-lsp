@@ -5714,7 +5714,7 @@ impl Analyser {
     /// Settle subcommand factories after walking the file. A call in a proc
     /// can observe a factory shadow declared later at load time.
     pub(super) fn finalise_subcommand_instance_creations(&mut self) {
-        let paths = std::mem::take(&mut self.result.namespace_path_writes);
+        let paths = std::mem::take(&mut self.namespace_path_writes);
         for creation in std::mem::take(&mut self.subcommand_instance_creations) {
             let binding = creation.binding;
             let factory = creation.factory.as_str();
