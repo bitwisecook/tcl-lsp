@@ -31,3 +31,7 @@ The Rust smoke tier passed all 30 tests and `make prep-pr NPROC=4` left the work
 Review completed on `3fcb00263b657ac003003feed6fc4cb24be8b211` with no findings or review threads. CI is still running. [Review result](https://github.com/bitwisecook/tcl-lsp/pull/3033#issuecomment-7726244544)
 
 PR #3033 passed 32 CI checks and merged to `rust` at `91bc60a18ed458a5d09159020eecf891a174d066`. The fresh merged product replay and the loop, load-order, option-terminator and isolated-body regressions are running.
+
+Fresh `91bc60a18` CLI, settled LSP and TclVM products passed all 64 original comparisons and 72 load-order comparisons across the eight pinned Tcl releases. In the nested-loop case W240 still points only to the inner condition at CLI `2:23` and LSP `1:22`. The deferred control still reports W140 at CLI `5:17` and LSP `4:16`, and W304 at CLI `8:12` and LSP `7:11`. The W304 edit targeted the expected argument and preserved all eight Tcl executions.
+
+The clean merged checkout passed `cargo test --locked -p tcl-compiler --lib` with each filter in order: `nested_loop_facts_keep_the_entry_test_and_the_start_value_together` (1), `2289` (5), `w304` (28) and `interp_eval_in_a_body_is_decided_after_the_graft` (1). #2944 is verified complete and GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2944#issuecomment-7726893288)

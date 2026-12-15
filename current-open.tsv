@@ -76,7 +76,6 @@
 2947	[audit S26] Carry the execution namespace on BodyUnit
 2946	[audit S24] Fold document stub discovery into DocumentCommandSurface
 2945	[audit S23] Give pack files one shared identity
-2944	[audit S20/S21] Share loop facts and deferred analyser decisions
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2933	[audit S1] Unify release-specific numeric reads
 2915	W210 never checks scripts of a qualified `::tcltest::test`
