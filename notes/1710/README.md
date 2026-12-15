@@ -120,3 +120,5 @@ Run `python3 audit-widget-manuals.py --cli /path/to/tcl --source-root /path/to/t
 The full compiler, LSP core and language-server suites passed 17,034 tests and doctests on `d774f32c9`, including all 12 Tk attribute-table regressions, with 12 existing ignores. `make rust-check` is running before `make prep-pr`.
 
 The final path fixtures also passed 48 pinned Tcl and Tk reference comparisons. The five Tk fixtures cover the ordinary and qualified factory spellings and the alias, rename and class shadows. Both Tcl 9.1 pins agree using the Tk 9.1.0 reference. Each older pin rejects the fixture's Tk 9.1 requirement. The Tcl-only path fixture runs on all eight pins and exercises the reset and a proc invoked under both paths. The same comparisons are scheduled for the merged replay.
+
+`make rust-check` passed on `d774f32c9`, including formatting, Clippy, the generated-file checks and both registry coverage checks. `make prep-pr` is running on the same head.
