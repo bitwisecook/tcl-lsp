@@ -1907,8 +1907,8 @@
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
-    "status": "verifying",
-    "note": "[PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks, 16 expected skips and a clean review. The fresh merged verification is queued behind the active #2933 tests. [Evidence](notes/2947/README.md).",
+    "status": "verified complete",
+    "note": "[PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks and a clean review. The fresh merged build passed all 56 CLI, settled LSP and TclVM comparisons, all 192 exact Tcl rewrites and all five focused regressions. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7736574813) [Evidence](notes/2947/README.md).",
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {

@@ -43,3 +43,7 @@ Both local gates and all 30 smoke tests passed on `aaf0415d04ef37d328b10a5abb492
 The exact `aaf0415d04ef37d328b10a5abb492926d9272a9e` review completed with no findings or unresolved items. CI is running. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3036#issuecomment-7735615435)
 
 [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks, 16 expected skips and a clean review. The fresh merged verification is queued behind the active #2933 tests.
+
+[PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks and a clean review. The fresh merged build passed all 56 CLI, settled LSP and TclVM comparisons, all 192 exact Tcl rewrites and all five focused regressions. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7736574813)
+
+The merged binaries were built from a clean shared target. CLI and settled LSP diagnostics and the TclVM results are identical to the baseline in each of the 56 rows. The 192 rewrites all preserve stdout, stderr, Tcl result and exit status. O126 removes the dead assignment for both labels. The two eager tests, call-site namespace test, shared-label method/lambda CFG test and CLI O126 test all pass on the merged tree.

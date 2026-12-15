@@ -1236,16 +1236,16 @@
   {
     "key": "C119",
     "github_issue": 2947,
-    "status": "verifying",
+    "status": "verified complete",
     "title": "Method and body-unit labels can share a key with a procedure",
-    "evidence": "Found while fixing #2417. A real procedure or a TclOO method can share a label with a synthetic lambda. Fresh 599108928 products retain the dead assignment in ::apply#0 and remove it in the renamed procedure on the generic and Tcl 8.5–9.1 profiles. The method/lambda CFG collision gives the lambda the method’s local in the regression. Both regressions fail first at 4710f5c76. [Repros and controls](notes/2947/README.md). [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks, 16 expected skips and a clean review. The fresh merged verification is queued behind the active #2933 tests."
+    "evidence": "Found while fixing #2417. A real procedure or a TclOO method can share a label with a synthetic lambda. Fresh 599108928 products retain the dead assignment in ::apply#0 and remove it in the renamed procedure on the generic and Tcl 8.5–9.1 profiles. The method/lambda CFG collision gives the lambda the method’s local in the regression. Both regressions fail first at 4710f5c76. [Repros and controls](notes/2947/README.md). [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks and a clean review. The fresh merged build passed all 56 CLI, settled LSP and TclVM comparisons, all 192 exact Tcl rewrites and all five focused regressions. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7736574813)"
   },
   {
     "key": "C120",
     "github_issue": 2947,
-    "status": "verifying",
+    "status": "verified complete",
     "title": "Script resolution context ignores the top-level namespace",
-    "evidence": "Found while fixing #2417. The namespaced-script fixture runs through TclVM and all eight Tcl reference builds with matching output. The fresh compiler baseline attributes a relative call in a script lowered in ::worker to ::run instead of ::worker::run. The eager and call-site regressions fail first at 4710f5c76, as does the method regression for a receiver-selected relative head. [Repros and controls](notes/2947/README.md). [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks, 16 expected skips and a clean review. The fresh merged verification is queued behind the active #2933 tests."
+    "evidence": "Found while fixing #2417. The namespaced-script fixture runs through TclVM and all eight Tcl reference builds with matching output. The fresh compiler baseline attributes a relative call in a script lowered in ::worker to ::run instead of ::worker::run. The eager and call-site regressions fail first at 4710f5c76, as does the method regression for a receiver-selected relative head. [Repros and controls](notes/2947/README.md). [PR #3036](https://github.com/bitwisecook/tcl-lsp/pull/3036) merged at `rust` `4aea90ba684e386d773c9bd4430641fef8f75388` after 32 passing CI checks and a clean review. The fresh merged build passed all 56 CLI, settled LSP and TclVM comparisons, all 192 exact Tcl rewrites and all five focused regressions. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2947#issuecomment-7736574813)"
   },
   {
     "key": "C121",

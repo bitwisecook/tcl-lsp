@@ -73,7 +73,6 @@
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
 2949	[audit P22] Make Tcl string first and last scale on repeated prefixes
 2948	[audit P21] Avoid materialising all character units for one string index read
-2947	[audit S26] Carry the execution namespace on BodyUnit
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2933	[audit S1] Unify release-specific numeric reads
 2915	W210 never checks scripts of a qualified `::tcltest::test`
