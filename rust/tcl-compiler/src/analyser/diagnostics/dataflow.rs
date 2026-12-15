@@ -3371,7 +3371,7 @@ mod word_reference_tests {
 mod loop_view_tests {
     use super::{HeaderFact, LoopFacts};
     use crate::compilation_unit::CompilationUnit;
-    use tcl_lexer::Span;
+    use crate::ir::Statement;
     use tcl_registry::CommandRegistry;
 
     #[test]
@@ -3384,14 +3384,23 @@ puts $outer
 ";
         let registry = CommandRegistry::build_default();
         let unit = CompilationUnit::build_for(source, &registry, false);
-        let condition = |text: &str| {
-            let start =
-                u32::try_from(source.find(text).expect("condition")).expect("condition offset");
-            let length = u32::try_from(text.len()).expect("condition length");
-            Span::new(start, start + length)
+        let Statement::For {
+            condition_span: outer_span,
+            body,
+            ..
+        } = &unit.ir_module.top_level.statements[0]
+        else {
+            panic!("expected the outer for loop");
         };
-        let outer = LoopFacts::at(&unit.top_level, condition("{$outer < 3}"));
-        let inner = LoopFacts::at(&unit.top_level, condition("{$inner < 3}"));
+        let Statement::For {
+            condition_span: inner_span,
+            ..
+        } = &body.statements[0]
+        else {
+            panic!("expected the inner for loop");
+        };
+        let outer = LoopFacts::at(&unit.top_level, *outer_span);
+        let inner = LoopFacts::at(&unit.top_level, *inner_span);
 
         assert!(matches!(outer.header(), Some(HeaderFact::Once)));
         assert!(matches!(inner.header(), Some(HeaderFact::Never)));
