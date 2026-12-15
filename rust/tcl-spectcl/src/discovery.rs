@@ -1407,6 +1407,55 @@ mod tests {
         std::fs::remove_dir_all(&store).ok();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn one_installed_pack_keeps_its_identity_across_workspace_roots() {
+        use std::os::unix::fs::symlink;
+
+        let scratch = normalise(&tmpdir("installed-link-across-roots"));
+        let primary = scratch.join("primary");
+        let secondary = scratch.join("secondary");
+        let installed = scratch.join("store/json");
+        write(
+            &installed.join("tclpkg.tcl"),
+            "package json\nversion 1.0.0\n",
+        );
+        write(
+            &installed.join("json.tclspec"),
+            "speclib json 1 { command json::probe { arity 0 } }\n",
+        );
+        let lockfile = lockfile_text(&[("json", &[], false)]);
+        let primary_link = primary.join("lib/json-1.0.0");
+        let secondary_link = secondary.join("lib/json-1.0.0-alias");
+        for (root, link) in [(&primary, &primary_link), (&secondary, &secondary_link)] {
+            write(&root.join("tclpkg.lock"), &lockfile);
+            std::fs::create_dir_all(root.join("lib")).unwrap();
+            symlink(&installed, link).unwrap();
+        }
+        let options = DiscoveryOptions {
+            workspace_roots: vec![primary, secondary],
+            skip_user_tier: true,
+            bundled_dir: Some(scratch.join("no-such-bundled")),
+            ..DiscoveryOptions::default()
+        };
+
+        let before = discover(&options);
+        let before_key = crate::pack::load(&before).key;
+        std::fs::remove_file(&secondary_link).unwrap();
+        let after = discover(&options);
+        let after_key = crate::pack::load(&after).key;
+        std::fs::remove_dir_all(&scratch).unwrap();
+
+        assert_eq!(before.len(), 1, "one file reached through two roots");
+        assert_eq!(before[0].path, primary_link.join("json.tclspec"));
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].path, before[0].path);
+        assert_eq!(
+            before_key, after_key,
+            "an unused alias leaves the set key unchanged"
+        );
+    }
+
     /// Only a link directly inside a `lib` beside a lockfile is followed, and
     /// each directory is read once: a link back up the tree, a link inside a
     /// followed package, a broken link and a second link to one package add
