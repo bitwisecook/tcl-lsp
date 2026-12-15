@@ -26,4 +26,6 @@ The fresh `132d5395d` CLI/LSP replay removed the duplicate notice across all fiv
 
 The fresh integrated `cf778f6b9` build repeated all 20 arity comparisons, both watched-file controls and 32 Tcl executions. The duplicate notices stay absent. `cargo test --locked -p tcl-spectcl -p tcl-cli -p tcl-compiler -p tcl-lsp-db -p tcl-lsp-server -p tcl-registry -p tcl-spec-studio` passed all 16,207 tests and doctests across the seven touched crates, with 18 existing ignored tests.
 
-`make rust-check` and `make prep-pr` both exited 0 on `cf778f6b9`. The smoke tier passed all 30 tests and the checkout stayed clean after code generation. [PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) targets `rust` at `91bc60a18`. The review completed for `cf778f6b9` with no findings or inline threads. CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3034#issuecomment-7728373404)
+`make rust-check` and `make prep-pr` both exited 0 on `cf778f6b9`. The smoke tier passed all 30 tests and the checkout stayed clean after code generation. The review completed for `cf778f6b9` with no findings or inline threads. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3034#issuecomment-7728373404)
+
+[PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) merged to `rust` at `599108928` after 32 passing CI checks. The dedicated worktree is detached at that merge and the fresh CLI and LSP replay is running. The discovery regression follows it.
