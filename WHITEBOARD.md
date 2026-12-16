@@ -130,6 +130,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 ## Decisions (steward and maintainer only)
 
+- 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
