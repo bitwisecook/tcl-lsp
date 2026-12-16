@@ -840,15 +840,9 @@ impl Reads<'_> {
                 let breaking = Self::take_completion(&mut body, Code::Break);
                 // A repeating-loop proof needs the same continuation on every iteration.
                 if only_continues
-                    && !self.may_have_trace
                     && loop_next.is_none()
                     && condition.truth.or(loop_condition.truth) == Some(true)
-                    && body
-                        .normal
-                        .as_ref()
-                        .is_some_and(|facts| !facts.opaque && !facts.dispatch_uncertain)
-                    && self.is_direct_continuation(word)
-                    && self.loop_is_lexically_infinite(call, tokens)
+                    && self.proves_repetition(call, tokens, word, &body)
                 {
                     body.normal = None;
                 }
@@ -907,6 +901,22 @@ impl Reads<'_> {
                 facts.widen_places();
             }
         }
+    }
+
+    fn proves_repetition(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        tokens: &[Token],
+        word: &WordExpr,
+        body: &Flow,
+    ) -> bool {
+        !self.may_have_trace
+            && body
+                .normal
+                .as_ref()
+                .is_some_and(|facts| !facts.opaque && !facts.dispatch_uncertain)
+            && self.is_direct_continuation(word)
+            && self.loop_is_lexically_infinite(call, tokens)
     }
 
     fn is_direct_continuation(&self, word: &WordExpr) -> bool {
