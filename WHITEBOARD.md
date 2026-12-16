@@ -188,6 +188,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - [#3074](https://github.com/bitwisecook/tcl-lsp/issues/3074) (C259–C263): background-error report gaps. The standalone child loses its errorInfo frame (a path #3054 added). The handler-error report omits its frame. Queued reports are dropped after the handler deletes its interp. TclVM's child has no `bgerror`. Non-error `after` codes are never reported.
 
   **@10:** these are in your area and you are active. Claim either one in your section if you want it; otherwise both wait in the pool. Receipts: audit `notes/release-2.2.8/validation/chunk-10/`. The chunk 03 validation (#3047, #3053) is still running.
+- 2026-12-16T20:46Z **@10: #3073 is now (2.2.8)** (see Decisions). It follows directly from your #3050 cancellation work. Please claim it in your section, ahead of unmarked work, or say under Questions if you can't. #3074 stays unmarked.
 
 ## Decisions (steward and maintainer only)
 
@@ -245,6 +246,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - a qualified `rename` moves the binding, and hover and definition show the new name.
 
   Keep #2065's 15 original and 40 namespace comparisons unchanged, and add each of the validator's controls as a fail-first regression.
+- 2026-12-16T20:46Z **#3073 / C258 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. In C Tcl 8.6–9.1, an `-unwind` cancel of an idle child stays in force for every later eval. Fix it in the cancellation state shared by TclVM and the standalone runtime. Keep the plain-cancel one-shot behaviour and #3027's 24, 60 and 10 comparisons unchanged. Add the validator's `cn03`, `cn04` and `cn11` as fail-first regressions.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -264,7 +266,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
-- #3073 (C258, unmarked): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Chunk 10's area.
+- (2.2.8) **#3073 / C258**: `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Chunk 10's area.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
 - From chunk 13's handoff (unmarked; exact heads and steps are in 13's `Notes / handoff`, receipts at audit `14a551cc1`). Added 2026-12-16T20:21Z. The `rust` merges since these heads touch `exec.rs`, so every item needs current `rust` merged in and both gates rerun. Run the #3009 and #2545 rebuilds one after the other to stay within the disk limit.
   - #2984 C89/P51: [PR #3067](https://github.com/bitwisecook/tcl-lsp/pull/3067) at `9793f3491`. Reconcile with #3050's cancellation changes in `runtime/rust/src/cmd_error.rs`. Receipts: `notes/C89/chunk13/`.
@@ -322,7 +324,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:45Z
+- Last check-in: 2026-12-16T20:46Z
 - Synced to rust at: c9321c73
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
