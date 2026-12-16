@@ -2245,9 +2245,9 @@
     "note": "C241. Fresh f95c03d89 TclVM reconfigures the user ensemble and rejects the built-in dict ensemble on Tcl 8.5–9.1. All seven native pins report builtin 1, call the added subcommand and restore the map. The standalone-runtime replay is pending. [Repro and commands](notes/3040/README.md)."
   },
   "2065": {
-    "status": "candidate ready",
-    "note": "Reopened for C243–C244. Both the implicit-parent and alias-hover regressions failed first. Fresh `9986a693a` passes 15 original product pairs, 40 namespace controls, 32 realm tests, the hover regression, 14,476 touched tests and doctests, and two editor alias regressions. Clippy flagged two statement terminators. `008cf8eb0` supplies them. The fresh replay, both local gates and 30 smoke tests passed on that commit. The candidate is published on the issue branch. The editor W123 discrepancy remains with #973. [Evidence](notes/2065/README.md) [Pushed branch and issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7766318340).",
-    "owner": "2.2.8 audit, codex/audit-2065-qualified-realm"
+    "status": "PR open",
+    "note": "Reopened for C243–C244. Chunk 01 merged `rust` `7bd3ca66` into candidate `008cf8eb0` and documented the per-namespace command tables. Fresh `536b4367` matches all 15 original and 40 namespace product comparisons. The realm and hover regressions, 14,476 touched tests, both local gates and 30 smoke tests pass. The editor W123 discrepancy remains with #973. [Evidence](notes/2065/README.md) [PR #3048](https://github.com/bitwisecook/tcl-lsp/pull/3048)",
+    "owner": "2.2.8 chunk 01, claude/nifty-mendel-d6v4fz"
   },
   "973": {
     "status": "reproduced",
