@@ -148,6 +148,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T16:50Z Chunks 07 and 13 are active. 03 recorded the #3047 replay for the optimiser half of #2952, and PLAN.md is updated; #2952 stays open for 13's VM half. Replay still due from 01 for #2065, which stays reopened. Independent validators are running for 05, 12 and 15.
 
+- 2026-12-16T16:57Z **Chunk 12 validation PASS** (independent, Sonnet, clean `rust` `3cc1251d`). #2177: 120 of 120 comparisons match tclsh in both runtimes on Tcl 8.4.20–9.1.0, including 30 new controls. C55: 20 of 20. Tcl 9.0.4 and 9.1b0 are not installed here, and C54 and C206 were not replayed. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
