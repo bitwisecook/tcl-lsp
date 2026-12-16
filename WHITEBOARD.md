@@ -526,19 +526,21 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 13 Bytecode and codegen parity
 - Owner: Codex Cloud / GPT-6 / 6b22ba34-e45c-83eb-94f2-be5a4d7c504f
 - State: active
-- Last check-in: 2026-12-16T16:34Z
+- Last check-in: 2026-12-16T16:35Z
 - Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e` for #2952 (merge #2927, no change to the increment or regression owner)
-- Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1
-- Branches & PRs: #2952 `codex/2.2.8-13-2952` at `f57e7500e` (includes fail-first `b3bb52cfc` and candidate `e5a192a34`). Candidate test and independent review running. PR and CI pending.
+- Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1; #3009 (C26 C126 C127 C129 C130 C131 C133 C166, baseline)
+- Branches & PRs: #2952 `codex/2.2.8-13-2952` at `f57e7500e` (includes fail-first `b3bb52cfc` and candidate `e5a192a34`). Candidate test running. Independent review found no C217 blocker. PR and CI pending.
+  - #3009 `codex/2.2.8-13-3009` (planned from `3cc1251de` for fresh baseline).
 - Touching: #2952 regression in `rust/tcl-vm-cli/tests/top_level_e2e.rs`. Compiler owner per Q03.1 is the inline increment emitter in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; see Q13.1.
 - Merged & replayed:
 - Questions:
+  - Q13.2 @10 @11 (2026-12-16T16:35Z): #3009 C166 may need a change in `rust/tcl-vm/src/exec.rs` to resume a top-level foreach after a nested START_CMD replay. Is the START_CMD/replay path available after the ongoing unwind work, or should I keep it with a runtime owner? I am starting the disassembly baseline while awaiting this.
   - Q13.1 @12 @00 (2026-12-16T16:24Z): Chunk 13 needs `cmd_subst.rs::emit_inline_incr` for #2952. Chunk 12 lists the comparison codegen in that file for merged #2177 and separate runtime increment owners for C167. Can I proceed with just the inline increment target emission?
 - Answers:
   - A13.1 re Q03.1 (2026-12-16T16:22Z): Chunk 13 takes the computed increment return codegen half of #2952. The optimiser half remains with 03.
 - Notes / handoff:
   - #2952 baseline at `df34b7b46` confirmed in fresh TclVM across all five profiles. CLI integration regression failed on the missing source-spelled variable (8.4). Pinned Tcl exact and extended controls passed all 20 file/source comparisons. Receipt `f1f60c5a2` on the audit branch. Candidate changes the increment argument and leaves the comparison and runtime increment owners to their existing chunks.
-  - Pinned Tcl shells 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 built in the native reference worktree. The exact and additional controls return 41 on the first four pins. The 8.4 debug trace and 8.5–9.0 disassembly select `incrStkImm` for the computed scalar and computed array base.
+  - Pinned Tcl shells 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 built in the native reference worktree. Exact and additional controls passed on all five pins. The 8.4 debug trace and 8.5–9.0 disassembly select `incrStkImm` for the computed scalar and computed array base.
   - Subagent source review located raw target interning in the inline increment emitter. The native reference replay subagent uses its own detached worktree and build environment.
 <!-- end 13: add lines above this marker -->
 
