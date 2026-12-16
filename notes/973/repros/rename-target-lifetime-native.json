@@ -1,0 +1,50 @@
+[
+  {
+    "pin": "8.4",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.5",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6.16",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0.4",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1b0",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1",
+    "stdout": "7\nlocal\n1\ninvalid command name \"builtin_format\"\nrevived\nreplacement\n",
+    "stderr": "",
+    "status": 0
+  }
+]

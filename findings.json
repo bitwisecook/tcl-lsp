@@ -2133,7 +2133,7 @@
     "github_issue": "2065",
     "status": "reproduced",
     "title": "Qualified procedure declarations retain a built-in realm identity",
-    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. All 15 dedicated CLI and settled LSP pairs agree. All 24 pinned Tcl runs call the user proc. The unqualified namespace declaration control stays clear. [Repros and commands](notes/2065/README.md)."
+    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. Candidate 9caf26245 passes the 15 original CLI and settled LSP pairs. Its implicit parent namespace control still warns at CLI 3:32 and LSP 2:31 and marks the local head as built in across five profiles. All eight Tcl pins call the local replacement and preserve the rooted control. [Repros and commands](notes/2065/README.md)."
   },
   {
     "key": "C244",
