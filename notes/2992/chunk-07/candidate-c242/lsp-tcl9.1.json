@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T16:51:35Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/validity.rs",
+    "newest_source_mtime": "2026-12-16T16:46:40Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/c242",
+  "file": "builtin-dict-ensemble.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 3,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "builtin-dict-ensemble.tcl",
+        "line0": 9,
+        "col0": 55,
+        "end_line0": 9,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 10,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "file": "builtin-dict-ensemble.tcl",
+        "line0": 12,
+        "col0": 21,
+        "end_line0": 12,
+        "end_col0": 26,
+        "text": "catch",
+        "line1": 13,
+        "col1": 22,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "builtin-dict-ensemble.tcl",
+        "line0": 12,
+        "col0": 33,
+        "end_line0": 12,
+        "end_col0": 44,
+        "text": "audit_value",
+        "line1": 13,
+        "col1": 34,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'audit_value' for 'dict'"
+      }
+    ]
+  }
+}

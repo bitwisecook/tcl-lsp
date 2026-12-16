@@ -2090,7 +2090,7 @@
   },
   "2992": {
     "status": "investigating",
-    "note": "Tracks C6, C202, C203, C209, C210 and C242. Fresh f95c03d89 reports W001 on the valid dict subcommand between its map update and restoration, at CLI 11:24 and settled LSP 10:23 on Tcl 8.5–9.1. All seven native pins call the added subcommand. [Repro and controls](notes/3040/README.md). Fresh df34b7b46 CLI and settled LSP reproduce C242 on Tcl 8.5–9.1. Seven native successes and the 8.4 refusal are recorded. [Chunk 07 baseline](notes/2992/chunk-07/README.md)"
+    "note": "Tracks C6, C202, C203, C209, C210 and C242. Fresh f95c03d89 reports W001 on the valid dict subcommand between its map update and restoration, at CLI 11:24 and settled LSP 10:23 on Tcl 8.5–9.1. All seven native pins call the added subcommand. [Repro and controls](notes/3040/README.md). Fresh df34b7b46 CLI and settled LSP reproduce C242 on Tcl 8.5–9.1. Seven native successes and the 8.4 refusal are recorded. [Chunk 07 baseline](notes/2992/chunk-07/README.md) Candidate 4b891f7ad passes all four fresh C242 product pairs and verifies the existing C6 rename refusal and two accepted rewrites on all seven pins. [Chunk 07 candidate](notes/2992/chunk-07/README.md#c242-candidate)"
   },
   "2993": {
     "status": "investigating",

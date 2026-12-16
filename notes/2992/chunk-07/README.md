@@ -16,3 +16,21 @@ python3 "$receipt/run-c242.py" "$receipt/native/builtin-dict-ensemble.tcl" "$rec
 ```
 
 [Fresh CLI output](baseline-c242/cli.json) · [Tcl 8.5 LSP](baseline-c242/lsp-tcl8.5.json) · [Tcl 8.6 LSP](baseline-c242/lsp-tcl8.6.json) · [Tcl 9.0 LSP](baseline-c242/lsp-tcl9.0.json) · [Tcl 9.1 LSP](baseline-c242/lsp-tcl9.1.json)
+
+## C242 candidate
+
+The exact LSP regression failed before any analyser change. Its first Tcl 8.5 assertion reported both the valid call at 0-based 10:23 and the restored control at 12:33. The revised analyser uses the registry's resolved dictionary operand shape to record the literal keys contributed by a load-time replacement. An ensuing definite map write expires those keys. Computed dictionary contents remain unknown.
+
+Fresh CLI and settled LSP on `4b891f7ad2105a13fcdc10249b34a7bb717657fc` saw only the restored call across Tcl 8.5, 8.6, 9.0 and 9.1. Use the same command sequence above with `green`. Both focused C242 LSP tests passed, including unique-prefix `::dict repla`, two pairs, a map query and an unreachable setter. All seven ensemble-capable pins returned `{A sample} {B sample}` and `1 1` for the [additional control](map-query.tcl), with [empty stderr and exit 0](map-query-native.tsv). Both existing Tk merge controls passed. The release gates and clean merge replay are pending.
+
+[Fresh CLI output](candidate-c242/cli.json) · [Tcl 8.5 LSP](candidate-c242/lsp-tcl8.5.json) · [Tcl 8.6 LSP](candidate-c242/lsp-tcl8.6.json) · [Tcl 9.0 LSP](candidate-c242/lsp-tcl9.0.json) · [Tcl 9.1 LSP](candidate-c242/lsp-tcl9.1.json)
+
+## C6 rename verification
+
+The existing #2811 fix refused `work` to `job` under `wo*` on all four profiles in the fresh `4b891f7ad` LSP. It returned two edits for `worker` under the glob and three for `job` under a literal export, including the export word. Applying every returned edit preserved stdout `1\n`, empty stderr and zero exit status on all seven Tcl pins. The candidate contains the merged #2811 at `1e67164c8`.
+
+```bash
+python3 "$receipt/c6/run-c6.py" "$receipt/c6" "$receipt/c6/replay"
+```
+
+[Refusal under wo*](c6/replay-c6/glob-job-tcl9.0.json) · [Glob edits](c6/replay-c6/glob-worker-tcl9.0.json) · [Literal edits](c6/replay-c6/literal-job-tcl9.0.json) · [Archived pins](c6/replay-c6/archive-pins.tsv)
