@@ -40,3 +40,9 @@ TclVM file and source comparisons match the corresponding pinned Tcl exit
 status, stdout, stderr and result. The ordered control prints
 `order {target amount}`, with one evaluation of each word. Independent code
 review found no C217 blocker. [Candidate receipt](candidate-vm.txt)
+
+At candidate `f57e7500e`, `make rust-check` and `make prep-pr` both passed.
+The latter covers the installer, editor setup and typechecking, formatting,
+regeneration and 30 targeted Rust smoke tests. The successful run used
+workspace npm, Playwright and uv cache paths after the initial sandboxed
+cache writes failed.
