@@ -59,6 +59,8 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 - **#3059 / C248** (2.2.8, the maintainer's decision on 16 December): `tcl report` at a position keeps the raw `file://` URI of a definition outside the workspace and home in the Definition and References outputs. The steward's independent validation of chunk 15 found it on clean `rust` `3cc1251d`. The C86 index fingerprint is unaffected. Fix it in `rust/tcl-lsp-server/src/issue_report/redact.rs`, covering the CLI and the LSP report command. [Repro](../3059/README.md) [Validation](validation/chunk-15/REPORT.md)
 
+- **#3060 / C249** (2.2.8, the maintainer's decision on 16 December): a false E003 on `create` for the Tcllib virtual-channel classes. The registry rows in `misc_ext.rs` declare them as one-argument commands. Tcl 8.6–9.1 with Tcllib 2.0 run the #3039 factory control. The steward's independent validation of chunk 09 found it. [Repro](../3060/README.md) [Validation](validation/chunk-09/REPORT.md)
+
 ## 5. Engine parity with C Tcl
 
 The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4 for #2177, #2189 and #2275, Tcl 9.1b0 for #2177, and the nine Jim releases for #2658. The [engine parity reference results](engine-reference/README.md) capture the native outcomes for the remaining engine fixtures.
