@@ -33,12 +33,13 @@ In:
   parent, deferring teardown when the child is mid-eval (§9).
 - `interp cancel ?-unwind? ?--? ?path? ?result?` — interrupt the
   selected interpreter's evaluation in Tcl 8.6 and later. An idle
-  interpreter reports the cancellation on its next evaluation. With
-  `-unwind`, cancellation propagates out of the selected interpreter
-  through its active `catch` frames. The catch epilogue stores the existing
-  result and options before reporting the unwinding cancellation. An ordinary
-  cancellation accompanying an error, return or custom completion is consumed
-  while the original completion goes to its handler.
+  interpreter reports the cancellation on its next evaluation. When a pending
+  cancellation meets an exceptional completion in compiled code, that code
+  skips its exception ranges and preserves the completion. Ordinary
+  cancellation is consumed at this boundary. With `-unwind`, cancellation
+  persists through nested evaluations until the selected interpreter is idle. An invoked
+  `catch` stores the body result and options before its successful completion
+  exposes the pending unwind.
 - `interp issafe ?path?` / `interp marktrusted path`.
 - `interp hide` / `expose` / `hidden` / `invokehidden`, each
   path-aware, with the safe-interpreter permission checks.

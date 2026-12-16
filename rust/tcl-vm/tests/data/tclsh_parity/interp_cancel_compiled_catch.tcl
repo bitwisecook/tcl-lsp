@@ -17,6 +17,9 @@ if {[package vcompare [info tclversion] 8.6] < 0} {
         direct {catch {alias unwind} result options}
         proc-self {proc test {} {global result options; catch {interp cancel -unwind} result options}; test}
         proc-ordinary {proc test {} {global result options; catch {alias ordinary} result options}; test}
+        proc-ordinary-word {proc test {} {global result options; set script {alias ordinary}; catch $script result options}; test}
+        proc-ordinary-invoke {proc test {} {global result options; set name catch; $name {alias ordinary} result options}; test}
+        proc-ordinary-nested {proc test {} {global result options; proc nested {} {alias ordinary}; catch {nested} result options}; test}
         proc-try {proc test {} {global result options cleanup; try {alias unwind} on error {result options} {} finally {set cleanup ran}}; test}
     } {
         interp create child
