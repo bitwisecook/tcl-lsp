@@ -194,3 +194,5 @@ All 17,037 compiler, LSP core and server tests and doctests passed on `5a484aeb8
 `bf015d1a3` cleared the value-transfer check. The following `cargo xtask registry-axes --check` reported stale generated coordinates in `docs/generated/registry-axes.md`. The next run regenerates that ledger and runs `make -j1 -k xtask-check` to collect every remaining drift result before repeating the local gates.
 
 The full `make -j1 -k xtask-check` run passed after regenerating the registry ledger. Its only tracked change updates four coordinates in the analyser and workspace schema. Commit `9b808f7ee` records those coordinates, and both local gates are running at that head.
+
+Both `make rust-check` and `make prep-pr` passed on `9b808f7ee`, including all 30 smoke tests. PR #3038 now points to that head. The two receiver review threads are resolved after their native and fresh product replays. CI and [re-review](https://github.com/bitwisecook/tcl-lsp/pull/3038#issuecomment-7758164438) are running.

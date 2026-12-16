@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is in review at `d774f32c9`. Fresh `5a484aeb8` passes the receiver, namespace, factory and preview controls and all 17,037 touched tests and doctests. `e334e9c8b` corrects the Rustdoc spelling flagged by Clippy. Workspace lint passed. Regeneration moved exactly three source coordinates and passed the inventory check. `bf015d1a3` passes value-transfer drift. The regenerated registry-axes inventory updates four source coordinates. The full drift scan passed, and both local gates are running on `9b808f7ee`. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is in review at `9b808f7ee`. Fresh `5a484aeb8` passes the receiver, namespace, factory and preview controls and all 17,037 touched tests and doctests. `e334e9c8b` corrects the Rustdoc spelling flagged by Clippy. Workspace lint passed. Regeneration moved exactly three source coordinates and passed the inventory check. `bf015d1a3` passes value-transfer drift. The regenerated registry-axes inventory updates four source coordinates. The full drift scan, both local gates and all 30 smoke tests passed. GitHub CI and clean re-review are pending. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
