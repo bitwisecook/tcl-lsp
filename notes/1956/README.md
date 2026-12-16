@@ -83,3 +83,5 @@ Run `tcl compwasm --dialect tcl9.0 --codegen-passes legacy-analysis-specialisati
 The regenerated `7565d7f1` budget changes only the two recorded analysis rows. All seven WASM tier tests passed. The full six-crate run passed the compiler, editor navigation and the 1,091 registry unit tests, then the unchanged `analyser_hook_stamps_match_the_former_guard_list` inventory rejected the two added Tcllib stamps. It reported zero missing rows and the two extra `OoDefine` rows for `clay::define` and `tool::define`.
 
 Candidate `b78843e1d` uses the existing TclOO body grammar and positional command-name slot to select the class definition handler. Direct commands, substitutions, inline arity checks and literal loop iterations all use that descriptor. The inventory test is unchanged. The fresh corpus replay and six-crate gate run are queued after the active Tk and factory checks.
+
+Commit `da521072f` applies the Rustdoc spelling required by `clippy::doc_markdown` to three `TclOO` references. The fresh build and six-crate suite are queued on that head behind the Tk gates.
