@@ -9,3 +9,5 @@ The fresh `e9b19f50e` candidate passed all 39 CLI and settled LSP pairs with the
 - All 64 native controls matched using the eight Tcl pins and the built Tk libraries under a virtual X display. An additional canvas-to-photo control produced a 12 by 12 photo on Tk 9.0.4, 9.0.5 and 9.1.0, and frame `-bgimg` read back as the canonical background image with tiling enabled. [Native results](native-results.json)
 
 `make codegen` completed and the SpecTcl reference test passed. Repacking the 25 checked-in SpecTcl goldens produced no drift. Pre-PR checks are in progress.
+
+`make prep-pr` passed on `535232ef6`, including all 30 smoke tests. The candidate is published on `codex/2.2.8-09-1710` for the remaining local Rust checks.
