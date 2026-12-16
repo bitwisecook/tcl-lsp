@@ -111,7 +111,10 @@ verbatim ones (`text`, `written`):
    directory. For a `source` or `load` target the script names by an absolute
    path, `targetBase: "written"` keeps that path, which `written` already
    carries verbatim.
-2. The home directory becomes `~`.
+2. The home directory becomes `~`. An autoload index outside both the
+   workspace and home is shown as `[external]/<path fingerprint>/tclIndex`.
+   The fingerprint is stable across replay roots, so two external indexes
+   resolving the same relative target remain distinguishable.
 3. A value whose key ends in `token`, `secret`, `password`, `passwd`,
    `apikey`, `api_key`, `credential(s)`, `privatekey` or `private_key` becomes
    `[redacted]`, as does the value of such a key in a carried `.ini` file.
