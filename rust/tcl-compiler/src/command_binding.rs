@@ -3475,18 +3475,16 @@ fn apply_declared_binding_transitions(
                 target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
                 ..
             }) => true,
-            StateTransition::Widen(widening)
-                if facts
-                    .traits
-                    .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE) =>
-            {
-                widening.domains.iter().any(|domain| {
-                    matches!(
-                        domain,
-                        StateTransitionDomain::VariableTraces
-                            | StateTransitionDomain::ExecutionTraces
-                    )
-                })
+            StateTransition::Widen(widening) => {
+                widening
+                    .domains
+                    .contains(&StateTransitionDomain::ExecutionTraces)
+                    || (facts
+                        .traits
+                        .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
+                        && widening
+                            .domains
+                            .contains(&StateTransitionDomain::VariableTraces))
             }
             _ => false,
         };
