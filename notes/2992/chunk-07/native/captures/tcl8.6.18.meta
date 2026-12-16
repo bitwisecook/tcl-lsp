@@ -1,0 +1,8 @@
+patchlevel=8.6.18
+source_tag=core-8-6-18
+source_commit=a41461296ca77d5f558703d6efd6694232141520
+cwd=/workspace/tcl-lsp-07-native/tmp/native-replay
+command=env -u TCL_LIBRARY /workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6 builtin-dict-ensemble.tcl 
+f5fec8de7119a53d8d377801ca1c544ea5d5643b3fc719d35e1751825218a3ed  /workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6
+b307c18ab4946e932f72918d4803f01a1cd6ce8c28e8dd412c94876537e1190c  /workspace/tcl-lsp-07-native/tmp/native-replay/current/src/tcl8.6.18/unix/tclsh
+a52f8cbe3e9fd136eba1bcbe1120395f1ac6b17fc5fe21c4b7405b1e9fd59aa9  builtin-dict-ensemble.tcl

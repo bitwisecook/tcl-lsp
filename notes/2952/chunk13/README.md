@@ -1,0 +1,28 @@
+# #2952 compiled return baseline
+
+The optimizer fix from PR #3047 is on `rust` at `c700a85c8`. The codegen
+baseline is a fresh build of `df34b7b46b0b44f0dd4c3923722d75fd8ec7a32b` using
+`cargo build --locked -p tcl-cli -p tcl-vm-cli --bin tcl --bin tclvm`.
+
+The [reported fixture](../../2822/follow-up/computed-return.tcl) returns 41 in
+each case on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. All 20 native file
+and `source` runs of the report and [extra controls](computed-return-controls.tcl)
+exit 0 with empty stderr. Sourcing returns an empty result. The extra controls
+exercise a quoted computed name, a substituted element key, a large dynamic
+amount, a computed namespace qualifier, literal names with braces or escapes,
+and evaluation order with a command substitution in each argument.
+[Native receipt](replay-native.txt)
+
+The fresh TclVM reports a missing variable for the two reported returns on 8.4
+and returns 1 for both on 8.5–9.1. The statement and literal-return controls
+still return 41. The CLI regression script fails on all five product profiles
+before the fix. [Product receipt](baseline-vm.txt)
+
+`tcl dis --dialect tcl9.1 computed-return.tcl` shows local slots spelled
+`$name` and `${name}(k)`. The 8.4 compile-debug trace and four later pinned
+native disassemblies load the name argument and increment using
+`incrStkImm`. For the computed array base they append the literal `(k)` first.
+The literal array control uses the array slot and a stack key in C Tcl.
+
+Regression commit `b3bb52cfc` is on `codex/2.2.8-13-2952`. The product test
+is `cargo test -p tcl-vm-cli --test top_level_e2e returned_increment_uses_the_substituted_variable_name`.

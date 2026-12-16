@@ -13,3 +13,7 @@ The fresh `e9b19f50e` candidate passed all 39 CLI and settled LSP pairs with the
 `make prep-pr` passed on `535232ef6`, including all 30 smoke tests. The candidate is published on `codex/2.2.8-09-1710` for the remaining local Rust checks.
 
 After syncing `rust` at `32922c361`, `4bafe95b9` passed all 39 fresh inventory pairs and all eight #3038 class and alias pairs. `make prep-pr` passed with 30 smoke tests on that head, which is pushed to `codex/2.2.8-09-1710`.
+
+[PR #3057](https://github.com/bitwisecook/tcl-lsp/pull/3057) opened at `f6f5b8d127dbc0d0deadce6cdb7103a2989eba30` after merging `df34b7b46` and regenerating the value-transfer ledger. Both local gates passed on that head, including all 30 prep-pr smoke tests. All 39 inventory CLI and settled LSP pairs and the eight #3038 class and alias pairs reproduced on those fresh binaries. [Inventory](pr-products.json) [Class and alias controls](pr-class-alias-products.json) [Binary digests](pr-products.sha256)
+
+The earlier candidate passed all 1,489 registry tests and 10,719 compiler tests, with six existing compiler ignores. The combined four-crate run exceeded the Cloud disk limit while linking. It was replaced by one crate at a time after a clean build. The compiler WASM rerun used a writable cache. The full LSP suites continue in separate runs on the PR head.

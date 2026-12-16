@@ -1,0 +1,45 @@
+TclVM 8.4 computed-return: exit 0
+stdout: 'scalar 1 {can\'t read "$name": no such variable}\nelement 1 {can\'t read "${name}(k)": no such variable}\nstatement 0 41\nliteral 0 41\n'
+stderr: ''
+TclVM 8.4 computed-return-controls: exit 0
+stdout: 'quoted 1 {can\'t read "$name": no such variable}\narray-key 1 {can\'t read "a($key)": no such element in array}\namount 1 {can\'t read "$name": no such variable}\nqualified 1 {can\'t read "${scope}::n": no such variable}\nbraced 0 41\nescaped 1 {can\'t read "\\$name": no such variable}\nordered 1 {can\'t read "[c217_order_word target n]": no such variable}\norder amount\n'
+stderr: ''
+TclVM 8.4 product-regression: exit 1
+stdout: ''
+stderr: 'can\'t read "$name": no such variable\n    (reading value of variable to increment)\n    invoked from within\n"incr $name"\n    (procedure "scalar" line 3)\n    invoked from within\n"scalar n"\n    invoked from within\n"list [scalar n] [element a] [element_key k 1] [statement n] [literal] [braced]"\n    invoked from within\n"puts [list [scalar n] [element a] [element_key k 1] [statement n] [literal] [braced]]"\n    (file "/workspace/tcl-lsp-chunk-13-native/tmp/c217/product-regression.tcl" line 25)\n'
+TclVM 8.5 computed-return: exit 0
+stdout: 'scalar 0 1\nelement 0 1\nstatement 0 41\nliteral 0 41\n'
+stderr: ''
+TclVM 8.5 computed-return-controls: exit 0
+stdout: 'quoted 0 1\narray-key 0 2\namount 0 200\nqualified 1 {can\'t read "${scope}::n": parent namespace doesn\'t exist}\nbraced 0 41\nescaped 0 1\nordered 0 5\norder amount\n'
+stderr: ''
+TclVM 8.5 product-regression: exit 0
+stdout: '1 1 1 41 41 41\n'
+stderr: ''
+TclVM 8.6 computed-return: exit 0
+stdout: 'scalar 0 1\nelement 0 1\nstatement 0 41\nliteral 0 41\n'
+stderr: ''
+TclVM 8.6 computed-return-controls: exit 0
+stdout: 'quoted 0 1\narray-key 0 2\namount 0 200\nqualified 1 {can\'t read "${scope}::n": parent namespace doesn\'t exist}\nbraced 0 41\nescaped 0 1\nordered 0 5\norder amount\n'
+stderr: ''
+TclVM 8.6 product-regression: exit 0
+stdout: '1 1 1 41 41 41\n'
+stderr: ''
+TclVM 9.0 computed-return: exit 0
+stdout: 'scalar 0 1\nelement 0 1\nstatement 0 41\nliteral 0 41\n'
+stderr: ''
+TclVM 9.0 computed-return-controls: exit 0
+stdout: 'quoted 0 1\narray-key 0 2\namount 0 200\nqualified 1 {can\'t read "${scope}::n": parent namespace doesn\'t exist}\nbraced 0 41\nescaped 0 1\nordered 0 5\norder amount\n'
+stderr: ''
+TclVM 9.0 product-regression: exit 0
+stdout: '1 1 1 41 41 41\n'
+stderr: ''
+TclVM 9.1 computed-return: exit 0
+stdout: 'scalar 0 1\nelement 0 1\nstatement 0 41\nliteral 0 41\n'
+stderr: ''
+TclVM 9.1 computed-return-controls: exit 0
+stdout: 'quoted 0 1\narray-key 0 2\namount 0 200\nqualified 1 {can\'t read "${scope}::n": parent namespace doesn\'t exist}\nbraced 0 41\nescaped 0 1\nordered 0 5\norder amount\n'
+stderr: ''
+TclVM 9.1 product-regression: exit 0
+stdout: '1 1 1 41 41 41\n'
+stderr: ''

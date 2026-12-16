@@ -1,0 +1,9 @@
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace ensemble create -command ::probe::table -map {read ::probe::value}"
+    (in namespace eval "::probe" script line 3)
+    invoked from within
+"namespace eval ::probe {
+    proc value {key} { return [list supplied $key] }
+    namespace ensemble create -command ::probe::table -map {read ::probe..."
+    (file "builtin-dict-ensemble.tcl" line 1)
