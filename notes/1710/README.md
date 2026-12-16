@@ -188,3 +188,5 @@ Fresh products from `5a484aeb8` restore W308 at CLI 3:3 and LSP 2:2 on the Tcl 8
 All 17,037 compiler, LSP core and server tests and doctests passed on `5a484aeb8`, with 12 existing ignores. The run includes the previously failing W308 metaclass check and the three named receiver editor regressions. `make rust-check` rejected the spelling of `TclOO` in the new Rustdoc comment. Commit `e334e9c8b` adds the required backticks. The gate run compares the source with the tested head and confirms the single comment change before running `make rust-check` and `make prep-pr`.
 
 `e334e9c8b` passed workspace and runtime lint. The subsequent `cargo xtask value-transfers --check` reported a stale `docs/generated/value-transfers.md`. The gate runs the registry inventory and records source coordinates for its existing reviewed sites. The generator follows the in-flight Clay product replay.
+
+`cargo xtask value-transfers` on the fresh Tk branch changed exactly three coordinates in `analyser/diagnostics/var_command.rs`. The inventory check passed with all 6,615 rows. Commit `bf015d1a3` records the generated file, and both local gates run from that head.
