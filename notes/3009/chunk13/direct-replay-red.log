@@ -1,0 +1,40 @@
+    Blocking waiting for file lock on build directory
+   Compiling hybrid-array v0.4.15
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling digest v0.11.3
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-syntax)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+   Compiling nix v0.32.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-host-native)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+    Finished `test` profile [unoptimized] target(s) in 6m 45s
+     Running tests/release_running_bytecode_e2e.rs (target/debug/build/tcl-vm/b5587f0db316cffa/out/release_running_bytecode_e2e-b5587f0db316cffa)
+
+running 1 test
+test nested_replay_preserves_words_already_evaluated ... FAILED
+
+failures:
+
+---- nested_replay_preserves_words_already_evaluated stdout ----
+
+thread 'nested_replay_preserves_words_already_evaluated' (154156) panicked at rust/tcl-vm/tests/release_running_bytecode_e2e.rs:400:13:
+assertion `left == right` failed: V8_5: set y [list [set ::q] [expr {1+1}]]; puts $y
+  left: "TRACE\n0 2\n"
+ right: "TRACE\n0 hijack\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nested_replay_preserves_words_already_evaluated
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 4.21s
+
+error: test failed, to rerun pass `-p tcl-vm --test release_running_bytecode_e2e`

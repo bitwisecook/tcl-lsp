@@ -54,3 +54,11 @@ existing Tcl 9.1 layout regression keeps the now-deterministic generated
 fore​ach labels stable across process launches. The rerun of the Rust gate
 uses `71e7e0d88`, which moves the blank-next predicate out of `lower_for`
 to satisfy Clippy's function-length limit.
+
+Review reproduced an additional stale value in two top-level substitutions
+on TclVM 8.5–9.1. The fail-first regression at `0f10469bb` reproduced the
+8.5 stale result. Candidate `cf68bdc5d`, synced to `566b5b4cf`, covers
+both direct cases with the same nested replay owner. It passed 224 focused
+CLI, compiler corpus and VM tests. All 65 pinned Tcl executions matched
+for stdout, stderr and process exit status on a fresh TclVM.
+[Direct regression](direct-replay-red.log) · [Candidate results](runtime-direct-candidate.txt)
