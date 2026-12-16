@@ -265,3 +265,41 @@ catch {dict delta sample}
         .collect();
     assert_eq!(unknown, [6, 10, 14], "{diag:?}");
 }
+
+#[test]
+fn unproven_dict_prefix_does_not_prove_map_keys() {
+    let source = r"proc ::replacement {args} { return {size ::tcl::dict::size} }
+proc ::dict_unknown {args} { return {::replacement} }
+proc ::value {key} { return $key }
+namespace ensemble configure ::dict -prefixes 0 -unknown ::dict_unknown
+namespace ensemble configure ::dict -map [dict repla {} alpha ::value]
+namespace ensemble configure ::dict -unknown {}
+catch {dict alpha sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [6], "{diag:?}");
+}
+
+#[test]
+fn unproven_dict_backing_does_not_prove_map_keys() {
+    let source = r"proc ::value {key} { return $key }
+rename ::tcl::dict::replace ::original
+proc ::tcl::dict::replace {args} { return {size ::tcl::dict::size} }
+namespace ensemble configure ::dict -map [dict replace {} alpha ::value]
+catch {dict alpha sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [4], "{diag:?}");
+}
