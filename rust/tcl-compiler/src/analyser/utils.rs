@@ -1702,13 +1702,11 @@ pub fn irules_top_level_only(registry: &CommandRegistry) -> HashSet<String> {
 /// empty word's closing brace, and a rename would edit that delimiter
 /// instead of the command). So this builds the equivalent script *in
 /// place* instead: a buffer covering the words' whole span in `source`,
-/// holding each word's content bytes at their real offsets and a space
-/// everywhere else (delimiters, inter-word gaps). Script parsing treats
-/// any whitespace run as one separator, so the window parses into exactly
-/// the words the trimmed-and-joined text would — `Tcl_ConcatObj`'s trim,
-/// drop, and single-space steps all degenerate to "more whitespace" —
-/// while every span the walk records maps to the source bytes it
-/// describes.
+/// holding each word's trimmed content bytes at their real offsets and a
+/// space everywhere else (delimiters, trimmed edges and inter-word gaps).
+/// Interior newlines retain their Tcl meaning. Padding between script words
+/// keeps their source offsets while allowing the parser to see them as one
+/// command.
 ///
 /// Pinned against tclsh8.6.14 and tclsh9.0.4:
 ///
@@ -1766,10 +1764,16 @@ pub fn concat_script_window(
         if source.get(content_start..content_start + word.len()) != Some(word.as_str()) {
             return None;
         }
-        let off = content_start.checked_sub(start)?;
+        let trimmed = tcl_cmd_core::list::trim_concat_element(word);
+        if trimmed.is_empty() {
+            continue;
+        }
+        // The shared trimmer returns a slice of the original word.
+        let leading = trimmed.as_ptr().addr() - word.as_ptr().addr();
+        let off = (content_start + leading).checked_sub(start)?;
         window
-            .get_mut(off..off + word.len())?
-            .copy_from_slice(word.as_bytes());
+            .get_mut(off..off + trimmed.len())?
+            .copy_from_slice(trimmed.as_bytes());
     }
     if window.iter().all(u8::is_ascii_whitespace) {
         return None;
@@ -1834,6 +1838,25 @@ mod concat_script_window_tests {
         // The window is positionally exact: `hello` sits at its source offset.
         let off = usize::try_from(span.start()).unwrap();
         assert_eq!(off + win.find("hello").unwrap(), src.find("hello").unwrap());
+    }
+
+    #[test]
+    fn concat_window_trims_word_edge_newlines_and_keeps_interior_newlines() {
+        let src = "eval {\n# first\ninterp create\n} child";
+        let (texts, tokens) = tail(
+            src,
+            5,
+            &[
+                ("\n# first\ninterp create\n", TokenType::Str),
+                ("child", TokenType::Esc),
+            ],
+        );
+        let (script, span) = concat_script_window(&texts, &tokens, src).expect("static script");
+        assert_eq!(script.matches('\n').count(), 1, "{script:?}");
+        let offset = usize::try_from(span.start()).unwrap();
+        for word in ["# first", "interp create", "child"] {
+            assert_eq!(offset + script.find(word).unwrap(), src.find(word).unwrap());
+        }
     }
 
     /// A braced word whose contents carry `$`/`[` is still *statically known
