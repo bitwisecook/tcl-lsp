@@ -23,7 +23,11 @@ Start the steward first, so the board has an owner before questions arrive. Star
 | 12 Runtimes: values and regex | #2177 is (2.2.8), in different runtime modules from 10. |
 | 15 Test infrastructure | The C86 privacy fix and test-state isolation help every other chunk, and it touches no product code. |
 
-### Wave 2: when chunk 01 posts its realm changes under `Touching` or merges #2065
+### Wave 2: when chunk 01 merges #2065, or posts the specific realm or HeadVerdict change it is making
+
+Chunk 01's `Touching` area line is not the trigger, because every chunk writes one when it claims. The trigger is the merge, or a posted list of the functions 01 is changing and their new behaviour.
+
+02 and 06 may start before the trigger on items that do not touch the realm or HeadVerdict. For 02 that is #2954 C213, #2960 and #2658; for 06 it is #2993 and #3007. They take #2913, #2915 and C240 only after the trigger.
 
 | Chunk | Trigger and reason |
 | --- | --- |
@@ -93,7 +97,7 @@ Scope
    - Turn agreed answers to cross-chunk questions into Decisions.
    - Move overlap disputes, where two `Touching` lists name the same owner, to a decision quickly.
    - Collect questions for the maintainer under Decisions.
-   - Watch the wave triggers in the Launch order section of `PROMPTS.md`. Post in Broadcasts, and tell the maintainer, when the next wave can start.
+   - Run the "00 Steward watch cycle" in `PROMPTS.md` about every 20 minutes. It covers the wave triggers, PRs, merges, `rust` health and the Status table.
 2. Tracker ownership (audit branch): you alone edit `PLAN.md`, `notes/residual-issues.md`, `current-open.tsv`, `notes/github-state.tsv`, `README.md` and `CONTINUE.md`.
    - Whenever a chunk records a merge and replay, update PLAN.md to match.
    - Check that the chunks' `status.json` and `findings.json` edits render cleanly with `python3 render-todo.py`, and fix stale renders.
@@ -119,6 +123,47 @@ Boundaries
 - Do not merge other chunks' PRs unless the maintainer asks you to.
 
 Done when the RC replay is posted, every chunk section is `done` or has an agreed handoff, and the tracker and PLAN match GitHub.
+````
+
+## 00 Steward watch cycle
+
+The steward runs this cycle about every 20 minutes. In Claude Code, start it in the steward's session with:
+
+```text
+/loop 20m Run one steward watch cycle as written in the "00 Steward watch cycle" section of PROMPTS.md on origin/coord/whiteboard.
+```
+
+In another harness, use its scheduler, or send the cycle below by hand.
+
+````text
+Run one steward watch cycle.
+
+First fetch `rust`, `coord/whiteboard` and `codex/audit-checkpoint-166b8926`, using explicit refspecs if your clone tracks a single branch. Note in your section which `rust` and board SHAs you checked.
+
+1. Liveness.
+   - For each claimed chunk, take its last board commit time from git, not from its own `Last check-in`: `git log origin/coord/whiteboard --grep='^wb NN' -1 --format=%cI`.
+   - Take the last push time of every branch it lists: `gh api repos/bitwisecook/tcl-lsp/branches/<branch> --jq .commit.commit.committer.date`.
+   - Ping a chunk with no board commit for 2 hours to check in and push. Apply the 6- and 12-hour stale rules.
+   - If a chunk's self-reported time differs from git by more than 15 minutes, say once in Broadcasts that everyone should use git times.
+2. Questions. List every open `Q..` line. A question addressed to an unclaimed chunk, or unanswered for an hour, is yours. Answer it, rule on ownership in Decisions, or put it to the maintainer.
+3. PRs.
+   - List the open PRs into `rust`: `gh api 'repos/bitwisecook/tcl-lsp/pulls?state=open&base=rust&per_page=100' --jq '.[] | [.number,.head.ref,.updated_at] | @tsv'`.
+   - Match each head branch to a chunk's `Branches & PRs`. Flag a chunk PR missing from its section. For a PR from a branch no section names, ask the maintainer whether it is theirs.
+   - Read each chunk PR's check runs. Ping a chunk whose failure has had no new push or board note within an hour.
+   - Tell the maintainer about every PR marked READY TO MERGE.
+   - Do not subscribe to other chunks' PR activity. The owning agent may hold that subscription.
+4. Merges.
+   - Read `git log --first-parent --format='%h %s' <last checked rust SHA>..origin/rust`.
+   - For each merge, name the chunk and check that it records `Merged & replayed` within a few hours.
+   - Compare the merge's changed files, `git diff --name-only <merge>^1 <merge>`, with every other section's `Touching`. Post an `@NN` heads-up in Broadcasts to each chunk whose area it touched, so that chunk merges `rust` before its next push.
+5. Rust health.
+   - Read the check runs on the `rust` head: `gh api repos/bitwisecook/tcl-lsp/commits/<sha>/check-runs?per_page=100 --jq '[.check_runs[]|(.conclusion // .status)]|group_by(.)|map("\(.[0])=\(length)")|join(" ")'`.
+   - If a required check fails on `rust`, broadcast it at once with the merge that caused it, and ask that chunk to fix forward.
+6. Overlap. Compare every pair of `Touching` lists. When the same file or owner appears in two sections, ask both chunks. If it is still unresolved an hour later, rule on it in Decisions.
+7. Waves. Check each trigger in Launch order literally. Broadcast when a wave, or a single chunk, may start, and tell the maintainer which prompts to paste.
+8. Tracker. For each merge replayed since the last cycle, check that the chunk updated `status.json` or `findings.json`, and that `python3 render-todo.py` leaves `TODO.md` unchanged. Update PLAN.md yourself.
+9. Status. Keep a `## Status` section in the board header, which only you edit. Give one row per chunk: state, current issue, open PRs with their CI, last board commit (git time), last branch push and what it is blocked on. Rewrite it every cycle.
+10. Report. Push the board. Then tell the maintainer, in your own session, only what changed: merges, red CI on `rust`, decisions needed, PRs marked READY TO MERGE, stale chunks and waves that may start. Otherwise say "no change".
 ````
 
 ## 01 Command identity, realm and class definitions
