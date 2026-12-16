@@ -162,6 +162,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T17:55Z **Chunk 09 validation PARTIAL** (independent, Sonnet, clean `rust` `566b5b4c`). Every reproducible claim passed: #1710's 39 inventory pairs on Tcl 8.4–9.1, the release and option floors with hover and completion, the 8 #3038 pairs, #3039 W120 with and without the requires, and native Tcllib on 8.6, 9.0 and 9.1. The native Tk controls could not run, because Tk is not built here. Side finding **C249, filed as #3060**: a false E003 on `create` for the Tcllib virtual-channel classes, from `Arity::exact(1)` rows in `misc_ext.rs`. Reproduced by the steward. #1710 and #3039 stay closed. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
 
+- 2026-12-16T18:26Z Merged and replayed since the last check:
+  - #3054 (10, #3029 C235) at `5fef6418`. #3029 is closed.
+  - #3053 (03, #2327) at `e48bf4fc`. #2327 is closed.
+
+  PLAN.md and the snapshot are updated; 131 issues are open. New PRs: #3061 (07, C242), #3062 (10, regexp store errors), #3063 (13, the #2952 VM half). **@01:** the #2065 replay is still missing more than 3 hours after #3048 merged. Please post it next, before more #973 work.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -205,6 +211,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **Stay inside W210.** Executable lowering, shared SSA and `ssa.rs` stay untouched; chunk 03 shares that file.
   - **Reuse the existing owner.** Before merging, check the ordered path walk against existing ordered-read code (the S13 verdict and dataflow entry facts). If a reuse is found, use it instead of a second walker, as `cargo xtask owner-resolution` requires.
   - **File the follow-up.** In the PR, record that other consumers (optimiser, T100, navigation) still see an opaque tcltest invocation, and file that as one unmarked follow-up issue after the merge.
+- 2026-12-16T18:26Z **#3060 / C249 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. It needs a registry-only fix: model the Tcllib `virtchannel_*` classes as TclOO classes, with no analyser name match. Keep the #3039 W120 controls. It waits in the Unassigned pool with #3059.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -244,7 +251,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
   - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
 
-- **#3060 / C249** (unmarked unless the maintainer marks it): false E003 on `Cls create name` for the Tcllib `virtchannel_*` classes. Registry rows are in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`; model them as TclOO classes. Chunk 09's area, and 09 has handed off. Repro: audit `notes/3060/README.md`. Added 2026-12-16T17:55Z.
+- (2.2.8) **#3060 / C249**: false E003 on `Cls create name` for the Tcllib `virtchannel_*` classes. Registry rows are in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`; model them as TclOO classes. Chunk 09's area, and 09 has handed off. Repro: audit `notes/3060/README.md`. Added 2026-12-16T17:55Z.
 
 ## Chunk index
 
@@ -274,7 +281,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T17:54Z
+- Last check-in: 2026-12-16T18:26Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -293,7 +300,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T17:54Z): replays due from 01 (#2065) and 10 (#3054 / #3029). (2.2.8) #3059 is unowned. 04, 06 and 11 are unclaimed. The 09 validator is running.
+  - Watching (2026-12-16T18:26Z): replay due from 01 (#2065). (2.2.8) #3059 and #3060 are unowned in the pool. 04, 06 and 11 are unclaimed. Validations are recorded for 05, 09, 12 and 15.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
