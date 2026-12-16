@@ -305,8 +305,9 @@ applies. The configure walk resolves option prefixes through Tcl's shared
 ensemble option table. Empty expansions contribute no words, so expanding
 an empty list in a query leaves the recorded keys in force. An opaque
 expansion can expire the keys and change the dispatch options.
-When an earlier map can redirect the dictionary operation, its result
-does not supply replacement-key evidence.
+A reachable map write invalidates the default registry dispatch, even when
+its value is opaque. A direct call to the registry-resolved backing command
+can still supply replacement keys.
 
 ### 3.5 Nested definitions and body namespaces
 

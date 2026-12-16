@@ -80,10 +80,10 @@ fn dict_map_configure_uses_the_visible_builtin() {
 set saved [namespace ensemble configure ::dict -map]
 namespace eval ::probe { namespace ensemble configure dict -map [dict replace $::saved alpha ::value] }
 dict alpha sample
-namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+namespace ensemble configure ::dict -map [::tcl::dict::replace $saved alpha ::value]
 namespace eval ::probe { namespace ensemble configure dict -map $::saved }
 catch {dict alpha sample}
-namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+namespace ensemble configure ::dict -map [::tcl::dict::replace $saved alpha ::value]
 if {1} {namespace ensemble configure ::dict -map $saved}
 catch {dict alpha sample}
 ";
@@ -147,7 +147,7 @@ namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
 dict alpha sample
 namespace ensemble configure ::dict -map $saved {*}{}
 catch {dict alpha sample}
-namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+namespace ensemble configure ::dict -map [::tcl::dict::replace $saved alpha ::value]
 dict alpha sample
 set options [list -map $saved]
 namespace ensemble configure ::dict {*}$options
@@ -253,6 +253,7 @@ namespace ensemble configure ::dict -map [dict replace {} gamma ::value]
 catch {dict gamma sample}
 namespace ensemble configure ::dict -map {size ::tcl::dict::size} -unknown ::dict_unknown
 namespace ensemble configure ::dict -map [dict replace {} delta ::value]
+namespace ensemble configure ::dict -unknown {}
 catch {dict delta sample}
 ";
     let mut lsp = Lsp::tcl();
@@ -262,5 +263,5 @@ catch {dict delta sample}
         .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
         .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(unknown, [6, 10, 13], "{diag:?}");
+    assert_eq!(unknown, [6, 10, 14], "{diag:?}");
 }

@@ -128,8 +128,8 @@ pub(super) struct PendingEnsembleSubcommand {
 pub(super) struct LoadTimeEnsembleMap {
     /// Literal keys contributed by the last dictionary replacement assignment.
     pub added_keys: HashSet<String>,
-    /// Written map keys that may still redirect registry subcommands.
-    pub possible_redirects: HashSet<String>,
+    /// A reachable map write invalidates the registry's default dispatch.
+    pub map_written: bool,
     /// A reachable assignment may limit dispatch to explicit subcommands.
     pub possibly_restricted: bool,
     /// A reachable assignment may place parameter words before the subcommand.

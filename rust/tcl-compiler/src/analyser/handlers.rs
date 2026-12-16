@@ -4219,9 +4219,6 @@ impl Analyser {
         if !is_create && !is_configure {
             return;
         }
-        if is_configure {
-            self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
-        }
         // `namespace ensemble create` names the ensemble after the namespace
         // the command *resolves in*, not the lexically enclosing one: run
         // inside the body of `proc ::tk::foo {} {...}` declared at top level,
@@ -4322,6 +4319,9 @@ impl Analyser {
         if let Some(key) = ensemble_key {
             let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
             self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
+        }
+        if is_configure {
+            self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
         }
     }
 
@@ -4445,25 +4445,13 @@ impl Analyser {
         let call = self.source_call(&head, segment.args(), segment.arg_tokens(), &[]);
         let invocation = call.resolve()?;
         let overlay = invocation.dictionary_overlay()?;
-        if let Some(subcommand) = invocation.subcommand.resolved()
-            && let Some(map) = self
+        if invocation.subcommand.resolved().is_some()
+            && self
                 .load_time_ensemble_maps
                 .get(&qualify("::", invocation.canonical_command))
+                .is_some_and(|map| map.map_written || !map.allows_map_evidence())
         {
-            let abbreviated = matches!(
-                invocation.subcommand,
-                tcl_registry::resolved_invocation::SubcommandResolution::UniquePrefix(_)
-            );
-            let redirected = |key: &String| {
-                key.as_str() == subcommand.canonical_name
-                    || (abbreviated && key.starts_with(subcommand.spelling))
-            };
-            if !map.allows_map_evidence()
-                || map.possible_redirects.iter().any(redirected)
-                || map.added_keys.iter().any(redirected)
-            {
-                return None;
-            }
+            return None;
         }
         Some((segment, overlay))
     }
@@ -4556,12 +4544,12 @@ impl Analyser {
         }
         // Tcl evaluates the values against the old configuration and
         // installs the last map option in the new configuration.
-        if let Some(&(_, (value, tok, single))) = setters
+        if let Some(&(_, (_, tok, single))) = setters
             .iter()
             .rev()
             .find(|(option, _)| *option == ConfigOption::Map)
         {
-            self.record_ensemble_overlay(&key, single.then_some((value, tok)));
+            self.record_ensemble_overlay(&key, single.then_some(tok));
         }
         for (option, (value, _, single)) in setters {
             match option {
@@ -4590,58 +4578,21 @@ impl Analyser {
 
     /// An executable map setter can restore or replace an earlier map.
     /// Only a definite load-time write supplies new literal keys.
-    fn record_ensemble_overlay(&mut self, key: &str, value: Option<(&str, Token)>) {
-        if self.interpreter_execution == InterpreterExecution::Skipped {
-            return;
-        }
-        // A setter's value is evaluated with the old map still installed.
-        let literal_keys = value.and_then(|(text, tok)| self.literal_ensemble_map_keys(text, tok));
-        let added_keys = value.and_then(|(_, tok)| self.replacement_ensemble_map_keys(tok));
+    fn record_ensemble_overlay(&mut self, key: &str, value: Option<Token>) {
         let definite = self.interpreter_execution.is_definite()
             && self.conditional_depth == 0
             && self.control_flow_body_depth == 0;
+        let keys = if definite {
+            value.and_then(|tok| self.replacement_ensemble_map_keys(tok))
+        } else {
+            None
+        };
         let map = self
             .load_time_ensemble_maps
             .entry(key.to_owned())
             .or_default();
-        match (literal_keys, definite) {
-            (Some(keys), true) => {
-                map.possible_redirects = keys;
-                map.added_keys.clear();
-            }
-            (literal_keys, definite) => {
-                map.possible_redirects.extend(map.added_keys.drain());
-                map.possible_redirects
-                    .extend(literal_keys.into_iter().flatten());
-                if definite {
-                    map.added_keys = added_keys.unwrap_or_default();
-                } else {
-                    map.possible_redirects
-                        .extend(added_keys.into_iter().flatten());
-                }
-            }
-        }
-        if map.added_keys.is_empty()
-            && map.possible_redirects.is_empty()
-            && map.allows_map_evidence()
-        {
-            self.load_time_ensemble_maps.remove(key);
-        }
-    }
-
-    fn literal_ensemble_map_keys(
-        &self,
-        text: &str,
-        tok: Token,
-    ) -> Option<std::collections::HashSet<String>> {
-        if word_substitutes(text, tok) || (tok.kind != TokenType::Str && text.contains('\\')) {
-            return None;
-        }
-        let words = self.word_rules().split_list(text).ok()?;
-        let (pairs, remainder) = words.as_chunks::<2>();
-        remainder
-            .is_empty()
-            .then(|| pairs.iter().map(|[name, _]| name.to_string()).collect())
+        map.map_written = true;
+        map.added_keys = keys.unwrap_or_default();
     }
 
     fn replacement_ensemble_map_keys(
