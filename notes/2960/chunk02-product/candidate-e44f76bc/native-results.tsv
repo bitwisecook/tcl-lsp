@@ -1,0 +1,11 @@
+patchlevel	fixture	exit_status	stdout_escaped	stderr_first_line	reference_match
+8.4.20	a3	1	some text\n	"can't read ""msg"": no such variable"	True
+8.4.20	a0	0	some text\n\n		True
+8.5.19	a3	1	some text\n	"can't read ""msg"": no such variable"	True
+8.5.19	a0	0	some text\n\n		True
+8.6.18	a3	1	some text\n	"can't read ""msg"": no such variable"	True
+8.6.18	a0	0	some text\n\n		True
+9.0.5	a3	1	some text\n	"can't read ""msg"": no such variable"	True
+9.0.5	a0	0	some text\n\n		True
+9.1.0	a3	1	some text\n	"can't read ""msg"": no such variable"	True
+9.1.0	a0	0	some text\n\n		True
