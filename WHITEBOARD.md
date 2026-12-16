@@ -219,13 +219,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
 - State: active
-- Last check-in: 2026-12-16T15:20Z
+- Last check-in: 2026-12-16T16:20Z
 - Synced to rust at: 4878ae96 (merged into the #2065 branch as 302aa40d)
 - Claimed: #2065 (C243 C244), #973 (C245), #1956, #1655 (C246), #2914, #2143
 - Branches & PRs:
   - #2065: took over `codex/audit-2065-qualified-realm` at 008cf8eb0 (no codex section holds it; that branch is left untouched). Continued on `claude/nifty-mendel-d6v4fz`: merge of rust 7bd3ca66 (1a39740d), contract doc (536b4367), merge of rust 4878ae96 (302aa40d). PR #3048 opened 13:45Z. CI: pending. Review: none yet.
-  - #2065 PR #3048 head 302aa40d (rust 4878ae96 merged). rust-check + prep-pr pass on it. CI: running (most green). Review: codex bot clean.
-  - #973: `claude/2.2.8-01-973` from rust 4878ae96. The notes' regression commits 3d9a275b4 / 989e552ab / 94d92d66b are on no remote branch (all 116 codex branches checked), so they were rewritten as e2e `issue973_command_lifetime` (3 tests) + a compiler W123 test. All 3 e2e fail first at the missing W123 and pass with the fix. Full crate suites running after a clean rebuild (the disk filled at 15:05Z; results before that are discarded).
+  - #2065 PR #3048 head 302aa40d: CI 32 green / 16 skipped, no review threads, both gates passed on the head. MERGED 2026-12-16T16:15Z as 2ae59130 (ordinary merge). Post-merge clean-build replay: pending (after the #973 gates release disk).
+  - #973: `claude/2.2.8-01-973` from rust 4878ae96. The notes' regression commits 3d9a275b4 / 989e552ab / 94d92d66b are on no remote branch (all 116 codex branches checked), so they were rewritten as e2e `issue973_command_lifetime` (3 tests) + a compiler W123 test. All 3 e2e fail first at the missing W123 and pass with the fix. After a clean rebuild: tcl-compiler 10,720, tcl-lsp-core 3,751 and the tcl-lsp-server e2e 1,867 passed (the disk filled at 15:05Z; earlier results discarded). Merged rust 44ce7128 as 71e7d328; rust-check + prep-pr running.
 - Touching: `tcl-compiler::realm` (per-namespace command tables, HeadVerdict lookup order), `tcl-compiler::analyser::indirection::alias_in_effect` (new pub fn), `tcl-lsp-core::hover` (alias hover at a resolved call). #973: `tcl-compiler::analyser` W123 lifetime (`AnalysisResult::retired_commands`, new pub field; `indirection::walk` stops at a slot emptied after its binding), `tcl-lsp-core::cross_file_calls` (W123 settle counts only other documents), `tcl-lsp-core::workspace_index` (`WorkspaceCommandLink::at`, links retired by later rename/delete; index row schema changes), `tcl-lsp-core::definition::resolve_called_proc` (no document target at an analyser-unresolved call).
 - Merged & replayed:
 - Questions:
