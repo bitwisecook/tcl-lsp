@@ -32,3 +32,7 @@ tclsh9.0 "$fixture"
 "$CARGO_TARGET_DIR/debug/tclvm" --tcl-version 9.0 "$fixture"
 "$CARGO_TARGET_DIR/debug/examples/run_script" --quiet --tcl-version 9.0 "$fixture"
 ```
+
+## PR candidate
+
+[PR #3050](https://github.com/bitwisecook/tcl-lsp/pull/3050) targets `rust` from `ba89ac272`. Both release gates passed on that synced head. The fresh TclVM and standalone builds repeated all 24 applicable comparisons and preserved the four legacy refusals. The fresh Tcl 9.0 diagnostic probe returned zero diagnostics and one suppressed optimiser entry. The full touched suites passed before syncing the two BIG-IP-only upstream changes, with 2,002 shared-command and TclVM tests and 1,037 standalone tests, including the WASM coroutine tests. CI and review are pending.

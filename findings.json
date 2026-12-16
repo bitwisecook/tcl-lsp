@@ -2069,9 +2069,9 @@
   {
     "key": "C234",
     "github_issue": 3027,
-    "status": "behaviour verified",
+    "status": "fixing",
     "title": "Implement interp cancel in TclVM and the standalone runtime",
-    "evidence": "Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. [Repro](notes/2936/controls/interp-cancel-control.tcl) 2026-12-16 chunk 10: red at b35ac2a91 on fresh 2ecf049ad. Candidate 0e3be977e matches Tcl 8.6.18, 9.0.5 and 9.1.0 in 24 fresh runtime comparisons. Both engines still refuse on 8.4.20 and 8.5.19. Candidate on codex/2.2.8-10-3027, local gates pending. [Receipt](notes/3027/README.md)"
+    "evidence": "Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. [Repro](notes/2936/controls/interp-cancel-control.tcl) 2026-12-16 chunk 10: red at b35ac2a91 on fresh 2ecf049ad. Candidate 0e3be977e matches Tcl 8.6.18, 9.0.5 and 9.1.0 in 24 fresh runtime comparisons. Both engines still refuse on 8.4.20 and 8.5.19. Candidate on codex/2.2.8-10-3027, local gates pending. [Receipt](notes/3027/README.md) [PR #3050](https://github.com/bitwisecook/tcl-lsp/pull/3050) is open. Both release gates and the fresh runtime comparisons passed on ba89ac272. CI and review pending."
   },
   {
     "key": "C235",
