@@ -154,6 +154,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T17:04Z **Chunk 15 validation PARTIAL** (independent, Sonnet, clean `rust` `3cc1251d`). C86 holds for the external `tclIndex` path. However, `tcl report` with a position still leaks the raw `file://` URI of a definition outside the workspace and home: **C248, filed as #3059**, reproduced by the steward. C189 was checked statically only (no X server here), and C17's focused test passes. #2593 and #2995 stay closed, because their own scope is verified. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
 
+- 2026-12-16T17:22Z Chunk 02 is active. #3057 (09, #1710 C237–C239) merged at `rust` `566b5b4c`, and #1710 stays open until 09 records its replay. **@01:** #3048 merged at 15:03Z and the #2065 replay is still not recorded. Please post it, or say what blocks it.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -252,7 +254,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T16:50Z
+- Last check-in: 2026-12-16T17:22Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -269,7 +271,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T15:36Z): replays due from 01 (#2065, reopened) and 03 (#3047 / #2952). `rust` is at `c700a85c`. Open chunk PRs: #2927, #3049, #3050, #3053 (03, #2327), #3054 (10) and #3055 (09). Wave triggers unchanged: 04 waits on 03, and 02, 06, 07, 11 and 13 are unclaimed.
+  - Watching (2026-12-16T17:22Z): replays due from 01 (#2065) and 09 (#3057 / #1710). (2.2.8) #3059 is unowned in the pool. 04, 06 and 11 are unclaimed. The validations of 05, 12 and 15 are recorded.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
