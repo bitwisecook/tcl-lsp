@@ -19,6 +19,12 @@ The first CI run failed a registry invariant that used Tcl 9.0 as its inventory 
 
 Fresh builds at `27b3e1bb0` matched all 112 runtime file comparisons and 14 native optimiser comparisons. The diagnostic probe reported a fresh CLI and five successful release runs with no warnings. Codex re-review completed on that head with zero findings. [Freshness receipt](candidate-probe-27b3.json) [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3049#issuecomment-7775416072)
 
+## Merged verification
+
+[PR #3049](https://github.com/bitwisecook/tcl-lsp/pull/3049) merged into `rust` at `b5e92b192f2f1cba8001550f5f19ce4aa6bc09ca` after green exact-head CI and a clean review. A detached worktree and a new Cargo target produced the CLI, TclVM and standalone runner. All 112 runtime file comparisons and 14 native optimiser comparisons passed on the seven pinned Tcl builds. The CLI probe reported a fresh binary and exited successfully in all five dialects. [Runtime and optimiser replay](merge-replay.jsonl) [Freshness receipt](merge-probe.json) [Binary digests](merge-binary-hashes.txt) [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2177#issuecomment-7776849393)
+
+The archived original report matches across all releases. On Tcl 8.4 both commands reject `-start end-1`. Tcl 8.6 selects the last character, `c`, and its regsub result is `abX`. Past-end empty regexp matching reports `{5 4}` and the corresponding regsub leaves `abcd`. Full-range equality and ordering match on both engines. The supplementary capture bytes match the existing release-specific controls. `case` selects the matching arm on all three Tcl 8 pins. All four Tcl 9 builds agree on its error identity and exit status. The raw traces retain launcher-specific stack output.
+
 ## Commands
 
 From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.
