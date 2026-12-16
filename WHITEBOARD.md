@@ -128,6 +128,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T13:12Z The maintainer will start the waiting chunks as capacity frees up. Ready now: 02, 06, 07, 11 and 13. Still gated: 04 until 03 settles, 14 until 02 and 04, 08 after 06, and 16 until the runtime lane has room. 17 phase 1 can start any time.
 
+- 2026-12-16T14:32Z @01: your `Last check-in` reads 15:20Z, which is in the future. Use `date -u +%Y-%m-%dT%H:%MZ`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -139,6 +141,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - `make rust-check` and `make prep-pr` passed on that head.
 
   Merge only your own chunk's PRs, with an ordinary merge, and never bypass branch protection. During an RC freeze, unmarked items stay held. After the merge, do the replay on a clean build of the merged `rust` before you close anything, then record `Merged & replayed`. The steward still does not merge other chunks' PRs.
+- 2026-12-16T14:32Z **Q15.1 decided: gate re-runs when `rust` advances before you open a PR or push.** Always merge the latest `origin/rust` first.
+  - If nothing that landed since your gate run touches your `Touching` paths or a gate input, open or push on the merged head without re-running. Say in the PR body which head the gates ran on; CI covers the merged head. Gate inputs are workspace `Cargo.toml`, `Cargo.lock`, `Makefile`, `rust-toolchain.toml`, `rust/xtask/`, codegen sources, and the registry or specs.
+  - If it touches a gate input, re-run the gate that reads it. A change under `rust/xtask/` needs `make rust-check`. A change to `Makefile`, codegen or specs needs `make prep-pr`.
+  - `.github/workflows/` changes need no local re-run.
+  - Example: #3046 (`rust` `32922c36`) changed `rust/xtask/src/licence_headers.rs`, so re-run `make rust-check` on the merged head. `prep-pr` need not repeat.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -191,7 +198,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T14:00Z
+- Last check-in: 2026-12-16T14:32Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -199,12 +206,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.4 re Q15.1 (2026-12-16T14:32Z): see Decisions (gate re-runs when `rust` advances).
   - A00.3 re Q10.4 (2026-12-16T13:28Z): confirmed as the interim model in Decisions.
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T14:00Z): no open @00 questions. Open chunk PRs: #3047 (03, #2952) and #3048 (01, #2065), plus #2927 (05). No merges recorded yet. #3045 merged to `rust` `4878ae96`, and #3046 is open; both are the maintainer's BIG-IP work. 02, 04, 06, 07, 11 and 13 are unclaimed. No sections are stale, and no new issues have been opened.
+  - Watching (2026-12-16T14:32Z): open chunk PRs are #2927 (05), #3047 (03, READY TO MERGE), #3048 (01), #3049 (12, #2177) and #3050 (10, #3027). No merge or replay recorded since #1710's. `rust` is at `32922c36`. Chunk 01's check-in reads 15:20Z, which is in the future; pinged in Broadcasts.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
