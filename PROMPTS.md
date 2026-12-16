@@ -2,6 +2,68 @@
 
 Each prompt below stands alone. Paste one into a fresh agent session, on any harness, that can reach `bitwisecook/tcl-lsp`. The live whiteboard is `WHITEBOARD.md` on branch `coord/whiteboard`.
 
+## Launch order
+
+Two things set the order:
+- **The release path:** the (2.2.8) items come first, and chunk 01 blocks three other chunks.
+- **Shared code:** 8 chunks work in `tcl-compiler` and 3 in `tcl-vm` and `runtime/rust`. Too many agents in the same crate at once means constant merge conflicts on `rust`.
+
+Start the steward first, so the board has an owner before questions arrive. Start each later wave when its trigger is met. The steward watches the triggers and posts in Broadcasts when the next wave can start.
+
+### Wave 1: start now (8 agents)
+
+| Chunk | Why now |
+| --- | --- |
+| 00 Steward | Start it first, so the board has an owner. |
+| 01 Realm | On the critical path: 02, 06 and part of 03 wait for its realm and command-table work. If the codex audit session is still running, give it this chunk, since it already knows the three pushed branches. |
+| 03 Optimiser stores | Seven (2.2.8) miscompiles. Only C221 needs 01, and it touches different code from 01. |
+| 05 W140 | Self-contained, and PR #2927 already exists. Safe alongside anything. |
+| 09 Registry and Tk | The #1710 replay is quick, and #3039 is independent. |
+| 10 Runtimes: interp and package | The largest block of (2.2.8) runtime work. |
+| 12 Runtimes: values and regex | #2177 is (2.2.8), in different runtime modules from 10. |
+| 15 Test infrastructure | The C86 privacy fix and test-state isolation help every other chunk, and it touches no product code. |
+
+### Wave 2: when chunk 01 posts its realm changes under `Touching` or merges #2065
+
+| Chunk | Trigger and reason |
+| --- | --- |
+| 02 W210 and tcltest | #2117 is an external report. Its tcltest items need 01, and it shares `ssa.rs` with 03. |
+| 06 TclOO | C240 needs 01's namespace-path resolution. |
+| 11 Runtimes: variables and arrays | Start it once 10 and 12 have posted their `Touching` lists, so three agents don't collide in `tcl-vm` from the start. |
+| 07 Ensembles | Start it when 10 reaches #3040. Its C242 and 10's C241 need one shared model. |
+
+### Wave 3: the last (2.2.8) item
+
+| Chunk | Trigger and reason |
+| --- | --- |
+| 04 Folding | C231 is its only release item. Start it once 03 has settled, because both edit the optimiser. |
+
+### Wave 4: post-RC backlog, nothing marked (2.2.8)
+
+| Chunk | Trigger |
+| --- | --- |
+| 13 Bytecode | Its code is isolated, so start it earlier if you have spare capacity. |
+| 08 Editor | After 06, since both are in `tcl-lsp-core`. |
+| 14 Small diagnostics | After 02 and 04, which share #2954 and the minifier. |
+| 16 Runtime performance | After 10–12 have finished in a module. |
+| 17 Analyser performance | Phase 1 only measures and conflicts with nothing, so start it whenever you have a spare machine. Phase 2 waits for each owning chunk to post that it has finished in its area. |
+
+### What can run together
+
+- **Any time:** 05, 09, 13, 15 and 17 phase 1. They don't share code with each other or with anyone.
+- **Compiler lane** (01, 02, 03, 04, 06, 07, 14): no more than 3–4 at once. 05 doesn't count against that limit.
+- **Runtime lane** (10, 11, 12, then 16): no more than 2–3 at once, each with exact modules under `Touching`.
+- **Editor:** 08 after 06.
+
+### Capacity
+
+- CI is the real limit, not agents. Every PR runs 32 checks and every agent builds the whole workspace. About 8 agents opening PRs will start to queue CI, so watch CI wait times before you add the next wave.
+- If you can only run four agents, run 00, 01, 03 and 10. Together they cover most of the release path.
+
+## Prompts
+
+One prompt per chunk, in chunk order. Paste the whole code block.
+
 ## 00 Steward: whiteboard, tracker, GitHub reconciliation and RC replay
 
 ````text
@@ -31,6 +93,7 @@ Scope
    - Turn agreed answers to cross-chunk questions into Decisions.
    - Move overlap disputes, where two `Touching` lists name the same owner, to a decision quickly.
    - Collect questions for the maintainer under Decisions.
+   - Watch the wave triggers in the Launch order section of `PROMPTS.md`. Post in Broadcasts, and tell the maintainer, when the next wave can start.
 2. Tracker ownership (audit branch): you alone edit `PLAN.md`, `notes/residual-issues.md`, `current-open.tsv`, `notes/github-state.tsv`, `README.md` and `CONTINUE.md`.
    - Whenever a chunk records a merge and replay, update PLAN.md to match.
    - Check that the chunks' `status.json` and `findings.json` edits render cleanly with `python3 render-todo.py`, and fix stale renders.
