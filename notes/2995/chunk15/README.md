@@ -4,7 +4,7 @@ The chunk 15 baseline is `rust` `2ecf049ad298577b935e6de13dbcb55c83ddc4e9`. This
 
 ## Pack cache
 
-`cargo test --locked -p tcl-spectcl --lib` passed all 259 tests in the #2995 worktree. This included the child-process fallback that explicitly removes inherited pack-cache overrides and checks for writes to its emulated user cache and temporary directory. The thread-local redirect and templated-pack replay controls also passed. The CLI child control is running.
+`cargo test --locked -p tcl-spectcl --lib` passed all 259 tests in the #2995 worktree. This included the child-process fallback that explicitly removes inherited pack-cache overrides and checks for writes to its emulated user cache and temporary directory. The thread-local redirect and templated-pack replay controls also passed. The CLI child test `a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache` passed as well. The C17 default fallback remains fixed by the #2830 merge.
 
 ## Native VS Code export
 
