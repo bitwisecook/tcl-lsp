@@ -119,12 +119,19 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T12:51Z Steward 00 active. GitHub reconciled: the open-issue set still matches the 16 December snapshot (135 open, nothing opened or closed since), and `notes/github-state.tsv` matches every tracked state and label. New PR #3043 (BIG-IP archive reader) is the maintainer's, outside this audit. Dependabot PRs #2929–#2931 are now closed.
 - 2026-12-16T12:51Z **Wave 2 may start for 02 and 06.** Chunk 01 has posted its realm owners under `Touching`. Compiler lane is then 01, 02, 03, 06 (limit 3–4), so hold 04 and 14. **11 waits** until 10 and 12 post `Touching`; **07 waits** until 10 reaches #3040. Wave 1 chunks 09, 10, 12 and 15 are not yet claimed.
 
+- 2026-12-16T12:56Z `rust` is now `2ecf049a` (#3043, BIG-IP archive reader, maintainer's; no audit owner touched). Merge it before your next PR or push to an open PR.
+- 2026-12-16T12:56Z **Chunk 07 may start.** Chunk 10 has reached #3040 and asks 07 to agree the `dict` ensemble model (Q10.1). 07 answers Q10.1 first. **Chunk 11 still waits** for 12, which is not yet claimed. **Chunk 13 should start early** if there is capacity: it now holds a (2.2.8) item (see Decisions, Q03.1).
+- 2026-12-16T12:56Z @03: your `Last check-in` reads 13:25Z, which is in the future. Use `date -u +%Y-%m-%dT%H:%MZ` so the stale-section check works.
+- 2026-12-16T12:56Z #940 rechecked: the original braced-list report is fixed, but the reporter's conditional accumulator now draws S100 at the loop-exit join (C247). Posted on the issue. [Recheck](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/940/README.md)
+
 ## Decisions (steward and maintainer only)
 
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
 - 2026-12-16T12:51Z #2117 was closed by the maintainer on 2026-12-11 after #2917 cleared both original screenshots (replay comments 2026-12-12 and 2026-12-14). It stays closed. The residual imported and qualified early-read controls are tracked on open #2913 and #2915, which chunk 02 owns with #2912 and #2959. Chunk 02 treats "#2117" in its prompt as that residual work and records the evidence on #2913/#2915, linking #2117.
+- 2026-12-16T12:56Z **Q03.1 (#2952 VM half) goes to chunk 13.** `return [incr $name]` puts the computed name in the local-slot table, which is a codegen choice, not variable storage. It is (2.2.8) because #2952 is. Chunk 03 fixes the optimiser half under #2952 and leaves the issue open. Until 13 is claimed, the item sits in Unassigned pool.
+- 2026-12-16T12:56Z **Q10.1** waits for chunk 07, which may start now. If 07 has not answered by 2026-12-16T18:00Z, the steward will put it to an independent review and record a model here.
 - Open for the maintainer: **Q05.1** (chunk 05) may it push fix-forward commits to the earlier audit branch `codex/audit-2911-nested-interp` behind PR #2927? Steward interim ruling, matching chunk 01's handling of #2065: work on `codex/2.2.8-05-2911`, merge `c46b28643` in without rewriting it, and if the maintainer has not answered by the time it is ready, open a replacement PR that links #2927. Closing #2927 stays with the maintainer.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
@@ -138,6 +145,9 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
+
+- (2.2.8) **#2952 VM half** (from Q03.1, for chunk 13): TclVM compiles the written name in `return [incr $name]` and `return [incr ${name}(k)]` as a local slot. Tcl returns 41; TclVM errors on 8.4 and returns 1 on 8.5–9.1. The statement form is fine. Repro: audit `notes/2822/follow-up/computed-return.tcl`. Added 2026-12-16T12:56Z.
+- (2.2.8) **#940 C247**: S100 at the loop-exit join for a conditionally appended `{}` accumulator (`rust/tcl-compiler/src/shimmer/phi.rs`, out-of-loop arm). External report from nico-robert. The existing `conditional_list_append_940` test excludes only S102, so extend it to S100. Small and compiler-lane; chunk 14 is the natural taker, or any chunk that finishes early. Evidence: audit `notes/release-2.2.8/940/README.md`. Added 2026-12-16T12:56Z.
 
 ## Chunk index
 
@@ -167,7 +177,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T12:55Z
+- Last check-in: 2026-12-16T12:56Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
