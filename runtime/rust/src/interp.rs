@@ -3239,8 +3239,8 @@ impl Interp {
     /// function or ABI dispatch stands in for.
     ///
     /// The eval loop's outermost-eval rule (`eval_script_mode`, depth 0) is what
-    /// publishes an uncaught error's trace and drains the background-error
-    /// queue. Compiled code that dispatches a command without entering that loop
+    /// publishes an uncaught error's trace. Compiled code that dispatches a
+    /// command without entering that loop
     /// therefore runs at depth 0, and any command that evaluates a body — `catch`
     /// above all — sees the rule fire *inside* its body, resetting the exception
     /// state before it can read `error_code()`. Holding an activation for the
@@ -3265,11 +3265,9 @@ impl Interp {
     /// [`codegen_activation_enter`](Self::codegen_activation_enter), applying the
     /// outermost-eval rule with `code` as the activation's completion.
     ///
-    /// This is the same two-step tail `eval_script_mode` runs after decrementing
-    /// the depth — publish an uncaught error's trace to
-    /// `::errorInfo`/`::errorCode`, then drain the background-error queue — so
-    /// the policy lives in one place and a compiled statement at the true top
-    /// level leaves exactly the error state its interpreted twin would.
+    /// Like `eval_script_mode`, it publishes an uncaught error's trace to
+    /// `::errorInfo` and `::errorCode` after decrementing the depth. The event
+    /// queue delivers background errors at idle.
     pub(crate) fn codegen_activation_leave(&mut self, code: Code) {
         self.eval_depth.set(self.eval_depth.get().saturating_sub(1));
         self.finish_outermost_eval(code);
