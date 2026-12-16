@@ -1,0 +1,226 @@
+[
+  {
+    "pin": "8.4",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.4",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.4",
+    "fixture": "class-retirement",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"/workspace/audit-tooling/audit-973/class-retirement.tcl\" line 1)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.4",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.5",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.5",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.5",
+    "fixture": "class-retirement",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"/workspace/audit-tooling/audit-973/class-retirement.tcl\" line 1)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.5",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6.16",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6.16",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6.16",
+    "fixture": "class-retirement",
+    "stdout": "1\n1\ninvalid command name \"::Sample\"\n1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6.16",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6",
+    "fixture": "class-retirement",
+    "stdout": "1\n1\ninvalid command name \"::Sample\"\n1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0.4",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0.4",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0.4",
+    "fixture": "class-retirement",
+    "stdout": "1\n1\ninvalid command name \"::Sample\"\n1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0.4",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0",
+    "fixture": "class-retirement",
+    "stdout": "1\n1\ninvalid command name \"::Sample\"\n1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1b0",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1b0",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1b0",
+    "fixture": "class-retirement",
+    "stdout": "1\n1\ninvalid command name \"::Sample\"\n1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1b0",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1",
+    "fixture": "original-report",
+    "stdout": "1\ninvalid command name \"helper\"\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1",
+    "fixture": "alias-retirement",
+    "stdout": "live\n1\ninvalid command name \"forwarded\"\nrevived\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1",
+    "fixture": "class-retirement",
+    "stdout": "1\n1\ninvalid command name \"::Sample\"\n1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1",
+    "fixture": "conditional-retirement",
+    "stdout": "live\n",
+    "stderr": "",
+    "status": 0
+  }
+]
