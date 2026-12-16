@@ -63,3 +63,7 @@ Repeat the TclVM comparison with `python3 replay-2958.py /path/to/tclvm
 five manifest-pinned `tclsh<major.minor>` binaries.
 
 `make rust-check` passed at `efc636a871d1efc0bd346e74a7ff97fdfb49d65f`.
+
+After merging `rust` `8fd3a9191`, the refreshed `make rust-check` also
+passed at pushed head `d563839bca70b4026f49745e39e8c13fe543b031`.
+`make prep-pr` is running at handoff.
