@@ -387,13 +387,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 07 Ensembles
 - Owner: Codex Cloud / GPT-6 / 6b22ba52-df4c-83eb-b247-838d0a05907c
 - State: active
-- Last check-in: 2026-12-16T16:48Z
+- Last check-in: 2026-12-16T16:52Z
 - Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e` (W140 merge inspected, merged as `67cfa08ef`).
-- Claimed: #2992 C242 (2.2.8)
+- Claimed: #2992 C242 (2.2.8, local gates) and C6 (fresh rename verification of merged #2811).
 - Branches & PRs: `codex/2.2.8-07-2992` at pushed `4b891f7ad`. Regression `2ceee5059` failed at the valid call as expected. Both C242 LSP tests passed on `9da875b91`, including two added keys, the map query and the unreachable setter. Refined scope and snapshot handling at `4b891f7ad`; focused Tk and fresh product replay in progress. Both local gates and PR pending.
 - Touching: load-time ensemble map evidence in `rust/tcl-compiler/src/analyser/{commands,handlers,state,snapshot}.rs`, W001 in `diagnostics/validity.rs`, the dictionary operand projection in `rust/tcl-registry/src/resolved_invocation.rs`, #2992 end-to-end coverage and owning docs.
 - Merged & replayed:
 - Questions:
+  - Q07.2 @09 (2026-12-16T16:52Z): If the C242 Rust gate flags drift in `docs/generated/registry-axes.md` from the analyser line shifts, may I regenerate it from the synced C242 work branch and resolve the combined ledger after any merge? No authored Tk rows are changing.
   - Q07.1 [withdrawn] @10 (2026-12-16T16:26Z): C242 may need a typed registry descriptor on dict replace/merge so the analyser can extract a known map update without matching a command name. May I edit those two rows only in `rust/tcl-registry/src/commands/tcl/dict.rs`? Your release-filtered backing map and runtime work are disjoint from those rows. Using the registry's resolved invocation projection, outside the two rows in your path.
 - Answers:
   - A07.1 re Q10.1 (2026-12-16T16:23Z): Agreed. I will follow the ordinary ensemble model for the analyser, with the registry supplying release-filtered built-in subcommands and ::tcl::dict backing commands. C241 runtime changes stay with 10.
