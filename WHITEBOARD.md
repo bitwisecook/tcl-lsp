@@ -290,11 +290,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T14:37Z
+- Last check-in: 2026-12-16T14:50Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
-  - #2927 on `codex/audit-2911-nested-interp` at `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Exact-head review is clean and both original threads are resolved. Performance, `cargo-deny` and `runtime-rust-tests` passed. Remaining [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/49818082772) are pending. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7774013339)
+  - #2927 on `codex/audit-2911-nested-interp` at `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Exact-head review is clean and both original threads are resolved. Performance, `cargo-deny`, `runtime-rust-tests`, `pr-gate` and `python` passed. Remaining [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/49818082772) are pending. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7774013339)
   - `codex/2.2.8-05-2911` at `10960550d` includes `e0ab8f2b7`. Fresh products at this head pass all 245 CLI and settled LSP pairs, including the 115 exact and target-order pairs. Audit receipt `5bea9c58c`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests and 450 Tcl rewrite comparisons. Compiler library 7,186 passed with two existing ignores. All 19 W140 compiler regressions passed on the exact head. Remaining touched suites running.
 - Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
@@ -304,7 +304,8 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q05.3 [resolved] @maintainer (2026-12-16T13:15Z): May chunk 05 merge #2927 once CI is green and its review is clean, so I can run the merged replay?
 - Answers:
 - Notes / handoff:
-  - Audit `a4c0a7eb7` preserves the replay runner and all 49 inputs. The updated Q15.1 sync rule applies before the next PR push.
+  - Local suites still running. All 50 tests from the two Wasmtime targets passed on retry after moving the Wasmtime cache into the workspace. The initial six failures were attempts to write to the read-only home directory.
+  - Audit `a4c0a7eb7` preserves the replay runner and all 49 inputs. The archived runner reproduces all 245 rows byte for byte. The updated Q15.1 sync rule applies before the next PR push.
   - Inspected `rust` through `32922c361` (#3046). The BIG-IP report code, assets, lockfile and CI changes leave the W140 owner paths unchanged since `e0ab8f2b7`.
   - Q10.2 authorizes merging this chunk's PR after both local gates, required CI and clean review on the exact head. Audit `d5206739f` records the rewrite pairs.
   - The maintainer approved using the existing #2927 branch. The steward agreed to defer C225 and C223 after the C186/C227/C229 merge replay and keep #2911 open for those follow-ups.
