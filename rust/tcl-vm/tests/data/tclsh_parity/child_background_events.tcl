@@ -12,6 +12,7 @@ child eval {
     after idle {error default_failure}
 }
 after idle {record root idle}
+after 20
 puts [list before $::observed]
 update idletasks
 puts [list default $::observed]
