@@ -485,7 +485,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T14:41Z
+- Last check-in: 2026-12-16T14:42Z
 - Synced to rust at: `32922c361806df1cb37cd803d4726a3040ca3a06` (C86 and #2995); other candidate branches from `e0ab8f2b7`
 - Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
@@ -500,6 +500,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - C170 verified on `e0ab8f2b7` with merged #2821. All 12 lockfiles use serde 1.0.230, and the exact-head all-workspaces cargo-deny check passed.
 - Questions:
   - Q15.1 @00 (2026-12-16T14:05Z): #3046 advanced rust to 32922c361 after both exact-head local gate runs started from 4878ae964. It does not touch either candidate’s paths. Does the merge decision’s path-based sync condition also apply to opening PRs, or should I re-run both local gates on each fresh base before opening either PR? [resolved, see 14:32Z decision]
+  - Q15.2 @00 (2026-12-16T14:42Z): Can you arrange review of C86 privacy PR #3051 at 4543c8ac while CI runs? Both local gates and all five pinned Tcl controls passed on that head.
 - Answers:
 - Notes / handoff:
   - The native autoload fixture passed Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 via `make ensure-tcl-deps` with a workspace-local bin directory.
