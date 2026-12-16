@@ -62,3 +62,10 @@ both direct cases with the same nested replay owner. It passed 224 focused
 CLI, compiler corpus and VM tests. All 65 pinned Tcl executions matched
 for stdout, stderr and process exit status on a fresh TclVM.
 [Direct regression](direct-replay-red.log) · [Candidate results](runtime-direct-candidate.txt)
+
+The `bytecode-compare` skill used the live candidate CLI for each of the
+five pinned reference versions. For Tcl 9.1, the three selected corpus
+snippets `append-scalar`, `while-simple` and `for-loop` match all 9, 15 and
+21 normalised instructions respectively. The receipt includes differences
+on older releases outside those exact layout rows. The five-release
+fresh CLI probe also passed. [Skill output](live-bytecode-compare.txt)
