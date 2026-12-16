@@ -1,0 +1,70 @@
+30 targets, 1038 tests passed, 1 failed, 0 ignored
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/53d07154f5f7c0fd/out/tcl_runtime-53d07154f5f7c0fd)
+test result: FAILED. 785 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.97s
+     Running tests/array_trace_oracle.rs (target/debug/build/tcl-runtime/1e0994dfde8d91d8/out/array_trace_oracle-1e0994dfde8d91d8)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+     Running tests/capi_surface.rs (target/debug/build/tcl-runtime/6084cae97190add5/out/capi_surface-6084cae97190add5)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/character_units.rs (target/debug/build/tcl-runtime/23a4cac03b738b4b/out/character_units-23a4cac03b738b4b)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+     Running tests/engine.rs (target/debug/build/tcl-runtime/cce9a03fcc4a6740/out/engine-cce9a03fcc4a6740)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/ensemble_release_surface.rs (target/debug/build/tcl-runtime/e852b31882d71145/out/ensemble_release_surface-e852b31882d71145)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+     Running tests/expanded_invoke_semantics.rs (target/debug/build/tcl-runtime/7910e0d827a2a3f6/out/expanded_invoke_semantics-7910e0d827a2a3f6)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/expr_operand_substitution.rs (target/debug/build/tcl-runtime/8f28ef2609d7f1a6/out/expr_operand_substitution-8f28ef2609d7f1a6)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/extension_commands.rs (target/debug/build/tcl-runtime/21207a04d54bee9e/out/extension_commands-21207a04d54bee9e)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/header_refcount.rs (target/debug/build/tcl-runtime/f6b4527eb7525ff6/out/header_refcount-f6b4527eb7525ff6)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/incr_absent_release.rs (target/debug/build/tcl-runtime/9bdef426609de22b/out/incr_absent_release-9bdef426609de22b)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/integer_argument_reads.rs (target/debug/build/tcl-runtime/8b9825412ee3b658/out/integer_argument_reads-8b9825412ee3b658)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s
+     Running tests/integer_reads_release.rs (target/debug/build/tcl-runtime/1c5660a5e8aae406/out/integer_reads_release-1c5660a5e8aae406)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+     Running tests/list_option_release_surface.rs (target/debug/build/tcl-runtime/5a077d814f577e56/out/list_option_release_surface-5a077d814f577e56)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running tests/literal_index_encoding.rs (target/debug/build/tcl-runtime/d47ed7871fd421fc/out/literal_index_encoding-d47ed7871fd421fc)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+     Running tests/numeric_tower_semantics.rs (target/debug/build/tcl-runtime/126072684b9ab0a1/out/numeric_tower_semantics-126072684b9ab0a1)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+     Running tests/out_of_range_strings.rs (target/debug/build/tcl-runtime/5434efda1ad8b35d/out/out_of_range_strings-5434efda1ad8b35d)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+     Running tests/parse_cut_agreement.rs (target/debug/build/tcl-runtime/3a1f7114669d4579/out/parse_cut_agreement-3a1f7114669d4579)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+     Running tests/parser_gaps.rs (target/debug/build/tcl-runtime/52bb83aa30fd52c7/out/parser_gaps-52bb83aa30fd52c7)
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+     Running tests/pkga_extension.rs (target/debug/build/tcl-runtime/e9e866e21a1c4fc3/out/pkga_extension-e9e866e21a1c4fc3)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/qualified_var_release.rs (target/debug/build/tcl-runtime/1c39700575e0b87a/out/qualified_var_release-1c39700575e0b87a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+     Running tests/rename_interp_semantics.rs (target/debug/build/tcl-runtime/9dc992aa3dadffcd/out/rename_interp_semantics-9dc992aa3dadffcd)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+     Running tests/run_script_builtin_surface.rs (target/debug/build/tcl-runtime/7e26431c422591f5/out/run_script_builtin_surface-7e26431c422591f5)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/script_completion_bytes.rs (target/debug/build/tcl-runtime/c702f973e04b120b/out/script_completion_bytes-c702f973e04b120b)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/tcl9_smoke.rs (target/debug/build/tcl-runtime/7cf41cd2c688ba7a/out/tcl9_smoke-7cf41cd2c688ba7a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running tests/tclsh_parity.rs (target/debug/build/tcl-runtime/f4b4856b2c050a5c/out/tclsh_parity-f4b4856b2c050a5c)
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.10s
+     Running tests/tcltest_channel_output.rs (target/debug/build/tcl-runtime/621b9fda0328988c/out/tcltest_channel_output-621b9fda0328988c)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/trace_semantics.rs (target/debug/build/tcl-runtime/86ba81d5ccb0ad6b/out/trace_semantics-86ba81d5ccb0ad6b)
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+     Running tests/wide_min_spelling.rs (target/debug/build/tcl-runtime/3fcd519128979424/out/wide_min_spelling-3fcd519128979424)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+   Doc-tests tcl_runtime
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
+---- cmd_alias::tests::aliases_lists_every_alias stdout ----
+
+thread 'cmd_alias::tests::aliases_lists_every_alias' (1452139) panicked at src/cmd_alias.rs:1583:13:
+assertion `left == right` failed
+  left: [115, 116, 111, 114, 101, 32, 61]
+ right: [61, 32, 115, 116, 111, 114, 101]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

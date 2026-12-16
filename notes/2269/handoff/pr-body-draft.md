@@ -12,3 +12,5 @@ Both runtimes expose `child alias` and `child aliases` through the same token ow
 - Both runtimes match the shared file and stdin vectors on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, including the Tcl 8.4 name reuse during a delete trace and Tcl 8.5–9.1 retained registration tokens.
 
 [Alias registration and child alias evidence](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/2269)
+
+Complete the pending alias-order test update, both local gates and the final product matrix before using this draft. [Handoff verification](../README.md#handoff-verification)
