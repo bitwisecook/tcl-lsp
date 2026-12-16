@@ -30,6 +30,7 @@ use tcl_registry::{
 };
 
 use super::read_verdict::ReadFrame;
+use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
 use crate::compilation_unit::FunctionUnit;
@@ -525,7 +526,7 @@ impl Reads<'_> {
                 self.unknown_command(flow);
             }
         } else if self.try_scripts(&call, args, flow, depth).is_none() {
-            self.clauses(&call, args, flow, depth);
+            self.clauses(&call, args, tokens, flow, depth);
         }
         self.effects(&call, args, flow);
     }
@@ -792,6 +793,7 @@ impl Reads<'_> {
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
         args: &[WordExpr],
+        tokens: &[Token],
         flow: &mut Flow,
         depth: u32,
     ) {
@@ -848,6 +850,16 @@ impl Reads<'_> {
                     self.script_word(next, 0, &mut body, depth);
                 }
                 let breaking = Self::take_completion(&mut body, Code::Break);
+                if breaking.is_none()
+                    && condition.truth.or(loop_condition.truth) == Some(true)
+                    && body
+                        .normal
+                        .as_ref()
+                        .is_some_and(|facts| !facts.opaque && !facts.dispatch_uncertain)
+                    && self.loop_is_lexically_infinite(call, tokens)
+                {
+                    body.normal = None;
+                }
                 self.join(&mut body.normal, breaking);
             }
             match clause.timing {
@@ -880,6 +892,33 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    fn loop_is_lexically_infinite(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        tokens: &[Token],
+    ) -> bool {
+        let words = call.words.arguments();
+        if words.exact_argv_len() != Some(tokens.len()) {
+            return false;
+        }
+        let Some(args) = (0..tokens.len())
+            .map(|index| words.literal_at(index).map(str::to_owned))
+            .collect::<Option<Vec<_>>>()
+        else {
+            return false;
+        };
+        let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
+        loop_termination_candidate(
+            call.canonical_command,
+            &args,
+            tokens,
+            Some(&surface),
+            self.analyser.lexer_config(),
+            &self.analyser.grammar(),
+        )
+        .is_some_and(|candidate| candidate.is_lexically_infinite())
     }
 
     fn unplanned_clause_scripts(

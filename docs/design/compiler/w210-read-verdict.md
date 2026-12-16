@@ -57,7 +57,9 @@ script's existence state. The clause grammar supplies handler-local bindings.
 The walk reuses the expression owner's edge facts for a positioned, trusted
 existence query about one local. A command that may change dispatch ends that
 proof. A literal list-loop body runs only when a list is nonempty. The walk
-keeps a possible early exit when the body may stop.
+applies a conditional loop's true edge at body entry and carries its
+reachable breaks to the exit. It reuses the lexical loop-termination check
+when resolved dispatch and completion facts leave only a repeating path.
 
 ## The rules, in order
 
