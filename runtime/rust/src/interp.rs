@@ -2625,11 +2625,12 @@ impl Interp {
                 self.retire_alias_generation(old);
             }
         }
-        let mut namespaces = self.namespaces.borrow_mut();
-        if namespaces.command_generation(ns, &simple) == Some(generation) {
-            return Ok(namespaces
-                .alias_tokens
-                .record(name, generation, (target, prefix)));
+        if self.raw_command_by_generation(generation).is_some() {
+            return Ok(self.namespaces.borrow_mut().alias_tokens.record(
+                name,
+                generation,
+                (target, prefix),
+            ));
         }
         Ok(name.to_vec())
     }

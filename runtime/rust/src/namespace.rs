@@ -1312,11 +1312,14 @@ impl Namespaces {
     }
 
     pub(crate) fn retire_alias_generation(&mut self, generation: u64) -> bool {
-        let Some((ns, name)) = self.command_slot_at_generation(generation) else {
-            return false;
-        };
-        let name = name.to_vec();
-        self.retire_bound(ns, &name).is_some()
+        let mut retired = false;
+        // An in-flight rename publishes both names for the same token.
+        while let Some((ns, name)) = self.command_slot_at_generation(generation) {
+            let name = name.to_vec();
+            self.retire_bound(ns, &name);
+            retired = true;
+        }
+        retired
     }
 
     /// Every command generation currently resident in a visible or retained
