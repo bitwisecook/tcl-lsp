@@ -6469,13 +6469,10 @@ fn argparse_injected_locals_draw_no_false_read_before_set_end_to_end() {
     );
 }
 
-/// A helper whose `upvar` target is a loop variable over a list it is handed
-/// may write any of its caller's variables, so `W210` is silent for the whole
-/// caller: a `return` of a name only one branch sets, as a statement read of
-/// it (#2576). tclsh 8.6.18 / 9.0.5: `infoErrorProc "a\nb"` returns
-/// `some text`, `infoErrorProc ""` the empty string.
+/// The helper binds both names in the #2576 follow-up. Omitting `msg`
+/// from the literal list leaves the read on the empty-input path unbound.
 #[test]
-fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
+fn loop_selected_caller_writes_match_the_actual_list_end_to_end_2960() {
     let helper = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
                   upvar $var variable\n        set variable $default\n    }\n}\n";
     let body = "    ldset {opts msg} -to {}\n    foreach line [split $body \"\\n\"] {\n        \
@@ -6488,6 +6485,20 @@ fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
         let diags = lsp.open_ready(&uri, &src);
         assert!(!has_code(&diags, "W210"), "{src}: {:?}", codes(&diags));
     }
+    let uri = unique_uri("tcl");
+    let missing = body.replace("{opts msg}", "{opts}");
+    let src = format!("{helper}proc infoErrorProc {{body}} {{\n{missing}    return $msg\n}}\n");
+    let diags = lsp.open_ready(&uri, &src);
+    let read = src
+        .lines()
+        .position(|line| line == "    return $msg")
+        .unwrap();
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([i64::try_from(read).unwrap()]),
+        "{src}"
+    );
+
     // With no such helper, a `return` of a name only one branch sets is one.
     let uri = unique_uri("tcl");
     let src = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
