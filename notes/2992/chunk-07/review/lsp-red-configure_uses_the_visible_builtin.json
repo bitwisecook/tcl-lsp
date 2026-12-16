@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T17:38:18Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+    "newest_source_mtime": "2026-12-16T17:34:03Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/review",
+  "file": "configure_uses_the_visible_builtin.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 3,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "configure_uses_the_visible_builtin.tcl",
+        "line0": 3,
+        "col0": 5,
+        "end_line0": 3,
+        "end_col0": 10,
+        "text": "alpha",
+        "line1": 4,
+        "col1": 6,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      },
+      {
+        "file": "configure_uses_the_visible_builtin.tcl",
+        "line0": 4,
+        "col0": 55,
+        "end_line0": 4,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 5,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "file": "configure_uses_the_visible_builtin.tcl",
+        "line0": 6,
+        "col0": 0,
+        "end_line0": 6,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 7,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      }
+    ]
+  }
+}

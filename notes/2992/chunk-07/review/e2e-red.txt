@@ -1,0 +1,18 @@
+running 2 tests
+test issue2992_ensembles::review_c242_deferred_map_does_not_hide_ambiguous_subcommand ... ok
+
+thread 'issue2992_ensembles::review_c242_configure_uses_the_visible_builtin' (142809) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:94:5:
+assertion `left == right` failed: [Object {"range": Object {"start": Object {"line": Number(3), "character": Number(5)}, "end": Object {"line": Number(3), "character": Number(10)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(6), "character": Number(0)}, "end": Object {"line": Number(6), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(4), "character": Number(55)}, "end": Object {"line": Number(4), "character": Number(61)}}, "severity": Number(3), "code": String("S100"), "source": String("tcl-lsp"), "message": String("variable 'saved' has string intrep but 'dict' expects dict (argument 2)")}]
+  left: [3]
+ right: [6]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test issue2992_ensembles::review_c242_configure_uses_the_visible_builtin ... FAILED
+
+failures:
+
+failures:
+    issue2992_ensembles::review_c242_configure_uses_the_visible_builtin
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1875 filtered out; finished in 0.56s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

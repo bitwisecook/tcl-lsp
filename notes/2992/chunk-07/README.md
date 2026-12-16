@@ -21,7 +21,7 @@ python3 "$receipt/run-c242.py" "$receipt/native/builtin-dict-ensemble.tcl" "$rec
 
 The exact LSP regression failed before any analyser change. Its first Tcl 8.5 assertion reported both the valid call at 0-based 10:23 and the restored control at 12:33. The revised analyser uses the registry's resolved dictionary operand shape to record the literal keys contributed by a load-time replacement. An ensuing definite map write expires those keys. Computed dictionary contents remain unknown.
 
-Fresh CLI and settled LSP on `4b891f7ad2105a13fcdc10249b34a7bb717657fc` saw only the restored call across Tcl 8.5, 8.6, 9.0 and 9.1. Use the same command sequence above with `green`. Both focused C242 LSP tests passed, including unique-prefix `::dict repla`, two pairs, a map query and an unreachable setter. All seven ensemble-capable pins returned `{A sample} {B sample}` and `1 1` for the [additional control](map-query.tcl), with [empty stderr and exit 0](map-query-native.tsv). Both existing Tk merge controls passed. Both local gates passed at `0111372c9`, including all 30 smoke tests. The #3057 Tk merge at `566b5b4cf` changed the shared generated registry ledger. The candidate merged it as `9be775c2d` and is rerunning both gates before PR. The clean merge replay is pending. [Local gate receipt](candidate-c242/validation-gates.txt)
+Fresh CLI and settled LSP on `4b891f7ad2105a13fcdc10249b34a7bb717657fc` saw only the restored call across Tcl 8.5, 8.6, 9.0 and 9.1. Use the same command sequence above with `green`. Both focused C242 LSP tests passed, including unique-prefix `::dict repla`, two pairs, a map query and an unreachable setter. All seven ensemble-capable pins returned `{A sample} {B sample}` and `1 1` for the [additional control](map-query.tcl), with [empty stderr and exit 0](map-query-native.tsv). Both existing Tk merge controls passed. Both local gates passed at `0111372c9`, including all 30 smoke tests. The #3057 Tk merge at `566b5b4cf` changed the shared generated registry ledger. The candidate merged it as `9be775c2d`. Regenerating the combined registry ledger left a clean diff. The clean merge replay is pending. [Local gate receipt](candidate-c242/validation-gates.txt)
 
 [Fresh CLI output](candidate-c242/cli.json) · [Tcl 8.5 LSP](candidate-c242/lsp-tcl8.5.json) · [Tcl 8.6 LSP](candidate-c242/lsp-tcl8.6.json) · [Tcl 9.0 LSP](candidate-c242/lsp-tcl9.0.json) · [Tcl 9.1 LSP](candidate-c242/lsp-tcl9.1.json)
 
@@ -34,3 +34,22 @@ python3 "$receipt/c6/run-c6.py" "$receipt/c6" "$receipt/c6/replay"
 ```
 
 [Refusal under wo*](c6/replay-c6/glob-job-tcl9.0.json) · [Glob edits](c6/replay-c6/glob-worker-tcl9.0.json) · [Literal edits](c6/replay-c6/literal-job-tcl9.0.json) · [Archived pins](c6/replay-c6/archive-pins.tsv)
+
+
+## Independent follow-up review
+
+The fresh `9be775c2d` candidate warned on a valid call after bare-name
+configuration of `dict` from inside a namespace and missed the warning
+after the same namespace restored the map. All four current
+ensemble-capable Tcl pins ran the valid call and rejected the restored
+key. The [fail-first LSP test](review/e2e-red.txt) reported W001 on
+zero-based line 3 where it should report it on line 6.
+
+The fresh CLI also omitted W145 for `dict i` when an uncalled procedure
+contained a literal map entry for `i`. The settled LSP retained W145 in
+the same control. Native Tcl rejected the ambiguous `i`. The revised
+candidate `760a76c90` consults the positioned receiver for the
+diagnostic-only key set, expires the set on a reachable map assignment and
+keeps the existing navigation exemption after the registry's abbreviation
+and availability checks. Focused replay and exact-head local gates are
+running.
