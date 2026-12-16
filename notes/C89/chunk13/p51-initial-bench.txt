@@ -1,0 +1,140 @@
+Start 2026-12-16T17:40:45.096320+00:00 loadavg=(4.89453125, 5.353515625, 5.70556640625)
+Workload includes 15 uncached compiles of 30 repeated commands. Concurrent gates share this host.
+CPU quota: 400000 100000
+baseline a9218d5c3 SHA256=d19404eb95b39f9e035a8fe731d0fae438e17ef892993a8e4d801dce53834abf /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline
+candidate b445c073b SHA256=44c3decf4555fc01c7fc1408dcbac284170b6d19da9bdd144903e53b403cee7f /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate
+Pair 1 ordinary tcl8.6 baseline,candidate loadavg=(4.89453125, 5.353515625, 5.70556640625)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl8.6
+tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1338.135
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl8.6
+tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1226.555
+exit=0 stderr_bytes=0
+Pair 2 ordinary tcl8.6 candidate,baseline loadavg=(5.1435546875, 5.3974609375, 5.71826171875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl8.6
+tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=794.219
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl8.6
+tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=688.252
+exit=0 stderr_bytes=0
+Pair 3 ordinary tcl8.6 baseline,candidate loadavg=(5.1435546875, 5.3974609375, 5.71826171875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl8.6
+tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1156.364
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl8.6
+tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1253.489
+exit=0 stderr_bytes=0
+Pair 1 ordinary tcl9.0 candidate,baseline loadavg=(5.37255859375, 5.44091796875, 5.73095703125)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl9.0
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=374.602
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl9.0
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=325.738
+exit=0 stderr_bytes=0
+Pair 2 ordinary tcl9.0 baseline,candidate loadavg=(5.37255859375, 5.44091796875, 5.73095703125)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl9.0
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=383.517
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl9.0
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=364.368
+exit=0 stderr_bytes=0
+Pair 3 ordinary tcl9.0 candidate,baseline loadavg=(5.5029296875, 5.46728515625, 5.73779296875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl9.0
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=350.389
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl9.0
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=452.580
+exit=0 stderr_bytes=0
+Pair 1 ordinary tcl9.1 baseline,candidate loadavg=(5.5029296875, 5.46728515625, 5.73779296875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl9.1
+tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=446.015
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl9.1
+tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=369.540
+exit=0 stderr_bytes=0
+Pair 2 ordinary tcl9.1 candidate,baseline loadavg=(5.5029296875, 5.46728515625, 5.73779296875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl9.1
+tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=351.990
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl9.1
+tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=344.179
+exit=0 stderr_bytes=0
+Pair 3 ordinary tcl9.1 baseline,candidate loadavg=(5.5029296875, 5.46728515625, 5.73779296875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline ordinary tcl9.1
+tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=495.397
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate ordinary tcl9.1
+tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=384.715
+exit=0 stderr_bytes=0
+Pair 1 inline tcl8.6 candidate,baseline loadavg=(5.5029296875, 5.46728515625, 5.73779296875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl8.6
+tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=1287.028
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl8.6
+tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2804.056
+exit=0 stderr_bytes=0
+Pair 2 inline tcl8.6 baseline,candidate loadavg=(5.623046875, 5.4931640625, 5.74462890625)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl8.6
+tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2695.402
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl8.6
+tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2732.038
+exit=0 stderr_bytes=0
+Pair 3 inline tcl8.6 candidate,baseline loadavg=(6.0625, 5.5927734375, 5.7744140625)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl8.6
+tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2017.640
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl8.6
+tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=1886.504
+exit=0 stderr_bytes=0
+Pair 1 inline tcl9.0 baseline,candidate loadavg=(6.1376953125, 5.6162109375, 5.78125)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl9.0
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2974.135
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl9.0
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3221.272
+exit=0 stderr_bytes=0
+Pair 2 inline tcl9.0 candidate,baseline loadavg=(6.287109375, 5.65625, 5.79345703125)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl9.0
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3318.691
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl9.0
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4619.594
+exit=0 stderr_bytes=0
+Pair 3 inline tcl9.0 baseline,candidate loadavg=(6.63720703125, 5.75048828125, 5.8232421875)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl9.0
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3177.495
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl9.0
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3475.108
+exit=0 stderr_bytes=0
+Pair 1 inline tcl9.1 candidate,baseline loadavg=(7.30224609375, 5.92333984375, 5.87890625)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl9.1
+tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2508.262
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl9.1
+tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4164.333
+exit=0 stderr_bytes=0
+Pair 2 inline tcl9.1 baseline,candidate loadavg=(7.27783203125, 5.94140625, 5.88525390625)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl9.1
+tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3696.389
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl9.1
+tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=1554.103
+exit=0 stderr_bytes=0
+Pair 3 inline tcl9.1 candidate,baseline loadavg=(7.3359375, 5.9755859375, 5.89697265625)
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-candidate inline tcl9.1
+tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2936.828
+exit=0 stderr_bytes=0
+$ /workspace/tcl-lsp-chunk-13-2984/tmp/chunk-13/2984-try-bench-baseline inline tcl9.1
+tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=1820.317
+exit=0 stderr_bytes=0
+End 2026-12-16T17:42:02.135663+00:00 loadavg=(7.04345703125, 5.95947265625, 5.89306640625)
+
+mode release | baseline median [min,max] ms | candidate median [min,max] ms | paired median change, min..max
+ordinary tcl8.6 | 1156.364 [688.252,1338.135] | 1226.555 [794.219,1253.489] | +8.40% -8.34..+15.40%
+ordinary tcl9.0 | 383.517 [325.738,452.580] | 364.368 [350.389,374.602] | -4.99% -22.58..+15.00%
+ordinary tcl9.1 | 446.015 [344.179,495.397] | 369.540 [351.990,384.715] | -17.15% -22.34..+2.27%
+inline tcl8.6 | 2695.402 [1886.504,2804.056] | 2017.640 [1287.028,2732.038] | +1.36% -54.10..+6.95%
+inline tcl9.0 | 3177.495 [2974.135,4619.594] | 3318.691 [3221.272,3475.108] | +8.31% -28.16..+9.37%
+inline tcl9.1 | 3696.389 [1820.317,4164.333] | 2508.262 [1554.103,2936.828] | -39.77% -57.96..+61.34%

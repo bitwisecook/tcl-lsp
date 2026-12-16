@@ -1,0 +1,56 @@
+    Blocking waiting for file lock on build directory
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling ctutils v0.4.9
+   Compiling thiserror v2.0.21
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling digest v0.11.3
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-lexer)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-syntax)
+   Compiling sha2 v0.11.3
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-runtime-api)
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling cobs v0.3.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-cmd-core)
+   Compiling postcard v1.2.0
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-regex)
+   Compiling getrandom v0.4.4
+   Compiling rustix v1.1.6
+   Compiling serde_json v1.0.157
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-bytecode)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-version)
+   Compiling hmac v0.13.0
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-cache)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-vm)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized] target(s) in 20m 18s
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/6d5014cd04a9aad0/out/top_level_e2e-6d5014cd04a9aad0)
+
+running 1 test
+test expanded_list_load_errors_name_the_inner_command ... FAILED
+
+failures:
+
+---- expanded_list_load_errors_name_the_inner_command stdout ----
+
+thread 'expanded_list_load_errors_name_the_inner_command' (150324) panicked at rust/tcl-vm-cli/tests/top_level_e2e.rs:142:9:
+assertion `left == right` failed: 8.5
+  left: ("", "can't read \"a\": no such variable\n    while executing\n\"set r [list {*}$a {*}$b]\"\n    (file \"script.tcl\" line 1)\n", 1)
+ right: ("", "can't read \"a\": no such variable\n    while executing\n\"list {*}$a {*}$b\"\n    invoked from within\n\"set r [list {*}$a {*}$b]\"\n    (file \"script.tcl\" line 1)\n", 1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    expanded_list_load_errors_name_the_inner_command
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p tcl-vm-cli --test top_level_e2e`

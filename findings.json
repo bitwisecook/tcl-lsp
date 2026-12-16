@@ -327,9 +327,9 @@
   {
     "key": "C25",
     "github_issue": 2545,
-    "status": "reproduced",
+    "status": "partly fixed",
     "title": "List expansion bytecode loses nested error context",
-    "evidence": "The #2545 list-expand-concat fixture correctly raises missing variable a in both engines, but TclVM loses the inner list command and invoked-from-within frame. Verified on Tcl 8.5, 8.6, 9.0 and 9.1. Fresh TclVM at 3cc1251de lacks the inner list frame on Tcl 8.5–9.1 in direct and compiled procedure cases. See notes/2545/chunk13."
+    "evidence": "The #2545 list-expand-concat fixture correctly raises missing variable a in both engines, but TclVM loses the inner list command and invoked-from-within frame. Verified on Tcl 8.5, 8.6, 9.0 and 9.1. Fresh TclVM at 3cc1251de lacks the inner list frame on Tcl 8.5–9.1 in direct and compiled procedure cases. See notes/2545/chunk13. Candidate 5894798c6 passes both fail-first controls and matches 25 direct executions against all five pins. Tcl 8.5 uses ordinary expansion for its first-operand validation order. Merge replay pending."
   },
   {
     "key": "C26",
@@ -933,9 +933,9 @@
   {
     "key": "P51",
     "github_issue": 2984,
-    "status": "investigating",
+    "status": "partly fixed",
     "title": "Compiled try repeats handler invocation and list parsing",
-    "evidence": "Source review for #2253 found that release eligibility and compiled-local interning independently call try_control_invocation and then split the same literal handler variable list. The successful path reaches two registry parses and two consumer splits. The inline binding path separately parses through the registry and splits again. The dialect-drift candidate adds no parse pass. Benchmark the existing path and consider reusing the validated clause plan and parsed names. No timing measurement yet."
+    "evidence": "Source review for #2253 found that release eligibility and compiled-local interning independently call try_control_invocation and then split the same literal handler variable list. The successful path reaches two registry parses and two consumer splits. The inline binding path separately parses through the registry and splits again. The dialect-drift candidate adds no parse pass. Benchmark the existing path and consider reusing the validated clause plan and parsed names. No timing measurement yet. Candidate shares parsed clause and variable names across compile eligibility and local allocation, with one parse in each measured strict Tcl path. 18 alternating-order pairs pass all opcode controls. Wall-clock intervals under concurrent load are inconclusive. The Jim follow-up preserves its list semantics. See notes/C89/chunk13."
   },
   {
     "key": "P52",

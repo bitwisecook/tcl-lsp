@@ -33,3 +33,23 @@ The TclVM control suite passed 112 tests after the plain test compiler gained
 the procedure-body method. The standalone runtime `cmd_error::tests` suite
 passed 13 tests. This is C89 candidate evidence. P51 measurement and clean
 merge replay are still pending.
+
+## P51 initial measurement
+
+The benchmark compiles 30 ordinary or inline try commands 15 times per
+process through an uncached procedure compile service. It verifies 30
+release-compiled dispatches for the ordinary case and 90 beginCatch
+instructions for the inline case. Start from the synced C89 head `a9218d5c3`.
+The candidate `b445c073b` retains validated list elements through the generic
+compile guard and local allocation. The inline emitter consumes the checked
+binding plan directly. The strict Tcl paths now reach one registry invocation
+and one split per handler variable list, down from two invocations and four
+splits in each verified path.
+
+Three alternating-order pairs for each mode and Tcl 8.6, 9.0 and 9.1 passed
+all bytecode controls. All 36 processes exited 0 with empty stderr. In every
+configuration the candidate was faster in at least one pair and slower in
+another. Concurrent load rose from 4.9 to 7.0 against a four-CPU quota. The
+wall-clock comparison does not establish a speed change. A review follow-up
+at `432cb3ff6` retains Jim's lenient binding decoding and adds a guard test.
+[Benchmark transcript](p51-initial-bench.txt) · [Workload](chunk13_try_compile.rs)

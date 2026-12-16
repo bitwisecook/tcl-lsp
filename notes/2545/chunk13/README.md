@@ -18,3 +18,11 @@ place of the nested `list` at top level and in a compiled procedure. The
 native procedure shows the inner list and then the procedure frame. Native
 Tcl 8.5 expands the first list before reading the second variable. Tcl
 8.6 onward read both variables first in compiled procedure bytecode.
+
+At candidate `5894798c6`, the source stamp covers both variable reads and
+`listConcat`. Tcl 8.5 takes the existing ordinary expansion path to validate
+the first list before the following read. Both release-order and nested-frame
+regressions pass. Fresh TclVM matched all 25 direct executions of the reported
+case, second-variable, compiled procedure, valid list and Tcl 8.4 syntax
+controls against the five pins. [Red regression](product-red.log)
+[Candidate executions](product-candidate.txt)
