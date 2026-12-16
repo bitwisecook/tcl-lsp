@@ -208,3 +208,11 @@ a short-circuited setter and a new overlay installed inside a substitution.
 The [native Tcl pins](review/nested-setters/native.tsv) all run the same
 fixture and reject the added key after each real restoration. `4b81ffa1a`
 routes the existing configure tracker through the reachable nested hook.
+
+The first nested-hook revision also expired the evidence in the
+short-circuited expression because the diagnostic walker still visits that
+operand. `cf2d2912a` uses the expression operand reachability visitor to
+mark proven skips for the execution hook while preserving diagnostics.
+All thirteen C242 tests and the two W140 substitution controls passed.
+Fresh settled LSP showed W001 only on the two restored calls, on one-based
+lines 8 and 12. [Intermediate test](review/nested-setters/expression-before.txt) · [Focused tests](review/nested-setters/focused-green.txt) · [Fresh LSP replay](review/nested-setters/settled.json)

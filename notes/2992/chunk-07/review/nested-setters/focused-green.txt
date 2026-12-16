@@ -1,0 +1,4 @@
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1873 filtered out; finished in 5.43s
+test diagnostics::w140_marks_interpreter_paths_inside_command_substitutions_2911 ... ok
+test diagnostics::w140_preserves_child_interpreters_after_protected_substitutions_2911 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1884 filtered out; finished in 0.68s
