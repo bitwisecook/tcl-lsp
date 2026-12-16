@@ -1,0 +1,11 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+a0	tcl8.4	∅	∅	∅
+a0	tcl8.5	∅	∅	∅
+a0	tcl8.6	∅	∅	∅
+a0	tcl9.0	∅	∅	∅
+a0	tcl9.1	∅	∅	∅
+a3	tcl8.4	∅	∅	∅
+a3	tcl8.5	∅	∅	∅
+a3	tcl8.6	∅	∅	∅
+a3	tcl9.0	∅	∅	∅
+a3	tcl9.1	∅	∅	∅
