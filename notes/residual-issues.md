@@ -34,7 +34,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | --- | --- | --- |
 | [#973](https://github.com/bitwisecook/tcl-lsp/issues/973) | C245 | Retire deleted rename targets from settled editor diagnostics and navigation |
 | [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710) | C237, C238, C239 | Verified complete and closed: #3057 merged at `566b5b4cf` |
-| [#2952](https://github.com/bitwisecook/tcl-lsp/issues/2952) | C217 | Keep live stores before updates to runtime-selected Tcl variable names |
+| [#2952](https://github.com/bitwisecook/tcl-lsp/issues/2952) | C217 | Verified complete and closed: #3047 at `c700a85c` and #3063 at `8fd3a919` |
 | [#2953](https://github.com/bitwisecook/tcl-lsp/issues/2953) | C221 | Preserve preceding stores when sourced code changes a command binding |
 | [#2954](https://github.com/bitwisecook/tcl-lsp/issues/2954) | C213, C220, C222, C33, C39, C154, C155, C198 | Use ordered variable reads and resolved command roles for W210 |
 | [#2955](https://github.com/bitwisecook/tcl-lsp/issues/2955) | C218 | Bind formal parameters in loadable SpecTcl procedure bodies |

@@ -69,7 +69,6 @@
 2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
 2954	[audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210
 2953	[audit C221] Preserve preceding stores when sourced code changes a command binding
-2952	[audit C217] Keep live stores before updates to runtime-selected Tcl variable names
 2951	[audit P58] Reuse a line index when advancing standalone source frames
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
 2949	[audit P22] Make Tcl string first and last scale on repeated prefixes
