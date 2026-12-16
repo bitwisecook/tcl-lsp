@@ -793,6 +793,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let proc_index = crate::interprocedural::build_proc_index_from_summaries(&ctx.interproc);
 
     if deep_analysis_available(&cu.top_level) {
+        let result_span = final_command_span(&cu.ir_module.top_level);
         emit_unreachable(ctx, &cu.top_level);
         let purity = PurityCtx {
             registry: ctx.registry,
@@ -808,6 +809,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             purity,
             None,
             &proc_index,
+            result_span,
         );
         emit_adce(
             ctx,
@@ -816,6 +818,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             &baseline,
             purity,
             None,
+            result_span,
         );
     }
 
@@ -842,8 +845,21 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Procedure(qname);
-        let baseline = emit_dead_stores_and_unused(ctx, fu, identity, purity, None, &proc_index);
-        emit_adce(ctx, fu, identity, &baseline, purity, None);
+        let result_span = cu
+            .ir_module
+            .procedures
+            .get(qname)
+            .and_then(|procedure| final_command_span(&procedure.body));
+        let baseline = emit_dead_stores_and_unused(
+            ctx,
+            fu,
+            identity,
+            purity,
+            None,
+            &proc_index,
+            result_span,
+        );
+        emit_adce(ctx, fu, identity, &baseline, purity, None, result_span);
     }
     ctx.cross_event_vars = saved_proc_cross;
 
@@ -873,6 +889,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Other;
+        let result_span = ir_method.and_then(|method| final_command_span(&method.body));
         let baseline = emit_dead_stores_and_unused(
             ctx,
             fu,
@@ -880,10 +897,39 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             purity,
             execution_namespace,
             &proc_index,
+            result_span,
         );
-        emit_adce(ctx, fu, identity, &baseline, purity, execution_namespace);
+        emit_adce(
+            ctx,
+            fu,
+            identity,
+            &baseline,
+            purity,
+            execution_namespace,
+            result_span,
+        );
     }
     ctx.cross_event_vars = saved_cross;
+}
+
+/// The span of a script's final command, whose result is the script's: a
+/// procedure returns it when its body falls off the end. Every statement
+/// within it, a nested body's included, may produce that result.
+fn final_command_span(script: &crate::ir::Script) -> Option<tcl_lexer::Span> {
+    script.statements.last().map(crate::ir::Statement::span)
+}
+
+/// Whether `statement` lies within the final command `result_span`, so that
+/// removing it may change the script's result (#2307).
+fn contributes_to_result(
+    fu: &FunctionUnit,
+    statement: &crate::ir::Statement,
+    result_span: Option<tcl_lexer::Span>,
+) -> bool {
+    let span = fu.abs_span(statement.span());
+    result_span.is_some_and(|result| {
+        !span.is_empty() && result.start() <= span.start() && span.end() <= result.end()
+    })
 }
 
 /// Whether `fu`'s lattices are real facts this pass may read.
@@ -1050,6 +1096,7 @@ fn emit_dead_stores_and_unused(
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     proc_index: &crate::interprocedural::ProcIndex,
+    result_span: Option<tcl_lexer::Span>,
 ) -> HashSet<(String, u32)> {
     // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any* store,
     // so no assignment in this function is provably dead.  Deleting one would
@@ -1120,6 +1167,10 @@ fn emit_dead_stores_and_unused(
         let Some(stmt) = block.statements.get(idx) else {
             continue;
         };
+        // The final command's result is the script's.
+        if contributes_to_result(fu, stmt, result_span) {
+            continue;
+        }
         // O109/O126 closure: gate deletion on RHS purity. The def is
         // dead at the SSA level, but its RHS may have observable side
         // effects (`set unused [puts X]` prints, `set unused [my
@@ -1359,8 +1410,9 @@ fn emit_adce(
     baseline: &HashSet<(String, u32)>,
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
+    result_span: Option<tcl_lexer::Span>,
 ) {
-    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu);
+    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_span);
     let stmt_to_defs = build_stmt_to_defs(fu);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     let removed = run_adce_fixpoint(
@@ -1380,13 +1432,25 @@ fn emit_adce(
 
 type ConsumerMap = HashMap<(String, u32), Vec<(String, usize)>>;
 
-fn build_adce_consumers(fu: &FunctionUnit) -> (ConsumerMap, HashSet<(String, u32)>) {
+fn build_adce_consumers(
+    fu: &FunctionUnit,
+    result_span: Option<tcl_lexer::Span>,
+) -> (ConsumerMap, HashSet<(String, u32)>) {
     use crate::def_use::UseKind;
     let mut consumer_stmt_keys: ConsumerMap = HashMap::new();
     let mut keep_forever: HashSet<(String, u32)> = HashSet::new();
     for chain in fu.def_use.chains.values() {
         if chain.definition.kind != DefKind::Statement {
             continue;
+        }
+        if let Ok(index) = usize::try_from(chain.definition.statement_index)
+            && let Some(statement) = fu
+                .cfg
+                .block_by_name(&chain.definition.block)
+                .and_then(|block| block.statements.get(index))
+            && contributes_to_result(fu, statement, result_span)
+        {
+            keep_forever.insert(chain.key.clone());
         }
         let mut key = chain.key.clone();
         if let Some(symbol) = fu.ssa.var_symbol(&key.0) {
