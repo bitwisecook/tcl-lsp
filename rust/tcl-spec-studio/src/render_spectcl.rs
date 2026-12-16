@@ -195,6 +195,11 @@ pub const GAPS: &[Gap] = &[
     // genuinely opaque: a function pointer, or a reference to a shared
     // registry constant a pack can only name.
     Gap {
+        key: "ordered_caller_scripts",
+        spelling: "",
+        kind: GapKind::Excluded,
+    },
+    Gap {
         key: "frame_effect",
         spelling: "frame_effect -level-word W -layout L",
         kind: GapKind::DraftOpaque,

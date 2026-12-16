@@ -1,0 +1,719 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Source-mapped W210 reads in a registry-selected caller-frame script sequence.
+
+use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_lexer::{SourceMap, Span, word_parts};
+use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
+use tcl_registry::spec::OrderedCallerScripts;
+use tcl_registry::value_transfer::{AnalysisTier, BindingKind, Existence};
+use tcl_registry::{
+    ArgRole, ClauseTiming, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords,
+    ResolvedInvocation, Traits,
+};
+
+use super::read_verdict::ReadFrame;
+use crate::analyser::state::Analyser;
+use crate::cfg::BlockId;
+use crate::compilation_unit::FunctionUnit;
+use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
+use crate::expr_ast::ExprNode;
+use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
+use crate::realm::HeadVerdict;
+use crate::registry_invocation::effective_invocation_word;
+use crate::segmenter::segment_commands_with_offset_and_config;
+
+#[derive(Clone, Default)]
+struct Facts {
+    places: FxHashMap<String, Existence>,
+    opaque: bool,
+}
+
+impl Facts {
+    fn write(&mut self, name: String, fact: Existence) {
+        use crate::naming::split_element_ref;
+        if let Some((array, _)) = split_element_ref(&name) {
+            if matches!(fact, Existence::Bound(_)) {
+                self.places
+                    .insert(array.to_owned(), Existence::Bound(BindingKind::Array));
+            }
+        } else {
+            self.places.retain(|element, _| {
+                split_element_ref(element).is_none_or(|(array, _)| array != name)
+            });
+        }
+        self.places.insert(name, fact);
+    }
+}
+
+#[derive(Default)]
+struct Flow {
+    normal: Option<Facts>,
+    stopped: Option<Facts>,
+}
+
+impl Flow {
+    fn continuing(facts: Facts) -> Self {
+        Self {
+            normal: Some(facts),
+            stopped: None,
+        }
+    }
+}
+
+struct Reads<'a> {
+    analyser: &'a Analyser,
+    registry: &'a CommandRegistry,
+    map: &'a SourceMap<'a>,
+    entry: &'a dyn Fn(&str) -> Existence,
+    first: &'a mut std::collections::HashMap<String, Span>,
+}
+
+impl Reads<'_> {
+    fn at(&self, facts: &Facts, name: &str) -> Existence {
+        if let Some(&fact) = facts.places.get(name) {
+            return fact;
+        }
+        if let Some((array, _)) = crate::naming::split_element_ref(name)
+            && let Some(base) = facts.places.get(array)
+        {
+            return match base {
+                Existence::Unbound | Existence::Bound(BindingKind::Scalar) => Existence::Unbound,
+                _ => Existence::Pending,
+            };
+        }
+        if facts.opaque {
+            return Existence::Pending;
+        }
+        (self.entry)(name)
+    }
+
+    fn join(&self, slot: &mut Option<Facts>, incoming: Option<Facts>) {
+        let Some(incoming) = incoming else { return };
+        let Some(current) = slot else {
+            *slot = Some(incoming);
+            return;
+        };
+        let names: FxHashSet<_> = current
+            .places
+            .keys()
+            .chain(incoming.places.keys())
+            .collect();
+        let places = names
+            .into_iter()
+            .map(|name| {
+                let before = self.at(current, name);
+                let after = self.at(&incoming, name);
+                let fact = if before == Existence::Pending || after == Existence::Pending {
+                    Existence::Pending
+                } else {
+                    before.join(after)
+                };
+                (name.clone(), fact)
+            })
+            .collect();
+        *current = Facts {
+            places,
+            opaque: current.opaque || incoming.opaque,
+        };
+    }
+
+    fn read(&mut self, flow: &mut Flow, name: &str, span: Span) {
+        let Some(facts) = flow.normal.as_ref() else {
+            return;
+        };
+        let fact = self.at(facts, name);
+        if matches!(fact, Existence::Unbound | Existence::MayBound) {
+            self.first
+                .entry(name.to_owned())
+                .and_modify(|first| {
+                    if span.start() < first.start() {
+                        *first = span;
+                    }
+                })
+                .or_insert(span);
+            self.join(&mut flow.stopped, flow.normal.clone());
+            if fact == Existence::Unbound {
+                flow.normal = None;
+            }
+        }
+    }
+
+    fn words(&mut self, words: &[WordExpr], base: u32, flow: &mut Flow, depth: u32) {
+        for word in words {
+            self.word(word, base, flow, depth);
+        }
+    }
+
+    fn word(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
+        match word {
+            WordExpr::Variable { source, .. } => {
+                self.variable(base + source.span.start(), flow, depth);
+            }
+            WordExpr::CommandSubstitution { source, spelling } => {
+                self.substitution(spelling, base + source.span.start(), flow, depth);
+            }
+            WordExpr::Template { parts, .. } => {
+                for part in parts {
+                    match part {
+                        WordPart::Variable { source, .. } => {
+                            self.variable(base + source.span.start(), flow, depth);
+                        }
+                        WordPart::CommandSubstitution { source, spelling } => {
+                            self.substitution(spelling, base + source.span.start(), flow, depth);
+                        }
+                        WordPart::Text { .. } | WordPart::Opaque { .. } => {}
+                    }
+                }
+            }
+            WordExpr::Expand { word, .. } => self.word(word, base, flow, depth),
+            WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } | WordExpr::Opaque { .. } => {
+            }
+        }
+    }
+
+    fn substitution(&mut self, spelling: &str, base: u32, flow: &mut Flow, depth: u32) {
+        if let Some(script) = spelling
+            .strip_prefix('[')
+            .and_then(|text| text.strip_suffix(']'))
+        {
+            self.script(script, base + 1, flow, depth + 1);
+        }
+    }
+
+    fn variable(&mut self, base: u32, flow: &mut Flow, depth: u32) {
+        let Some(text) = self.analyser.source.get(base as usize..) else {
+            return;
+        };
+        let config = self.analyser.lexer_config();
+        let Ok(Some(var)) = word_parts::scan_var_ref(text.as_bytes(), 0, config) else {
+            return;
+        };
+        let Ok(len) = u32::try_from(var.next) else {
+            return;
+        };
+        if let Some(index) = var.index.and_then(|index| std::str::from_utf8(index).ok())
+            && let Some(open) = text[..var.next].find('(')
+            && let Ok(offset) = u32::try_from(open + 1)
+        {
+            self.substitute_text(index, base + offset, flow, depth + 1);
+        }
+        let read = text.get(..var.next).unwrap_or_default();
+        let name = tcl_syntax::naming::element_var_name_for_style(read, config.braced_var);
+        if var.index.is_some()
+            && let Ok(array) = std::str::from_utf8(var.name)
+            && name == array
+            && flow.normal.as_ref().is_some_and(|facts| {
+                matches!(
+                    self.at(facts, array),
+                    Existence::Bound(_) | Existence::Pending
+                )
+            })
+        {
+            return;
+        }
+        self.read(flow, name, Span::new(base, base + len));
+    }
+
+    fn substitute_text(&mut self, text: &str, base: u32, flow: &mut Flow, depth: u32) {
+        use word_parts::{SubstFlags, WordPart as Part};
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            return;
+        }
+        let config = self.analyser.lexer_config();
+        for component in
+            word_parts::decompose_spanned(text.as_bytes(), SubstFlags::default(), config)
+        {
+            let Ok(start) = u32::try_from(component.start) else {
+                return;
+            };
+            match component.part {
+                Part::Variable(_) => {
+                    self.variable(base + start, flow, depth);
+                }
+                Part::Command(script) => {
+                    if let Ok(script) = std::str::from_utf8(script) {
+                        self.script(script, base + start + 1, flow, depth + 1);
+                    }
+                }
+                Part::Text(_) | Part::ParseError(_) => {}
+            }
+        }
+    }
+
+    fn script_word(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
+        use crate::ir::Provenance;
+        let literal = match word {
+            WordExpr::BracedLiteral { text, source } if source.provenance == Provenance::Source => {
+                Some((text.as_str(), source.span.start() + 1))
+            }
+            WordExpr::Literal { text, source } if source.provenance == Provenance::Source => {
+                Some((text.as_str(), source.span.start()))
+            }
+            WordExpr::Template {
+                parts,
+                rejected: None,
+                ..
+            } => match parts.as_slice() {
+                [WordPart::Text { text, source }]
+                    if source.provenance == Provenance::Source && !text.contains('\\') =>
+                {
+                    Some((text.as_str(), source.span.start()))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some((text, start)) = literal {
+            self.script(text, base + start, flow, depth + 1);
+        } else if flow.normal.is_some() {
+            let unknown = Some(Facts {
+                opaque: true,
+                ..Facts::default()
+            });
+            self.join(&mut flow.stopped, unknown.clone());
+            flow.normal = unknown;
+        }
+    }
+
+    fn script(&mut self, text: &str, base: u32, flow: &mut Flow, depth: u32) {
+        if flow.normal.is_none() || MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            return;
+        }
+        let config = self.analyser.lexer_config();
+        for seg in segment_commands_with_offset_and_config(text, base, config) {
+            let tokens = CommandTokens::from_segmented(self.map, config, &seg);
+            self.command(&tokens.word_exprs, flow, depth);
+            if flow.normal.is_none() {
+                break;
+            }
+        }
+    }
+
+    fn expression(&mut self, word: &WordExpr, flow: &mut Flow, depth: u32) -> Option<bool> {
+        use crate::tcl_expr_eval::{ConditionReading, FoldPolicy, constant_condition};
+        use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
+
+        let WordExpr::BracedLiteral { text, source } = word else {
+            return None;
+        };
+        let base = source.span.start() + 1;
+        let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+        let policy = FoldPolicy::from_registry(self.registry);
+        let config = self.analyser.lexer_config();
+        let trusted = |head: &str| {
+            self.analyser
+                .head_identities
+                .resolve(head, base)
+                .spec_name()
+                == head
+        };
+        let reading = ConditionReading {
+            registry: self.registry,
+            config,
+            policy,
+            trusted: &trusted,
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            config,
+        );
+        let mut branches = Vec::new();
+        crate::var_refs::visit_expression_paths_before_error(&expr, policy, &mut |step| {
+            match step {
+                ExpressionStep::Operand {
+                    node, conditional, ..
+                } => {
+                    let bypass = conditional.then(|| flow.normal.clone()).flatten();
+                    match node {
+                        ExprNode::Var { text, start, .. } => {
+                            let name = tcl_syntax::naming::element_var_name_for_style(
+                                text,
+                                config.braced_var,
+                            );
+                            if !scanner.expression_guards_read(&expr, name, reading) {
+                                self.variable(base + start, flow, depth);
+                            }
+                        }
+                        ExprNode::Command { text, start, .. } => {
+                            self.substitution(text, base + start, flow, depth);
+                        }
+                        ExprNode::String { text, start, .. } => {
+                            if let Some(text) = tcl_syntax::expr::ast::quoted_string_body(text) {
+                                self.substitute_text(text, base + start + 1, flow, depth);
+                            }
+                        }
+                        _ => {}
+                    }
+                    self.join(&mut flow.normal, bypass);
+                    return flow.normal.is_none();
+                }
+                ExpressionStep::Fork => branches.push((flow.normal.clone(), None)),
+                ExpressionStep::Alternate { completes } => {
+                    if let Some((incoming, on_true)) = branches.last_mut() {
+                        let outgoing = std::mem::replace(&mut flow.normal, incoming.clone());
+                        *on_true = completes.then_some(outgoing).flatten();
+                    }
+                }
+                ExpressionStep::Merge { completes } => {
+                    if let Some((_, on_true)) = branches.pop() {
+                        if !completes {
+                            flow.normal = None;
+                        }
+                        self.join(&mut flow.normal, on_true);
+                    }
+                }
+                ExpressionStep::MathCall { .. } => {}
+            }
+            false
+        });
+        constant_condition(&expr, policy)
+    }
+
+    fn command(&mut self, words: &[WordExpr], flow: &mut Flow, depth: u32) {
+        self.words(words, 0, flow, depth);
+        let Some((head, args)) = words.split_first() else {
+            return;
+        };
+        let Some(lookup) = resolved_head(self.analyser, head, 0) else {
+            self.join(&mut flow.stopped, flow.normal.clone());
+            return;
+        };
+        let values = arguments(args);
+        let invocation_words =
+            InvocationWords::structured(InvocationWord::Literal(&lookup), &values);
+        let resolution = self
+            .registry
+            .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
+        let Some(call) = resolution.resolved() else {
+            self.join(&mut flow.stopped, flow.normal.clone());
+            return;
+        };
+        self.clauses(&call, args, flow, depth);
+        self.effects(&call, args, flow);
+    }
+
+    fn clauses(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        flow: &mut Flow,
+        depth: u32,
+    ) {
+        let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) else {
+            let args_ref: Vec<_> = (0..args.len())
+                .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
+                .collect();
+            if let Some(start) = self
+                .registry
+                .frame_effect(call.canonical_command)
+                .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
+                && let Some([word]) = args.get(start..)
+            {
+                self.script_word(word, 0, flow, depth);
+            }
+            let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
+            for index in crate::ir_helpers::in_frame_expression_arg_indices(
+                call.canonical_command,
+                &args_ref,
+                &surface,
+            ) {
+                if let Some(word) = args.get(index) {
+                    self.expression(word, flow, depth);
+                }
+            }
+            return;
+        };
+        let mut alternative = None;
+        let mut loop_condition = None;
+        let mut loop_next = None;
+        for clause in &plan.clauses {
+            let expression = clause
+                .operand(ArgRole::Expr)
+                .and_then(|index| args.get(index));
+            let condition = expression.and_then(|word| self.expression(word, flow, depth));
+            let Some(word) = clause
+                .operand(ArgRole::Body)
+                .and_then(|index| args.get(index))
+            else {
+                loop_condition = condition;
+                continue;
+            };
+            if clause.timing == ClauseTiming::LoopFixture(tcl_registry::LoopPhase::Next) {
+                loop_next = Some(word);
+                continue;
+            }
+            if condition.or(loop_condition) == Some(false) {
+                continue;
+            }
+            let Some(entry) = flow.normal.clone() else {
+                break;
+            };
+            let mut body = Flow::continuing(entry);
+            if clause.timing == ClauseTiming::PerIteration {
+                self.bind_loop_names(call, &mut body);
+            }
+            self.script_word(word, 0, &mut body, depth);
+            if clause.timing == ClauseTiming::PerIteration
+                && let Some(next) = loop_next
+            {
+                self.script_word(next, 0, &mut body, depth);
+            }
+            match clause.timing {
+                ClauseTiming::Protected => {
+                    self.join(&mut body.normal, body.stopped);
+                    flow.normal = body.normal;
+                }
+                ClauseTiming::Selected => {
+                    self.join(&mut alternative, body.normal);
+                    self.join(&mut flow.stopped, body.stopped);
+                    if condition == Some(true) || clause.is_default {
+                        flow.normal = None;
+                        break;
+                    }
+                }
+                ClauseTiming::PerIteration => {
+                    self.join(&mut flow.normal, body.normal);
+                    self.join(&mut flow.stopped, body.stopped);
+                }
+                _ => {
+                    flow.normal = body.normal;
+                    self.join(&mut flow.stopped, body.stopped);
+                }
+            }
+        }
+        self.join(&mut flow.normal, alternative);
+    }
+
+    fn bind_loop_names(&self, call: &ResolvedInvocation<'_, '_>, flow: &mut Flow) {
+        let words = call.words.arguments();
+        let Some(indices) = self.registry.arg_indices_for_role_words(
+            call.canonical_command,
+            words,
+            ArgRole::LoopVarList,
+        ) else {
+            return;
+        };
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        for index in indices {
+            if let Some(names) = words.literal_at(index)
+                && let Ok(names) =
+                    tcl_syntax::list::split_list_in(names, self.analyser.lexer_config().escapes)
+            {
+                for name in names {
+                    facts.write(name.into_owned(), Existence::Bound(BindingKind::Either));
+                }
+            }
+        }
+    }
+
+    fn effects(&mut self, call: &ResolvedInvocation<'_, '_>, args: &[WordExpr], flow: &mut Flow) {
+        let writes = self.registry.variable_write_projection(call.words);
+        let reads = self.registry.variable_read_projection(call.words);
+        let traits = call.semantics.traits;
+        let reads_value = !traits
+            .intersects(Traits::DESTROYS_VARIABLE | Traits::TOLERATES_ABSENT_VAR_READ)
+            && crate::existence_query::kind_of(call.semantics.operation).is_none();
+        let initialises = call.semantics.safe_on_uninit.is_some_and(|surface| {
+            tcl_dialect::model::surface_admits(surface, self.registry.own_surface_query().as_ref())
+        });
+        let reads_before_write = writes
+            .read_before_write_names
+            .iter()
+            .filter(|_| !initialises);
+        for name in reads
+            .literal_names
+            .iter()
+            .filter(|_| reads_value)
+            .chain(reads_before_write)
+        {
+            let span = (0..args.len())
+                .find(|&index| call.words.arguments().literal_at(index) == Some(name))
+                .map(|index| args[index].source().span);
+            if let Some(span) = span {
+                self.read(flow, name, span);
+            }
+        }
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        let must_write = call.semantics.value.writes_value_word()
+            || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
+            || initialises;
+        for name in writes.literal_names {
+            let bound = Existence::Bound(BindingKind::Scalar);
+            if must_write {
+                facts.write(name, bound);
+            } else {
+                let prior = self.at(facts, &name);
+                facts.places.insert(
+                    name,
+                    if prior == Existence::Pending {
+                        prior
+                    } else {
+                        prior.join(bound)
+                    },
+                );
+            }
+        }
+        if traits.contains(Traits::DESTROYS_VARIABLE) {
+            for name in reads.literal_names {
+                facts.write(name, Existence::Unbound);
+            }
+        }
+        let terminal = match self.registry.invocation_completion_knowledge(
+            call.canonical_command,
+            call.words.arguments(),
+            self.registry.own_surface_query(),
+        ) {
+            Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::Tcl(code))) => {
+                code != tcl_core_types::Code::Ok
+            }
+            Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::ProcessExit)) => {
+                flow.normal = None;
+                return;
+            }
+            Some(InvocationCompletionKnowledge::Dynamic) => false,
+            Some(_) => true,
+            None => traits.contains(Traits::TERMINATES_BLOCK),
+        };
+        if terminal {
+            let stopped = flow.normal.take();
+            self.join(&mut flow.stopped, stopped);
+        }
+    }
+
+    fn phases(
+        &mut self,
+        args: &[WordExpr],
+        base: u32,
+        phases: OrderedCallerScripts,
+        flow: &mut Flow,
+    ) {
+        self.words(args, base, flow, 0);
+        let mut scripts = Flow {
+            normal: flow.normal.take(),
+            stopped: None,
+        };
+        for index in [phases.setup, phases.body].into_iter().flatten() {
+            self.script_word(&args[index], base, &mut scripts, 0);
+        }
+        self.join(&mut scripts.normal, scripts.stopped.take());
+        if let Some(index) = phases.cleanup {
+            self.script_word(&args[index], base, &mut scripts, 0);
+        }
+    }
+}
+
+fn resolved_head(analyser: &Analyser, word: &WordExpr, base: u32) -> Option<String> {
+    let value = effective_invocation_word(word, &analyser.lexer_config(), analyser.word_rules());
+    let head = value.as_registry_word().literal()?;
+    let HeadVerdict::Builtin(target) = analyser
+        .head_identities
+        .verdict_at(head, base + word.source().span.start())
+    else {
+        return None;
+    };
+    Some(target)
+}
+
+fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
+    words
+        .iter()
+        .map(crate::registry_invocation::invocation_word)
+        .collect()
+}
+
+pub(super) fn collect(
+    analyser: &Analyser,
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    first: &mut std::collections::HashMap<String, Span>,
+) -> FxHashSet<(BlockId, i32)> {
+    let mut projected = FxHashSet::default();
+    let Some(registry) = analyser.registry.as_deref() else {
+        return projected;
+    };
+    if fu.tier != AnalysisTier::Deep || frame.unseen.may_write_by_name() {
+        return projected;
+    }
+    let Ok(base) = u32::try_from(fu.base_offset) else {
+        return projected;
+    };
+    let map = analyser.cached_source_map();
+    for &block in frame.considered {
+        let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
+            continue;
+        };
+        for (index, statement) in cfg_block.statements.iter().enumerate() {
+            let (Statement::Call {
+                tokens: Some(tokens),
+                ..
+            }
+            | Statement::Barrier {
+                tokens: Some(tokens),
+                ..
+            }) = statement
+            else {
+                continue;
+            };
+            let Some((head, args)) = tokens.word_exprs.split_first() else {
+                continue;
+            };
+            // A lexical verdict cannot account for command table effects
+            // during the host's own substitutions.
+            if args.iter().any(WordExpr::may_substitute_command) {
+                continue;
+            }
+            let Some(lookup) = resolved_head(analyser, head, base) else {
+                continue;
+            };
+            let Some(select) = registry
+                .get(&lookup)
+                .and_then(|spec| spec.ordered_caller_scripts)
+            else {
+                continue;
+            };
+            let values = arguments(args);
+            let Some(phases) = select(InvocationArguments::structured(&values)) else {
+                continue;
+            };
+            let Ok(index) = i32::try_from(index) else {
+                continue;
+            };
+            let entry = |name: &str| analyser.script_entry_existence(fu, frame, block, index, name);
+            let mut reads = Reads {
+                analyser,
+                registry,
+                map: &map,
+                entry: &entry,
+                first,
+            };
+            reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
+            projected.insert((block, index));
+        }
+    }
+    projected
+}
