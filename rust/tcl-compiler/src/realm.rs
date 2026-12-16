@@ -1828,6 +1828,33 @@ namespace forget test\ntest post\n";
         );
     }
 
+    #[test]
+    fn qualified_procedures_shadow_at_their_declared_namespace() {
+        let src = "namespace eval n {}\n\
+                   proc ::n::format args {return local}\n\
+                   namespace eval n {format %b 5}\n\
+                   format %d 5\n\
+                   proc ::format args {return global}\n\
+                   ::format %b 6\n";
+        let map = map_for(src);
+        let offset = |needle| u32::try_from(src.find(needle).unwrap()).unwrap();
+        assert_eq!(
+            map.resolve("format", offset("format %b 5")),
+            RealmBinding::Rebound,
+            "the qualified procedure owns the local format call"
+        );
+        assert_eq!(
+            map.resolve("format", offset("format %d 5")),
+            RealmBinding::Command("format"),
+            "the global format remains live before its own declaration"
+        );
+        assert_eq!(
+            map.resolve("::format", offset("::format %b 6")),
+            RealmBinding::Rebound,
+            "the explicit global declaration takes the global slot"
+        );
+    }
+
     /// The shadow is keyed by namespace, not by body: a later block re-opening
     /// the same namespace sees it, a nested one does not.
     #[test]
