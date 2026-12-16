@@ -1,0 +1,28 @@
+Tcl 8.5 C reference
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+Tcl 8.5 fresh standalone baseline
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+error: unknown subcommand "get": namespace ::tcl::dict does not export any commands
+standalone status: 1
+Tcl 8.6 C reference
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+Tcl 8.6 fresh standalone baseline
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+error: unknown subcommand "get": namespace ::tcl::dict does not export any commands
+standalone status: 1
+Tcl 9.0 C reference
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+Tcl 9.0 fresh standalone baseline
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+error: unknown subcommand "get": namespace ::tcl::dict does not export any commands
+standalone status: 1
+Tcl 9.1 C reference
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+Tcl 9.1 fresh standalone baseline
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+error: unknown subcommand "get": namespace ::tcl::dict does not export any commands
+standalone status: 1

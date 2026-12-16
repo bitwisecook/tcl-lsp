@@ -1,0 +1,317 @@
+[
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 0 six\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval canceled}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 0 six\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval canceled}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 0 six\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval canceled}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 0 six\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval canceled}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_boundary.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 1 {eval unwound}\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval unwound}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 0 six\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval canceled}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "cancel 0 {}\ne1 1 {eval canceled} {TCL CANCEL ICANCEL {eval canceled}}\ne2 0 two\ncancel2 0 {}\ncancel3 0 {}\ne3 1 {eval canceled}\ne4 0 four\nucancel 0 {}\ne5 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\ne6 0 six\ninvokehidden 1 {invalid hidden command name \"set\"}\nalias-call 1 {eval canceled}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL ICANCEL dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL ICANCEL dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 0 ok {TCL WRONGARGS}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 0 ok {TCL LOOKUP INTERP nosuch}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 0 ok {TCL LOOKUP INDEX option -bogus}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL ICANCEL dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL ICANCEL dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 0 ok {TCL WRONGARGS}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 0 ok {TCL LOOKUP INTERP nosuch}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 0 ok {TCL LOOKUP INDEX option -bogus}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL ICANCEL dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL ICANCEL dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 0 ok {TCL WRONGARGS}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 0 ok {TCL LOOKUP INTERP nosuch}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 0 ok {TCL LOOKUP INDEX option -bogus}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL ICANCEL dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL ICANCEL dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 0 ok {TCL WRONGARGS}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 0 ok {TCL LOOKUP INTERP nosuch}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 0 ok {TCL LOOKUP INDEX option -bogus}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_result.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL ICANCEL dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL ICANCEL dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 0 ok {TCL WRONGARGS}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 0 ok {TCL LOOKUP INTERP nosuch}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 0 ok {TCL LOOKUP INDEX option -bogus}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}\n{interp cancel -unwind c \"two words\"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}\n{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL ICANCEL dashdash}\n{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL ICANCEL dashdash} | 1 both {TCL CANCEL IUNWIND both}\n{interp cancel c a b} => 1 {wrong # args: should be \"interp cancel ?-unwind? ?--? ?path? ?result?\"} {TCL WRONGARGS} | 0 ok {TCL WRONGARGS}\n{interp cancel nosuch} => 1 {could not find interpreter \"nosuch\"} {TCL LOOKUP INTERP nosuch} | 0 ok {TCL LOOKUP INTERP nosuch}\n{interp cancel -bogus c} => 1 {bad option \"-bogus\": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 0 ok {TCL LOOKUP INDEX option -bogus}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\nd1 1 {eval canceled}\nd2 0 b\nhidden1 0 a\nhidden2 0 b\nnested1 1 nested-cancel\nnested2 0 b\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 0 b\nnested1 1 nested-cancel\nnested2 0 b\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\nd1 1 {eval canceled}\nd2 0 b\nhidden1 0 a\nhidden2 0 b\nnested1 1 nested-cancel\nnested2 0 b\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 0 b\nnested1 1 nested-cancel\nnested2 0 b\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_idle_unwind.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "1 1 {eval unwound}\n2 1 {eval unwound}\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 1 {eval unwound}\nnested1 1 nested-cancel\nnested2 1 nested-cancel\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\nd1 1 {eval canceled}\nd2 0 b\nhidden1 0 a\nhidden2 0 b\nnested1 1 nested-cancel\nnested2 0 b\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\nd1 1 {eval canceled}\nd2 0 b\nhidden1 1 {eval unwound}\nhidden2 0 b\nnested1 1 nested-cancel\nnested2 0 b\nparent 0 c\nnested3 0 d\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]

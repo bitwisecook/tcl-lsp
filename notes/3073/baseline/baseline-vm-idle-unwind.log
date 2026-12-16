@@ -1,0 +1,69 @@
+
+Tcl 8.6 C reference
+1 1 {eval unwound}
+2 1 {eval unwound}
+d1 1 {eval canceled}
+d2 0 b
+hidden1 1 {eval unwound}
+hidden2 1 {eval unwound}
+nested1 1 nested-cancel
+nested2 1 nested-cancel
+parent 0 c
+nested3 0 d
+Tcl 8.6 TclVM baseline
+1 1 {eval unwound}
+2 0 b
+d1 1 {eval canceled}
+d2 0 b
+hidden1 0 a
+hidden2 0 b
+nested1 1 nested-cancel
+nested2 0 b
+parent 0 c
+nested3 0 d
+
+Tcl 9.0 C reference
+1 1 {eval unwound}
+2 1 {eval unwound}
+d1 1 {eval canceled}
+d2 0 b
+hidden1 1 {eval unwound}
+hidden2 1 {eval unwound}
+nested1 1 nested-cancel
+nested2 1 nested-cancel
+parent 0 c
+nested3 0 d
+Tcl 9.0 TclVM baseline
+1 1 {eval unwound}
+2 0 b
+d1 1 {eval canceled}
+d2 0 b
+hidden1 0 a
+hidden2 0 b
+nested1 1 nested-cancel
+nested2 0 b
+parent 0 c
+nested3 0 d
+
+Tcl 9.1 C reference
+1 1 {eval unwound}
+2 1 {eval unwound}
+d1 1 {eval canceled}
+d2 0 b
+hidden1 1 {eval unwound}
+hidden2 1 {eval unwound}
+nested1 1 nested-cancel
+nested2 1 nested-cancel
+parent 0 c
+nested3 0 d
+Tcl 9.1 TclVM baseline
+1 1 {eval unwound}
+2 0 b
+d1 1 {eval canceled}
+d2 0 b
+hidden1 0 a
+hidden2 0 b
+nested1 1 nested-cancel
+nested2 0 b
+parent 0 c
+nested3 0 d
