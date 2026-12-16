@@ -9,3 +9,13 @@ For each native control, the commands between the leading `set code [catch {` an
 
 
 At `f6adb74`, fresh settled LSP emitted W210 at 2:69 and 3:61 on the definite-entry loop and the concatenated caller script. Every pinned Tcl interpreter produced `1` for both bodies, with a normal exit. These give the fail-first witnesses for the final two review threads. [Fixture](loop-and-concat-lsp.tcl) · [Settled LSP receipt](loop-and-concat-lsp-red.json) · [Native results](loop-and-concat-native.tsv)
+
+At `19a036f8f0927497c1f0491e3fb0297e3c7d77ba` all eight focused
+compiler cases passed. A fresh settled LSP replay of the two final
+review fixtures reports zero diagnostics. The product came from an
+immutable tracked checkout of the same revision. The copied binary
+bytes and modification times were retained and compared with the
+build outputs. The freshness check stayed enabled.
+
+[Fresh settled LSP result](loop-and-concat-lsp-green.json) ·
+[Product binary hashes](loop-and-concat-candidate-binaries.txt)

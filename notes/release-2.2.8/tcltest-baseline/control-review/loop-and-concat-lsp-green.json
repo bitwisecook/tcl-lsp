@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T20:05:56Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-16T20:00:19Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-third-review",
+  "file": "last.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}
