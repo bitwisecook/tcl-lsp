@@ -2763,6 +2763,53 @@ mod undescribed_script_word_bindings_no_false_w210 {
         }
     }
 
+    #[test]
+    fn tcltest_scripts_keep_bindings_on_selected_control_paths() {
+        for (body, expected) in [
+            (
+                "foreach item {1 2} {set found $item; break}; list $found",
+                0,
+            ),
+            (
+                "foreach item {1 2} {set found $item; continue}; list $found",
+                0,
+            ),
+            (
+                "foreach item {1 2} {break; set found $item}; list $found",
+                1,
+            ),
+            (
+                "try {error fail} on error {} {set found 1} finally {list $found}",
+                0,
+            ),
+            (
+                "try {set unused 1} on error {} {set found 1} finally {list $found}",
+                1,
+            ),
+            (
+                "switch -- x x {set found 1} default {set found 2}; list $found",
+                0,
+            ),
+            (
+                "switch -- x {x {set found 1} default {set found 2}}; list $found",
+                0,
+            ),
+            ("switch -- x x {list $found} default {set found 2}", 1),
+            ("switch -- x y {list $found} default {set found 2}", 0),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test path {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+            assert!(
+                warnings.iter().all(|(m, _, _)| m.contains("found")),
+                "{src}: {warnings:?}"
+            );
+        }
+    }
+
     /// The control: a name the word never binds is still a read of this
     /// frame, because an unknown command may `uplevel` the script.
     #[test]
