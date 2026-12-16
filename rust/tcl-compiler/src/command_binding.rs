@@ -6252,13 +6252,20 @@ mod tests {
             "set ignored [trace add execution set leave callback]",
             "interp alias {} addtrace {} trace add variable\naddtrace x write callback",
             "interp alias {} addtrace {} trace add execution\naddtrace set leave callback",
+            "trace $operation execution set leave callback",
+            "list [trace $operation execution set leave callback]",
+            "interp alias {} addtrace {} trace\naddtrace $operation execution set leave callback",
+            "interp alias {} addtrace {} trace\nlist [addtrace $operation execution set leave callback]",
         ] {
             let cu = CompilationUnit::build_for(src, &reg, false);
             let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
             assert!(bindings.alias_write_may_be_traced(), "{src}");
         }
-        let cu = CompilationUnit::build_for("set x 1", &reg, false);
-        assert!(!ModuleCommandBindings::analyse(&cu.ir_module, &reg).alias_write_may_be_traced());
+        for src in ["set x 1", "trace info execution set"] {
+            let cu = CompilationUnit::build_for(src, &reg, false);
+            let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
+            assert!(!bindings.alias_write_may_be_traced(), "{src}");
+        }
     }
 
     /// A binding change from such a frame names its subject where this scan
