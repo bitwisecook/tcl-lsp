@@ -63,6 +63,128 @@ fn same_frame_alias_reads_follow_word_evaluation_2658() {
     }
 }
 
+fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
+    diagnostics_at(source, profile, &["W210"])
+        .into_iter()
+        .filter_map(|(line, column, code)| (code == "W210").then_some((line, column)))
+        .collect()
+}
+
+#[test]
+fn w210_uses_the_resolved_command_for_name_roles_2954() {
+    let rebound = "proc incr {args} {puts side; return 0}\nincr z\n";
+    assert!(w210_positions(rebound, "tcl8.4").is_empty());
+    assert_eq!(w210_positions("incr z\n", "tcl8.4"), [(1, 1)]);
+    assert!(w210_positions("incr z\n", "tcl8.5").is_empty());
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert_eq!(
+            w210_positions(&rebound.replace("incr z", "incr $absent"), &dialect),
+            [(2, 6)],
+            "{dialect}"
+        );
+    }
+    assert_eq!(
+        w210_positions(&rebound.replace("incr z", "incr z $amount"), "tcl8.4"),
+        [(2, 8)],
+    );
+}
+
+#[test]
+fn w210_ignores_the_library_role_for_a_namespace_local_parray_2954() {
+    let local = "rename unknown _unknown\n\
+                 proc unknown {args} {uplevel 1 {set x 99}; return}\n\
+                 namespace eval box {\n    proc parray {name} {puts local}\n    \
+                 proc p {} {set x 1; parray a; return $x}\n}\nputs [box::p]\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert!(w210_positions(local, &dialect).is_empty(), "{dialect}");
+    }
+}
+
+#[test]
+fn w210_checks_the_read_at_its_place_in_substitution_order_2954() {
+    let cases: &[(&str, &[(u64, u64)])] = &[
+        ("puts \"[eval {set x 1}] $x\"", &[]),
+        ("puts \"[uplevel 0 {set x 1}] $x\"", &[]),
+        ("puts \"$x [eval {set x 1}]\"", &[(2, 11)]),
+        ("puts \"[uplevel #0 {set x 1}] $x\"", &[(2, 34)]),
+        ("set a(k) 1; puts \"$a(j) [set a(j) 1]\"", &[(2, 23)]),
+    ];
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        let actual: Vec<_> = cases
+            .iter()
+            .map(|(body, _)| {
+                w210_positions(&format!("proc p {{}} {{\n    {body}\n}}\np\n"), &dialect)
+            })
+            .collect();
+        let expected: Vec<_> = cases.iter().map(|(_, expected)| *expected).collect();
+        assert_eq!(actual, expected, "{dialect}");
+    }
+}
+
+#[test]
+fn w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954() {
+    let before_read = "if {$argc} {set g 1}; foo; puts $g\n";
+    let after_read = "if {$argc} {set g 1}; puts $g; foo\n";
+    let after_unset = "foo; if {$argc} {unset -nocomplain g}; puts $g\n";
+    assert!(w210_positions(before_read, "tcl8.6").is_empty());
+    assert_eq!(w210_positions(after_read, "tcl8.6").len(), 1);
+    assert_eq!(w210_positions(after_unset, "tcl8.6").len(), 1);
+}
+
+#[test]
+fn w210_distinguishes_an_existence_query_in_a_frozen_loop_2954() {
+    let script = "proc p {opt} {\n    if {$opt eq \"m\"} {set x 1}\n    \
+                  while {[set err [gets stdin l]]} { if {[info exists x]} { break } }\n}\n";
+    assert!(w210_positions(script, "tcl8.6").is_empty());
+    let value_read = script.replace("{ break }", "{ break }; puts $x");
+    assert_eq!(w210_positions(&value_read, "tcl8.6").len(), 1);
+}
+
+#[test]
+fn w210_distinguishes_an_existence_query_inside_nested_words_2954() {
+    let query = "proc p {} {\n    puts [list [info exists missing]]\n    return ok\n}\np\n";
+    let read = query.replace("[info exists missing]", "$missing");
+    let mixed = query.replace("[info exists missing]", "[info exists missing] $missing");
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        assert!(w210_positions(query, profile).is_empty(), "{profile}");
+        assert_eq!(w210_positions(&read, profile), [(2, 16)], "{profile}");
+        assert_eq!(w210_positions(&mixed, profile), [(2, 38)], "{profile}");
+    }
+}
+
+#[test]
+fn w210_keeps_eager_reads_when_script_dispatch_is_uncertain_2954() {
+    let bodies = [
+        r#"puts "[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x""#,
+        r#"puts "[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x""#,
+        r#"puts "[eval set\ unlike\ 1] $x""#,
+    ];
+    let counts = bodies.map(|body| {
+        let source = format!("proc p {{}} {{\n    {body}\n}}\np\n");
+        w210_positions(&source, "tcl8.6").len()
+    });
+    assert_eq!(counts, [1, 1, 1]);
+}
+
+#[test]
+fn w210_carries_the_existence_guard_into_a_frozen_loop_2954() {
+    let source = |condition, body| {
+        format!("proc p {{}} {{\n    while {{{condition}}} {{{body}; break}}\n}}\np\n")
+    };
+    let present = "[info exists x]";
+    let absent = "![info exists x]";
+    assert_eq!(
+        w210_positions(&source(absent, "puts $x"), "tcl8.6").len(),
+        1
+    );
+    let seeded = source(present, "unset x; puts $x").replace("    while", "    set x 1\n    while");
+    assert_eq!(w210_positions(&seeded, "tcl8.6").len(), 1);
+    assert!(w210_positions(&source(present, "puts $x"), "tcl8.6").is_empty());
+}
+
 /// The route tally, read from `tcl explore --show sccp`: two fused
 /// `expr` statements are two expression entries, one nesting a
 /// direct-routed `string length`, so `direct 1 · expression 2 ·
@@ -1334,9 +1456,8 @@ fn diag_seeds_no_procedure_only_its_own_library_calls() {
 ///   `can't read "g": no such variable` at `puts $g` (#2871);
 /// - after `ldset`, whose `upvar` target is computed, the `return $msg`,
 ///   `puts $msg` and `set r $msg; return $r` forms all run (a2, a5, a6 of
-///   #2885). a3, which hands `ldset` only `opts`, raises `can't read "msg"`
-///   on its second call, and stays silent by design: the computed target may
-///   write any local, and W210 does not read which names the helper is given.
+///   #2885). The a3 shape hands `ldset` only `opts`, so the return raises
+///   `can't read "msg"` and draws W210 at the read (#2960).
 #[test]
 fn w210_shapes_the_five_fixes_left_untested() {
     let w210 = |source: &str, dialect: &str| -> Vec<(u64, u64)> {
@@ -1379,7 +1500,7 @@ fn w210_shapes_the_five_fixes_left_untested() {
         (info_error("opts msg", "return $msg"), &[]),
         (info_error("opts msg", "puts $msg"), &[]),
         (info_error("opts msg", "set r $msg; return $r"), &[]),
-        (info_error("opts", "return $msg"), &[]),
+        (info_error("opts", "return $msg"), &[(12, 12)]),
     ];
     for dialect in ["tcl8.6", "tcl9.0"] {
         for (source, expected) in &cases {

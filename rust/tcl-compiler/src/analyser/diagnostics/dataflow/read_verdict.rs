@@ -242,6 +242,9 @@ impl Analyser {
         if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
             return Verdict::Silent;
         }
+        if self.rebound_name_read(fu, read) {
+            return Verdict::Silent;
+        }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
             return Verdict::Silent;
         };
@@ -296,6 +299,35 @@ impl Analyser {
             return Verdict::Silent;
         }
         fact().map_or(Verdict::Silent, Verdict::ReadBeforeSet)
+    }
+
+    /// The registry's by-name role belongs to the command the head reaches.
+    /// A substitution in the written argv still runs when the head is rebound.
+    fn rebound_name_read(&self, fu: &FunctionUnit, read: &Read<'_>) -> bool {
+        if read.class != UseClass::Name {
+            return false;
+        }
+        let Some(statement) = read.statement else {
+            return false;
+        };
+        if fu.cfg.rebound_command_bindings.contains(&statement.span()) {
+            return true;
+        }
+        let Statement::Call { command, .. } = statement else {
+            return false;
+        };
+        if self
+            .head_identities
+            .verdict_at(command, read.span.start())
+            .trusted()
+            || super::destroys_variable(self.registry.as_deref(), command)
+        {
+            return false;
+        }
+        // A named read from an eager nested command shares this SSA site.
+        // Keep it when the invocation includes code the direct role cannot
+        // account for.
+        !self.substitutes_a_command(read.span)
     }
 
     /// The facts of the read's `(name, version)`, or `None` where its
@@ -504,10 +536,44 @@ fn read_path_writes(
         || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
         || (facts.kill.is_none()
             && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
-        || (read.version == 0
+        || (unseen_may_supply_entry(fu, frame, facts, read)
             && frame
                 .unseen
                 .ran_before_must(&fu.ssa, read.block, read.index))
+}
+
+/// Code that runs after a merge can supply its missing entry binding. A
+/// local unbind or opaque definition is still a possible missing origin.
+fn unseen_may_supply_entry(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    facts: NameFacts,
+    read: &Read<'_>,
+) -> bool {
+    if read.version == 0 {
+        return true;
+    }
+    if facts.kill.is_some() {
+        return false;
+    }
+    let Some(symbol) = fu.ssa.var_symbol(read.name) else {
+        return false;
+    };
+    let origin = fu.ssa.binding_version(symbol, read.version);
+    if origin == 0 {
+        return true;
+    }
+    let key = (read.name.to_owned(), origin);
+    let Some(phi) = frame.supp.phi_def.get(&key) else {
+        return false;
+    };
+    phi.incoming.values().all(|version| {
+        let version = fu.ssa.binding_version(symbol, *version);
+        let incoming = (read.name.to_owned(), version);
+        !frame.supp.killed.contains(&incoming)
+            && !frame.supp.may_defs.contains_key(&incoming)
+            && !frame.supp.phi_def.contains_key(&incoming)
+    })
 }
 
 /// W213's verdict on a destroying read: definite on an unbound place, "may
