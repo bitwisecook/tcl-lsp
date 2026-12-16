@@ -1934,12 +1934,17 @@ fn namespaced_rename_hop(
         .map_or(&[][..], Vec::as_slice);
     for candidate in tcl_syntax::naming::command_resolution_candidates(namespace, path, word) {
         let key = tcl_syntax::naming::normalise_qualified_name(&candidate);
-        if analysis
-            .rename_offsets
-            .get(&key)
-            .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
+        if let Some(&at) = analysis.rename_offsets.get(&key)
+            && indirection::in_effect(analysis, at, call_off)
         {
-            return command_indirection(analysis, &key, call_off).map(|hop| (key, hop));
+            // A later load-level deletion empties the slot again.
+            let deleted = analysis
+                .destroyed_commands
+                .get(&key)
+                .is_some_and(|&gone| gone > at && indirection::in_effect(analysis, gone, call_off));
+            return (!deleted)
+                .then(|| command_indirection(analysis, &key, call_off).map(|hop| (key, hop)))
+                .flatten();
         }
         if analysis.all_procs.contains_key(&key) {
             return None;

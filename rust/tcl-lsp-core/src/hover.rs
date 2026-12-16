@@ -4687,6 +4687,7 @@ namespace eval n {puts [catch {format %b 5}]}
 namespace eval n {puts [fmt2 %b 5]}
 puts [n::fmt2 %b 6]
 rename ::n::fmt2 {}
+namespace eval n {catch {fmt2 %b 7}}
 ";
         let mut analyser = tcl_compiler::analyser::Analyser::new();
         let analysis = analyser.analyse(source, "tcl8.6");
@@ -4705,7 +4706,15 @@ rename ::n::fmt2 {}
                 "{line}:{character}: {}",
                 after.value
             );
+            let targets = crate::definition::definition(source, line, character, &analysis);
+            assert_eq!(
+                targets.iter().map(|r| r.start_line).collect::<Vec<_>>(),
+                [1],
+                "{line}:{character}: definition is the header the call runs"
+            );
         }
+        assert!(hover(source, 8, 25, &analysis, None).is_none());
+        assert!(crate::definition::definition(source, 8, 25, &analysis).is_empty());
     }
 
     #[test]
