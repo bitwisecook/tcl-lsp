@@ -127,6 +127,8 @@ pub struct UpvarInfo {
     /// caller-side resolver substitutes the actual argument passed
     /// for `<param>` to produce the caller-frame name.
     pub param_targets: BTreeMap<String, String>,
+    /// Formals that supply a list of caller names written by an entry loop.
+    pub caller_name_lists: BTreeSet<String>,
     /// `local_name`s whose source is `$args` (the trailing-vararg
     /// param).  Each call-site arg in the tail position is aliased
     /// to one of these locals; the per-local pairing is positional,
@@ -304,6 +306,7 @@ impl UpvarInfo {
     pub fn is_empty(&self) -> bool {
         self.literal_targets.is_empty()
             && self.param_targets.is_empty()
+            && self.caller_name_lists.is_empty()
             && self.args_tail_upvar.is_empty()
             && self.uplevel_literal_writes.is_empty()
             && self.uplevel_param_writes.is_empty()
@@ -403,47 +406,13 @@ impl UpvarInfo {
     ///   the trailing slot in the param list).
     #[must_use]
     pub fn caller_side_defs(&self, call_args: &[String], params: &[String]) -> Vec<String> {
-        let mut defs: Vec<String> = Vec::new();
-        let mut push = |name: String| {
-            if !name.is_empty() && !defs.contains(&name) {
-                defs.push(name);
-            }
-        };
-        for caller_lit in self
-            .literal_targets
-            .values()
-            .chain(self.uplevel_literal_writes.iter())
-        {
-            push(caller_lit.clone());
-        }
-        for param_name in self
-            .param_targets
-            .values()
-            .chain(self.uplevel_param_writes.iter())
-        {
-            let Some(idx) = params.iter().position(|p| p == param_name) else {
-                continue;
-            };
-            let arg = match call_args.get(idx) {
-                Some(arg) => arg.as_str(),
-                None => match self.default_name(param_name) {
-                    OmittedName::Names(name) => name,
-                    OmittedName::Raises | OmittedName::Unplaceable => continue,
-                },
-            };
-            push(crate::naming::normalise_var_name(arg).to_owned());
-        }
-        if !self.args_tail_upvar.is_empty() {
-            // `args` occupies the trailing param slot, so tail args
-            // at the call site start at `params.len() - 1`.
-            let tail_start = params.len().saturating_sub(1);
-            for (i, _local) in self.args_tail_upvar.iter().enumerate() {
-                if let Some(arg) = call_args.get(tail_start + i) {
-                    push(crate::naming::normalise_var_name(arg).to_owned());
-                }
-            }
-        }
-        defs
+        let words: Vec<_> = call_args.iter().map(String::as_str).collect();
+        self.caller_side_effects(
+            InvocationArguments::literals(&words),
+            params,
+            tcl_lexer::LexerConfig::default().escapes,
+        )
+        .defs
     }
 
     /// Resolve caller-frame targets without treating substituted source text
@@ -454,6 +423,7 @@ impl UpvarInfo {
         &self,
         call_args: InvocationArguments<'_>,
         params: &[String],
+        escapes: tcl_dialect::EscapeSyntax,
     ) -> CallerSideEffects {
         let mut effects = CallerSideEffects::default();
         for name in self
@@ -482,6 +452,33 @@ impl UpvarInfo {
                         OmittedName::Raises => {}
                     },
                 }
+            }
+        }
+        for param in &self.caller_name_lists {
+            let Some(index) = params.iter().position(|name| name == param) else {
+                effects.opaque = true;
+                continue;
+            };
+            let literal = match call_args.argv_at(index) {
+                InvocationArgument::Word(InvocationWord::Literal(value)) => Some(value),
+                InvocationArgument::Missing => match self.param_defaults.get(param) {
+                    None => continue,
+                    Some(default) => default.as_deref(),
+                },
+                InvocationArgument::Word(_) | InvocationArgument::Indeterminate => None,
+            };
+            if let Some(names) =
+                literal.and_then(|value| tcl_syntax::list::split_list_in(value, escapes).ok())
+            {
+                for name in names {
+                    if is_var_name(&name) && !name.contains(':') {
+                        push_caller_side_def(&mut effects, &name);
+                    } else {
+                        effects.opaque = true;
+                    }
+                }
+            } else {
+                effects.opaque = true;
             }
         }
         if !self.args_tail_upvar.is_empty() {
@@ -629,8 +626,16 @@ fn collect_upvar_targets_inner(
     substitutions: &mut BodySubstitutions<'_>,
 ) -> UpvarInfo {
     let mut info = UpvarInfo::default();
+    let mut statements = body.statements.as_slice();
+    if let Some(bindings) = bindings
+        && let Some((first, rest)) = statements.split_first()
+        && let Some(formal) = caller_list_formal(first, params, registry, bindings, namespace)
+    {
+        info.caller_name_lists.insert(formal.to_owned());
+        statements = rest;
+    }
     walk_script(
-        &body.statements,
+        statements,
         params,
         registry,
         bindings,
@@ -639,6 +644,132 @@ fn collect_upvar_targets_inner(
         substitutions,
     );
     info
+}
+
+/// A caller-name list read before the procedure has changed any formals.
+fn caller_list_formal<'a>(
+    statement: &'a Statement,
+    params: &[String],
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+) -> Option<&'a str> {
+    use crate::ir::{Provenance, WordExpr};
+    use tcl_registry::hooks::LoweringHookId;
+
+    let Statement::Foreach {
+        iterators,
+        body,
+        raw_tokens: Some(tokens),
+        ..
+    } = statement
+    else {
+        return None;
+    };
+    let [iterator] = iterators.as_slice() else {
+        return None;
+    };
+    let [item] = iterator.vars.as_slice() else {
+        return None;
+    };
+    if bindings.has_execution_trace()
+        || params.contains(item)
+        || !is_var_name(item)
+        || item.contains(':')
+        || item == "args"
+    {
+        return None;
+    }
+    let [
+        _,
+        _,
+        WordExpr::Variable { source, .. },
+        WordExpr::BracedLiteral { .. },
+    ] = tokens.words()
+    else {
+        return None;
+    };
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let formal = is_dollar_param_ref(&iterator.list_arg, config)?;
+    if source.provenance != Provenance::Source
+        || formal == "args"
+        || !params.iter().any(|name| name == formal)
+    {
+        return None;
+    }
+    if trusted_lowering_hook(tokens, registry, bindings, namespace) != Some(LoweringHookId::Foreach)
+    {
+        return None;
+    }
+    let [alias @ Statement::Call { .. }, write] = body.statements.as_slice() else {
+        return None;
+    };
+    let local = caller_list_write(write, params, registry, bindings, namespace, config)?;
+    if local == item || params.iter().any(|name| name == local) {
+        return None;
+    }
+    let resolved = bindings.resolve_statement(alias, registry, namespace);
+    let [invocation] = resolved.as_slice() else {
+        return None;
+    };
+    let mut observed = UpvarInfo::default();
+    record_upvar_call(
+        invocation.facts.state_transitions.declared(),
+        &invocation.arguments,
+        std::slice::from_ref(item),
+        &mut observed,
+        registry,
+    );
+    let links = std::mem::take(&mut observed.param_targets);
+    (observed.is_empty()
+        && observed.unnameable_local_aliases.is_empty()
+        && links.len() == 1
+        && links.get(local) == Some(item))
+    .then_some(formal)
+}
+
+fn trusted_lowering_hook(
+    tokens: &CommandTokens,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+) -> Option<tcl_registry::hooks::LoweringHookId> {
+    let head = crate::registry_invocation::invocation_word(tokens.words().first()?).literal()?;
+    let crate::realm::HeadVerdict::Builtin(target) = bindings.resolve_head(
+        crate::realm::HeadSpelling::Literal(head),
+        &ExecutionNamespace::exact(namespace),
+        registry,
+    ) else {
+        return None;
+    };
+    registry.get(&target)?.lowering_hook
+}
+
+/// The loop writes through the link without evaluating any other commands.
+fn caller_list_write<'a>(
+    write: &'a Statement,
+    params: &[String],
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<&'a str> {
+    let Statement::AssignValue {
+        name,
+        value,
+        tokens: Some(tokens),
+        ..
+    } = write
+    else {
+        return None;
+    };
+    let value = is_dollar_param_ref(value, config)?;
+    (is_var_name(name)
+        && !name.contains(':')
+        && params.iter().any(|formal| formal == value)
+        && trusted_lowering_hook(tokens, registry, bindings, namespace)
+            == Some(tcl_registry::hooks::LoweringHookId::Set))
+    .then_some(name)
 }
 
 fn walk_script(
@@ -1915,6 +2046,7 @@ pub(super) fn name_param_defaults(
         .param_targets
         .values()
         .chain(info.uplevel_param_writes.iter())
+        .chain(info.caller_name_lists.iter())
         .map(String::as_str)
         .collect();
     if named.is_empty() {
@@ -1959,6 +2091,7 @@ pub(super) fn compose_forwarded(
     if callee.has_unresolvable_caller_target
         || callee.caller_frame_opaque_writes
         || !callee.args_tail_upvar.is_empty()
+        || !callee.caller_name_lists.is_empty()
     {
         info.caller_frame_opaque_writes = true;
     }

@@ -103,9 +103,10 @@ puts [infoErrorProc ""]
 
 #[test]
 fn loop_selected_caller_writes_keep_opaque_actuals_2960() {
-    let helper = "proc init {names} {foreach name $names {upvar $name cell; set cell 1}}";
-    let dynamic = format!("{helper}\nproc p {{names}} {{init $names; return $x}}\n");
-    let empty = format!("{helper}\nproc p {{}} {{init {{}}; return $x}}\n");
+    let helper =
+        "proc init {names value} {foreach name $names {upvar $name cell; set cell $value}}";
+    let dynamic = format!("{helper}\nproc p {{names}} {{init $names 1; return $x}}\n");
+    let empty = format!("{helper}\nproc p {{}} {{init {{}} 1; return $x}}\n");
     assert!(w210(&dynamic).is_empty());
     assert_eq!(w210(&empty), HashSet::from(["x".to_owned()]));
 }
