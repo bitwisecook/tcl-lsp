@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/child_background_events.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "before {}\ndefault {{root idle} {child default default_failure}}\nisolated 1 1 1\nchild_pump {{root pending} {child child pending}}\nwaited yes {{child waited_failure 1}}\nbefore_destructor {}\ndestructor {{child destructor_failure 1}}\ndeleted {{root alive}}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]
