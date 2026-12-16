@@ -4574,5 +4574,12 @@
     "title": "Use the actual Tcllib package providers for channel classes and filetype",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3039",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3040,
+    "state": "open",
+    "title": "TclVM cannot configure the built-in dict ensemble",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3040",
+    "added_after_initial_inventory": true
   }
 ]

@@ -54,6 +54,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.
 
 - **#2994 / C240:** Fresh `49ad99f01` CLI and settled LSP report W123 for a TclOO instance reached only through the namespace path. Hover and completion already resolve its method, and the qualified control stays clear. All pinned TclOO releases run both calls. [Repro](../2994/README.md)
+- **#2992 / C242.** Fresh `f95c03d89` CLI and settled LSP agree on W001 after the fixture adds a literal subcommand to the built-in `dict` map. All seven supported Tcl pins execute the call and catch the expected error after restoration. [Repro](../3040/README.md)
 
 ## 5. Engine parity with C Tcl
 
@@ -67,6 +68,7 @@ The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4
 - **#3026 / C233 and C236:** Both runtimes refuse `array startsearch` in a fresh build of `2ed70fb85` and `array statistics` in a fresh build of `fb95256f8`. All eight Tcl references finish the search, reject its retired handle and report two entries in four buckets. [Search control](../2936/controls/array-search-members.tcl) [Statistics control](../2936/controls/array-statistics.tcl) [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3026)
 - **#3027 / C234:** Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. [Repro](../2936/controls/interp-cancel-control.tcl) [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3027)
 - **#3029 / C235:** In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. [Repro](../2936/controls/default-bgerror-control.tcl) [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3029)
+- **#3040 / C241.** Fresh `f95c03d89` TclVM reconfigures a user ensemble and rejects the built-in `dict` map on Tcl 8.5–9.1. All seven native pins read the map, run the added subcommand and restore the previous dispatch. The standalone-runtime replay remains queued. [Repro](../3040/README.md)
 
 ## 6. Structural follow-ups
 

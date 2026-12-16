@@ -2113,5 +2113,19 @@
     "status": "reproduced",
     "title": "A TclOO instance reached only through namespace path draws W123",
     "evidence": "Fresh 49ad99f01 reports W123 at CLI 7:5 and settled LSP 6:4 on Tcl 8.6, 9.0 and 9.1, although hover and completion resolve the method. The qualified call is clear. All six pinned TclOO releases execute both calls. The Tk analogue is clear. [Repro and controls](notes/2994/README.md)."
+  },
+  {
+    "key": "C241",
+    "github_issue": "3040",
+    "status": "reproduced",
+    "title": "TclVM cannot configure the built-in dict ensemble",
+    "evidence": "Fresh f95c03d89 TclVM supports the user ensemble control and reports that dict is not an ensemble on all four supported profiles. All seven Tcl 8.5–9.1 pins report builtin 1, call the added subcommand and restore the map. [Fixture and commands](notes/3040/README.md)."
+  },
+  {
+    "key": "C242",
+    "github_issue": "2992",
+    "status": "reproduced",
+    "title": "A subcommand added to a built-in ensemble still draws W001",
+    "evidence": "Fresh f95c03d89 CLI reports W001 at 11:24 and settled LSP at 10:23 after a literal map change to dict. All seven Tcl 8.5–9.1 pins run the added subcommand. The final call after restoration raises the expected error. [Repro and controls](notes/3040/README.md)."
   }
 ]

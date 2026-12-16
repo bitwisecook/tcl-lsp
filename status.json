@@ -2089,7 +2089,7 @@
   },
   "2992": {
     "status": "investigating",
-    "note": "Tracks C6, C202, C203, C209, C210. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C6, C202, C203, C209, C210 and C242. Fresh f95c03d89 reports W001 on the valid dict subcommand between its map update and restoration, at CLI 11:24 and settled LSP 10:23 on Tcl 8.5–9.1. All seven native pins call the added subcommand. [Repro and controls](notes/3040/README.md)."
   },
   "2993": {
     "status": "investigating",
@@ -2205,7 +2205,7 @@
   },
   "1655": {
     "status": "investigating",
-    "note": "The full Clay corpus records the computed class but omits its factory. Separate native controls show that an early normal return and an empty default script both reach the factory, while either error stops before it. Tcl 8.6–9.1 match these results. The supplied-script control reproduces Clay's ensemble-map update and prints `1 went value` on all six supported references. The dedicated `f95c03d89` worktree is building fresh CLI, LSP and TclVM products for the corpus replay and three fail-first regressions. [Corpus evidence](notes/1655/README.md).",
+    "note": "Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 CLI and settled LSP diagnostic pairs agree. The 16 native corpus controls and earlier branch and script inputs confirm the expected factory behaviour. All three prepared tests failed at their expected missing-factory assertions and are committed at `91306e0fe`. The side findings are #3040/C241 and #2992/C242. [Corpus evidence](notes/1655/README.md).",
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
@@ -2238,5 +2238,9 @@
   "3039": {
     "status": "reproduced",
     "note": "The fresh Tcl 8.6, 9.0 and 9.1 CLI reports four W120 warnings after the actual Tcllib packages are already required. Settled LSP is clear. With the requires removed, both products suggest three namespace prefixes that Tcllib does not provide. All six supported Tcl 8.6–9.1 references pass the loaded case and fail the missing-package control. Fresh `da594d8a6` also reproduces W120 on direct TclOO create calls for the three channel and transform classes. All six supported Tcl pins create the objects successfully. [Repros and commands](notes/3039/README.md)."
+  },
+  "3040": {
+    "status": "reproduced",
+    "note": "C241. Fresh f95c03d89 TclVM reconfigures the user ensemble and rejects the built-in dict ensemble on Tcl 8.5–9.1. All seven native pins report builtin 1, call the added subcommand and restore the map. The standalone-runtime replay is pending. [Repro and commands](notes/3040/README.md)."
   }
 }

@@ -1,0 +1,9 @@
+# TclVM built-in ensemble configuration
+
+The [reduced fixture](builtin-dict-ensemble.tcl) creates and reconfigures a user ensemble, reads the built-in `dict` map, adds a subcommand, calls it and restores the map. Run `tclvm --tcl-version 9.0 builtin-dict-ensemble.tcl` from this directory with freshly built products from `rust` `f95c03d89`. Compare against `tclsh9.0 builtin-dict-ensemble.tcl`.
+
+TclVM on the 8.5, 8.6, 9.0 and 9.1 profiles prints `user {supplied sample}` and `builtin 0`. It exits 1 at line 9 with `"::dict" is not an ensemble command`. All seven Tcl 8.5–9.1 pins print `user {supplied sample}`, `builtin 1`, `added {supplied sample} size 1` and `restored 1`, with exit 0 and empty stderr. Tcl 8.4 and the matching TclVM profile reject the unavailable `namespace ensemble` subcommand with exit 1 and empty stdout. [Runtime issue #3040](https://github.com/bitwisecook/tcl-lsp/issues/3040)
+
+`ns_ensemble_configure` already reads and alters `Command::Ensemble` bindings. The runtime needs the built-in `dict` map and dispatch to agree with that operation. The standalone-runtime replay is pending. The failure also reproduced in #1655's supplied-script control on all six supported TclOO releases. [Clay factory evidence](../1655/README.md)
+
+The same fixture provides a separate diagnostic control for #2992. Fresh CLI and settled LSP agree on W001 at CLI 11:24 and LSP 10:23 on the valid mapped subcommand. The later call at CLI 13:34 and LSP 12:33 follows restoration and Tcl catches its expected unknown-subcommand error. Run `tcl_probe.py diag FILE --require-fresh --show-suppressed --dialect tcl9.0` and `tcl_probe.py lsp diagnostics FILE --require-fresh --settle --language-id tcl9.0`, selecting the fresh binaries. Repeat for Tcl 8.5, 8.6 and 9.1. [Existing diagnostic issue](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-7755659084)

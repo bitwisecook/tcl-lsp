@@ -37,7 +37,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2958](https://github.com/bitwisecook/tcl-lsp/issues/2958) | C216, C37, C128, C132 | Match catch and list bytecode specialisation in value and statement positions |
 | [#2959](https://github.com/bitwisecook/tcl-lsp/issues/2959) | C16, C9, C15 | Preserve ordered variable reads in both tcltest command spellings |
 | [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) | C10 | Track loop-selected caller-frame writes through helper calls |
-| [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) | C6, C202, C203, C209, C210 | Resolve ensemble subcommands across files and load order |
+| [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) | C6, C202, C203, C209, C210, C242 | Resolve ensemble subcommands across files and load order |
 | [#2993](https://github.com/bitwisecook/tcl-lsp/issues/2993) | C7, C201 | Identify the actual TclOO configure override in property diagnostics |
 | [#2994](https://github.com/bitwisecook/tcl-lsp/issues/2994) | C11, C32, C40, C137, C197, C200, C240 | Unify TclOO receiver and target facts for editor navigation |
 | [#2995](https://github.com/bitwisecook/tcl-lsp/issues/2995) | C17, C189 | Isolate pack and editor test state from the real user profile |
@@ -68,6 +68,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) | C233, C236 | Implement Tcl array search and statistics subcommands in both runtimes |
 | [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) | C234 | Implement interp cancel in TclVM and the standalone runtime |
 | [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) | C235 | Match Tcl background-error delivery for default and custom handlers |
+| [#3040](https://github.com/bitwisecook/tcl-lsp/issues/3040) | C241 | Support configuration of the built-in dict ensemble in TclVM |
 
 ## Performance and tooling
 
