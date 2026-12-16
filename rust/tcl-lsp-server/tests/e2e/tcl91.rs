@@ -1032,6 +1032,41 @@ fn tk_attribute_table_factory_respects_other_commands_on_the_namespace_path() {
 }
 
 #[test]
+fn tk_attribute_table_factory_respects_shadowing_instances() {
+    let mut lsp = Lsp::tcl();
+    for (setup, scope_setup, factory, creates_table) in [
+        ("", "C create tk", "tk", false),
+        ("", "C create tk", "::tk", true),
+        (
+            "namespace eval shim {C create tk}",
+            "namespace path ::shim",
+            "tk",
+            false,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\n\
+             oo::class create C {{method attribtable args {{return swallowed}}}}\n\
+             {setup}\nnamespace eval app {{\n    {scope_setup}\n\
+             {factory} attribtable attrs\n    attrs pathnames\n}}\n"
+        );
+        lsp.open_ready(&uri, &source);
+        let hover = hover_text(&lsp.hover(&uri, 7, 15));
+        assert_eq!(
+            hover.contains("tableName pathnames"),
+            creates_table,
+            "the factory follows the instance command after {scope_setup}, got {hover:?}"
+        );
+        assert_eq!(
+            labels(&lsp.completion(&uri, 7, 14)).contains("pathnames"),
+            creates_table,
+            "completion after {scope_setup}"
+        );
+    }
+}
+
+#[test]
 fn named_instance_receivers_use_the_namespace_path_at_the_call() {
     let mut lsp = Lsp::tcl();
     let source = r"# tcl-dialect: tcl9.1
