@@ -30,7 +30,7 @@
 
 use crate::dict;
 use crate::frame::VarError;
-use crate::interp::{obj_bytes, Code, Interp};
+use crate::interp::{Code, Interp, obj_bytes};
 use crate::obj::{self, TclObj};
 use crate::parse;
 
@@ -124,6 +124,7 @@ fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {
     }
     // The local variable and callback handlers take the original ensemble
     // argument layout. Their first operand is still at index two.
+    let compiled = interp.release_compiles_control(argv);
     let mut operands = Vec::with_capacity(argv.len() + 1);
     operands.push(argv[0]);
     operands.extend_from_slice(argv);
@@ -139,8 +140,8 @@ fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {
         "values" => values(interp, argv),
         "merge" => merge(interp, argv),
         "filter" => filter(interp, argv),
-        "for" => for_(interp, argv),
-        "map" => map(interp, argv),
+        "for" => for_(interp, argv, compiled),
+        "map" => map(interp, argv, compiled),
         "update" => update(interp, argv),
         "with" => with(interp, argv),
         "append" => append(interp, argv),
@@ -833,7 +834,7 @@ fn dict_path_unset(dict: *mut TclObj, keys: &[*mut TclObj]) -> Result<(), PathEr
 
 /// `dict for {keyVar valueVar} dictValue body` — iterate in insertion order,
 /// evaluating `body` in the current scope with the loop vars set.
-fn for_(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+fn for_(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
     if argv.len() != 5 {
@@ -848,7 +849,6 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.set_error(b"must have exactly two variable names");
     }
     let (kvar, vvar) = (vars[0].clone(), vars[1].clone());
-    let compiled = interp.release_compiles_control(argv);
     let pairs = match dict::dict_pairs(argv[3]) {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
@@ -884,7 +884,7 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict map {keyVar valueVar} dictValue body` — like `dict for`, but each
 /// iteration's body result becomes the new value for that key; returns the
 /// transformed dict. `continue` drops the key, `break` stops.
-fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+fn map(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
     if argv.len() != 5 {
@@ -901,7 +901,6 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
     };
-    let compiled = interp.release_compiles_control(argv);
     let acc = dict::new_dict_obj(&[]);
     unsafe { obj::incr_ref_count(acc) };
     let policy = ControlOptionPolicy::FRESH_FORWARDED;
@@ -1468,8 +1467,8 @@ mod tests {
         assert_eq!(ok(b"dict filter {a 1 b 2 aa 3} key a*"), b"a 1 aa 3");
         assert_eq!(ok(b"dict filter {a 1 b 2 aa 3} value 2"), b"b 2");
         assert_eq!(ok(b"dict filter {a 1 b 2} key"), b""); // no patterns → empty
-                                                           // The filterType is validated *before* the dict is parsed (was a bug:
-                                                           // a bad dict + bogus type reported the dict error first).
+        // The filterType is validated *before* the dict is parsed (was a bug:
+        // a bad dict + bogus type reported the dict error first).
         let (c, b) = run(b"dict filter {a b c} bogus");
         assert_eq!(c, Code::Error);
         assert_eq!(

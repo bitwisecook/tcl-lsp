@@ -43,7 +43,7 @@ use std::rc::{Rc, Weak};
 use tcl_cmd_core::{VarLookup, VarMiss, VarOp};
 use tcl_core_types::{OoId, RecursionLimit};
 use tcl_runtime_api::codegen_abi::NATIVE_PROC_STATUS_DECLINED;
-use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStack};
+use tcl_runtime_api::error_stack::{ErrorStack, validate_error_stack};
 use tcl_runtime_api::guard::{
     GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken, NamespaceEvent,
 };
@@ -51,7 +51,7 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
 use crate::builtins;
 use crate::frame::{FrameStack, Link, VarError};
-use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
+use crate::namespace::{CommandBinding, GLOBAL, Namespaces, NsId, RenameOutcome};
 use crate::obj::{self, TclObj};
 use crate::parse::{self, WordBody, WordPart};
 
@@ -8464,20 +8464,7 @@ impl Interp {
         if !compiled || literals.first() != Some(&0) {
             literals.clear();
         }
-        let compiled_pushed = literals.len();
-        if compiled_pushed > 0 {
-            let base = argv.as_ptr() as usize;
-            self.compiled_literals
-                .borrow_mut()
-                .extend(literals.iter().map(|&idx| (base, idx)));
-        }
-
-        let code = self.dispatch(&argv);
-        if compiled_pushed > 0 {
-            let mut literals = self.compiled_literals.borrow_mut();
-            let keep = literals.len() - compiled_pushed;
-            literals.truncate(keep);
-        }
+        let code = self.dispatch_with_literals(&argv, literals.into_iter());
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let keep = locs.len() - pushed;
@@ -8486,6 +8473,23 @@ impl Interp {
         // Safe to release argv now: a command that made an argv element its
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
+        code
+    }
+
+    fn dispatch_with_literals(
+        &mut self,
+        argv: &[*mut TclObj],
+        literal_indices: impl Iterator<Item = usize>,
+    ) -> Code {
+        let base = argv.as_ptr() as usize;
+        let keep = {
+            let mut literals = self.compiled_literals.borrow_mut();
+            let keep = literals.len();
+            literals.extend(literal_indices.map(|idx| (base, idx)));
+            keep
+        };
+        let code = self.dispatch(argv);
+        self.compiled_literals.borrow_mut().truncate(keep);
         code
     }
 
@@ -8883,7 +8887,7 @@ impl Interp {
     /// by registration ID handles recursion: only the outermost installs). Returns
     /// how many were pushed (the last `n` of `step_active`, popped on exit).
     fn install_step_traces(&mut self, fqn: &[u8], token: Option<u64>) -> usize {
-        use crate::cmd_trace::{ops, StepActive};
+        use crate::cmd_trace::{StepActive, ops};
         let to_install: Vec<(u8, u64)> = {
             let t = self.traces.borrow();
             t.cmd_traces
@@ -10975,6 +10979,7 @@ impl Interp {
                     &layout,
                     source,
                     default_target.then_some(resolved.as_slice()),
+                    token.has_shipped_config(),
                 );
             }
             // Miss: try the `-unknown` handler once.
@@ -11004,6 +11009,7 @@ impl Interp {
                             &live_layout,
                             source,
                             None,
+                            false,
                         );
                     }
                     EnsembleUnknown::Reparse => {
@@ -11053,6 +11059,7 @@ impl Interp {
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
         source: Vec<Vec<u8>>,
         default_name: Option<&[u8]>,
+        shipped: bool,
     ) -> Code {
         let default_target_was_missing = default_name.is_some()
             && self
@@ -11081,7 +11088,22 @@ impl Interp {
         // nparams`) are removed; the target prefix + `-parameters` are inserted.
         let nparams = layout.parameters.len();
         let is_root = self.begin_ensemble_rewrite(source, layout.arguments, prefix.len() + nparams);
-        let code = self.dispatch(&new_argv);
+        let code = if shipped
+            && self.release_compiles_control(argv)
+            && let Some(literals) = self.compiled_words(argv)
+        {
+            // The source ensemble's compiler and its implementation command
+            // share the callback rules. Carry the original literal arguments
+            // through this stock one-command rewrite.
+            let operand_literals = literals
+                .into_iter()
+                .skip(layout.arguments)
+                .enumerate()
+                .filter_map(|(index, literal)| literal.then_some(prefix.len() + nparams + index));
+            self.dispatch_with_literals(&new_argv, std::iter::once(0).chain(operand_literals))
+        } else {
+            self.dispatch(&new_argv)
+        };
         if code == Code::Error && default_target_was_missing {
             if let Some(name) = default_name {
                 let mut qualified = b"invalid command name \"".to_vec();
@@ -12272,9 +12294,10 @@ mod tests {
             ok(i, b"interp alias {} baz {} bar");
             ok(i, b"rename baz {}");
             assert!(i.check_command_guard(token, b"guarded"));
-            assert!(i
-                .prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
-                .is_ok());
+            assert!(
+                i.prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
+                    .is_ok()
+            );
 
             // A change to the lookup environment itself stales the token over
             // it, and the attestation stays.
@@ -12288,9 +12311,10 @@ mod tests {
             // depend on interpreter policy.
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
             assert!(i.check_command_guard(token, b"guarded"));
-            assert!(i
-                .prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
-                .is_ok());
+            assert!(
+                i.prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
+                    .is_ok()
+            );
 
             // Renaming the command away drops the guard at its name, and the
             // attestation goes with the command; restoring the name restores it.
@@ -12300,9 +12324,10 @@ mod tests {
                 i.prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains),
                 Err(GuardError::IdentityUnavailable)
             );
-            assert!(i
-                .prepare_command_guard(b"moved", GUARDED_IDENTITY, domains)
-                .is_ok());
+            assert!(
+                i.prepare_command_guard(b"moved", GUARDED_IDENTITY, domains)
+                    .is_ok()
+            );
             ok(i, b"rename moved guarded");
             assert!(i.check_command_guard(token, b"guarded"));
 
@@ -12974,9 +12999,10 @@ mod tests {
             );
 
             i.set_runtime_version(tcl_dialect::TclVersion::V9_0);
-            assert!(i
-                .prepare_command_guard(b"lassign", GUARDED_IDENTITY, domains)
-                .is_ok());
+            assert!(
+                i.prepare_command_guard(b"lassign", GUARDED_IDENTITY, domains)
+                    .is_ok()
+            );
         });
     }
 
@@ -13792,7 +13818,7 @@ mod tests {
     /// here rather than inherited from another test.
     #[test]
     fn completion_code_integers_follow_the_release_selected_number_grammar() {
-        use tcl_syntax::number::{set_runtime_syntax, NumberSyntax};
+        use tcl_syntax::number::{NumberSyntax, set_runtime_syntax};
 
         // Release-independent: decimal, hex, the full signed *and* unsigned
         // 32-bit window, and its reduction to an `int`.
