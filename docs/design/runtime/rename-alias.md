@@ -25,7 +25,7 @@ In:
   target path raises ``only single-interp aliases (empty
   interpreter paths) are supported``.  The *source* path may name a
   child, which installs a child→parent alias (§4.5).
-- ``interp aliases ?path?`` — every alias command's name in the
+- ``interp aliases ?path?`` — the registration tokens in the
   addressed interpreter.
 - ``interp target path alias`` — the interpreter path to the
   interpreter an alias resolves its target in (§4.3).
@@ -89,10 +89,9 @@ Two consequences differ from a flags-and-payload layout:
   unchanged.  The redirect is transparent to the *caller* but is
   still a distinct table entry, which is what lets `namespace forget`
   find it and what lets a source rename retarget it (§3.3).
-- **Aliases are not unwrapped either**, for the same reason plus one
-  more: `interp alias {} foo` has to introspect the redirect, and
-  `alias_info` does exactly that — resolve the name and match
-  `Command::Alias`.
+- Alias dispatch uses the bound redirect. Introspection uses the alias
+  registration table, whose token stays attached to the redirect through
+  command rename and visibility changes.
 
 ## 3. ``rename``
 
@@ -236,15 +235,15 @@ Command::Alias {
 }
 ```
 
-That is the whole record.  It is stored in the command table like any
-other binding, via `Namespaces::register`, so a qualified alias name is
-rooted at global and creates its intermediate namespaces; an unqualified
-one binds at global (aliases are interpreter-wide, matching C, which
-registers them in the interp's alias table rather than a namespace).
+The command holds the target and fixed arguments. A qualified alias creates
+its intermediate namespaces. A bare alias binds in the global namespace.
 
-`Namespaces::alias_names` is what `interp aliases` reads: it scans every
-namespace for `Alias` and `ParentAlias` entries and returns global ones
-under their simple name, namespaced ones fully qualified.
+The source interpreter also indexes each alias by the exact Tcl registration
+token and its command generation. Rename, hide and expose preserve the
+registration. Deleting or replacing the command retires it. Reusing the token
+of a renamed alias retires the old command on Tcl 8.4. Later releases preserve
+both commands by prepending `::` until the new token is unique.
+`interp aliases` enumerates these tokens in Tcl's string-hash order.
 
 ### 4.2 Dispatch
 
@@ -277,10 +276,10 @@ is live too and is documented in [`child-interp.md`](child-interp.md).
 
 | Form                                           | Action                                            |
 |------------------------------------------------|---------------------------------------------------|
-| ``interp alias {} new {} target ?arg…?``       | Register `Command::Alias`; result is ``new`` (refused when it would close a loop — §4.6) |
-| ``interp alias {} new``                        | Result is the ``target ?arg…?`` list; ``alias "new" not found`` if it is not an alias |
-| ``interp alias {} new {}``                     | Delete the binding; empty result                  |
-| ``interp aliases ?path?``                      | Tcl list of every alias name in the addressed interp |
+| ``interp alias {} new {} target ?arg…?``       | Register `Command::Alias` and return its token. A loop is refused (§4.6). |
+| ``interp alias {} new``                        | Return the target and fixed arguments, or an empty result for an unknown token |
+| ``interp alias {} new {}``                     | Retire the command for this token and return empty. An unknown token raises ``alias "new" not found``.                  |
+| ``interp aliases ?path?``                      | List the registration tokens in the addressed interpreter |
 | ``interp target path alias``                   | The interp path (from this interp) to the interpreter ``alias`` resolves its target in: ``{}`` for a same-interp alias, ``path`` minus its last element for a child→parent one.  ``alias "X" in path "P" not found`` (`TCL LOOKUP ALIAS X`) when the addressed interp has no such alias |
 
 ### 4.4 Performance
@@ -306,6 +305,10 @@ the parent handle** — a plain nested native call, mirroring C's
 ``Tcl_EvalObjv(parentInterp, …)`` on one shared C stack.  The parent's
 result is copied back into the child and the completion code
 propagates.
+
+The child command uses the same registration table. ``child alias name``
+describes a token, ``child alias name {}`` retires it, and ``child aliases``
+lists the child interpreter's tokens.
 
 Two guards sit on that path:
 
