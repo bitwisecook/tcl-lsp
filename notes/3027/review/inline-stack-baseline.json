@@ -1,6 +1,6 @@
 [
   {
-    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
     "release": "8.4",
     "results": {
       "C": {
@@ -21,7 +21,7 @@
     }
   },
   {
-    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
     "release": "8.5",
     "results": {
       "C": {
@@ -42,7 +42,7 @@
     }
   },
   {
-    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
     "release": "8.6",
     "results": {
       "C": {
@@ -63,7 +63,7 @@
     }
   },
   {
-    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
     "release": "9.0",
     "results": {
       "C": {
@@ -84,7 +84,7 @@
     }
   },
   {
-    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_inline_stack.tcl",
     "release": "9.1",
     "results": {
       "C": {
