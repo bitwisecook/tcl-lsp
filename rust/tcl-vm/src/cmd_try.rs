@@ -39,7 +39,7 @@ use std::rc::Rc;
 
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
-use crate::command::{completion_options, opt_get, options_dict};
+use crate::command::{completion_from_tcl_error, completion_options, opt_get, options_dict};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -56,8 +56,8 @@ struct Handler {
     is_trap: bool,
     /// The `trap` errorcode prefix (a list value); unused for `on`.
     pattern: Value,
-    /// The `[resultVar ?optionsVar?]` bind list.
-    vars: Value,
+    /// The parsed `[resultVar ?optionsVar?]` binding names.
+    vars: Rc<Vec<Value>>,
     /// The handler body, or `-` (see `is_dash`).
     script: Value,
     /// Whether the body is the fall-through marker `-`.
@@ -183,11 +183,10 @@ fn errorcode_prefix_match(pattern: &Value, errorcode: &Value) -> bool {
 /// the handler outcome (and skips the body), matching C's `handlerFailed`.
 fn bind_handler_vars(
     vm: &mut Vm,
-    vars: &Value,
+    names: &[Value],
     result: &Value,
     opts: &Value,
 ) -> Result<(), Completion<Value>> {
-    let names = vars.as_list().unwrap_or_default();
     // `var_set`, not `set_var`: a handler variable written as an array element
     // (`on error {x(y)}`) must resolve `x(y)` to the element — and fail if the
     // base `x` is a scalar (`can't set "x(y)": variable isn't array`), which C's
@@ -262,13 +261,14 @@ fn parse_clauses(rest: &[Value]) -> Result<(Vec<Handler>, Option<Value>), Comple
                         None => return Err(err(bad_completion_code(&rest[j + 1].to_str()))),
                     }
                 };
+                let vars = rest[j + 2].as_list().map_err(completion_from_tcl_error)?;
                 let script = rest[j + 3].clone();
                 let is_dash = &*script.to_str() == "-";
                 handlers.push(Handler {
                     code,
                     is_trap,
                     pattern: rest[j + 1].clone(),
-                    vars: rest[j + 2].clone(),
+                    vars,
                     script,
                     is_dash,
                 });
@@ -403,7 +403,7 @@ fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Val
     let binding = if plan.compiled { m } else { b };
     match bind_handler_vars(
         vm,
-        &plan.handlers[binding].vars,
+        plan.handlers[binding].vars.as_slice(),
         &body_comp.result,
         &body_opts,
     ) {
