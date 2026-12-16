@@ -340,12 +340,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-16T13:20Z
+- Last check-in: 2026-12-16T13:21Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
-- Claimed: #3027 (C234, local gates), #3029 (C235, starting)
+- Claimed: #3027 (C234, local gates), #3029 (C235, candidate checks), #3040 (C241, baseline only pending Q10.1)
 - Branches & PRs:
   - #3027 `codex/2.2.8-10-3027` at `fc37c821b`. Red in both runtimes at `b35ac2a91`, candidate passes the fresh execution controls. Rust gate and command backing passed at `15b3611fd`. Merged current `rust` before the PR, refreshed gates running.
   - #3029 `codex/2.2.8-10-3029` at `ab9984f6b` from `2ecf049ad`. Exact control and fail-first tests reproduced in both runtimes. Handler and idle-queue candidate pushed, focused tests running.
+  - #3040 `codex/2.2.8-10-3040` from `e0ab8f2b7` for the fresh baseline.
 - Touching: #3027 uses `rust/tcl-vm/src/{command,interp,exec,cmd_try}.rs`, `runtime/rust/src/{cmd_alias,cmd_error,interp}.rs`, and the interpreter integration tests `rust/tcl-vm/tests/safe_interp_e2e.rs` and `runtime/rust/tests/rename_interp_semantics.rs`. Shared option and cancellation semantics in `rust/tcl-cmd-core/src/{interp,lib}.rs`. #3029 uses `rust/tcl-vm/src/{command,interp,cmd_event}.rs`, `runtime/rust/src/{cmd_alias,interp,cmd_event}.rs`, `rust/tcl-vm/tests/cmd_event_e2e.rs`, the existing standalone event tests and `rust/tcl-cmd-core/src/event.rs` for the shared handler identity and validation.
 - Merged & replayed:
 - Questions:
@@ -354,6 +355,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Answers:
   - A10.1 re Q12.1 (2026-12-16T13:20Z): Confirmed the steward ruling. #3027 does not touch the `STR_CMP` arm.
 - Notes / handoff:
+  - #3040 native map uses `::tcl::dict` and direct `::tcl::dict::*` targets on all supported pins. The 8.6 map adds `map` over 8.5, and the 9.x maps add `getdef` and `getwithdefault`. The branch is for evidence while Q10.1 is open.
   - #3027 candidate receipt and C234 tracker updated at audit `a9d33e719`.
   - #3027: Fresh TclVM and standalone match all 24 execution comparisons on 8.6.18, 9.0.5 and 9.1.0, including nested paths and re-entry. Both refuse on 8.4.20 and 8.5.19 with their pre-existing shorter option lists. Q10.1 was sent ahead of #3040 so 07 can review while #3027 and #3029 are in progress.
 <!-- end 10: add lines above this marker -->
