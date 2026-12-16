@@ -1,0 +1,526 @@
+{
+ "v01-cmdsubst-proc@8.6": [],
+ "v01-cmdsubst-proc@9.1": [],
+ "v02-cmdsubst-top@8.6": [],
+ "v02-cmdsubst-top@9.1": [],
+ "v03-if-cond@8.6": [],
+ "v03-if-cond@9.1": [],
+ "v04-if-cond-top@8.6": [],
+ "v04-if-cond-top@9.1": [],
+ "v05-switch-subject@8.6": [],
+ "v05-switch-subject@9.1": [],
+ "v06-expr@8.6": [],
+ "v06-expr@9.1": [],
+ "v07-expr-top@8.6": [],
+ "v07-expr-top@9.1": [],
+ "v08-catch-body@8.6": [
+  [
+   "W210",
+   1,
+   44
+  ]
+ ],
+ "v08-catch-body@9.1": [
+  [
+   "W210",
+   1,
+   44
+  ]
+ ],
+ "v09-catch-nested@8.6": [
+  [
+   "W302",
+   1,
+   30
+  ]
+ ],
+ "v09-catch-nested@9.1": [
+  [
+   "W302",
+   1,
+   30
+  ]
+ ],
+ "v10-try-body@8.6": [
+  [
+   "W210",
+   1,
+   65
+  ]
+ ],
+ "v10-try-body@9.1": [
+  [
+   "W210",
+   1,
+   65
+  ]
+ ],
+ "v11-try-nested@8.6": [],
+ "v11-try-nested@9.1": [],
+ "v12-while-body@8.6": [
+  [
+   "S102",
+   1,
+   63
+  ]
+ ],
+ "v12-while-body@9.1": [
+  [
+   "S102",
+   1,
+   63
+  ]
+ ],
+ "v13-foreach-list@8.6": [],
+ "v13-foreach-list@9.1": [],
+ "v14-foreach-body@8.6": [
+  [
+   "W210",
+   1,
+   77
+  ]
+ ],
+ "v14-foreach-body@9.1": [
+  [
+   "W210",
+   1,
+   77
+  ]
+ ],
+ "v15-switch-arm@8.6": [
+  [
+   "I231",
+   1,
+   43
+  ],
+  [
+   "I231",
+   1,
+   56
+  ]
+ ],
+ "v15-switch-arm@9.1": [
+  [
+   "I231",
+   1,
+   43
+  ],
+  [
+   "I231",
+   1,
+   56
+  ]
+ ],
+ "v16-switch-arm-noeffect@8.6": [
+  [
+   "I231",
+   1,
+   43
+  ]
+ ],
+ "v16-switch-arm-noeffect@9.1": [
+  [
+   "I231",
+   1,
+   43
+  ]
+ ],
+ "v17-nocomplain@8.6": [],
+ "v17-nocomplain@9.1": [],
+ "v18-nocomplain-missing@8.6": [],
+ "v18-nocomplain-missing@9.1": [],
+ "v19-multi@8.6": [],
+ "v19-multi@9.1": [],
+ "v20-multi-mid@8.6": [],
+ "v20-multi-mid@9.1": [],
+ "v21-array-elem@8.6": [
+  [
+   "W211",
+   1,
+   31
+  ]
+ ],
+ "v21-array-elem@9.1": [
+  [
+   "W211",
+   1,
+   31
+  ]
+ ],
+ "v22-array-elem-other@8.6": [],
+ "v22-array-elem-other@9.1": [],
+ "v23-array-whole@8.6": [],
+ "v23-array-whole@9.1": [],
+ "v24-array-whole-top@8.6": [],
+ "v24-array-whole-top@9.1": [],
+ "v25-array-unset-cmd@8.6": [],
+ "v25-array-unset-cmd@9.1": [],
+ "v26-dict-unset@8.6": [],
+ "v26-dict-unset@9.1": [],
+ "v27-upvar@8.6": [],
+ "v27-upvar@9.1": [],
+ "v28-upvar-local@8.6": [],
+ "v28-upvar-local@9.1": [],
+ "v29-global@8.6": [],
+ "v29-global@9.1": [],
+ "v30-computed@8.6": [
+  [
+   "W212",
+   1,
+   43
+  ],
+  [
+   "W304",
+   1,
+   43
+  ]
+ ],
+ "v30-computed@9.1": [
+  [
+   "W212",
+   1,
+   43
+  ],
+  [
+   "W304",
+   1,
+   43
+  ]
+ ],
+ "v31-computed-concat@8.6": [
+  [
+   "W212",
+   1,
+   44
+  ],
+  [
+   "W304",
+   1,
+   44
+  ]
+ ],
+ "v31-computed-concat@9.1": [
+  [
+   "W212",
+   1,
+   44
+  ],
+  [
+   "W304",
+   1,
+   44
+  ]
+ ],
+ "v32-reset@8.6": [],
+ "v32-reset@9.1": [],
+ "v33-reset-fold@8.6": [],
+ "v33-reset-fold@9.1": [],
+ "v34-info-exists@8.6": [],
+ "v34-info-exists@9.1": [],
+ "v35-info-exists-if@8.6": [
+  [
+   "W211",
+   1,
+   26
+  ],
+  [
+   "I230",
+   1,
+   42
+  ]
+ ],
+ "v35-info-exists-if@9.1": [
+  [
+   "W211",
+   1,
+   26
+  ],
+  [
+   "I230",
+   1,
+   42
+  ]
+ ],
+ "v36-assign-word@8.6": [],
+ "v36-assign-word@9.1": [],
+ "v37-return-word@8.6": [
+  [
+   "W302",
+   2,
+   38
+  ]
+ ],
+ "v37-return-word@9.1": [
+  [
+   "W302",
+   2,
+   38
+  ]
+ ],
+ "v38-nested-brackets@8.6": [],
+ "v38-nested-brackets@9.1": [],
+ "v39-uplevel@8.6": [],
+ "v39-uplevel@9.1": [],
+ "v40-ctrl-fold@8.6": [],
+ "v40-ctrl-fold@9.1": [],
+ "v41-ctrl-fold-expr@8.6": [],
+ "v41-ctrl-fold-expr@9.1": [],
+ "v42-ctrl-stmt-unset@8.6": [
+  [
+   "W210",
+   1,
+   36
+  ]
+ ],
+ "v42-ctrl-stmt-unset@9.1": [
+  [
+   "W210",
+   1,
+   36
+  ]
+ ],
+ "v43-ctrl-after-reset-literal@8.6": [],
+ "v43-ctrl-after-reset-literal@9.1": [],
+ "v44-and-or@8.6": [],
+ "v44-and-or@9.1": [],
+ "v45-ternary-branch@8.6": [
+  [
+   "W211",
+   1,
+   26
+  ]
+ ],
+ "v45-ternary-branch@9.1": [
+  [
+   "W211",
+   1,
+   26
+  ]
+ ],
+ "v46-nested-in-script-arg@8.6": [],
+ "v46-nested-in-script-arg@9.1": [],
+ "v47-after-loop-cond@8.6": [],
+ "v47-after-loop-cond@9.1": [],
+ "v48-for-init@8.6": [
+  [
+   "W211",
+   1,
+   40
+  ],
+  [
+   "W210",
+   1,
+   81
+  ]
+ ],
+ "v48-for-init@9.1": [
+  [
+   "W211",
+   1,
+   40
+  ],
+  [
+   "W210",
+   1,
+   81
+  ]
+ ],
+ "v49-incr-after@8.6": [
+  [
+   "S100",
+   1,
+   38
+  ]
+ ],
+ "v49-incr-after@9.1": [
+  [
+   "S100",
+   1,
+   38
+  ]
+ ],
+ "v50-string-interp@8.6": [],
+ "v50-string-interp@9.1": [],
+ "v51-caught-read@8.6": [],
+ "v51-caught-read@9.1": [],
+ "v52-caught-read-top@8.6": [],
+ "v52-caught-read-top@9.1": [],
+ "v53-catch-nested-after@8.6": [
+  [
+   "W302",
+   1,
+   22
+  ]
+ ],
+ "v53-catch-nested-after@9.1": [
+  [
+   "W302",
+   1,
+   22
+  ]
+ ],
+ "v54-while-body-caught@8.6": [
+  [
+   "W111",
+   1,
+   1
+  ],
+  [
+   "S102",
+   1,
+   63
+  ]
+ ],
+ "v54-while-body-caught@9.1": [
+  [
+   "W111",
+   1,
+   1
+  ],
+  [
+   "S102",
+   1,
+   63
+  ]
+ ],
+ "v55-expr-caught@8.6": [
+  [
+   "W211",
+   1,
+   26
+  ]
+ ],
+ "v55-expr-caught@9.1": [
+  [
+   "W211",
+   1,
+   26
+  ]
+ ],
+ "v56-multi-caught@8.6": [],
+ "v56-multi-caught@9.1": [],
+ "v57-computed-caught@8.6": [
+  [
+   "W212",
+   1,
+   43
+  ],
+  [
+   "W304",
+   1,
+   43
+  ]
+ ],
+ "v57-computed-caught@9.1": [
+  [
+   "W212",
+   1,
+   43
+  ],
+  [
+   "W304",
+   1,
+   43
+  ]
+ ],
+ "v58-upvar-caught@8.6": [],
+ "v58-upvar-caught@9.1": [],
+ "v59-elem-in-cond@8.6": [],
+ "v59-elem-in-cond@9.1": [],
+ "v60-store-before-kept@8.6": [],
+ "v60-store-before-kept@9.1": [],
+ "v61-two-reads@8.6": [
+  [
+   "W302",
+   1,
+   66
+  ]
+ ],
+ "v61-two-reads@9.1": [
+  [
+   "W302",
+   1,
+   66
+  ]
+ ],
+ "v62-nested-two-levels@8.6": [
+  [
+   "W302",
+   1,
+   58
+  ]
+ ],
+ "v62-nested-two-levels@9.1": [
+  [
+   "W302",
+   1,
+   58
+  ]
+ ],
+ "v63-tryfinally-nested@8.6": [
+  [
+   "W211",
+   1,
+   32
+  ],
+  [
+   "W302",
+   1,
+   72
+  ]
+ ],
+ "v63-tryfinally-nested@9.1": [
+  [
+   "W211",
+   1,
+   32
+  ],
+  [
+   "W302",
+   1,
+   72
+  ]
+ ],
+ "v64-switch-subject-caught@8.6": [
+  [
+   "W302",
+   1,
+   60
+  ]
+ ],
+ "v64-switch-subject-caught@9.1": [
+  [
+   "W302",
+   1,
+   60
+  ]
+ ],
+ "v65-if-elseif@8.6": [
+  [
+   "I230",
+   1,
+   25
+  ],
+  [
+   "W302",
+   1,
+   69
+  ]
+ ],
+ "v65-if-elseif@9.1": [
+  [
+   "I230",
+   1,
+   25
+  ],
+  [
+   "W302",
+   1,
+   69
+  ]
+ ],
+ "v66-global-top@8.6": [],
+ "v66-global-top@9.1": [],
+ "v67-ctrl-fold-after-other-unset@8.6": [],
+ "v67-ctrl-fold-after-other-unset@9.1": []
+}

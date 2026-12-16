@@ -19,7 +19,7 @@ for f in "$@"; do
       done
       total=$((total+1))
       # Tcl's error trace names the script: compare with opt.tcl read as orig.tcl.
-      for f in err res; do sed 's/"opt\.tcl"/"orig.tcl"/g; s/opt\.tcl/orig.tcl/g' "$w/opt.$f" > "$w/opt.$f.norm"; done
+      for k in err res; do sed 's/"opt\.tcl"/"orig.tcl"/g; s/opt\.tcl/orig.tcl/g' "$w/opt.$k" > "$w/opt.$k.norm"; done
       if ! (cd "$w" && cmp -s orig.out opt.out && cmp -s orig.err opt.err.norm && cmp -s orig.rc opt.rc && cmp -s orig.res opt.res.norm); then
         changed=$((changed+1)); echo "CHANGED $name $r $prof"
       fi
