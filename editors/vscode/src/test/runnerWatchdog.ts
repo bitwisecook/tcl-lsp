@@ -38,6 +38,7 @@ import * as path from "path";
 import { spawnSync } from "child_process";
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 import { loadFactor, scaledTimeout } from "./signal";
+import { createTestUserDataDir } from "./testUserDataDir";
 
 /**
  * What the heartbeat file records, so a hang is attributable from outside the
@@ -579,6 +580,11 @@ export async function runWatchedSuite(opts: RunWatchedSuiteOptions): Promise<voi
   } = opts;
   const pollIntervalMs = opts.pollIntervalMs ?? HEARTBEAT_INTERVAL_MS;
 
+  // The native server inherits this profile from the extension host, and
+  // createTestUserDataDir removes it with the editor state when the run exits.
+  const userDataDir = createTestUserDataDir();
+  const cacheHome = path.join(userDataDir, "tcl-cache");
+
   cleanupStaleTestHosts(extensionDevelopmentPath, extensionTestsPath);
   for (const marker of [resultMarker, heartbeatMarker]) {
     try {
@@ -614,8 +620,16 @@ export async function runWatchedSuite(opts: RunWatchedSuiteOptions): Promise<voi
   const runPromise = runTests({
     extensionDevelopmentPath,
     extensionTestsPath,
-    launchArgs,
+    launchArgs: [...launchArgs, `--user-data-dir=${userDataDir}`],
     vscodeExecutablePath,
+    extensionTestsEnv: {
+      TCL_LSP_TEST_USER_DATA_DIR: userDataDir,
+      XDG_CONFIG_HOME: path.join(userDataDir, "tcl-config"),
+      XDG_CACHE_HOME: cacheHome,
+      XDG_STATE_HOME: path.join(userDataDir, "tcl-state"),
+      TCL_LSP_SPEC_CACHE_DIR: path.join(cacheHome, "spectcl"),
+      TCL_LSP_INDEX_CACHE_DIR: path.join(cacheHome, "indexes"),
+    },
   });
 
   const finishOk = (): void => {
