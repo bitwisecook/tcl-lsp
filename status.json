@@ -2101,8 +2101,8 @@
     "note": "Tracks C11, C32, C40, C137, C197, C200 and C240. C240 reproduces W123 for a TclOO instance reached only through namespace path, while hover and completion resolve the method. Fresh `5a484aeb8` confirms the same diagnostics and editor controls on all three profiles. The staged receiver matrix passed 80 pinned Tcl reference comparisons. [New repro](notes/2994/README.md) [Residual issue index](notes/residual-issues.md)."
   },
   "2995": {
-    "status": "investigating",
-    "note": "Tracks C17, C189. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Tracks C17, C189. See the [residual issue index](notes/residual-issues.md) for linked evidence. C17 is verified on merged #2830. The native C189 regression and candidate pass are recorded in notes/2995/chunk15/README.md. Candidate 30bba44dd is published, with local verification in progress."
   },
   "2996": {
     "status": "investigating",
