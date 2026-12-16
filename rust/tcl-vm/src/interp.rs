@@ -2685,6 +2685,7 @@ impl Vm {
         if id == self.cur
             && let Some(completion) = self.poll_cancellation()
         {
+            self.finish_cancellation();
             return completion;
         }
         ok(Value::empty())
@@ -2718,19 +2719,17 @@ impl Vm {
     }
 
     pub(crate) fn finish_cancellation(&mut self) {
-        if self.pending.evaluation_depth == 0 {
-            self.pending.cancellation.reset();
-        }
+        self.pending
+            .cancellation
+            .finish_evaluation(self.pending.evaluation_depth);
     }
 
     pub(crate) fn poll_cancellation(&mut self) -> Option<Completion<Value>> {
         let (message, code) = self.pending.cancellation.error()?;
-        let completion = crate::command::err_with_code(
+        Some(crate::command::err_with_code(
             String::from_utf8_lossy(message),
             &String::from_utf8_lossy(&code),
-        );
-        self.finish_cancellation();
-        Some(completion)
+        ))
     }
 
     /// Record a just-registered cross-interp alias for the target-death sweep.
@@ -5120,6 +5119,9 @@ impl Vm {
         let identity = self.hidden_builtin_identities.get(cmd).map(String::as_str);
         if !self.builtin_command_visible_for_identity(cmd, &hidden, identity) {
             return err(format!("invalid command name \"{cmd}\""));
+        }
+        if let Some(completion) = self.poll_cancellation() {
+            return completion;
         }
         self.invoke_resolved_command(cmd, CommandSidecarKey::hidden(cmd), hidden, args)
     }
