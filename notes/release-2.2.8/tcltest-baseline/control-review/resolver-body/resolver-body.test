@@ -1,0 +1,32 @@
+package require tcltest
+namespace import ::tcltest::test
+
+test body-write {} -body {
+    set d {}
+    dict with d {set found 1}
+    list $found
+} -result 1
+
+test before-body {} -body {
+    set d {}
+    list $absent
+    dict with d {set found 1}
+} -returnCodes error -match glob -result {can't read "absent": no such variable}
+
+test after-body-unset {} -body {
+    set d {}
+    dict with d {set found 1}
+    unset -nocomplain absent
+    list $absent
+} -returnCodes error -match glob -result {can't read "absent": no such variable}
+
+test dictionary-read {} -body {
+    dict with missingDict {list ok}
+} -returnCodes error -match glob -result {can't read "missingDict": no such variable}
+
+test missing-body-read {} -body {
+    set d {}
+    dict with d {list $missingBody}
+} -returnCodes error -match glob -result {can't read "missingBody": no such variable}
+
+::tcltest::cleanupTests

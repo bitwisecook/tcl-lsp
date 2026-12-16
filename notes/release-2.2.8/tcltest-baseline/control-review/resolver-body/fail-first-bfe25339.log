@@ -1,0 +1,194 @@
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling zeroize v1.9.2
+   Compiling subtle v2.6.1
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling rand_core v0.10.1
+   Compiling typenum v1.20.1
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling getrandom v0.4.4
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.9
+   Compiling const-oid v0.10.3
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling memchr v2.8.4
+   Compiling serde_core v1.0.230
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-dialect)
+   Compiling num-integer v0.1.47
+   Compiling serde v1.0.230
+   Compiling bitflags v2.13.2
+   Compiling serde_derive v1.0.230
+   Compiling cpufeatures v0.3.1
+   Compiling libm v0.2.16
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-core-types)
+   Compiling sha2 v0.11.3
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lexer)
+   Compiling num-bigint v0.5.1
+   Compiling jiff-core v1.1.0
+   Compiling base64ct v1.8.3
+   Compiling pem-rfc7468 v1.0.0
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-syntax)
+   Compiling jiff v1.1.0
+   Compiling cpubits v0.1.1
+   Compiling crypto-bigint v0.7.12
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-platform)
+   Compiling der v0.8.3
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-runtime-api)
+   Compiling syn v2.0.119
+   Compiling tinyvec v1.13.3
+   Compiling smallvec v1.16.6
+   Compiling unicode-normalization v0.1.26
+   Compiling sha1 v0.11.0
+   Compiling cobs v0.3.0
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk02-candidate/rust/vendor/unicode-segmentation)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cmd-core)
+   Compiling postcard v1.2.0
+   Compiling spki v0.8.1
+   Compiling aho-corasick v1.1.5
+   Compiling ff v0.14.0
+   Compiling zmij v1.0.23
+   Compiling regex-syntax v0.8.12
+   Compiling regex-automata v0.4.19
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-regex)
+   Compiling hashbrown v0.17.2
+   Compiling serde_json v1.0.157
+   Compiling rustc-hash v2.1.4
+   Compiling unicode-general-category v1.1.0
+   Compiling equivalent v1.0.3
+   Compiling indexmap v2.14.2
+   Compiling regex v1.13.2
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-registry)
+   Compiling group v0.14.0
+   Compiling pkcs8 v0.11.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bytecode)
+   Compiling hmac v0.13.0
+   Compiling time-core v0.1.9
+   Compiling base16ct v1.0.0
+   Compiling minimal-lexical v0.2.1
+   Compiling xxhash-rust v0.8.21
+   Compiling foldhash v0.2.0
+   Compiling num-conv v0.2.2
+   Compiling itoa v1.0.19
+   Compiling time-macros v0.2.32
+   Compiling nom v7.1.3
+   Compiling sec1 v0.8.1
+   Compiling synstructure v0.13.2
+   Compiling find-msvc-tools v0.1.17
+   Compiling shlex v2.0.1
+   Compiling deranged v0.5.9
+   Compiling powerfmt v0.2.1
+   Compiling time v0.3.55
+   Compiling cc v1.13.0
+   Compiling asn1-rs-derive v0.6.0
+   Compiling elliptic-curve v0.14.3
+   Compiling rusticata-macros v4.1.0
+   Compiling primefield v0.14.0
+   Compiling asn1-rs-impl v0.2.0
+   Compiling signature v3.0.0
+   Compiling displaydoc v0.2.7
+   Compiling cfg_aliases v0.2.2
+   Compiling nix v0.32.0
+   Compiling asn1-rs v0.7.2
+   Compiling wnaf v0.14.1
+   Compiling ring v0.17.14
+   Compiling rfc6979 v0.6.0
+   Compiling oid-registry v0.8.1
+   Compiling ecdsa v0.17.1
+   Compiling primeorder v0.14.0
+   Compiling num-bigint v0.4.8
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling getrandom v0.2.17
+   Compiling crossbeam-utils v0.8.23
+   Compiling ref-cast v1.0.27
+   Compiling untrusted v0.9.0
+   Compiling typeid v1.0.3
+   Compiling der-parser v10.0.0
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling nom v8.0.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling rustix v1.1.6
+   Compiling thiserror v1.0.69
+   Compiling lazy_static v1.5.1
+   Compiling data-encoding v2.11.1
+   Compiling redb v5.0.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling x509-parser v0.18.1
+   Compiling rusticata-macros v5.0.0
+   Compiling rsa v0.10.0
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-host-native)
+   Compiling p256 v0.14.0
+   Compiling p384 v0.14.0
+   Compiling thiserror-impl v1.0.69
+   Compiling bigip-object v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+   Compiling parking_lot_core v0.9.12
+   Compiling circular v0.3.0
+   Compiling base64 v0.23.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling arrayvec v0.7.9
+   Compiling borrow-or-share v0.2.4
+   Compiling linux-raw-sys v0.12.1
+   Compiling fluent-uri v0.4.1
+   Compiling etherparse v0.21.1
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling pcap-parser v0.17.0
+   Compiling erased-discriminant v1.0.1
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-vm)
+   Compiling once_cell v1.21.4
+   Compiling scopeguard v1.2.0
+   Compiling lz4_flex v0.14.2
+   Compiling rayon-core v1.13.0
+   Compiling tcl-engine-api v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-api)
+   Compiling ipnet v2.12.3
+   Compiling tcl-userdirs v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-userdirs)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cache)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling lock_api v0.4.14
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-pkg-model)
+   Compiling parking_lot v0.12.5
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling either v1.19.0
+   Compiling rayon v1.12.0
+   Compiling temp-env v0.3.6
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-test-support)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 4m 20s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 1 test
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_proven_reads_around_unplanned_caller_bodies ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_keeps_proven_reads_around_unplanned_caller_bodies stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_keeps_proven_reads_around_unplanned_caller_bodies' (1000160) panicked at rust/tcl-compiler/tests/checks.rs:2831:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test scoped {} -body {set d {}; dict with d {set found 1}; list $found}
+: [("Variable 'found' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::tcltest_keeps_proven_reads_around_unplanned_caller_bodies
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 292 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`
