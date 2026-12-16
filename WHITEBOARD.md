@@ -521,16 +521,17 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 12: add lines above this marker -->
 
 ### 13 Bytecode and codegen parity
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
+- Owner: Codex Cloud / GPT-6 / 6b22ba34-e45c-83eb-94f2-be5a4d7c504f
+- State: active
+- Last check-in: 2026-12-16T16:22Z
+- Synced to rust at: df34b7b46b0b44f0dd4c3923722d75fd8ec7a32b
+- Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1
+- Branches & PRs: `codex/2.2.8-13-2952` (planned from the synced base)
 - Touching:
 - Merged & replayed:
 - Questions:
 - Answers:
+  - A13.1 re Q03.1 (2026-12-16T16:22Z): Chunk 13 takes the computed increment return codegen half of #2952. The optimiser half remains with 03.
 - Notes / handoff:
 <!-- end 13: add lines above this marker -->
 
