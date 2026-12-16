@@ -1,0 +1,142 @@
+ByteCode ::top, 32 instructions, 140 bytes, 17 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "scalar"
+    2: "name"
+    3: "\n    set n 40\n    return [incr $nam..."
+    4: "element"
+    5: "\n    set a(k) 40\n    return [incr $..."
+    6: "statement"
+    7: "\n    set n 40\n    incr $name\n"
+    8: "literal"
+    9: ""
+    10: "\n    set a(k) 40\n    return [incr a..."
+    11: "foreach"
+    12: "procedure"
+    13: "scalar element statement literal"
+    14: "arguments"
+    15: "n a n {}"
+    16: "\n    set call [linsert $arguments 0 ..."
+  Instructions:
+  # entry_1:
+    (0) push 0	# "proc"
+    (5) push 1	# "scalar"
+    (10) push 2	# "name"
+    (15) push 3	# "\n    set n 40\n    return [incr $nam..."
+    (20) invokeStk 4	# proc
+    (25) pop
+    (26) push 0	# "proc"
+    (31) push 4	# "element"
+    (36) push 2	# "name"
+    (41) push 5	# "\n    set a(k) 40\n    return [incr $..."
+    (46) invokeStk 4	# proc
+  # cmd_end_0:
+    (51) pop
+    (52) push 0	# "proc"
+    (57) push 6	# "statement"
+    (62) push 2	# "name"
+    (67) push 7	# "\n    set n 40\n    incr $name\n"
+    (72) invokeStk 4	# proc
+  # cmd_end_1:
+    (77) pop
+    (78) push 0	# "proc"
+    (83) push 8	# "literal"
+    (88) push 9	# ""
+    (93) push 10	# "\n    set a(k) 40\n    return [incr a..."
+    (98) invokeStk 4	# proc
+  # cmd_end_2:
+    (103) pop
+  # cmd_end_3:
+  # cmd_end_4:
+    (104) push 11	# "foreach"
+    (109) push 12	# "procedure"
+    (114) push 13	# "scalar element statement literal"
+    (119) push 14	# "arguments"
+    (124) push 15	# "n a n {}"
+    (129) push 16	# "\n    set call [linsert $arguments 0 ..."
+    (134) invokeStk 6	# foreach
+  # cmd_end_5:
+  # exit_2:
+    (139) done
+
+ByteCode ::element, 10 instructions, 32 bytes, 3 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "40"
+    2: "(k)"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "k"
+    (5) push 1	# "40"
+    (10) storeArray %v1	# var "a"
+    (15) pop
+  # cmd_end_0:
+    (16) loadScalar %v0	# var "name"
+    (21) push 2	# "(k)"
+    (26) strcat 2
+    (28) incrStkImm +1
+    (30) done
+  # ret_end_1:
+    (31) done
+
+ByteCode ::literal, 7 instructions, 24 bytes, 2 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "40"
+  Local variables:
+    %v0: "a"
+    %v1: "a(k)"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "k"
+    (5) push 1	# "40"
+    (10) storeArray %v0	# var "a"
+    (15) pop
+  # cmd_end_0:
+    (16) incrScalarImm %v1 +1	# var "a(k)"
+    (22) done
+  # ret_end_1:
+    (23) done
+
+ByteCode ::scalar, 7 instructions, 20 bytes, 1 literals, 2 variables
+  Literals:
+    0: "40"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "40"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) loadScalar %v0	# var "name"
+    (16) incrStkImm +1
+    (18) done
+  # ret_end_1:
+    (19) done
+
+ByteCode ::statement, 9 instructions, 37 bytes, 2 literals, 2 variables
+  Literals:
+    0: "40"
+    1: "incr"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "40"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+    (11) startCommand +24 1	# next cmd at pc 35, 1 cmds start here
+    (20) push 1	# "incr"
+    (25) loadScalar %v0	# var "name"
+    (30) invokeStk 2	# incr
+  # cmd_end_0:
+    (35) pop
+  # cmd_end_1:
+  # exit_2:
+    (36) done

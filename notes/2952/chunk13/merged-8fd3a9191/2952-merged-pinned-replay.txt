@@ -1,0 +1,81 @@
+TclVM 8.4 computed-return exec: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\n'
+stderr: b''
+TclVM 8.4 computed-return source: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\nsource-result 0 {}\n'
+stderr: b''
+TclVM 8.4 computed-return-controls exec: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\n'
+stderr: b''
+TclVM 8.4 computed-return-controls source: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\nsource-result 0 {}\n'
+stderr: b''
+TclVM 8.5 computed-return exec: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\n'
+stderr: b''
+TclVM 8.5 computed-return source: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\nsource-result 0 {}\n'
+stderr: b''
+TclVM 8.5 computed-return-controls exec: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\n'
+stderr: b''
+TclVM 8.5 computed-return-controls source: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\nsource-result 0 {}\n'
+stderr: b''
+TclVM 8.6 computed-return exec: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\n'
+stderr: b''
+TclVM 8.6 computed-return source: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\nsource-result 0 {}\n'
+stderr: b''
+TclVM 8.6 computed-return-controls exec: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\n'
+stderr: b''
+TclVM 8.6 computed-return-controls source: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\nsource-result 0 {}\n'
+stderr: b''
+TclVM 9.0 computed-return exec: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\n'
+stderr: b''
+TclVM 9.0 computed-return source: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\nsource-result 0 {}\n'
+stderr: b''
+TclVM 9.0 computed-return-controls exec: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\n'
+stderr: b''
+TclVM 9.0 computed-return-controls source: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\nsource-result 0 {}\n'
+stderr: b''
+TclVM 9.1 computed-return exec: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\n'
+stderr: b''
+TclVM 9.1 computed-return source: match
+exit: 0
+stdout: b'scalar 0 41\nelement 0 41\nstatement 0 41\nliteral 0 41\nsource-result 0 {}\n'
+stderr: b''
+TclVM 9.1 computed-return-controls exec: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\n'
+stderr: b''
+TclVM 9.1 computed-return-controls source: match
+exit: 0
+stdout: b'quoted 0 41\narray-key 0 42\namount 0 240\nqualified 0 41\nbraced 0 41\nescaped 0 41\nordered 0 45\norder {target amount}\nsource-result 0 {}\n'
+stderr: b''
+20/20 comparisons matched

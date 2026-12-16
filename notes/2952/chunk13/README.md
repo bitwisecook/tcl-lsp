@@ -55,3 +55,23 @@ GitHub CI, review and the clean merge replay remain pending.
 Repeat the TclVM comparison with `python3 replay-2952.py /path/to/tclvm
 --reference /path/to/reference-bin`. The reference directory contains the
 five manifest-pinned `tclsh<major.minor>` binaries.
+
+## Clean merged replay
+
+[PR #3063](https://github.com/bitwisecook/tcl-lsp/pull/3063) passed all eight
+required checks on `09befec46`. The exact-head Codex review found no issues
+and no inline threads. The ordinary merge landed at
+`8fd3a91910e491555a81da4e7985c765c16b0ff7`.
+
+A clean checkout with an empty isolated Cargo target built `tcl` and
+`tclvm`. The two fixtures in file and `source` mode matched all 20 pinned
+runs for Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, including stdout,
+stderr, exit status, and the reported `source` result. The ordered fixture
+reported `order {target amount}` on all five releases. Fresh disassembly
+uses two `incrStkImm` instructions in the report on each release. The
+five-profile `tcl_probe.py diag --require-fresh --show-suppressed` run had
+no freshness warnings and reported O100 and W212 only.
+
+[Merged pinned runtime results](merged-8fd3a9191/2952-merged-pinned-replay.txt) ·
+[Fresh merged CLI results](merged-8fd3a9191/2952-merged-fresh-probe.json) ·
+[Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2952#issuecomment-7782495092)
