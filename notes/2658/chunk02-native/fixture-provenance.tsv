@@ -1,0 +1,16 @@
+fixture	provenance	audit_source	sha256
+safe.tcl	exact staged source	patches/2658/test-first.patch (earlier_write)	ef649c6bd4214c2accc584c4fe11515bea4698ec9d79b9d6d1a324675c59dfb1
+reverse.tcl	exact staged source	patches/2658/test-first.patch (later_write)	70ecebe551b502394325470eee7d9b75e6edc5e615b6545674ae88cb206f64c9
+earlier-getter.tcl	exact staged source	patches/2658/test-first.patch (earlier_name_read)	a69e248d0a700c8e757c7baa1e212e7c2e2d963676e7e6ac22017a9423d69b7b
+mixed-read-order.tcl	exact archive	notes/2658/ordered-recovery/mixed-read-order.tcl	0d002b6801609d35580ef9663dc6ee753bca05567f7704882ba0a9132e7914af
+getter-rhs.tcl	exact archive	notes/2658/ordered-recovery/getter-rhs.tcl	598ee247c19e4e7ad3098d0900c0a2bf9a32b5df4b56f3d3fa78e75ce21cdef7
+other-frame.tcl	exact archive	notes/2658/ordered-recovery/other-frame.tcl	363d16c72e6f8f4a23ba2f97ea7235efd2ffdd082c342f6c07e99bebda6099b0
+rebound-set.tcl	exact staged source	notes/2658/ordered-recovery/additional-c3-controls.patch (fourth control)	17235c78ea8b6a368f3984fd09cc2aee1a1c43cd56dc467ccc51b21e4ab7e0b3
+variable-write-trace-alias.tcl	exact archive	notes/2658/variable-write-trace-alias.tcl	14fb671a9057b0bebbd0c463cf079249f967498bb810cbd8be89efa2fb3f270d
+rebound-upvar.tcl	reconstruction from notes	notes/2658/ordered-recovery/recovery-owner-first-slice.md (rebound link)	c24432ef1e1129cf3ec4560792b26fc7fe6776d91482e9c1a9685fc18e222f28
+nested-execution-trace.tcl	reconstruction from notes	notes/2658/current-owner-contract.md (nested registration)	abd2840a8986919798f39c057fd6dca554f4be9aa385bb9f4f100fd3e51d524b
+prefixed-execution-trace.tcl	reconstruction from notes	notes/2658/current-owner-contract.md (registration through prefixed interp alias)	8419231b11a84251ac525932c0f328e0ff494223a9fc3637136e6aa6cd6045af
+protected-body.tcl	exact staged argument wrapped in a runnable fixture	notes/2658/ordered-recovery/source-word-observer.patch	aa6a1ef5e15aaaae1ec02fdc64da2af6da6db5f10cc08c2aa07e74837d0f82e0
+expanded-inert-text.tcl	exact staged argument wrapped in a runnable fixture	notes/2658/ordered-recovery/source-word-observer.patch	f0a65ad512c5bac6bc0c448f71e8808f5f9deceb6219b1df46aa7cb98efd4b1d
+execution-trace-dispatched-set.tcl	supplemental release control	nested-execution-trace.tcl with dynamic setter dispatch	7b926ccbe5781af4a5faa19da53b089014e80969fb6bc8d8ae78248a4c205446
+rebound-dispatched-set.tcl	supplemental release control	rebound-set.tcl with dynamic setter dispatch	eeced4dfde02f405660fe1ef914400bf36a4b68a1c22d30068931dba76df3300
