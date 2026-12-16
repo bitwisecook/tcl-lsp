@@ -5828,6 +5828,24 @@ impl Vm {
         out
     }
 
+    fn ensemble_members(&self, def: &EnsembleDef, shipped: bool) -> Vec<String> {
+        let mut subs = match (&def.subcommands, def.map.is_empty()) {
+            (Some(list), _) => list.clone(),
+            (None, false) if shipped => def.map.iter().map(|(key, _)| key.clone()).collect(),
+            (None, _) => self.exported_command_tails(def.namespace),
+        };
+        if !shipped {
+            for (key, _) in &def.map {
+                if !subs.contains(key) {
+                    subs.push(key.clone());
+                }
+            }
+        }
+        subs.sort();
+        subs.dedup();
+        subs
+    }
+
     /// Dispatch a `namespace ensemble` call (`ens ?param …? sub ?arg …?`):
     /// resolve `sub` against the ensemble's subcommands through the shared
     /// `tcl_cmd_core::ensemble` scan and invoke the mapped target (`-map`, else
@@ -5864,22 +5882,7 @@ impl Vm {
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
             let rest = &argv[layout.arguments..];
-            let mut subs = match (&e.subcommands, e.map.is_empty()) {
-                (Some(list), _) => list.clone(),
-                (None, false) if token.shipped_name().is_some() => {
-                    e.map.iter().map(|(key, _)| key.clone()).collect()
-                }
-                (None, _) => self.exported_command_tails(e.namespace),
-            };
-            if token.shipped_name().is_none() {
-                for (key, _) in &e.map {
-                    if !subs.contains(key) {
-                        subs.push(key.clone());
-                    }
-                }
-            }
-            subs.sort();
-            subs.dedup();
+            let subs = self.ensemble_members(e, token.shipped_name().is_some());
             if let Some(index) =
                 tcl_cmd_core::ensemble::resolve_subcommand(&subs, sub.as_bytes(), e.prefixes)
             {
