@@ -138,6 +138,18 @@ pub(super) fn interp_path_key(path: &str) -> String {
     path.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The analyser's path keys separate simple list elements by a space.
+/// Only use those keys as an existence proof when that spelling
+/// preserves every element of the Tcl list.
+fn interp_path_has_exact_key(path: &str) -> bool {
+    tcl_syntax::list::split_list(path).is_ok_and(|parts| {
+        parts
+            .iter()
+            .map(std::borrow::Cow::as_ref)
+            .eq(path.split_whitespace())
+    })
+}
+
 /// A path with zero list elements selects the current interpreter.
 fn interp_eval_has_child_path(args: &[String]) -> bool {
     matches!(args, [_, path, _, ..] if !path.bytes().all(tcl_syntax::list::is_list_space))
@@ -1069,7 +1081,7 @@ impl Analyser {
                     let body_site = self.scope_path_in_proc_body(scope_path).then_some(site);
                     if let Some(tcl_registry::TransitionSubject::Literal(p)) = path {
                         let key = self.qualified_interp_key(&p);
-                        self.record_interp_creation(key.clone(), safe, body_site);
+                        self.record_interp_creation(key.clone(), safe, body_site, false);
                         self.set_interp_var_binding(name, key, scope_path);
                     } else {
                         // An auto-generated name only this binding can reach:
@@ -3352,17 +3364,19 @@ impl Analyser {
             && let Some(tok) = arg_tokens.get(1)
         {
             let load_deletion_epoch = self.interp_load_deletion_epoch(&key);
-            self.deferred_diagnostics.pending_w140.push(super::state::PendingInterpEval {
-                key: key.clone(),
-                path: args[1].clone(),
-                span: tok.span,
-                evaluated_arguments_at: arg_tokens[1..]
-                    .iter()
-                    .rfind(|word| word.kind != TokenType::Str)
-                    .map_or(tok.span.start(), |word| word.span.end()),
-                load_deletion_epoch,
-                in_body,
-            });
+            self.deferred_diagnostics
+                .pending_w140
+                .push(super::state::PendingInterpEval {
+                    key: key.clone(),
+                    path: args[1].clone(),
+                    span: tok.span,
+                    evaluated_arguments_at: arg_tokens[1..]
+                        .iter()
+                        .rfind(|word| word.kind != TokenType::Str)
+                        .map_or(tok.span.start(), |word| word.span.end()),
+                    load_deletion_epoch,
+                    in_body,
+                });
         }
         // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
         // so commands can span word boundaries — no per-word walk is sound.
@@ -3646,11 +3660,13 @@ impl Analyser {
         &mut self,
         transitions: &tcl_registry::StateTransitions,
         body_site: Option<u32>,
+        proven: bool,
     ) {
         match created_interpreter(transitions) {
             Some((Some(tcl_registry::TransitionSubject::Literal(path)), safe)) => {
                 let key = self.qualified_interp_key(&path);
-                self.record_interp_creation(key, safe, body_site);
+                let proven = proven && interp_path_has_exact_key(&path);
+                self.record_interp_creation(key, safe, body_site, proven);
             }
             Some((Some(tcl_registry::TransitionSubject::Unknown { .. }), _)) => {
                 self.dynamic_interp_ops = true;
@@ -3663,7 +3679,13 @@ impl Analyser {
     /// procedure or method body, or at load time when `None`. An interpreter
     /// a load-time creation already made stays load-time when a body
     /// re-creates it.
-    fn record_interp_creation(&mut self, key: String, safe: bool, body_site: Option<u32>) {
+    fn record_interp_creation(
+        &mut self,
+        key: String,
+        safe: bool,
+        body_site: Option<u32>,
+        proven: bool,
+    ) {
         // A creation inside a computed interpreter may name a child that a
         // later literal path reaches.
         self.dynamic_interp_ops |= self
@@ -3686,50 +3708,96 @@ impl Analyser {
                     .is_some_and(|state| state.load_time)
             }
         };
+        let proven_live = self.interp_path_proven_live(&key)
+            || (proven
+                && !key.is_empty()
+                && key
+                    .rsplit_once(' ')
+                    .is_none_or(|(parent, _)| self.interp_path_proven_live(parent)));
         self.created_interp_keys.insert(key.clone());
         self.interpreters.insert(
             key.clone(),
             super::state::InterpState {
                 safe,
                 load_time,
+                proven_live,
                 path: key,
                 ..Default::default()
             },
         );
     }
 
-    /// Handle `interp delete ?path ...?` — remove the recorded state and
-    /// bump the path's **epoch**, so a later re-creation is a fresh
-    /// domain.
-    ///
-    /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
-    pub fn handle_interp_delete_command(&mut self, args: &[String], scope_path: &[usize]) {
-        // A guarded deletion leaves the child possibly available.
-        if !self.interpreter_execution.is_definite() {
+    fn interp_path_proven_live(&self, key: &str) -> bool {
+        self.interpreters
+            .values()
+            .any(|state| state.path == key && state.proven_live)
+    }
+
+    /// Retire each registry-resolved deletion target in order. Tcl stops
+    /// before the next target if looking up the current one fails.
+    pub fn handle_interp_delete_command(
+        &mut self,
+        transitions: &tcl_registry::StateTransitions,
+        scope_path: &[usize],
+    ) {
+        use tcl_registry::{InterpreterTransition, StateTransition, TransitionSubject};
+
+        if self.interpreter_execution == super::state::InterpreterExecution::Skipped {
             return;
         }
         let load_time = !self.scope_path_in_proc_body(scope_path);
-        for word in &args[1..] {
-            if crate::naming::is_dynamic_word(word) {
-                self.dynamic_interp_ops = true;
+        let mut reached = self.interpreter_execution.is_definite();
+        for fact in transitions.facts() {
+            let StateTransition::Interpreter(InterpreterTransition::Delete { interpreter }) =
+                &fact.transition
+            else {
                 continue;
+            };
+            let TransitionSubject::Literal(word) = interpreter else {
+                self.dynamic_interp_ops = true;
+                break;
+            };
+            if !interp_path_has_exact_key(word) {
+                self.dynamic_interp_ops = true;
+                break;
+            }
+            if word.bytes().all(tcl_syntax::list::is_list_space) {
+                // Tcl refuses to delete the current interpreter.
+                break;
             }
             let key = self.qualified_interp_key(word);
-            if load_time {
-                *self
-                    .interp_load_deletion_epochs
-                    .entry(key.clone())
-                    .or_default() += 1;
+            let succeeds = reached && self.interp_path_proven_live(&key);
+            self.retire_interp_target(&key, reached, load_time);
+            reached = succeeds;
+        }
+    }
+
+    fn retire_interp_target(&mut self, key: &str, reached: bool, load_time: bool) {
+        if reached && load_time {
+            *self
+                .interp_load_deletion_epochs
+                .entry(key.to_owned())
+                .or_default() += 1;
+        }
+        let before = self.interpreters.len();
+        self.interpreters.retain(|_, state| {
+            if state.path == key {
+                state.proven_live = false;
+                !reached || (!load_time && state.load_time)
+            } else {
+                if state
+                    .path
+                    .strip_prefix(key)
+                    .is_some_and(|suffix| suffix.starts_with(' '))
+                {
+                    // Deleting an ancestor can also remove this interpreter.
+                    state.proven_live = false;
+                }
+                true
             }
-            // The path names the interpreter wherever a `rename` moved the
-            // command that handles it (`InterpState::path`).
-            let known = self.interpreters.len();
-            // Only a deletion reached during load can retire load-time state.
-            self.interpreters
-                .retain(|_, state| state.path != key || (!load_time && state.load_time));
-            if self.interpreters.len() != known {
-                *self.interp_epochs.entry(key).or_insert(0) += 1;
-            }
+        });
+        if self.interpreters.len() != before {
+            *self.interp_epochs.entry(key.to_owned()).or_default() += 1;
         }
     }
 

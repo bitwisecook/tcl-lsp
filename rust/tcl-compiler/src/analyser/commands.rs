@@ -942,7 +942,10 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         self.control_flow_body_depth += 1;
+        let enclosing = self.interpreter_execution;
+        self.interpreter_execution = InterpreterExecution::Possible.within(enclosing);
         self.analyse_body(body_text, body_tok, scope_path);
+        self.interpreter_execution = enclosing;
         self.control_flow_body_depth -= 1;
     }
 
@@ -1964,11 +1967,26 @@ impl Analyser {
         if self.interpreter_execution == InterpreterExecution::Skipped {
             return;
         }
-        let body_site = (self.conditional_depth > 0
-            || self.interpreter_execution == InterpreterExecution::Possible
-            || self.scope_path_in_proc_body(scope_path))
-        .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
-        self.handle_interp_create_command(&transitions, body_site);
+        let at_load = !self.scope_path_in_proc_body(scope_path);
+        let proven =
+            at_load && self.current_event.is_none() && self.interpreter_execution.is_definite();
+        let body_site = (self.conditional_depth > 0 || !proven)
+            .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
+        self.handle_interp_create_command(&transitions, body_site, proven);
+    }
+
+    fn record_interp_delete(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        expanded: &[bool],
+        scope_path: &[usize],
+    ) {
+        let transitions = self
+            .source_call(cmd_name, args, arg_tokens, expanded)
+            .state_transitions();
+        self.handle_interp_delete_command(&transitions, scope_path);
     }
 
     /// Note, in the per-item shell walk, a definer only the workspace's packs
@@ -2185,7 +2203,7 @@ impl Analyser {
                 false
             }
             Hook::InterpDelete => {
-                self.handle_interp_delete_command(args, scope_path);
+                self.record_interp_delete(cmd_name, args, arg_tokens, words.expanded, scope_path);
                 false
             }
             Hook::InterpHide => {
@@ -3293,7 +3311,13 @@ impl Analyser {
                 let previous_control_body =
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 let enclosing = self.interpreter_execution;
-                let entry = execution.get(&idx).copied().unwrap_or_default();
+                let entry = execution.get(&idx).copied().unwrap_or_else(|| {
+                    if conditional || control_flow || entered_event {
+                        InterpreterExecution::Possible
+                    } else {
+                        InterpreterExecution::Definite
+                    }
+                });
                 self.interpreter_execution = entry.within(enclosing);
                 self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
                 self.interpreter_execution = enclosing;
@@ -4823,83 +4847,26 @@ impl Analyser {
                 if start > self.source.len() || end > self.source.len() || start > end {
                     continue;
                 }
-                match arg_tok.kind {
-                    TokenType::Cmd => {
-                        for frag in self.cmd_fragments(*arg_tok, config) {
-                            collect_substitution_segments_at(
-                                &walk,
-                                frag,
-                                &mut nested,
-                                0,
-                                NestedCommandRegion::Substitution,
-                                execution,
-                            );
-                            execution = execution.after_predecessor();
-                        }
-                    }
-                    // A quoted / bareword / compound word (`Esc`) may carry
-                    // live `[...]` substitutions (`log "got [HTTP::uri]"`).
-                    // The bare-`Cmd` walk never enters it, so its substitution
-                    // commands escape every per-command check (IRULE3102, W123,
-                    // …).  A braced `Str` data word's `[...]` is literal and is
-                    // skipped; braced *expr* args are covered by
-                    // `run_nested_expr_diagnostics`.
-                    TokenType::Esc => {
-                        let Some(arg_src) = Analyser::source_slice(&self.source, start, end) else {
-                            continue;
-                        };
-                        let first_read_end = if execution == InterpreterExecution::Protected {
-                            word_fragments
-                                .get(word_index)
-                                .into_iter()
-                                .flatten()
-                                .find(|fragment| fragment.token.kind == TokenType::Var)
-                                .map(|fragment| fragment.token.span.end())
-                        } else {
-                            None
-                        };
-                        let substitutions = if arg_src.contains('[') {
-                            top_level_cmd_subst_regions(arg_src)
-                        } else {
-                            Vec::new()
-                        };
-                        for (off, inner) in substitutions {
-                            let off = u32::try_from(off)
-                                .expect("byte offset fits in u32 for in-memory source");
-                            let base = arg_tok.span.start() + off;
-                            // The read can fail after substitutions inside its index
-                            // and before the next substitution in the word.
-                            if first_read_end.is_some_and(|end| end < base) {
-                                execution = execution.after_predecessor();
-                            }
-                            for seg in crate::segmenter::segment_commands_with_offset_and_config(
-                                inner, base, config,
-                            ) {
-                                collect_nested_segment(
-                                    &walk,
-                                    seg,
-                                    &mut nested,
-                                    0,
-                                    NestedCommandRegion::Substitution,
-                                    execution,
-                                );
-                                execution = execution.after_predecessor();
-                            }
-                        }
-                        if first_read_end.is_some() {
-                            execution = execution.after_predecessor();
-                        }
-                    }
-                    TokenType::Var => {
-                        execution = self.collect_variable_word_substitutions(
+                let fragments = word_fragments.get(word_index).map_or(&[], Vec::as_slice);
+                if arg_tok.kind == TokenType::Var {
+                    execution = self.collect_variable_word_substitutions(
+                        &walk,
+                        fragments,
+                        &mut nested,
+                        execution,
+                        scope_path,
+                    );
+                } else {
+                    for fragment in fragments {
+                        execution = collect_nested_word_token(
                             &walk,
-                            word_fragments.get(word_index).map_or(&[], Vec::as_slice),
+                            fragment.token,
                             &mut nested,
+                            0,
+                            NestedCommandRegion::Substitution,
                             execution,
-                            scope_path,
                         );
                     }
-                    _ => {}
                 }
             }
         }
@@ -4922,30 +4889,21 @@ impl Analyser {
         }
         let requires_binding = execution != InterpreterExecution::Definite;
         for fragment in fragments {
-            match fragment.token.kind {
-                TokenType::Var => {
-                    execution = execution.after_predecessor();
-                    if requires_binding {
-                        // Earlier substitutions can change the frame. Before
-                        // them, a dominating local write keeps the suffix possible.
-                        let name = walk.sm.token_text(fragment.token);
-                        if !out.is_empty() || !self.has_protected_local_value(name, scope_path) {
-                            return execution;
-                        }
-                    }
+            execution = collect_nested_word_token(
+                walk,
+                fragment.token,
+                out,
+                0,
+                NestedCommandRegion::Substitution,
+                execution,
+            );
+            if fragment.token.kind == TokenType::Var && requires_binding {
+                // Earlier substitutions can change the frame. Before
+                // them, a dominating local write keeps the suffix possible.
+                let name = walk.sm.token_text(fragment.token);
+                if !out.is_empty() || !self.has_protected_local_value(name, scope_path) {
+                    return execution;
                 }
-                TokenType::Cmd => {
-                    collect_substitution_segments_at(
-                        walk,
-                        fragment.token,
-                        out,
-                        0,
-                        NestedCommandRegion::Substitution,
-                        execution,
-                    );
-                    execution = execution.after_predecessor();
-                }
-                _ => {}
             }
         }
         execution
@@ -5400,7 +5358,14 @@ impl Analyser {
                 );
             }
             Some(Hook::InterpDelete) => {
-                self.handle_interp_delete_command(site.args, site.scope_path);
+                let resolved = resolved.to_owned();
+                self.record_interp_delete(
+                    &resolved,
+                    site.args,
+                    site.arg_tokens,
+                    site.arg_expand_in.get(1..).unwrap_or(&[]),
+                    site.scope_path,
+                );
             }
             _ => {}
         }
@@ -7208,6 +7173,71 @@ fn collect_substitution_segments_at(
     }
 }
 
+fn collect_nested_word_token(
+    walk: &NestedWalk<'_, '_>,
+    token: Token,
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    region: NestedCommandRegion,
+    execution: InterpreterExecution,
+) -> InterpreterExecution {
+    match token.kind {
+        TokenType::Cmd => {
+            collect_substitution_segments_at(walk, token, out, depth, region, execution);
+            execution.after_predecessor()
+        }
+        TokenType::Var => collect_array_index_commands(walk, token, out, depth, region, execution)
+            .after_predecessor(),
+        _ => execution,
+    }
+}
+
+/// A variable's index is evaluated before the variable read. Use the lexer's
+/// index walk so a nested read can stop substitutions written after it.
+fn collect_array_index_commands(
+    walk: &NestedWalk<'_, '_>,
+    token: Token,
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    region: NestedCommandRegion,
+    mut execution: InterpreterExecution,
+) -> InterpreterExecution {
+    use tcl_lexer::{ArrayIndexEnd, ArrayIndexSubstitution};
+
+    let source = walk.sm.text(token.span).as_bytes();
+    if token.content_offset != 1 || !source.contains(&b'[') {
+        return execution;
+    }
+    let open = tcl_lexer::bare_var_name_end(source, 1, walk.config.var_syntax);
+    let mut substitutions = Vec::new();
+    let scan = tcl_lexer::scan_array_index_substitutions(
+        source,
+        open,
+        walk.config.array_index,
+        walk.config.braced_var,
+        walk.config.var_syntax,
+        |substitution| substitutions.push(substitution),
+    );
+    if scan.end != ArrayIndexEnd::Closed(source.len()) || scan.invalid.is_some() {
+        return execution;
+    }
+    let offset = |relative| {
+        token.span.start() + u32::try_from(relative).expect("token byte offset fits in u32")
+    };
+    for substitution in substitutions {
+        if let ArrayIndexSubstitution::Command { start, end } = substitution {
+            let cmd = Token::with_content_offset(
+                TokenType::Cmd,
+                Span::new(offset(start), offset(end)),
+                1,
+            );
+            collect_substitution_segments_at(walk, cmd, out, depth, region, execution);
+        }
+        execution = execution.after_predecessor();
+    }
+    execution
+}
+
 /// Recurse into one (already-segmented) substitution command's nested
 /// ``[…]`` substitutions and registry-resolved bodies, then record the
 /// command itself.  All of these live inside an outer ``[…]`` (the entry
@@ -7238,15 +7268,8 @@ fn collect_nested_segment(
     }
     let seg = &nested.segment;
     // Nested ``[…]`` substitutions in any word of this command.
-    for tok in &seg.all_tokens {
-        match tok.kind {
-            TokenType::Cmd => {
-                collect_substitution_segments_at(walk, *tok, out, depth + 1, region, execution);
-                execution = execution.after_predecessor();
-            }
-            TokenType::Var => execution = execution.after_predecessor(),
-            _ => {}
-        }
+    for &token in &seg.all_tokens {
+        execution = collect_nested_word_token(walk, token, out, depth + 1, region, execution);
     }
     nested.execution = execution;
     // Registry-resolved body arguments (`[if {$c} {string index …}]`):
@@ -7470,18 +7493,17 @@ fn collect_nested_expression_segments(
     if expr.kind != TokenType::Str || walk.sm.token_text(expr).is_empty() {
         return;
     }
+    let execution = execution.within(InterpreterExecution::Possible);
     for segment in walk.syntax.segments(walk.sm, expr, walk.config).iter() {
         for &token in &segment.all_tokens {
-            if token.kind == TokenType::Cmd {
-                collect_substitution_segments_at(
-                    walk,
-                    token,
-                    out,
-                    depth,
-                    NestedCommandRegion::Expression,
-                    execution.within(InterpreterExecution::Possible),
-                );
-            }
+            collect_nested_word_token(
+                walk,
+                token,
+                out,
+                depth,
+                NestedCommandRegion::Expression,
+                execution,
+            );
         }
     }
 }
@@ -7589,57 +7611,6 @@ fn case_list_argument(
 
 fn case_script_token(case: &CaseListSpec, (text, token): &(String, Token)) -> Option<Token> {
     (case.fallthrough_body != Some(text.as_str()) && token.kind == TokenType::Str).then_some(*token)
-}
-
-/// Top-level ``[...]`` command-substitution regions in `text`, as
-/// `(inner_byte_offset, inner_text)` — the script *inside* the brackets and
-/// the offset of its first byte within `text`.  ``\\[`` / ``\\]`` escapes are
-/// honoured.  Only the *outermost* substitutions are returned; the caller's
-/// segment recursion descends any nested `[...]`.  Used to reach `[...]`
-/// embedded in a quoted / bareword word argument (`log "got [HTTP::uri]"`),
-/// which the bare-`Cmd`-token walk misses.
-///
-/// Braces are **not** treated as opaque here: this only runs on `Esc` words
-/// (quoted / bareword / compound).  A braced *word* is a `Str` token (handled
-/// elsewhere and excluded by the caller); inside a quoted or bareword context
-/// `{` / `}` are ordinary characters that do *not* suppress substitution, so
-/// `log "got { [HTTP::uri] }"` still executes — and must still be scanned.
-fn top_level_cmd_subst_regions(text: &str) -> Vec<(usize, &str)> {
-    let bytes = text.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'[' => {
-                let inner_start = i + 1;
-                let mut depth = 1i32;
-                let mut j = inner_start;
-                while j < bytes.len() && depth > 0 {
-                    match bytes[j] {
-                        b'[' => depth += 1,
-                        b']' => {
-                            depth -= 1;
-                            if depth == 0 {
-                                break;
-                            }
-                        }
-                        b'\\' if j + 1 < bytes.len() => j += 1,
-                        _ => {}
-                    }
-                    j += 1;
-                }
-                if depth == 0 && j <= bytes.len() {
-                    out.push((inner_start, &text[inner_start..j]));
-                    i = j + 1;
-                } else {
-                    i += 1;
-                }
-            }
-            b'\\' if i + 1 < bytes.len() => i += 2,
-            _ => i += 1,
-        }
-    }
-    out
 }
 
 /// Walk `text` looking for ``[cmd args...]`` command

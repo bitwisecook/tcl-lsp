@@ -218,7 +218,10 @@ fn w140_preserves_child_interpreters_after_protected_substitutions_2911() {
         ),
     ] {
         let diagnostics = lsp.open_ready(&unique_uri("tcl"), source);
-        let ranges: Vec<_> = with_code(&diagnostics, "W140").iter().map(diag_range).collect();
+        let ranges: Vec<_> = with_code(&diagnostics, "W140")
+            .iter()
+            .map(diag_range)
+            .collect();
         assert_eq!(ranges, expected, "{source}");
     }
 }

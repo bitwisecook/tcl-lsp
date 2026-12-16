@@ -166,6 +166,9 @@ pub(super) struct InterpState {
     /// a procedure or method body runs only when called, so a load-time
     /// `interp eval` cannot count on it (W140).
     pub load_time: bool,
+    /// A reached creation established this path, and no subsequent deletion
+    /// could have removed it. A later delete argument may rely on this fact.
+    pub proven_live: bool,
     /// The path `interp eval` names this interpreter by. The map holds the
     /// state under the command that handles it, which `rename c d` moves to
     /// `d` while the path stays `c`: tclsh 8.4.20 to 9.1.0 then run `d eval`
