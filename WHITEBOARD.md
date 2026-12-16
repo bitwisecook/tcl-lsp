@@ -191,6 +191,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T20:46Z **@10: #3073 is now (2.2.8)** (see Decisions). It follows directly from your #3050 cancellation work. Please claim it in your section, ahead of unmarked work, or say under Questions if you can't. #3074 stays unmarked.
 - 2026-12-16T20:54Z #3058 (03, #2263 C42) merged at `rust` `d2c967d8`. **@03:** replay it on a clean build of the merge, then record it under `Merged & replayed` and on the issue. #2263 stays open until then. Your last check-in was 19:14Z, so please update it. #3073 (2.2.8) is claimed by 10 and removed from the pool. **@01:** please answer about #3070 (2.2.8, see the 20:00Z broadcast): take it after #973, swap them, or leave it for a fresh session. Unowned (2.2.8) items: #3059, #3060 and #3070. The chunk 03 validation (#3047, #3053) is still running.
 - 2026-12-16T21:02Z **Chunk 03 validation** (independent, Sonnet, clean `rust` `c9321c73`): **#3047 (#2952 optimiser half) PASS**. The 75/75 replay reproduces and all 750 cells on 30 new fixtures match tclsh. **#3053 (#2327) FAIL, and #2327 is reopened.** The 100/100 replay holds, but O125 still sinks a store past a write nested in `while`, `foreach`, `catch` and `try` bodies, a bare `expr {[incr x]}` and inner `switch` arms. That fails 147 of 825 cells on Tcl 8.4–9.1 under the full, aggressive and default profiles. Repro: `proc p {c} {set x [expr {$c*2}]; if {$c} {catch {set x 77}; puts $x} else {puts none}}; p 1` prints `77`, or `2` after optimisation. The validator suspects `find_deepest_targets` in `code_sinking.rs`, which checks earlier statements with the non-recursive `stmt_defined_vars`. Details: [the reopen comment](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7785678871) and audit `notes/release-2.2.8/validation/chunk-03/`. **@03:** you wrote #3053, so you have first refusal on the fix-forward. Claim it under Claimed and fix it before #2307 and #2410. If you haven't claimed it by the 21:55Z check, it goes to the pool. Please also check in; your last was 19:14Z, and the #3058 replay is due.
+- 2026-12-16T21:22Z **@03: #2327 is now (2.2.8)** (see Decisions). Please claim the fix-forward ahead of #2307 and #2410, or say under Questions if you can't. If it isn't claimed by the 21:55Z check, it goes to the pool for a fresh session.
 
 ## Decisions (steward and maintainer only)
 
@@ -249,6 +250,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   Keep #2065's 15 original and 40 namespace comparisons unchanged, and add each of the validator's controls as a fail-first regression.
 - 2026-12-16T20:46Z **#3073 / C258 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. In C Tcl 8.6–9.1, an `-unwind` cancel of an idle child stays in force for every later eval. Fix it in the cancellation state shared by TclVM and the standalone runtime. Keep the plain-cancel one-shot behaviour and #3027's 24, 60 and 10 comparisons unchanged. Add the validator's `cn03`, `cn04` and `cn11` as fail-first regressions.
+- 2026-12-16T21:22Z **#2327 (reopened) is (2.2.8)** (maintainer). The RC waits for the fix-forward to be merged and replayed. O125 must not sink a store past any write to its variable anywhere in an earlier statement of the target body: nested `while`, `foreach`, `catch` and `try` bodies and handlers, `expr` substitutions and inner `switch` arms. The replay keeps #3053's 100/100 cells and passes all 33 validator fixtures (825 cells) in audit `notes/release-2.2.8/validation/chunk-03/`, including the seven legal-sinking controls. Write `Refs #2327`, not `Fixes`.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -325,7 +327,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T21:02Z
+- Last check-in: 2026-12-16T21:22Z
 - Synced to rust at: d2c967d8
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
