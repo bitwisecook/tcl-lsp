@@ -298,7 +298,10 @@ script. The analyser reads these keys at each subsequent dispatch. Reading
 the map leaves the evidence in force. A later assignment that can execute
 expires it, so a saved map restoration falls back to the release-specific
 registry signature. A bare receiver can reach the global builtin through
-normal namespace command lookup.
+normal namespace command lookup. An explicit subcommand list can restrict
+access to mapped keys. When a reachable assignment may impose that
+restriction, W001 stops using the added keys until a definite empty list
+restores map-based dispatch.
 
 ### 3.5 Nested definitions and body namespaces
 

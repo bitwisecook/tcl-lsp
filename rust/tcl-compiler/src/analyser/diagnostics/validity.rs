@@ -1595,11 +1595,11 @@ impl Analyser {
         if shape_exempt_from_w001(&sig, first_arg) {
             return;
         }
-        if !self.ensemble_overlay_keys.is_empty()
+        if !self.load_time_ensemble_maps.is_empty()
             && self
                 .load_time_ensemble_key(cmd_name, cmd_tok.span.start(), scope_path)
-                .and_then(|key| self.ensemble_overlay_keys.get(&key))
-                .is_some_and(|keys| keys.contains(first_arg))
+                .and_then(|key| self.load_time_ensemble_maps.get(&key))
+                .is_some_and(|map| !map.possibly_restricted && map.added_keys.contains(first_arg))
         {
             return;
         }

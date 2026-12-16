@@ -4265,6 +4265,7 @@ impl Analyser {
             };
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
+            let single = single_words.get(option_start + i + 1) == Some(&true);
             match spec.name {
                 // `-command NAME` names the ensemble command — its namespace
                 // is recorded so `<ns> sub` calls resolve.  A dynamic value
@@ -4287,7 +4288,6 @@ impl Analyser {
                 "-map" => {
                     if let Some((value, tok)) = value.zip(value_tok) {
                         explicit_table = true;
-                        let single = single_words.get(option_start + i + 1) == Some(&true);
                         self.record_ensemble_map_option(
                             value,
                             tok,
@@ -4303,14 +4303,13 @@ impl Analyser {
                 "-subcommands" => {
                     if let Some((value, tok)) = value.zip(value_tok) {
                         explicit_table = true;
-                        if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
-                            self.record_ensemble_subcommands(
-                                &text,
-                                text_tok,
-                                &ns_prefix,
-                                ensemble_key.as_deref(),
-                            );
-                        }
+                        self.record_ensemble_subcommands_option(
+                            value,
+                            tok,
+                            single,
+                            &ns_prefix,
+                            (ensemble_key.as_deref(), overlay_key.as_deref()),
+                        );
                     }
                 }
                 "-prefixes" => self.record_ensemble_prefixes(value, ensemble_key.as_deref()),
@@ -4338,6 +4337,37 @@ impl Analyser {
         }
         if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
             self.record_ensemble_map_targets(&text, text_tok, scope_path, ensemble_key);
+        }
+    }
+
+    fn record_ensemble_subcommands_option(
+        &mut self,
+        value: &str,
+        tok: Token,
+        single_value: bool,
+        ns_prefix: &str,
+        (ensemble_key, overlay_key): (Option<&str>, Option<&str>),
+    ) {
+        if let Some(key) = overlay_key
+            && self.interpreter_execution != InterpreterExecution::Skipped
+        {
+            // Only a guaranteed empty list restores dispatch through the map.
+            let clears = self.interpreter_execution == InterpreterExecution::Definite
+                && single_value
+                && value.bytes().all(tcl_syntax::list::is_list_space);
+            if clears {
+                if let Some(map) = self.load_time_ensemble_maps.get_mut(key) {
+                    map.possibly_restricted = false;
+                }
+            } else {
+                self.load_time_ensemble_maps
+                    .entry(key.to_owned())
+                    .or_default()
+                    .possibly_restricted = true;
+            }
+        }
+        if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
+            self.record_ensemble_subcommands(&text, text_tok, ns_prefix, ensemble_key);
         }
     }
 
@@ -4480,7 +4510,12 @@ impl Analyser {
         if self.interpreter_execution == InterpreterExecution::Skipped {
             return;
         }
-        self.ensemble_overlay_keys.remove(key);
+        if let Some(map) = self.load_time_ensemble_maps.get_mut(key) {
+            map.added_keys.clear();
+            if !map.possibly_restricted {
+                self.load_time_ensemble_maps.remove(key);
+            }
+        }
         if self.conditional_depth != 0
             || self.control_flow_body_depth != 0
             || !self.interpreter_execution.is_definite()
@@ -4506,7 +4541,10 @@ impl Analyser {
             })
             .collect::<Option<std::collections::HashSet<_>>>();
         if let Some(keys) = keys {
-            self.ensemble_overlay_keys.insert(key.to_owned(), keys);
+            self.load_time_ensemble_maps
+                .entry(key.to_owned())
+                .or_default()
+                .added_keys = keys;
         }
     }
 

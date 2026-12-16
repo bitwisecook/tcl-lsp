@@ -124,6 +124,14 @@ pub(super) struct PendingEnsembleSubcommand {
     pub argc: Option<usize>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub(super) struct LoadTimeEnsembleMap {
+    /// Literal keys contributed by the last dictionary replacement assignment.
+    pub added_keys: HashSet<String>,
+    /// A reachable assignment may limit dispatch to explicit subcommands.
+    pub possibly_restricted: bool,
+}
+
 /// One W315 candidate from an `oo::objdefine` walk, held
 /// until the whole document is walked so
 /// [`Analyser::flush_objdefine_abort_diagnostics`] can consult
@@ -1027,10 +1035,8 @@ pub struct Analyser {
     /// ...` → target) is still flagged, mirroring a literal call to the
     /// target.
     pub ensemble_command_maps: HashMap<String, HashMap<String, String>>,
-    /// Literal keys contributed by a dictionary replacement in the current
-    /// load-time ensemble map assignment. W001 consumes these while walking
-    /// the load script. An opaque assignment expires the previous proof.
-    pub(super) ensemble_overlay_keys: HashMap<String, HashSet<String>>,
+    /// Map additions and dispatch restrictions that W001 reads during load.
+    pub(super) load_time_ensemble_maps: HashMap<String, LoadTimeEnsembleMap>,
     /// Vars where ``oo::objdefine`` was applied — the per-instance
     /// method table may extend the class definition.
     pub objdefined_vars: HashSet<String>,
@@ -1942,7 +1948,7 @@ impl Analyser {
             class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
-            ensemble_overlay_keys: HashMap::new(),
+            load_time_ensemble_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),
             export_word_references: HashSet::new(),
@@ -3813,7 +3819,7 @@ impl Analyser {
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
-        self.ensemble_overlay_keys.clear();
+        self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
