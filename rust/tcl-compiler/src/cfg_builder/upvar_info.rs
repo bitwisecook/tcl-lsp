@@ -607,7 +607,15 @@ pub fn collect_upvar_targets_with_registry(
     registry: &CommandRegistry,
 ) -> UpvarInfo {
     let mut substitutions = BodySubstitutions::new(registry);
-    collect_upvar_targets_inner(body, params, registry, None, "::", &mut substitutions)
+    collect_upvar_targets_inner(
+        body,
+        params,
+        registry,
+        None,
+        "::",
+        &mut substitutions,
+        false,
+    )
 }
 
 /// Whole-module counterpart which can prove the live binding of a
@@ -619,6 +627,7 @@ pub(super) fn collect_upvar_targets_with_bindings(
     bindings: &ModuleCommandBindings,
     namespace: &str,
     substitutions: &mut BodySubstitutions<'_>,
+    alias_trace: bool,
 ) -> UpvarInfo {
     collect_upvar_targets_inner(
         body,
@@ -627,6 +636,7 @@ pub(super) fn collect_upvar_targets_with_bindings(
         Some(bindings),
         namespace,
         substitutions,
+        alias_trace,
     )
 }
 
@@ -637,10 +647,12 @@ fn collect_upvar_targets_inner(
     bindings: Option<&ModuleCommandBindings>,
     namespace: &str,
     substitutions: &mut BodySubstitutions<'_>,
+    alias_trace: bool,
 ) -> UpvarInfo {
     let mut info = UpvarInfo::default();
     let mut statements = body.statements.as_slice();
-    if let Some(bindings) = bindings
+    if !alias_trace
+        && let Some(bindings) = bindings
         && let Some((first, rest)) = statements.split_first()
         && let Some(formal) = caller_list_formal(first, params, registry, bindings, namespace)
     {
@@ -685,8 +697,7 @@ fn caller_list_formal<'a>(
     let [item] = iterator.vars.as_slice() else {
         return None;
     };
-    if bindings.alias_write_may_be_traced()
-        || params.contains(item)
+    if params.contains(item)
         || !is_var_name(item)
         || item.contains(':')
         || is_variadic_formal_name(item)
@@ -2198,7 +2209,8 @@ mod tests {
     fn module_proc_info(src: &str, qname: &str) -> UpvarInfo {
         let registry = CommandRegistry::build_default();
         let module = lower_to_ir(src, &registry);
-        let bindings = ModuleCommandBindings::analyse(&module, &registry);
+        let (bindings, alias_trace) =
+            ModuleCommandBindings::analyse_with_alias_trace(&module, &registry);
         let procedure = module.procedures.get(qname).expect("procedure");
         collect_upvar_targets_with_bindings(
             &procedure.body,
@@ -2207,6 +2219,7 @@ mod tests {
             &bindings,
             &procedure.execution_namespace,
             &mut BodySubstitutions::new(&registry),
+            alias_trace,
         )
     }
 
