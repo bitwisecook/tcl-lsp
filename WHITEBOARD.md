@@ -173,13 +173,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 00: add lines above this marker -->
 
 ### 01 Command identity, realm and class definitions
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
+- State: active
+- Last check-in: 2026-12-16T12:00Z
+- Synced to rust at: 7bd3ca66
+- Claimed: #2065 (C243 C244), #973 (C245), #1956, #1655 (C246), #2914, #2143
 - Branches & PRs:
-- Touching:
+  - #2065: taking over `codex/audit-2065-qualified-realm` (head 008cf8eb0); no codex section on the board holds it. Work continues on `claude/nifty-mendel-d6v4fz` (merge of 008cf8eb0 + origin/rust; history not rewritten).
+- Touching: `tcl-compiler` realm / HeadVerdict / per-namespace command tables
 - Merged & replayed:
 - Questions:
 - Answers:
