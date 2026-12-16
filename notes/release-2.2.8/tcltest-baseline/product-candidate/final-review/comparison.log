@@ -1,0 +1,3 @@
+100 rows, 100 expected-position matches, 100 CLI/LSP start-position matches, 0 rows with suppressed W210
+65 rows changed from the archived baseline across 13 fixtures
+Changed fixtures: 2117-imported-early (5), 2117-qualified-early (5), 2117-missing (5), 2912-exact (5), 2913-exact (5), 2913-first-removed (5), 2915-exact (5), 2915-imported (5), 2959-order-imported (5), 2959-order-qualified (5), 2959-nested-setup-imported (5), 2959-nested-setup-qualified (5), 2286-m1 (5)

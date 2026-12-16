@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on build directory
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 4m 09s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 8 tests
+test undescribed_script_word_bindings_no_false_w210::a_nested_set_a_loop_variable_and_a_catch_operand_are_not_read_before_set ... ok
+test undescribed_script_word_bindings_no_false_w210::a_name_the_word_never_binds_still_warns ... ok
+test undescribed_script_word_bindings_no_false_w210::a_tcltest_list_loop_retains_early_exit_and_empty_controls ... ok
+test undescribed_script_word_bindings_no_false_w210::a_tcltest_body_is_silent_in_either_spelling ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_reports_reads_around_uncertain_dispatch ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_body_reads_follow_positioned_existence_guards ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_initial_loop_entry_and_opaque_caller_scripts ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_scripts_keep_bindings_on_selected_control_paths ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 274 filtered out; finished in 0.94s
+
