@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `f044178b6` products pass nine Tcllib corpus rows and nine namespace receiver CLI and settled LSP comparisons on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. The new inline member timing test failed as expected on `f7682c3a3`, assigning immediate timing to a stored constructor. Candidate `da594d8a6` describes immediate definition scripts and deferred inline members in the shared registry body grammar. All 1,090 registry library tests and 72 pinned native controls passed. Fresh product builds are running before the corpus replay, touched suites and gates. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `da594d8a6` products passed nine Tcllib navigation runs and nine namespace receiver CLI and settled LSP comparisons on Tcl 8.6, 9.0 and 9.1. The Tool navigation and inherited Clay controls passed. The shared registry timing grammar passed all 1,090 library tests and 72 pinned native controls. A fresh registry test then reproduced one callback-classification gap. All four definers list stored inline methods as callbacks, while the after idle registration control passes. The structural definition descriptor provides the classification. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
@@ -2237,6 +2237,6 @@
   },
   "3039": {
     "status": "reproduced",
-    "note": "The fresh Tcl 8.6, 9.0 and 9.1 CLI reports four W120 warnings after the actual Tcllib packages are already required. Settled LSP is clear. With the requires removed, both products suggest three namespace prefixes that Tcllib does not provide. All six supported Tcl 8.6–9.1 references pass the loaded case and fail the missing-package control. [Repros and commands](notes/3039/README.md)."
+    "note": "The fresh Tcl 8.6, 9.0 and 9.1 CLI reports four W120 warnings after the actual Tcllib packages are already required. Settled LSP is clear. With the requires removed, both products suggest three namespace prefixes that Tcllib does not provide. All six supported Tcl 8.6–9.1 references pass the loaded case and fail the missing-package control. Fresh `da594d8a6` also reproduces W120 on direct TclOO create calls for the three channel and transform classes. All six supported Tcl pins create the objects successfully. [Repros and commands](notes/3039/README.md)."
   }
 }
