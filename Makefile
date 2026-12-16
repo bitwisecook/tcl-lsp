@@ -1611,10 +1611,14 @@ check-all: ## Full lint + typecheck: TypeScript (extension, report UI, spec stud
 	@$(MAKE) -j $(NPROC) _prep-pr-checks check-rust xtask-workflow-sync lint-py typecheck-py
 	@echo "==> check-all: PASSED"
 
-ensure-test-deps: ## Install optional host test deps for the host platform
+.PHONY: ensure-bigip-control-rs
+ensure-bigip-control-rs: ## Fetch the tagged BIG-IP Rust dependencies
+	@bash "$(ROOT)scripts/dev/sync-bigip-control-rs.sh"
+
+ensure-test-deps: ensure-bigip-control-rs ## Install optional host test deps for the host platform
 	@bash $(ROOT)scripts/dev/ensure-test-deps.sh
 
-install-test-deps: ## Install EVERYTHING the full test suite needs (system toolchain) on Debian/Ubuntu, Fedora/CentOS/RHEL, or macOS Homebrew
+install-test-deps: ensure-bigip-control-rs ## Install EVERYTHING the full test suite needs (system toolchain) on Debian/Ubuntu, Fedora/CentOS/RHEL, or macOS Homebrew
 	@echo "==> install-test-deps: installing system toolchain"
 	@bash $(ROOT)scripts/dev/ensure-test-deps.sh
 	@echo "==> install-test-deps: done — run 'make check-all test-ext test-rust runtime-rust-test test-emacs' next"
