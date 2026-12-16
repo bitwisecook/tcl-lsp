@@ -1,0 +1,102 @@
+# replay.sh on a clean debug build of rust e48bf4fc (#3053 merge), 2026-12-16T18:19Z
+# fixtures: notes/2327/fixtures/*.tcl; total=100 changed=0
+glob-subject-top 8.4 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.4 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.4 full rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.4 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.4 default rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.5 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.5 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.5 full rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.5 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.5 default rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.6 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.6 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.6 full rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.6 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 8.6 default rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.0 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.0 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.0 full rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.0 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.0 default rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.1 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.1 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.1 full rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.1 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+glob-subject-top 9.1 default rewrites=0 rc=0/0 out=two 2|/two 2|
+nested-arm 8.4 readability rewrites=0 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.4 standard rewrites=1 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.4 full rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.4 aggressive rewrites=6 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.4 default rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.5 readability rewrites=0 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.5 standard rewrites=1 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.5 full rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.5 aggressive rewrites=6 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.5 default rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.6 readability rewrites=0 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.6 standard rewrites=1 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.6 full rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.6 aggressive rewrites=6 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 8.6 default rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.0 readability rewrites=0 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.0 standard rewrites=1 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.0 full rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.0 aggressive rewrites=6 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.0 default rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.1 readability rewrites=0 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.1 standard rewrites=1 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.1 full rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.1 aggressive rewrites=6 rc=0/0 out=a|a|3|/a|a|3|
+nested-arm 9.1 default rewrites=3 rc=0/0 out=a|a|3|/a|a|3|
+switch-subject 8.4 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.4 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.4 full rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.4 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.4 default rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.5 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.5 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.5 full rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.5 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.5 default rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.6 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.6 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.6 full rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.6 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 8.6 default rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.0 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.0 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.0 full rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.0 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.0 default rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.1 readability rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.1 standard rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.1 full rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.1 aggressive rewrites=0 rc=0/0 out=two 2|/two 2|
+switch-subject 9.1 default rewrites=0 rc=0/0 out=two 2|/two 2|
+target-arm 8.4 readability rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.4 standard rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.4 full rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.4 aggressive rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.4 default rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.5 readability rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.5 standard rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.5 full rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.5 aggressive rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.5 default rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.6 readability rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.6 standard rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.6 full rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.6 aggressive rewrites=0 rc=0/0 out=two|/two|
+target-arm 8.6 default rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.0 readability rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.0 standard rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.0 full rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.0 aggressive rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.0 default rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.1 readability rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.1 standard rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.1 full rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.1 aggressive rewrites=0 rc=0/0 out=two|/two|
+target-arm 9.1 default rewrites=0 rc=0/0 out=two|/two|
