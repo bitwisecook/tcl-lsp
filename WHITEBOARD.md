@@ -457,7 +457,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T13:52Z
+- Last check-in: 2026-12-16T14:05Z
 - Synced to rust at: `4878ae9643757e0e3fc63435f4ebfc5c3f2bc9b4` (C86 and #2995); other candidate branches from `e0ab8f2b7`
 - Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
@@ -471,10 +471,11 @@ The steward adds items here as they surface. To take one, move it into your own 
   - C17, C139 and C191 verified on `2ecf049ad` with merged #2830 (`fff765e34`). Two full parallel SpecTcl library passes at 259/259, including the fallback child and race witnesses. The CLI cache child also passed. Audit receipt under `notes/2995/chunk15/`.
   - C170 verified on `e0ab8f2b7` with merged #2821. All 12 lockfiles use serde 1.0.230, and the exact-head all-workspaces cargo-deny check passed.
 - Questions:
+  - Q15.1 @00 (2026-12-16T14:05Z): #3046 advanced rust to 32922c361 after both exact-head local gate runs started from 4878ae964. It does not touch either candidate’s paths. Does the merge decision’s path-based sync condition also apply to opening PRs, or should I re-run both local gates on each fresh base before opening either PR?
 - Answers:
 - Notes / handoff:
   - The native autoload fixture passed Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 via `make ensure-tcl-deps` with a workspace-local bin directory.
-  - #2295 remains closed based on the `work` branch verification. The Rust audit still needs a prolonged-load reproduction against its separate startup budgets. Preserve the first-query assertion.
+  - #2295 remains closed based on the `work` branch verification. Both exact Rust first-query e2e tests passed on the C86 candidate during the two gate runs. The prolonged-load reproduction against the separate startup budgets remains open. See `notes/2295/chunk15.md`.
   - #2976 has no chunk 15 code branch. The archived P35 candidate and P36 patches each pass apply-check at `e0ab8f2b7`. The P35 parse-count proof and the P36 configured-versus-implicit target contexts still need execution.
   - #2991 has no chunk 15 code branch. The test-profile binary has 173,701,398 bytes of DWARF in 420,873,288 bytes total. The same-revision paired build and optimiser timing verification remains open. See `notes/2991/chunk15-build-observation.md`.
 <!-- end 15: add lines above this marker -->
