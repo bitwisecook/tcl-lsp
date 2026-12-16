@@ -261,6 +261,11 @@ fn replay_keeps_the_identity_of_an_outside_autoload_target() {
     let (_, bundle) = scratch.report(&["main.tcl"]);
     let external = edge(&bundle, "autoLoad", "external_probe");
     assert_eq!(external["reason"], "outsideWorkspace");
+    let index = external["tclIndex"].as_str().expect("autoload index");
+    assert!(
+        !Path::new(index).is_absolute(),
+        "absolute autoload index: {index}"
+    );
     scratch.assert_replays();
     assert_eq!(external["target"], "external.tcl");
     assert_eq!(external["targetBase"], "tclIndex");
