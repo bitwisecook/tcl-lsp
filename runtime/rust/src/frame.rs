@@ -142,6 +142,20 @@ pub enum VarError {
 
 // VarTable — the per-frame / per-namespace name→cell store + cell mechanics.
 
+struct ElementBinding {
+    id: VarId,
+    traced: bool,
+}
+
+impl ElementBinding {
+    fn new(traced: bool) -> Self {
+        Self {
+            id: fresh_var_id(),
+            traced,
+        }
+    }
+}
+
 /// One addressable cell of a [`VarTable`]: the name it is bound to and the
 /// variable currently in it, if any.
 ///
@@ -166,7 +180,7 @@ struct Cell {
     /// Stable identities of the current array elements. Values stay in
     /// [`Var::Array`]; this parallel identity table lets a trace-aware read tell
     /// an unset-and-recreated element from the one selected before its callback.
-    element_ids: BTreeMap<Vec<u8>, VarId>,
+    element_bindings: BTreeMap<Vec<u8>, ElementBinding>,
     array_state: Option<Box<ArrayState>>,
     /// Per-element trace reads currently retaining the selected cell. Tcl
     /// refills that cell when its own callback unsets and recreates the element.
@@ -208,6 +222,10 @@ struct Cell {
 }
 
 impl Cell {
+    fn element_id(&self, key: &[u8]) -> Option<VarId> {
+        self.element_bindings.get(key).map(|binding| binding.id)
+    }
+
     fn is_bound(&self) -> bool {
         self.var.is_some()
             || [&self.holders, &self.element_holders]
@@ -255,7 +273,7 @@ impl VarTable {
             var: None,
             binding_id: None,
             operation_refs: 0,
-            element_ids: BTreeMap::new(),
+            element_bindings: BTreeMap::new(),
             array_state: None,
             element_operation_refs: BTreeMap::new(),
             constant: false,
@@ -312,13 +330,13 @@ impl VarTable {
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
         }
-        cell.element_ids.clear();
+        cell.element_bindings.clear();
         cell.element_operation_refs.clear();
         cell.array_state = if let Var::Array(elements) = &var {
             let mut state = Box::<ArrayState>::default();
-            cell.element_ids
-                .extend(elements.keys().cloned().map(|key| (key, fresh_var_id())));
             for key in elements.keys() {
+                cell.element_bindings
+                    .insert(key.clone(), ElementBinding::new(false));
                 state.insert(key);
             }
             Some(state)
@@ -338,7 +356,7 @@ impl VarTable {
         }
         cell.hold = None;
         cell.element_holders = None;
-        cell.element_ids.clear();
+        cell.element_bindings.clear();
         cell.element_operation_refs.clear();
         cell.array_state = None;
         cell.var.take()
@@ -406,7 +424,7 @@ impl VarTable {
         let slot = *self.slots.get(name)?;
         let cell = &self.cells[slot];
         matches!(cell.var.as_ref(), Some(Var::Array(map)) if map.contains_key(key))
-            .then(|| cell.element_ids.get(key).copied())
+            .then(|| cell.element_id(key))
             .flatten()
     }
 
@@ -415,7 +433,7 @@ impl VarTable {
             return false;
         };
         let cell = &mut self.cells[slot];
-        if cell.element_ids.get(key) != Some(&id) {
+        if cell.element_id(key) != Some(id) {
             return false;
         }
         *cell.element_operation_refs.entry(key.to_vec()).or_default() += 1;
@@ -427,7 +445,7 @@ impl VarTable {
             return;
         };
         let cell = &mut self.cells[slot];
-        if cell.element_ids.get(key) != Some(&id) {
+        if cell.element_id(key) != Some(id) {
             return;
         }
         let Some(count) = cell.element_operation_refs.get_mut(key) else {
@@ -440,8 +458,12 @@ impl VarTable {
                 cell.var.as_ref(),
                 Some(Var::Array(elements)) if elements.contains_key(key)
             );
-            if !defined {
-                cell.element_ids.remove(key);
+            let traced = cell
+                .element_bindings
+                .get(key)
+                .is_some_and(|binding| binding.traced);
+            if !defined && !traced {
+                cell.element_bindings.remove(key);
                 if let Some(state) = &mut cell.array_state {
                     state.discard_undefined(key);
                 }
@@ -460,7 +482,7 @@ impl VarTable {
     ) -> Option<*mut TclObj> {
         let slot = *self.slots.get(name)?;
         let cell = &self.cells[slot];
-        if cell.binding_id != Some(array) || cell.element_ids.get(key) != Some(&element) {
+        if cell.binding_id != Some(array) || cell.element_id(key) != Some(element) {
             return None;
         }
         match cell.var.as_ref()? {
@@ -620,8 +642,9 @@ impl VarTable {
                     if let Some(old) = map.insert(key.to_vec(), obj) {
                         unsafe { obj::decr_ref_count(old) };
                     }
-                    if fresh && !cell.element_ids.contains_key(key) {
-                        cell.element_ids.insert(key.to_vec(), fresh_var_id());
+                    if fresh && !cell.element_bindings.contains_key(key) {
+                        cell.element_bindings
+                            .insert(key.to_vec(), ElementBinding::new(false));
                         if let Some(state) = &mut cell.array_state {
                             state.insert(key);
                         }
@@ -676,7 +699,7 @@ impl VarTable {
         Err(classify_miss(
             VarOp::Read,
             shape,
-            key.map(|key| cell.element_ids.contains_key(key)),
+            key.map(|key| cell.element_bindings.contains_key(key)),
         ))
     }
 
@@ -724,12 +747,15 @@ impl VarTable {
     ) -> Result<(), VarError> {
         self.ensure_array(name)?;
         let cell = &mut self.cells[self.slots[name]];
-        if let std::collections::btree_map::Entry::Vacant(entry) =
-            cell.element_ids.entry(key.to_vec())
-        {
-            entry.insert(fresh_var_id());
-            if let Some(state) = &mut cell.array_state {
-                state.insert(key);
+        match cell.element_bindings.entry(key.to_vec()) {
+            std::collections::btree_map::Entry::Occupied(mut entry) => {
+                entry.get_mut().traced = true;
+            }
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                entry.insert(ElementBinding::new(true));
+                if let Some(state) = &mut cell.array_state {
+                    state.insert(key);
+                }
             }
         }
         Ok(())
@@ -744,10 +770,12 @@ impl VarTable {
         let Some(Var::Array(elements)) = &cell.var else {
             return;
         };
-        if !elements.contains_key(key)
-            && !cell.element_operation_refs.contains_key(key)
-            && cell.element_ids.remove(key).is_some()
-        {
+        let Some(binding) = cell.element_bindings.get_mut(key) else {
+            return;
+        };
+        binding.traced = false;
+        if !elements.contains_key(key) && !cell.element_operation_refs.contains_key(key) {
+            cell.element_bindings.remove(key);
             if let Some(state) = &mut cell.array_state {
                 state.discard_undefined(key);
             }
@@ -763,10 +791,13 @@ impl VarTable {
         let Some(Var::Array(map)) = cell.var.as_mut() else {
             return false;
         };
+        if let Some(binding) = cell.element_bindings.get_mut(key) {
+            binding.traced = false;
+        }
         if let Some(state) = &mut cell.array_state {
             if cell.element_operation_refs.contains_key(key) {
                 state.invalidate_searches();
-            } else if cell.element_ids.remove(key).is_some() {
+            } else if cell.element_bindings.remove(key).is_some() {
                 state.remove(key);
             }
         }
@@ -799,7 +830,7 @@ impl VarTable {
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
         }
-        cell.element_ids.clear();
+        cell.element_bindings.clear();
         cell.element_operation_refs.clear();
         cell.array_state = None;
         if let Some(old) = cell.var.replace(Var::Link(link)) {

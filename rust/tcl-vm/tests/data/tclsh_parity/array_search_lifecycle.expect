@@ -60,6 +60,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 8.4 stdin ====
 array 1 {first second}
 start 0 1
@@ -122,6 +125,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 8.5 file ====
 array 1 {first second}
 start 0 1
@@ -184,6 +190,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 8.5 stdin ====
 array 1 {first second}
 start 0 1
@@ -246,6 +255,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 8.6 file ====
 array 1 {first second}
 start 0 1
@@ -309,6 +321,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 8.6 stdin ====
 array 1 {first second}
 start 0 1
@@ -372,6 +387,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 9.0 file ====
 array 1 {first second}
 start 0 1
@@ -435,6 +453,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 9.0 stdin ====
 array 1 {first second}
 start 0 1
@@ -498,6 +519,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 9.1 file ====
 array 1 {first second}
 start 0 1
@@ -561,6 +585,9 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}
 ==== 9.1 stdin ====
 array 1 {first second}
 start 0 1
@@ -624,3 +651,6 @@ defined 1
 visited live 0
 afterRemoval 0
 1 entries in table, 4 buckets
+retraced {y Y} 1
+2 entries in table, 4 buckets
+{read logArraySearch}

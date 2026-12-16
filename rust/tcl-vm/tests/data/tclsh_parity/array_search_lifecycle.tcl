@@ -134,3 +134,14 @@ trace remove variable tracedArray(shell) read logArraySearch
 puts [list afterRemoval [array anymore tracedArray $search]]
 puts [lindex [split [array statistics tracedArray] "\n"] 0]
 array donesearch tracedArray $search
+
+# A trace installed during a read keeps the refilled undefined element alive.
+proc retraceElement {base key op} {
+    unset ::retraceArray($key)
+    trace add variable ::retraceArray($key) read logArraySearch
+}
+array set retraceArray {x X y Y}
+trace add variable retraceArray(x) read retraceElement
+puts [list retraced [array get retraceArray] [array size retraceArray]]
+puts [lindex [split [array statistics retraceArray] "\n"] 0]
+puts [trace info variable retraceArray(x)]
