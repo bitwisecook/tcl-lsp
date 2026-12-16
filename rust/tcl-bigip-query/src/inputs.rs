@@ -220,16 +220,21 @@ pub fn parse_csv(
     headers: Option<&[String]>,
     source: &str,
 ) -> Result<Value, QueryError> {
-    let parsed_rows = read_csv_records(text);
-    // Keep only rows where at least one cell is non-whitespace.
-    let rows: Vec<Vec<String>> = parsed_rows
-        .into_iter()
-        .filter(|row| row.iter().any(|cell| !cell.trim().is_empty()))
-        .collect();
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .from_reader(text.as_bytes());
+    let mut rows = Vec::new();
+    for record in reader.records() {
+        let record = record.map_err(|error| QueryError::eval(format!("{source}: {error}")))?;
+        if record.iter().any(|cell| !cell.trim().is_empty()) {
+            rows.push(record);
+        }
+    }
     if rows.is_empty() {
         return Ok(Value::List(Vec::new()));
     }
-    let (headers, data_rows): (Vec<String>, &[Vec<String>]) = match headers {
+    let (headers, data_rows): (Vec<String>, &[csv::StringRecord]) = match headers {
         None => {
             let hdrs: Vec<String> = rows[0].iter().map(|h| h.trim().to_string()).collect();
             (hdrs, &rows[1..])
@@ -246,87 +251,20 @@ pub fn parse_csv(
     for row in data_rows {
         let mut record: indexmap::IndexMap<String, Value> = indexmap::IndexMap::new();
         for (i, name) in headers.iter().enumerate() {
-            let cell = row.get(i).cloned().unwrap_or_default();
+            let cell = row.get(i).unwrap_or_default().to_owned();
             record.insert(name.clone(), Value::Str(cell));
         }
         if row.len() > width {
-            let extra: Vec<Value> = row[width..].iter().map(|c| Value::Str(c.clone())).collect();
+            let extra = row
+                .iter()
+                .skip(width)
+                .map(|cell| Value::Str(cell.to_owned()))
+                .collect();
             record.insert("_extra".to_string(), Value::List(extra));
         }
         out.push(Value::Object(record));
     }
     Ok(Value::List(out))
-}
-
-/// Parse CSV text into rows of cells, following RFC 4180
-/// defaults (`"`-quoting, `""` escapes a quote, embedded
-/// commas / newlines inside quotes).
-///
-/// Records are split on `\r\n`,
-/// `\r`, or `\n` (outside quotes) and a quoted field's embedded
-/// newlines are treated literally. A trailing newline does not produce an extra
-/// empty record.
-fn read_csv_records(text: &str) -> Vec<Vec<String>> {
-    let mut records: Vec<Vec<String>> = Vec::new();
-    let mut field = String::new();
-    let mut row: Vec<String> = Vec::new();
-    let mut in_quotes = false;
-    let mut field_started = false;
-    let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    let n = chars.len();
-    while i < n {
-        let c = chars[i];
-        if in_quotes {
-            if c == '"' {
-                if i + 1 < n && chars[i + 1] == '"' {
-                    field.push('"');
-                    i += 2;
-                    continue;
-                }
-                in_quotes = false;
-                i += 1;
-                continue;
-            }
-            field.push(c);
-            i += 1;
-            continue;
-        }
-        match c {
-            '"' => {
-                in_quotes = true;
-                field_started = true;
-                i += 1;
-            }
-            ',' => {
-                row.push(std::mem::take(&mut field));
-                field_started = true;
-                i += 1;
-            }
-            '\r' | '\n' => {
-                // Normalise \r\n / \r / \n to one record boundary.
-                if c == '\r' && i + 1 < n && chars[i + 1] == '\n' {
-                    i += 1;
-                }
-                row.push(std::mem::take(&mut field));
-                records.push(std::mem::take(&mut row));
-                field_started = false;
-                i += 1;
-            }
-            _ => {
-                field.push(c);
-                field_started = true;
-                i += 1;
-            }
-        }
-    }
-    // Flush the final field/record if any content was started and not
-    // terminated by a trailing newline.
-    if field_started || !field.is_empty() || !row.is_empty() {
-        row.push(field);
-        records.push(row);
-    }
-    records
 }
 
 // F5 BIG-IP logs

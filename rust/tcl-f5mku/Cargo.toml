@@ -31,6 +31,7 @@ authors.workspace = true
 # The block transform comes from the audited pure-Rust `aes` crate (already in
 # the workspace lockfile for the encrypted-UCS path).
 aes = "0.9"
+ecb = { version = "0.2.1", features = ["alloc"] }
 base64 = "0.23"
 # Only the `encrypt` random-salt path needs entropy; kept optional so the crate
 # builds for wasm32 (where the report generator only ever *decrypts*).
