@@ -38,6 +38,7 @@ use tcl_cmd_core::regex::{
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::SpecSurface;
 use tcl_regex::cmd_core::AreEngine;
+use tcl_syntax::number::{Number, reads::NumberRead};
 
 use crate::types::TclType;
 
@@ -53,8 +54,8 @@ use super::publication::{
 use super::route::{EvalRoute, NativeEvalId};
 
 /// The command-specific revisions are combined with the engine revision.
-const REGSUB_ROUTE_REVISION: u64 = 1;
-const REGEXP_ROUTE_REVISION: u64 = 2;
+const REGSUB_ROUTE_REVISION: u64 = 2;
+const REGEXP_ROUTE_REVISION: u64 = 3;
 
 /// The axes the two routes read: the ARE feature set and its limits, the
 /// character indices `-indices` and `-start` count in, the source decoding
@@ -107,17 +108,20 @@ fn option_run(args: &[String]) -> (usize, Vec<&str>) {
 }
 
 /// Whether every release reads `value` as the same `-start` index: a
-/// decimal integer, `-` its only sign, with no leading zero and no
-/// whitespace. 8.4 reads `-start` as an integer (`-start 010` is 8 there,
+/// decimal integer in the signed C int range, `-` its only sign, with no
+/// leading zero and no whitespace. 8.4 reads `-start` as an integer (`-start 010` is 8 there,
 /// `-start end` an error), 8.5 and 8.6 as an index with octal numerals
 /// (`010` is 8), 9.0 on as a decimal index (`010` is 10) — measured on
 /// tclsh 8.4.20 to 9.1b0.
 fn start_is_release_stable(value: &str) -> bool {
     let digits = value.strip_prefix('-').unwrap_or(value);
     !digits.is_empty()
-        && digits.len() <= 18
         && digits.bytes().all(|b| b.is_ascii_digit())
         && (digits == "0" || !digits.starts_with('0'))
+        && matches!(
+            NumberRead::for_release(TclVersion::V8_4).whole_integer(value),
+            Some(Number::Int(value)) if i32::try_from(value).is_ok()
+        )
 }
 
 /// The decline for an option run whose `-start` index the releases may read
@@ -445,11 +449,22 @@ mod tests {
 
     #[test]
     fn only_a_plain_decimal_start_reads_alike_everywhere() {
-        for stable in ["0", "7", "-3", "-0", "120"] {
+        for stable in ["0", "7", "-3", "-0", "120", "2147483647", "-2147483648"] {
             assert!(start_is_release_stable(stable), "{stable}");
         }
         for unstable in [
-            "010", "0x2", "end", "end-1", "1_0", " 1", "+1", "", "-", "1.0",
+            "010",
+            "0x2",
+            "end",
+            "end-1",
+            "1_0",
+            " 1",
+            "+1",
+            "",
+            "-",
+            "1.0",
+            "2147483648",
+            "-2147483649",
         ] {
             assert!(!start_is_release_stable(unstable), "{unstable}");
         }
