@@ -293,12 +293,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T15:20Z
+- Last check-in: 2026-12-16T15:31Z
 - Synced to rust at: 80e36c3f8cf1fddb5890fe23d616850776141999 (merged into the work branch as `5333d366a`)
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
   - #2927 on `codex/audit-2911-nested-interp` at `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Exact-head review is clean and both original threads are resolved. Performance and all eight required checks passed. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49818082772) completed with 31 successful and 15 skipped jobs. Merge waits on Q05.4. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7774013339)
-  - `codex/2.2.8-05-2911` advanced from `10960550d` to `5333d366a` by merging `80e36c3f8`. Exact-head gates are running on the synced work branch; the fully checked PR head is still `10960550d`. Fresh products at `10960550d` pass all 245 CLI and settled LSP pairs, including the 115 exact and target-order pairs. Audit receipt `5bea9c58c`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests and 450 Tcl rewrite comparisons. Compiler library 7,186 passed with two existing ignores. All 19 W140 compiler regressions passed on the exact head. Both exact-head W140 LSP tests passed. All five touched suites finished. Combined with targeted reruns, 16,144 tests passed with 13 existing ignores. Audit `ff81ce64a` records test details.
+  - `codex/2.2.8-05-2911` advanced from `10960550d` to `5333d366a` by merging `80e36c3f8`. `make rust-check` passed on the synced work branch and `make prep-pr` is running. The fully checked PR head is still `10960550d`. Fresh products at `10960550d` pass all 245 CLI and settled LSP pairs, including the 115 exact and target-order pairs. Audit receipt `5bea9c58c`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests and 450 Tcl rewrite comparisons. Compiler library 7,186 passed with two existing ignores. All 19 W140 compiler regressions passed on the exact head. Both exact-head W140 LSP tests passed. All five touched suites finished. Combined with targeted reruns, 16,144 tests passed with 13 existing ignores. Audit `ff81ce64a` records test details.
 - Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
 - Questions:
