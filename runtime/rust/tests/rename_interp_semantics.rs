@@ -58,6 +58,28 @@ fn interp_cancel_is_release_gated_and_consumed_once() {
     }
 }
 
+#[test]
+fn interp_cancel_unwinds_the_target_and_leaves_the_caller_running() {
+    let mut interp = Interp::new();
+    assert_eq!(
+        interp.eval_str(
+            b"interp create -- -child;\
+              interp create -- {-child nested};\
+              interp can -u -- {-child nested} {stop now};\
+              set code [catch {interp eval {-child nested} {list unreachable}} result options];\
+              set nested [list $code $result [dict get $options -errorcode]];\
+              set code [catch {-child eval {catch {interp cancel -unwind}; list unreachable}} result options];\
+              list $nested [list $code $result [dict get $options -errorcode]] [-child eval {list recovered}]"
+        ),
+        Code::Ok
+    );
+    assert_eq!(
+        interp.result_bytes(),
+        b"{1 {stop now} {TCL CANCEL IUNWIND {stop now}}} \
+          {1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}} recovered"
+    );
+}
+
 /// `rename` onto an occupied destination refuses and leaves both
 /// commands intact (`can't rename to "X": command already exists`), rather
 /// than silently destroying the destination.
@@ -129,12 +151,7 @@ fn rename_across_namespaces_rehomes_a_proc() {
     assert_eq!(interp.result_bytes(), b"::dst".as_slice());
 }
 
-/// `interp`'s bad-option list must advertise only subcommands it
-/// dispatches. `target` is cheap (this runtime's two alias shapes make the
-/// interp-path trivial to compute) and now has an arm; `cancel`/`share`/
-/// `transfer` need infrastructure this runtime has none of (script
-/// cancellation, cross-interp channel sharing) and are dropped from the
-/// list rather than left advertised-but-undispatchable.
+/// `interp`'s bad-option list advertises the runtime's dispatched subcommands.
 ///
 /// tclsh9.0.4 (for contrast — this runtime's list intentionally differs,
 /// naming only what it implements):
@@ -149,16 +166,13 @@ fn interp_bad_option_list_advertises_only_dispatched_subcommands() {
     assert_eq!(interp.eval_str(b"catch {interp bogus} e; set e"), Code::Ok);
     assert_eq!(
         interp.result_bytes(),
-        b"bad option \"bogus\": must be alias, aliases, bgerror, children, \
+        b"bad option \"bogus\": must be alias, aliases, bgerror, cancel, children, \
           create, debug, delete, eval, exists, expose, hide, hidden, issafe, \
           invokehidden, limit, marktrusted, recursionlimit, or target"
             .as_slice()
     );
-    // Every name still in the list dispatches — `cancel`/`share`/`transfer`
-    // must not appear (removed from the option list, not silently rejected
-    // via the fallthrough).
     assert_eq!(interp.eval_str(b"catch {interp cancel} e; set e"), Code::Ok);
-    assert!(interp.result_bytes().starts_with(b"bad option \"cancel\""));
+    assert_eq!(interp.result_bytes(), b"eval canceled");
     // The list is shortened, but it is still resolved by the one
     // `Tcl_GetIndexFromObj` matcher, so tclsh's abbreviation and ambiguity
     // verdicts hold over it.

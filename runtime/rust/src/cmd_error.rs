@@ -87,7 +87,7 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     // An `exit` in the body is uncatchable (C's `Tcl_Exit`): re-propagate it
     // instead of turning it into a caught return code.
-    if interp.exit_pending() {
+    if interp.exit_pending() || interp.cancellation_unwinding() {
         return code;
     }
     // Snapshot the body's result BEFORE we overwrite the interp result with the
@@ -418,6 +418,9 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `eval_control_body` recovers the body literal's TIP 280 source location so
     // an `info frame` inside reports the right `type source` line.
     let body_code = interp.eval_control_body(body);
+    if interp.cancellation_unwinding() {
+        return body_code;
+    }
     let body_result = interp.result_bytes();
     let errorcode = if body_code == Code::Error {
         interp.error_code()

@@ -119,6 +119,30 @@ fn interp_cancel_is_release_gated_and_consumed_once() {
 }
 
 #[test]
+fn interp_cancel_unwinds_the_target_and_leaves_the_caller_running() {
+    let src = "interp create -- -child\n\
+        interp create -- {-child nested}\n\
+        interp can -u -- {-child nested} {stop now}\n\
+        set status [catch {interp eval {-child nested} {list unreachable}} result options]\n\
+        puts [list $status $result [dict get $options -errorcode]]\n\
+        set status [catch {-child eval {catch {interp cancel -unwind}; list unreachable}} result options]\n\
+        puts [list $status $result [dict get $options -errorcode]]\n\
+        puts [-child eval {list recovered}]";
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        assert_eq!(
+            run_at(version, src),
+            (
+                true,
+                "1 {stop now} {TCL CANCEL IUNWIND {stop now}}\n\
+                 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\nrecovered"
+                    .into()
+            ),
+            "{version:?}"
+        );
+    }
+}
+
+#[test]
 fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
     let mut child_keys = tcl_platform::bootstrap::entries()
         .iter()

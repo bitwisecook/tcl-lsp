@@ -1444,6 +1444,8 @@ pub struct InterpState {
     /// channels are isolated. A child is reachable both here and as a command
     /// (`Command::ChildInterp`) in this interp.
     children: HashMap<String, InterpId>,
+    cancellation: tcl_cmd_core::interp::Cancellation,
+    pub(crate) evaluation_depth: usize,
     /// Whether this interp is safe (`interp create -safe` / `interp issafe`).
     is_safe: bool,
     /// Per-interp recursion bound (`interp recursionlimit`), default
@@ -2465,6 +2467,8 @@ impl InterpState {
             children: HashMap::new(),
             is_safe: false,
             recursion_limit: RECURSION_LIMIT,
+            cancellation: tcl_cmd_core::interp::Cancellation::default(),
+            evaluation_depth: 0,
             hidden_commands: HashMap::new(),
             hidden_command_generations: HashMap::new(),
             hidden_imported_commands: HashMap::new(),
@@ -2661,6 +2665,63 @@ impl Vm {
             }
         }
         Ok(cur)
+    }
+
+    pub(crate) fn cancel_interpreter(
+        &mut self,
+        id: InterpId,
+        unwind: bool,
+        message: Vec<u8>,
+    ) -> Completion<Value> {
+        self.in_interp(id, |target| {
+            target.cancellation.request(unwind, message);
+            target.update_descendant_cancellations(|state| state.cancellation.mark(unwind));
+        });
+        if id == self.cur
+            && let Some(completion) = self.poll_cancellation()
+        {
+            return completion;
+        }
+        ok(Value::empty())
+    }
+
+    fn update_descendant_cancellations(&mut self, update: impl Fn(&mut InterpState)) {
+        let mut pending: Vec<_> = self.children.values().copied().collect();
+        while let Some(id) = pending.pop() {
+            if let Some(state) = self.interps[id.0].parked.as_deref_mut() {
+                update(state);
+                pending.extend(state.children.values().copied());
+            }
+        }
+    }
+
+    /// ChildEval resets the flags of idle descendants before running the target.
+    pub(crate) fn reset_idle_descendant_cancellations(&mut self) {
+        self.update_descendant_cancellations(|state| {
+            if state.evaluation_depth == 0 {
+                state.cancellation.reset();
+            }
+        });
+    }
+
+    pub(crate) fn cancellation_unwinding(&self) -> bool {
+        self.cancellation.unwinding()
+    }
+
+    pub(crate) fn finish_cancellation_unwind(&mut self) {
+        if self.evaluation_depth == 0 && self.cancellation_unwinding() {
+            self.cancellation.reset();
+        }
+    }
+
+    pub(crate) fn poll_cancellation(&mut self) -> Option<Completion<Value>> {
+        let (message, code) = self.cancellation.error()?;
+        let completion = crate::command::err_with_code(
+            String::from_utf8_lossy(message),
+            &String::from_utf8_lossy(&code),
+        );
+        self.finish_cancellation_unwind();
+        Some(completion)
     }
 
     /// Record a just-registered cross-interp alias for the target-death sweep.
@@ -5634,6 +5695,7 @@ impl Vm {
             return err("could not find interpreter");
         }
         let completion = self.in_interp(id, |vm| {
+            vm.reset_idle_descendant_cancellations();
             let mut completion = match vm.eval_source_as(script, evaluation) {
                 Ok(c) => c,
                 Err(e) => err(e.message),
@@ -14111,6 +14173,9 @@ impl Vm {
     ) -> Result<Completion<Value>, TclError> {
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         if let Some(file) = file
             && let Some(module) = self.restore_sourced_module(src, evaluation, file)
         {

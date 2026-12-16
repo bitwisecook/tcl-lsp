@@ -1003,6 +1003,7 @@ pub struct InterpState {
     /// [`RECURSION_LIMIT`]. Each child carries its own, so raising a child's
     /// limit does not affect the parent.
     recursion_limit: Cell<usize>,
+    cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
     /// The `source` script stack (`info script` — the file being sourced).
@@ -1499,6 +1500,7 @@ impl Interp {
             current_ns: Cell::new(GLOBAL),
             recursion_depth: Cell::new(0),
             recursion_limit: Cell::new(RECURSION_LIMIT),
+            cancellation: RefCell::default(),
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
             )),
@@ -7862,6 +7864,9 @@ impl Interp {
         } else {
             self.evaluation.get()
         });
+        if let Some(code) = self.poll_cancellation() {
+            return code;
+        }
         // A release that compiles a script whole refuses it before any of it
         // runs; a procedure body is compiled as its procedure is called, and
         // stdin a chunk at a time.
@@ -7915,6 +7920,9 @@ impl Interp {
     fn finish_outermost_eval(&mut self, code: Code) {
         if self.eval_depth.get() != 0 {
             return;
+        }
+        if self.cancellation_unwinding() {
+            self.cancellation.borrow_mut().reset();
         }
         // Publish the accumulated trace to the globals so an uncaught error
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
@@ -8730,6 +8738,9 @@ impl Interp {
         // native ABI. `argv` owns/borrows its objects independently, so dropping
         // the prior result here cannot invalidate an argument.
         self.set_result_bytes(b"");
+        if let Some(code) = self.poll_cancellation() {
+            return code;
+        }
         self.cmd_count.set(self.cmd_count.get() + 1);
         // An embedder's limits are charged here, where every command passes:
         // past one, the command fails instead of running.
@@ -8750,6 +8761,11 @@ impl Interp {
                 Some((_, binding)) => self.invoke(binding.command, argv),
                 None => self.dispatch_inner(argv),
             }
+        };
+        let code = if code == Code::Ok {
+            self.poll_cancellation().unwrap_or(code)
+        } else {
+            code
         };
         self.charge_result(code)
     }
@@ -9329,7 +9345,7 @@ impl Interp {
                     return self.child_wrong_args(argv, b" eval arg ?arg ...?");
                 }
                 let script = join_words(&argv[2..]);
-                self.eval_in_child(name, &script)
+                self.eval_in_child(&[name.to_vec()], &script)
             }
             b"set" if matches!(argv.len(), 3 | 4) => {
                 crate::cmd_alias::interp_set(self, &[name.to_vec()], &argv[1..])
@@ -10420,24 +10436,72 @@ impl Interp {
         }
     }
 
-    /// Evaluate `script` in child interpreter `name`, copying its result/code
-    /// back. `None`-returning if the child doesn't exist (caller raises).
+    pub(crate) fn request_cancellation(&self, unwind: bool, message: Vec<u8>) {
+        self.cancellation.borrow_mut().request(unwind, message);
+        self.update_descendant_cancellations(|state| state.cancellation.borrow_mut().mark(unwind));
+    }
+
+    fn update_descendant_cancellations(&self, update: impl Fn(&InterpState)) {
+        let mut pending: Vec<_> = self.children.borrow().values().cloned().collect();
+        while let Some(child) = pending.pop() {
+            update(&child);
+            pending.extend(child.children.borrow().values().cloned());
+        }
+    }
+
+    pub(crate) fn cancellation_unwinding(&self) -> bool {
+        self.cancellation.borrow().unwinding()
+    }
+
+    fn poll_cancellation(&mut self) -> Option<Code> {
+        let (message, code) = self
+            .cancellation
+            .borrow_mut()
+            .error()
+            .map(|(message, code)| (message.to_vec(), code))?;
+        if self.eval_depth.get() == 0 {
+            self.cancellation.borrow_mut().reset();
+        }
+        Some(self.error_with_code(&message, &code))
+    }
+
+    /// Evaluate `script` in the addressed interpreter, copying its completion
+    /// back to the caller.
     ///
     /// Runs through [`with_child`](Self::with_child), so a parent command invoked
     /// *during* this eval — via a child→parent alias — can re-enter the same child
     /// (`interp invokehidden $child …`), which the Safe Base relies on.
-    pub(crate) fn eval_in_child(&mut self, name: &[u8], script: &[u8]) -> Code {
-        match self.with_child(name, |c| (c.eval_str(script), c.result_bytes())) {
-            Some((code, result)) => {
+    pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+        let reset_descendants = |target: &Self| {
+            target.update_descendant_cancellations(|state| {
+                if state.eval_depth.get() == 0 {
+                    state.cancellation.borrow_mut().reset();
+                }
+            });
+        };
+        if path.is_empty() {
+            reset_descendants(self);
+            return self.eval_str(script);
+        }
+        match self.with_child_path(path, |target| {
+            reset_descendants(target);
+            target.eval_str_boundary(script, CommandEvaluation::Direct, |target, code| {
+                (
+                    code,
+                    target.result_bytes(),
+                    (code == Code::Error).then(|| target.error_snapshot()),
+                )
+            })
+        }) {
+            Some((code, _, Some(error))) => {
+                self.error_restore(error);
+                code
+            }
+            Some((code, result, None)) => {
                 self.set_result_bytes(&result);
                 code
             }
-            None => {
-                let mut m = b"could not find interpreter \"".to_vec();
-                m.extend_from_slice(name);
-                m.push(b'"');
-                self.error(&m)
-            }
+            None => crate::cmd_alias::not_found_path(self, path),
         }
     }
 

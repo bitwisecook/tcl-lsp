@@ -1565,7 +1565,10 @@ impl Vm {
     /// `eval`/OO-method boundary (`cannot yield: C stack busy`).
     fn drive(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         self.activation_depth += 1;
+        self.evaluation_depth += 1;
         let exit = self.drive_loop(acts, mode);
+        self.evaluation_depth -= 1;
+        self.finish_cancellation_unwind();
         self.activation_depth -= 1;
         exit
     }
@@ -1727,6 +1730,12 @@ impl Vm {
 
     fn drive_loop(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         loop {
+            if let Some(completion) = self.poll_cancellation() {
+                if let Some(done) = self.settle_completion(acts, completion) {
+                    return RunExit::Done(done);
+                }
+                continue;
+            }
             // Enforce `interp limit $i time` for unbounded bytecode loops: the
             // counter is Vm-scoped so it survives the short activations a
             // command-driven loop re-enters (see `limit_check_tick`).
@@ -2178,7 +2187,7 @@ impl Vm {
         f: &mut Frame,
         c: Completion<Value>,
     ) -> Result<(), Completion<Value>> {
-        if self.exit_pending() {
+        if self.exit_pending() || self.cancellation_unwinding() {
             return Err(c);
         }
         // Innermost range not already in its handler (an exception inside a
@@ -6524,6 +6533,9 @@ impl Vm {
     /// to completion in a nested `is_proc` activation (so its call-frame and
     /// `return` are handled), and an alias re-evaluates its target prefix.
     pub fn invoke_command(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
+        if let Some(completion) = self.poll_cancellation() {
+            return completion;
+        }
         if let Some(exceeded) = self.charge_command() {
             return exceeded;
         }

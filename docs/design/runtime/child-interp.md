@@ -31,6 +31,11 @@ In:
   the resolved interp's direct children.
 - `interp delete ?path ...?` — remove each named child from its
   parent, deferring teardown when the child is mid-eval (§9).
+- `interp cancel ?-unwind? ?--? ?path? ?result?` — interrupt the
+  selected interpreter's evaluation in Tcl 8.6 and later. An idle
+  interpreter reports the cancellation on its next evaluation. With
+  `-unwind`, cancellation propagates out of the selected interpreter
+  through its active `catch` frames.
 - `interp issafe ?path?` / `interp marktrusted path`.
 - `interp hide` / `expose` / `hidden` / `invokehidden`, each
   path-aware, with the safe-interpreter permission checks.
@@ -49,7 +54,7 @@ In:
   interpreter or command-table transitions cannot be bounded.
 - tclsh-style error wording, from two separate lists — as in C, where
   `NRInterpCmd` and `NRChildCmd` carry their own `options[]`.  For the
-  ensemble: `bad option "X": must be alias, aliases, bgerror,
+  ensemble on Tcl 9.0: `bad option "X": must be alias, aliases, bgerror, cancel,
   children, create, debug, delete, eval, exists, expose, hide,
   hidden, issafe, invokehidden, limit, marktrusted,
   recursionlimit, or target`.  For the `$child` shorthand, C's
@@ -60,20 +65,14 @@ In:
   spelled `interp <op> path`.  `bad option "-X": must be -safe or
   --` for `interp create`.
 
-  The ensemble list is a deliberate **subset** of tclsh's: it drops
-  `cancel`, `share` and `transfer` because this runtime does not
-  implement them, on the view that advertising a subcommand that then
-  fails with the wrong error is the worse lie.
+  The ensemble lists the members this runtime dispatches on the selected release.
   8.6's `slaves` is likewise never advertised, matching 9.0.4's
   `optionsNoSlaves[]` output; the spelling still dispatches.
 
 Known gaps:
 
-- `interp share`, `interp transfer` and `interp cancel` are not
-  implemented, and — unlike `interp target`, which is — are not
-  advertised either.  `share` / `transfer` need a channel table shared
-  between interpreters; `cancel` needs a cancellation flag the eval
-  loop polls (C's `Tcl_CancelEval`).  Neither is in this runtime.
+- `interp share` and `interp transfer` need a channel table shared between
+  interpreters.
 - The Safe Base (`safe.tcl`) is not present.  `-safe` does the
   `Tcl_MakeSafe` half of the job (§6); what is missing is the Tcl-level
   access-path virtualisation that re-aliases `source` / `load` / `file`
