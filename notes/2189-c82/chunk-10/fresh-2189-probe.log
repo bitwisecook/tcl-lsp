@@ -1,0 +1,13 @@
+binary   /workspace/tcl-lsp-chunk-10-2189/target/debug/tcl  mtime 2026-12-16T16:19:17Z  fresh (newest source rust/tcl-registry/src/model/tcllib.rs 2026-12-16T16:03:56Z)
+run      /workspace/tcl-lsp-chunk-10-2189/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                              DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl  tcl9.0   36:20       35:19       hint      W214           Parameter 'name' of proc '::wrong_result' is unused
+rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl  tcl9.0   1:1         0:0         hint      O100           [suppressed: optimiser-off] condition in block for_header_6 is a constant true — take target `for_body_7`
+rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl  tcl9.0   1:1         0:0         hint      O100           [suppressed: optimiser-off] condition in block foreach_header_2 is a constant true — take target `foreach_body_3`
+
+FILE                                                              DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+rust/tcl-vm/tests/data/tclsh_parity/package_unknown_delivery.tcl  tcl9.0   0         1            3           4
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

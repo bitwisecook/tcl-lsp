@@ -19,3 +19,9 @@ On repin, winning registrations are re-indexed in order for the new release. An 
 The original modern TclVM control skipped the callback's newly registered loader. Standalone missed direct provides when no loader existed and reported a false missing-package error for a failing direct-provide conflict. The release-specific discovery rule keeps Tcl 8.4 and 8.5's direct-provide priority and uses loader priority on Tcl 8.6 through 9.1. The selected-loader validation reports the conflict and removes the wrong provided version while keeping the loader. Callback errors retain priority, and bad callback completion codes produce the release's BADRESULT diagnostic. The retry fixture invokes an unproviding loader twice and verifies its error and absence of a provided version on both attempts.
 
 The umbrella issue remains open. PR gates and post-merge replay are still pending.
+
+## Fresh comparison on the current upstream base
+
+On `b00aab04e` with `rust` at `df34b7b46`, all 439 platform, dialect and shared-command tests pass. Both freshly built runtime runners match all 60 stdout, stderr and status comparisons against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
+
+The six controls cover child preference, package-loader identity, unknown callback completion, and the archived C88 callback-and-loader and exact selected/unselected cases. The CLI freshness probe exited 0 with a W214 unused parameter hint in the synthetic handler and three suppressed optimiser entries. [Raw comparisons](pinned-2189-comparison.json) [Fresh CLI probe](fresh-2189-probe.log) [Product hashes](pinned-2189-products.sha256)
