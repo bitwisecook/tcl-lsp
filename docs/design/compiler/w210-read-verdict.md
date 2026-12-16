@@ -54,10 +54,17 @@ selection as CFG reads, replacing the collapsed uses at the projected call.
 The host can skip a test, so writes inside the scripts do not become
 definite writes in the surrounding CFG. Dynamic script text widens the
 script's existence state. The clause grammar supplies handler-local bindings.
+Conditional bindings and unresolved aliases widen the affected place.
+An opaque write widens the frame after its eager words have been read.
 The walk reuses the expression owner's edge facts for a positioned, trusted
 existence query about one local. A command that may change dispatch ends that
 proof. A literal list-loop body runs only when a list is nonempty. The walk
-keeps a possible early exit when the body may stop.
+applies a conditional loop's true edge at body entry and its false edge to
+the skipped-entry route. Reachable breaks carry their own existence facts.
+An isolated top-level script can omit the normal successor of a direct
+continuation loop when the lexical termination check proves repetition.
+This proof also requires trace absence from the module and the selected
+scripts. Another test host or a cleanup phase leaves trace presence unknown.
 
 ## The rules, in order
 

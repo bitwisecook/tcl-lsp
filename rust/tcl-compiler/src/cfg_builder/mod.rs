@@ -862,7 +862,7 @@ impl<'a> CfgBuilder<'a> {
             return;
         };
         let params: &[String] = self.proc_params.get(command).map_or(&[][..], Vec::as_slice);
-        let effects = info.caller_side_effects(words.arguments(), params);
+        let effects = info.caller_side_effects(words.arguments(), params, self.config.escapes);
         combined.opaque_arguments |= effects.opaque;
         combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
@@ -3402,8 +3402,9 @@ pub fn detect_upvar_procs_with_registry(
     module: &Module,
     registry: &CommandRegistry,
 ) -> HashMap<String, UpvarInfo> {
-    let command_bindings = ModuleCommandBindings::analyse(module, registry);
-    detect_upvar_procs_with_bindings(module, registry, &command_bindings)
+    let (command_bindings, alias_trace) =
+        ModuleCommandBindings::analyse_with_alias_trace(module, registry);
+    detect_upvar_procs_with_bindings(module, registry, &command_bindings, alias_trace)
 }
 
 /// Scan caller-frame effects using the module binding summary already
@@ -3412,6 +3413,7 @@ fn detect_upvar_procs_with_bindings(
     module: &Module,
     registry: &CommandRegistry,
     command_bindings: &ModuleCommandBindings,
+    alias_trace: bool,
 ) -> HashMap<String, UpvarInfo> {
     // Deterministic (qualified-name) iteration order, for the same reason
     // [`prepare_cfg_context`] does it for `proc_params`: the *short* key below is
@@ -3426,7 +3428,14 @@ fn detect_upvar_procs_with_bindings(
     let mut own: Vec<(&String, &crate::ir::Procedure, UpvarInfo)> = Vec::new();
     for (qname, proc) in entries {
         let substitutions = &mut global_write_info::BodySubstitutions::new(registry);
-        let info = collect_procedure_upvars(proc, registry, command_bindings, rules, substitutions);
+        let info = collect_procedure_upvars(
+            proc,
+            registry,
+            command_bindings,
+            rules,
+            substitutions,
+            alias_trace,
+        );
         own.push((qname, proc, info));
     }
     compose_procedure_upvars(module, &own)
@@ -3438,6 +3447,7 @@ fn collect_procedure_upvars(
     bindings: &ModuleCommandBindings,
     rules: tcl_syntax::word_rules::WordValueRules,
     substitutions: &mut global_write_info::BodySubstitutions<'_>,
+    alias_trace: bool,
 ) -> UpvarInfo {
     let mut info = upvar_info::collect_upvar_targets_with_bindings(
         &procedure.body,
@@ -3446,6 +3456,7 @@ fn collect_procedure_upvars(
         bindings,
         &procedure.execution_namespace,
         substitutions,
+        alias_trace,
     );
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     info
@@ -3595,6 +3606,7 @@ pub type CfgContext = (
 /// The tuple [`CfgContext`] remains the public compatibility boundary.
 pub(crate) struct PreparedCfgContext {
     pub(crate) context: CfgContext,
+    pub(crate) alias_trace: bool,
     command_classes: CfgCommandClasses,
 }
 
@@ -3631,7 +3643,8 @@ pub(crate) fn prepare_cfg_context_bundle(
     module: &Module,
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
-    let command_bindings = ModuleCommandBindings::analyse(module, registry);
+    let (command_bindings, alias_trace) =
+        ModuleCommandBindings::analyse_with_alias_trace(module, registry);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let mut own_upvars = Vec::new();
     let global_write_procs = global_write_info::detect_global_write_procs_observing_bodies(
@@ -3645,6 +3658,7 @@ pub(crate) fn prepare_cfg_context_bundle(
                 &command_bindings,
                 rules,
                 substitutions,
+                alias_trace,
             );
             own_upvars.push((name, procedure, info));
         },
@@ -3672,6 +3686,7 @@ pub(crate) fn prepare_cfg_context_bundle(
             global_write_procs,
             command_bindings,
         ),
+        alias_trace,
         command_classes: CfgCommandClasses::from_registry(registry),
     }
 }
