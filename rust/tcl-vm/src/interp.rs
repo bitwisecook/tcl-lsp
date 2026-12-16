@@ -5864,16 +5864,18 @@ impl Vm {
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
             let rest = &argv[layout.arguments..];
-            let mut subs: Vec<String> = match &e.subcommands {
-                Some(list) => list.clone(),
-                None if token.shipped_name().is_none() || e.map.is_empty() => {
-                    self.exported_command_tails(e.namespace)
+            let mut subs = match (&e.subcommands, e.map.is_empty()) {
+                (Some(list), _) => list.clone(),
+                (None, false) if token.shipped_name().is_some() => {
+                    e.map.iter().map(|(key, _)| key.clone()).collect()
                 }
-                None => Vec::new(),
+                (None, _) => self.exported_command_tails(e.namespace),
             };
-            for (key, _) in &e.map {
-                if !subs.contains(key) {
-                    subs.push(key.clone());
+            if token.shipped_name().is_none() {
+                for (key, _) in &e.map {
+                    if !subs.contains(key) {
+                        subs.push(key.clone());
+                    }
                 }
             }
             subs.sort();
