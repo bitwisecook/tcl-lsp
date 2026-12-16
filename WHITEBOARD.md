@@ -150,6 +150,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T16:57Z **Chunk 12 validation PASS** (independent, Sonnet, clean `rust` `3cc1251d`). #2177: 120 of 120 comparisons match tclsh in both runtimes on Tcl 8.4.20–9.1.0, including 30 new controls. C55: 20 of 20. Tcl 9.0.4 and 9.1b0 are not installed here, and C54 and C206 were not replayed. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
 
+- 2026-12-16T17:00Z **Chunk 05 validation PASS** (independent, Opus, clean `rust` `3cc1251d`). 22 audit fixtures matched every claimed C186, C227 and C229 position in the CLI on Tcl 8.4–9.1 and the settled LSP on 8.6 and 9.0, and agreed with tclsh. Five of six new controls are correct; the sixth, a deletion inside a called procedure, is the deferred C223 shape. The steward refreshed the stale `findings.json` evidence text. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
