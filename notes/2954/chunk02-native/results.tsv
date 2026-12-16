@@ -1,0 +1,341 @@
+patchlevel	finding	case	exit_status	stdout_escaped	stderr_first_line	reference_match
+8.4.20	C213	different-frame	1		"can't read ""x"": no such variable"	True
+8.4.20	C213	s0	0	1 1\n		True
+8.4.20	C213	s1	0	1 1\n		True
+8.4.20	C213	s2	0	1 1\n		True
+8.4.20	C213	s3	0	1 1\n		True
+8.4.20	C213	scalar-read-first	1		"can't read ""x"": no such variable"	True
+8.4.20	C213	unrelated-scalar	1		"can't read ""x"": no such variable"	True
+8.4.20	C213	x0	0	1 1\n		True
+8.4.20	C213	x1	0	1 1\n		True
+8.4.20	C213	x2	0	 1\n		True
+8.4.20	C213	x3	1		"can't read ""a(j)"": no such element in array"	True
+8.4.20	C213	x4	1		"can't read ""a(j)"": no such element in array"	True
+8.4.20	C213	x5	0	1 1\n		True
+8.4.20	C213	x6	0	4\n		True
+8.4.20	C213	x7	0	1 1\n		True
+8.4.20	C213	x8	0	1\n		True
+8.4.20	C213	x9	0	1 1\n		True
+8.4.20	C220	rebound	0	side\n		True
+8.4.20	C220	builtin	1		"can't read ""z"": no such variable"	True
+8.4.20	C220	rebound-explicit-read	1		"can't read ""absent"": no such variable"	True
+8.4.20	C222	local-binding	0	local\n1\n		True
+8.4.20	C222	parray-default-handler	0	a(k) = v\n1\n		True
+8.4.20	C222	local-binding-explicit-read	1		"can't read ""a"": no such variable"	True
+8.4.20	C222	library-missing	1		"""a"" isn't an array"	True
+8.4.20	C33	2268-report	0	yes\n		True
+8.4.20	C33	ie-if	0	yes\n\n		True
+8.4.20	C33	ie-braced	0	yes\n\n		True
+8.4.20	C33	ie-cmdkey	0	yes\n\n		True
+8.4.20	C33	ie-return	0	1\n		True
+8.4.20	C33	ctl-literal-y	0	no\n		True
+8.4.20	C33	b1	0	0\n		True
+8.4.20	C33	b2	0			True
+8.4.20	C33	a1	1		"can't read ""a"": no such variable"	True
+8.4.20	C33	a2	1		"can't read ""a"": no such variable"	True
+8.4.20	C33	a3	1		"can't read ""a"": no such variable"	True
+8.4.20	C39	u0	0	7\n1\n		True
+8.4.20	C39	u1	0	7\n		True
+8.4.20	C39	u2	0	7\n1\n		True
+8.4.20	C39	u3	0	7\n		True
+8.4.20	C39	u4	0	7\n1\n		True
+8.4.20	C39	c6	0	7\n		True
+8.4.20	C39	c0	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	c1	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	c2	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	c3	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	c4	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	c5	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	c6-branch-taken	1		"can't read ""g"": no such variable"	True
+8.4.20	C39	after-merge	0	7\n		True
+8.4.20	C198	scalar-definition	0			True
+8.4.20	C198	scalar-opt-m	0	next {}\n		True
+8.4.20	C198	scalar-opt-n	0	next sentinel\n		True
+8.4.20	C198	scalar-cond-definition	0			True
+8.4.20	C198	scalar-cond-opt-m	0			True
+8.4.20	C198	scalar-cond-opt-n	0			True
+8.4.20	C198	array-definition	0			True
+8.4.20	C198	array-opt-m	0	next {}\n		True
+8.4.20	C198	array-opt-n	0	next sentinel\n		True
+8.4.20	C198	w1-definition	0			True
+8.4.20	C198	w1-opt-m	0			True
+8.4.20	C198	w1-opt-n	0			True
+8.4.20	C198	w6-definition	0			True
+8.4.20	C198	w6-opt-m	0			True
+8.4.20	C198	w6-opt-n	0			True
+8.4.20	C198	array-miscompile	0	yes\n		True
+8.4.20	C198	test-host-while	0	yes\n\n		True
+8.4.20	C198	scalar-real-read-bound	0	1\nnext {}\n		True
+8.4.20	C198	scalar-real-read-missing	1		"can't read ""x"": no such variable"	True
+8.5.19	C213	different-frame	1		"can't read ""x"": no such variable"	True
+8.5.19	C213	s0	0	1 1\n		True
+8.5.19	C213	s1	0	1 1\n		True
+8.5.19	C213	s2	0	1 1\n		True
+8.5.19	C213	s3	0	1 1\n		True
+8.5.19	C213	scalar-read-first	1		"can't read ""x"": no such variable"	True
+8.5.19	C213	unrelated-scalar	1		"can't read ""x"": no such variable"	True
+8.5.19	C213	x0	0	1 1\n		True
+8.5.19	C213	x1	0	1 1\n		True
+8.5.19	C213	x2	0	 1\n		True
+8.5.19	C213	x3	0	1 1\n		True
+8.5.19	C213	x4	1		"can't read ""a(j)"": no such element in array"	True
+8.5.19	C213	x5	0	1 1\n		True
+8.5.19	C213	x6	0	4\n		True
+8.5.19	C213	x7	0	1 1\n		True
+8.5.19	C213	x8	0	1\n		True
+8.5.19	C213	x9	0	1 1\n		True
+8.5.19	C220	rebound	0	side\n		True
+8.5.19	C220	builtin	0			True
+8.5.19	C220	rebound-explicit-read	1		"can't read ""absent"": no such variable"	True
+8.5.19	C222	local-binding	0	local\n1\n		True
+8.5.19	C222	parray-default-handler	0	a(k) = v\n1\n		True
+8.5.19	C222	local-binding-explicit-read	1		"can't read ""a"": no such variable"	True
+8.5.19	C222	library-missing	1		"""a"" isn't an array"	True
+8.5.19	C33	2268-report	0	yes\n		True
+8.5.19	C33	ie-if	0	yes\n\n		True
+8.5.19	C33	ie-braced	0	yes\n\n		True
+8.5.19	C33	ie-cmdkey	0	yes\n\n		True
+8.5.19	C33	ie-return	0	1\n		True
+8.5.19	C33	ctl-literal-y	0	no\n		True
+8.5.19	C33	b1	0	0\n		True
+8.5.19	C33	b2	0			True
+8.5.19	C33	a1	1		"can't read ""a"": no such variable"	True
+8.5.19	C33	a2	1		"can't read ""a"": no such variable"	True
+8.5.19	C33	a3	1		"can't read ""a"": no such variable"	True
+8.5.19	C39	u0	0	7\n1\n		True
+8.5.19	C39	u1	0	7\n		True
+8.5.19	C39	u2	0	7\n1\n		True
+8.5.19	C39	u3	0	7\n		True
+8.5.19	C39	u4	0	7\n1\n		True
+8.5.19	C39	c6	0	7\n		True
+8.5.19	C39	c0	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	c1	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	c2	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	c3	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	c4	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	c5	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	c6-branch-taken	1		"can't read ""g"": no such variable"	True
+8.5.19	C39	after-merge	0	7\n		True
+8.5.19	C198	scalar-definition	0			True
+8.5.19	C198	scalar-opt-m	0	next {}\n		True
+8.5.19	C198	scalar-opt-n	0	next sentinel\n		True
+8.5.19	C198	scalar-cond-definition	0			True
+8.5.19	C198	scalar-cond-opt-m	0			True
+8.5.19	C198	scalar-cond-opt-n	0			True
+8.5.19	C198	array-definition	0			True
+8.5.19	C198	array-opt-m	0	next {}\n		True
+8.5.19	C198	array-opt-n	0	next sentinel\n		True
+8.5.19	C198	w1-definition	0			True
+8.5.19	C198	w1-opt-m	0			True
+8.5.19	C198	w1-opt-n	0			True
+8.5.19	C198	w6-definition	0			True
+8.5.19	C198	w6-opt-m	0			True
+8.5.19	C198	w6-opt-n	0			True
+8.5.19	C198	array-miscompile	0	yes\n		True
+8.5.19	C198	test-host-while	0	yes\n\n		True
+8.5.19	C198	scalar-real-read-bound	0	1\nnext {}\n		True
+8.5.19	C198	scalar-real-read-missing	1		"can't read ""x"": no such variable"	True
+8.6.18	C213	different-frame	1		"can't read ""x"": no such variable"	True
+8.6.18	C213	s0	0	1 1\n		True
+8.6.18	C213	s1	0	1 1\n		True
+8.6.18	C213	s2	0	1 1\n		True
+8.6.18	C213	s3	0	1 1\n		True
+8.6.18	C213	scalar-read-first	1		"can't read ""x"": no such variable"	True
+8.6.18	C213	unrelated-scalar	1		"can't read ""x"": no such variable"	True
+8.6.18	C213	x0	0	1 1\n		True
+8.6.18	C213	x1	0	1 1\n		True
+8.6.18	C213	x2	0	 1\n		True
+8.6.18	C213	x3	0	1 1\n		True
+8.6.18	C213	x4	1		"can't read ""a(j)"": no such element in array"	True
+8.6.18	C213	x5	0	1 1\n		True
+8.6.18	C213	x6	0	4\n		True
+8.6.18	C213	x7	0	1 1\n		True
+8.6.18	C213	x8	0	1\n		True
+8.6.18	C213	x9	0	1 1\n		True
+8.6.18	C220	rebound	0	side\n		True
+8.6.18	C220	builtin	0			True
+8.6.18	C220	rebound-explicit-read	1		"can't read ""absent"": no such variable"	True
+8.6.18	C222	local-binding	0	local\n1\n		True
+8.6.18	C222	parray-default-handler	0	a(k) = v\n1\n		True
+8.6.18	C222	local-binding-explicit-read	1		"can't read ""a"": no such variable"	True
+8.6.18	C222	library-missing	1		"""a"" isn't an array"	True
+8.6.18	C33	2268-report	0	yes\n		True
+8.6.18	C33	ie-if	0	yes\n\n		True
+8.6.18	C33	ie-braced	0	yes\n\n		True
+8.6.18	C33	ie-cmdkey	0	yes\n\n		True
+8.6.18	C33	ie-return	0	1\n		True
+8.6.18	C33	ctl-literal-y	0	no\n		True
+8.6.18	C33	b1	0	0\n		True
+8.6.18	C33	b2	0			True
+8.6.18	C33	a1	1		"can't read ""a"": no such variable"	True
+8.6.18	C33	a2	1		"can't read ""a"": no such variable"	True
+8.6.18	C33	a3	1		"can't read ""a"": no such variable"	True
+8.6.18	C39	u0	0	7\n1\n		True
+8.6.18	C39	u1	0	7\n		True
+8.6.18	C39	u2	0	7\n1\n		True
+8.6.18	C39	u3	0	7\n		True
+8.6.18	C39	u4	0	7\n1\n		True
+8.6.18	C39	c6	0	7\n		True
+8.6.18	C39	c0	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	c1	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	c2	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	c3	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	c4	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	c5	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	c6-branch-taken	1		"can't read ""g"": no such variable"	True
+8.6.18	C39	after-merge	0	7\n		True
+8.6.18	C198	scalar-definition	0			True
+8.6.18	C198	scalar-opt-m	0	next {}\n		True
+8.6.18	C198	scalar-opt-n	0	next sentinel\n		True
+8.6.18	C198	scalar-cond-definition	0			True
+8.6.18	C198	scalar-cond-opt-m	0			True
+8.6.18	C198	scalar-cond-opt-n	0			True
+8.6.18	C198	array-definition	0			True
+8.6.18	C198	array-opt-m	0	next {}\n		True
+8.6.18	C198	array-opt-n	0	next sentinel\n		True
+8.6.18	C198	w1-definition	0			True
+8.6.18	C198	w1-opt-m	0			True
+8.6.18	C198	w1-opt-n	0			True
+8.6.18	C198	w6-definition	0			True
+8.6.18	C198	w6-opt-m	0			True
+8.6.18	C198	w6-opt-n	0			True
+8.6.18	C198	array-miscompile	0	yes\n		True
+8.6.18	C198	test-host-while	0	yes\n\n		True
+8.6.18	C198	scalar-real-read-bound	0	1\nnext {}\n		True
+8.6.18	C198	scalar-real-read-missing	1		"can't read ""x"": no such variable"	True
+9.0.5	C213	different-frame	1		"can't read ""x"": no such variable"	True
+9.0.5	C213	s0	0	1 1\n		True
+9.0.5	C213	s1	0	1 1\n		True
+9.0.5	C213	s2	0	1 1\n		True
+9.0.5	C213	s3	0	1 1\n		True
+9.0.5	C213	scalar-read-first	1		"can't read ""x"": no such variable"	True
+9.0.5	C213	unrelated-scalar	1		"can't read ""x"": no such variable"	True
+9.0.5	C213	x0	0	1 1\n		True
+9.0.5	C213	x1	0	1 1\n		True
+9.0.5	C213	x2	0	 1\n		True
+9.0.5	C213	x3	0	1 1\n		True
+9.0.5	C213	x4	1		"can't read ""a(j)"": no such element in array"	True
+9.0.5	C213	x5	0	1 1\n		True
+9.0.5	C213	x6	0	4\n		True
+9.0.5	C213	x7	0	1 1\n		True
+9.0.5	C213	x8	0	1\n		True
+9.0.5	C213	x9	0	1 1\n		True
+9.0.5	C220	rebound	0	side\n		True
+9.0.5	C220	builtin	0			True
+9.0.5	C220	rebound-explicit-read	1		"can't read ""absent"": no such variable"	True
+9.0.5	C222	local-binding	0	local\n1\n		True
+9.0.5	C222	parray-default-handler	0	a(k) = v\n1\n		True
+9.0.5	C222	local-binding-explicit-read	1		"can't read ""a"": no such variable"	True
+9.0.5	C222	library-missing	1		"""a"" isn't an array"	True
+9.0.5	C33	2268-report	0	yes\n		True
+9.0.5	C33	ie-if	0	yes\n\n		True
+9.0.5	C33	ie-braced	0	yes\n\n		True
+9.0.5	C33	ie-cmdkey	0	yes\n\n		True
+9.0.5	C33	ie-return	0	1\n		True
+9.0.5	C33	ctl-literal-y	0	no\n		True
+9.0.5	C33	b1	0	0\n		True
+9.0.5	C33	b2	0			True
+9.0.5	C33	a1	1		"can't read ""a"": no such variable"	True
+9.0.5	C33	a2	1		"can't read ""a"": no such variable"	True
+9.0.5	C33	a3	1		"can't read ""a"": no such variable"	True
+9.0.5	C39	u0	0	7\n1\n		True
+9.0.5	C39	u1	0	7\n		True
+9.0.5	C39	u2	0	7\n1\n		True
+9.0.5	C39	u3	0	7\n		True
+9.0.5	C39	u4	0	7\n1\n		True
+9.0.5	C39	c6	0	7\n		True
+9.0.5	C39	c0	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	c1	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	c2	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	c3	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	c4	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	c5	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	c6-branch-taken	1		"can't read ""g"": no such variable"	True
+9.0.5	C39	after-merge	0	7\n		True
+9.0.5	C198	scalar-definition	0			True
+9.0.5	C198	scalar-opt-m	0	next {}\n		True
+9.0.5	C198	scalar-opt-n	0	next sentinel\n		True
+9.0.5	C198	scalar-cond-definition	0			True
+9.0.5	C198	scalar-cond-opt-m	0			True
+9.0.5	C198	scalar-cond-opt-n	0			True
+9.0.5	C198	array-definition	0			True
+9.0.5	C198	array-opt-m	0	next {}\n		True
+9.0.5	C198	array-opt-n	0	next sentinel\n		True
+9.0.5	C198	w1-definition	0			True
+9.0.5	C198	w1-opt-m	0			True
+9.0.5	C198	w1-opt-n	0			True
+9.0.5	C198	w6-definition	0			True
+9.0.5	C198	w6-opt-m	0			True
+9.0.5	C198	w6-opt-n	0			True
+9.0.5	C198	array-miscompile	0	yes\n		True
+9.0.5	C198	test-host-while	0	yes\n\n		True
+9.0.5	C198	scalar-real-read-bound	0	1\nnext {}\n		True
+9.0.5	C198	scalar-real-read-missing	1		"can't read ""x"": no such variable"	True
+9.1.0	C213	different-frame	1		"can't read ""x"": no such variable"	True
+9.1.0	C213	s0	0	1 1\n		True
+9.1.0	C213	s1	0	1 1\n		True
+9.1.0	C213	s2	0	1 1\n		True
+9.1.0	C213	s3	0	1 1\n		True
+9.1.0	C213	scalar-read-first	1		"can't read ""x"": no such variable"	True
+9.1.0	C213	unrelated-scalar	1		"can't read ""x"": no such variable"	True
+9.1.0	C213	x0	0	1 1\n		True
+9.1.0	C213	x1	0	1 1\n		True
+9.1.0	C213	x2	0	 1\n		True
+9.1.0	C213	x3	0	1 1\n		True
+9.1.0	C213	x4	1		"can't read ""a(j)"": no such element in array"	True
+9.1.0	C213	x5	0	1 1\n		True
+9.1.0	C213	x6	0	4\n		True
+9.1.0	C213	x7	0	1 1\n		True
+9.1.0	C213	x8	0	1\n		True
+9.1.0	C213	x9	0	1 1\n		True
+9.1.0	C220	rebound	0	side\n		True
+9.1.0	C220	builtin	0			True
+9.1.0	C220	rebound-explicit-read	1		"can't read ""absent"": no such variable"	True
+9.1.0	C222	local-binding	0	local\n1\n		True
+9.1.0	C222	parray-default-handler	0	a(k) = v\n1\n		True
+9.1.0	C222	local-binding-explicit-read	1		"can't read ""a"": no such variable"	True
+9.1.0	C222	library-missing	1		"""a"" isn't an array"	True
+9.1.0	C33	2268-report	0	yes\n		True
+9.1.0	C33	ie-if	0	yes\n\n		True
+9.1.0	C33	ie-braced	0	yes\n\n		True
+9.1.0	C33	ie-cmdkey	0	yes\n\n		True
+9.1.0	C33	ie-return	0	1\n		True
+9.1.0	C33	ctl-literal-y	0	no\n		True
+9.1.0	C33	b1	0	0\n		True
+9.1.0	C33	b2	0			True
+9.1.0	C33	a1	1		"can't read ""a"": no such variable"	True
+9.1.0	C33	a2	1		"can't read ""a"": no such variable"	True
+9.1.0	C33	a3	1		"can't read ""a"": no such variable"	True
+9.1.0	C39	u0	0	7\n1\n		True
+9.1.0	C39	u1	0	7\n		True
+9.1.0	C39	u2	0	7\n1\n		True
+9.1.0	C39	u3	0	7\n		True
+9.1.0	C39	u4	0	7\n1\n		True
+9.1.0	C39	c6	0	7\n		True
+9.1.0	C39	c0	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	c1	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	c2	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	c3	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	c4	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	c5	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	c6-branch-taken	1		"can't read ""g"": no such variable"	True
+9.1.0	C39	after-merge	0	7\n		True
+9.1.0	C198	scalar-definition	0			True
+9.1.0	C198	scalar-opt-m	0	next {}\n		True
+9.1.0	C198	scalar-opt-n	0	next sentinel\n		True
+9.1.0	C198	scalar-cond-definition	0			True
+9.1.0	C198	scalar-cond-opt-m	0			True
+9.1.0	C198	scalar-cond-opt-n	0			True
+9.1.0	C198	array-definition	0			True
+9.1.0	C198	array-opt-m	0	next {}\n		True
+9.1.0	C198	array-opt-n	0	next sentinel\n		True
+9.1.0	C198	w1-definition	0			True
+9.1.0	C198	w1-opt-m	0			True
+9.1.0	C198	w1-opt-n	0			True
+9.1.0	C198	w6-definition	0			True
+9.1.0	C198	w6-opt-m	0			True
+9.1.0	C198	w6-opt-n	0			True
+9.1.0	C198	array-miscompile	0	yes\n		True
+9.1.0	C198	test-host-while	0	yes\n\n		True
+9.1.0	C198	scalar-real-read-bound	0	1\nnext {}\n		True
+9.1.0	C198	scalar-real-read-missing	1		"can't read ""x"": no such variable"	True

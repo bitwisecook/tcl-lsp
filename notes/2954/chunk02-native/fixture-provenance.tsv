@@ -1,0 +1,61 @@
+finding	fixture	source	sha256
+C213	different-frame.tcl	notes/release-2.2.8/c213/different-frame.tcl	082fa3961686fdc16bbca245468b5e5681c230d38922bd36be79a735371805b1
+C213	s0.tcl	notes/release-2.2.8/c213/s0.tcl	fa701dc10140378d5f6a021ac8112a0efe523a97424f04d6dafdeeb35bdc847e
+C213	s1.tcl	notes/release-2.2.8/c213/s1.tcl	bb864b972c54fd1840176b9b1f86f555995e5eb3c61ea4b4d03145acbc0e4016
+C213	s2.tcl	notes/release-2.2.8/c213/s2.tcl	176ddfa885fa9d64c2358c2f4e5ff95e6f039275685bb2e8622e179a58a56f1b
+C213	s3.tcl	notes/release-2.2.8/c213/s3.tcl	0593d01530e302c32a21ed831f87687997219f4a9bf44694790a81d22029b72f
+C213	scalar-read-first.tcl	notes/release-2.2.8/c213/scalar-read-first.tcl	ccc2f6c071aeca596698c3290e782d9d638c40704a775ba55886a8b6e45d10e6
+C213	unrelated-scalar.tcl	notes/release-2.2.8/c213/unrelated-scalar.tcl	4e07cf987752077159404e67047d0fbfa67a51395cdef40a032e6e877d671c7d
+C213	x0.tcl	notes/release-2.2.8/c213/x0.tcl	b40ef72bad4ddf70a9daa5c9e8071f8c8dddf0065a12cb92d5940527bac93bf5
+C213	x1.tcl	notes/release-2.2.8/c213/x1.tcl	0ac2f78b2d2fc4f6cfa6bf2f80ab67f35dd5bc6a958abaf56effd66524b8805c
+C213	x2.tcl	notes/release-2.2.8/c213/x2.tcl	f70018cefea623996acf09a89300cd124a32ce493e370ca146c6aad7eb0c4291
+C213	x3.tcl	notes/release-2.2.8/c213/x3.tcl	ec83e98aeecfde2cf76554cdcc347c717e157124bd5371d089bf7212bf57717e
+C213	x4.tcl	notes/release-2.2.8/c213/x4.tcl	32c257fd61f87d17336fede298df8ac8c0f5ab2985f15115370cce45de275f89
+C213	x5.tcl	notes/release-2.2.8/c213/x5.tcl	f69c21ff3f644b386b149dad0f544c836b36ff63369da4142abfe97f6efed8fc
+C213	x6.tcl	notes/release-2.2.8/c213/x6.tcl	a1c84b4f65e44991668fb0c9ef052f8ae49f77fb413f3d858a168b445bca98a9
+C213	x7.tcl	notes/release-2.2.8/c213/x7.tcl	a856af560778ac2b19d186bb68f16f607d0f70792b1014b08c14f8682601369b
+C213	x8.tcl	notes/release-2.2.8/c213/x8.tcl	cb53b5020a449ca8e2cf8529b3f8bbcf5bfcacae07e50cb499f7fc8d2022383b
+C213	x9.tcl	notes/release-2.2.8/c213/x9.tcl	b59b22b6e483dc2e5c57a42cbf4e7029702609ed1512d615a4bd0212e4c81e55
+C220	rebound.tcl	notes/release-2.2.8/c199/builtin-existence.md (code block)	f2ab6a9717a18be9a09d63a696fa1fd1779cb1bc3cdd91aa0a46f41ce834a51c
+C220	builtin.tcl	notes/release-2.2.8/c199/builtin-existence.md (inline builtin control)	d2506a32cf1238fe09d6f437c3f436d45933d466a880ed7571c0acd27f7eabd2
+C220	rebound-explicit-read.tcl	Supplemental eager argument read with the rebound head	740f2b7f06b9f175c459cfc21c67e8dea5f7d1bfe15b1afa5f4d5b639877f4ba
+C222	local-binding.tcl	notes/release-2.2.8/c188/repros/local-binding.tcl	1bb871c29880490f6ff205cb1c0221eab063db7c5bb9c11e6631610038069c85
+C222	parray-default-handler.tcl	notes/release-2.2.8/c188/repros/parray-default-handler.tcl	109cb5342b7cc35ee28b88efa695de0b87f9709dca72413ffed80217f713d4f9
+C222	local-binding-explicit-read.tcl	Supplemental eager argument read in the archived namespace-local procedure	1538bc88b4966cb15fbe9aeb8f177c6ec0c112c8170eb914a95863dce0c81439
+C222	library-missing.tcl	Supplemental missing array through the standard library procedure	79922eba43ea99c5fcf8a0da904511471fe883c2cdd78f2cc85619d88863f754
+C33	2268-report.tcl	https://github.com/bitwisecook/tcl-lsp/issues/2268 (code block)	8f2f6363f2ab0934a06e52ac69be850ac71b70c5e723b8dc97d57902ed86b185
+C33	ie-if.tcl	notes/2268/g7/repros/ie-if.tcl	d2418bd37c5ab81748cd2978b302f1b7fa7cf03de6f6d624b2d5bcb319e01e93
+C33	ie-braced.tcl	notes/2268/g7/repros/ie-braced.tcl	259f07a82cfb82ab5964e70f092df54eca038ec5c9f3bdb1ec7ea4283d2aa287
+C33	ie-cmdkey.tcl	notes/2268/g7/repros/ie-cmdkey.tcl	c77ca40e4244daccc47d79d665fd7849813ebef02074e8fcdf2cbb27c7e8195a
+C33	ie-return.tcl	notes/2268/g7/repros/ie-return.tcl	cf09f80a31d7f38c96ba122e99f1af50977a588aa6cf12be276c20afa6b55ffb
+C33	ctl-literal-y.tcl	notes/2268/g7/repros/ctl-literal-y.tcl	ddae1e9113371f266d9f4f906a87a61da40249e509c36b48ec31f7731f378dd4
+C33	a1.tcl	notes/2268/g7/codex-2843287f7/a1.tcl	97e33779d9e4f8d04504f21aea113dbc5d256f70afeefd7f6ca4762d701b77fa
+C33	a2.tcl	notes/2268/g7/codex-2843287f7/a2.tcl	fd66b56d68eaea796facc274ddc7f9ce4eac85d5026a3f2446267accffe3a33f
+C33	a3.tcl	notes/2268/g7/codex-2843287f7/a3.tcl	7634580212988b80233c3671d523a420d0113cb47c2a2a00a65ad1a040c4207c
+C33	b1.tcl	notes/2268/g7/codex-2843287f7/b1.tcl	27466282082439549c10d9b50381401cdbcbd59af7cf0cbb4866264167beeafd
+C33	b2.tcl	notes/2268/g7/codex-2843287f7/b2.tcl	daf7fe8d13ee8ba94a63e02087b814248fc988c26f1e42c0dd806c44d22e4ebb
+C39	c0.tcl	notes/2335/group6/c0.tcl	ed5a88c1e35b051d5444d9081aee4b05bdfc87535dcc139536005dec85e31961
+C39	c1.tcl	notes/2335/group6/c1.tcl	b3dab89f107e6309badf51e9e26eadd2a3d3601b087e78f664196b0ec3a4d31f
+C39	c2.tcl	notes/2335/group6/c2.tcl	2e6c83a4601afc7599faebc1a37dc3b326d17f0259c945fcabb3e5a6cc62acf9
+C39	c3.tcl	notes/2335/group6/c3.tcl	425703476a0414159c783970e1b44bcca5b99cb4b6ad9d24d9f5883c2cd7ba53
+C39	c4.tcl	notes/2335/group6/c4.tcl	65cace39a68d690a86d77e40ac86ce6830121a144ba89929dddff2712ea4e663
+C39	c5.tcl	notes/2335/group6/c5.tcl	b30b0ead7d4e236380664682b9f9cbfdea435cd4d249a9a56d11e62cf41fa7f9
+C39	c6.tcl	notes/2335/group6/c6.tcl	39f89cb063e570fb11f6ef0701d604da54cf6ae226696f3c0d2b11ec6ae81d3f
+C39	oracle.tcl	notes/2335/group6/oracle.tcl	3c72b7c13af11bf53b1c3f1eee04b354c800445bf295b338563e10d42e11ac8f
+C39	u0.tcl	notes/2335/group6/u0.tcl	b8aa5898356265c0beda76420bc620aa23bb1d2b1cba28776e02a2753662de96
+C39	u1.tcl	notes/2335/group6/u1.tcl	5ae5c4bf6c20e9ec4ac881e55b3ca810f8554fa73a0c2e7a9cc3df8854a4cd86
+C39	u2.tcl	notes/2335/group6/u2.tcl	53b0ecdca94201f64633c7d1c1d27657b68f403c1e0b3a6e5d98c21bbccee4c1
+C39	u3.tcl	notes/2335/group6/u3.tcl	136276d9b9ae306e67506abf6767b169b132108b437cef8fc8216b0da0f5ec10
+C39	u4.tcl	notes/2335/group6/u4.tcl	e1169a6f4d6cd1ea9bc1955034b7373e8a81970cc39f06c86c149cb708e7cef5
+C39	after-merge.tcl	notes/2335/group6/README.md (inline residual after the merge)	12d714d9c0a740fbab959ae825b3198aa786603c37d249ff737559bd972f2675
+C39	oracle-with-argv.tcl	Supplemental argument-aware variant of the archived foo driver	db47566bea5aa40b433d11806f9e27542f3e4edd5202a4770d4b65c94e7ac413
+C198	array.tcl	notes/2268/g7/barrier/array.tcl	e6fc7513f2cda56d4125f5ca0d7f53b19a1aa33eb88c0d3c4d7b0b61a7d5d8f5
+C198	scalar.tcl	notes/2268/g7/barrier/scalar.tcl	8f732a78b041946ad053cc5f1e030e51388a0de2955ced5482e4ebf03a94226a
+C198	scalar-cond.tcl	notes/2268/g7/barrier/scalar-cond.tcl	41c829e531495fe1dd8fc403a586c8db76d6aca7cdbe741cc79793ee3286f04f
+C198	array-miscompile.tcl	notes/2268/g7/barrier/array-miscompile.tcl	b5012421e06490aba680f20ccff609eb1d24acf974ea1af3c055340793b1cfde
+C198	test-host-while.tcl	notes/2268/g7/barrier/test-host-while.tcl	d56235edb217703e428646b72372ecd8287516c84ac6f5bc3a236c2ee213039d
+C198	w1.tcl	notes/2268/g7/repros/regression/w1.tcl	9ef4fac4f14e4fc0e5bb520310929bdcd623ff7cc79f64dc4fa064099c0275f9
+C198	w6.tcl	notes/2268/g7/repros/regression/w6.tcl	8e968b8f8d398a0b70e49344f94534628b86db15cbf17cf0dc74bfdbc81d5412
+C198	invoke.tcl	Supplemental driver for archived procedures that do not invoke p	61f271d42dc6495b419a216581719796cf64b71f3cd38cc13c693f4ed5a9ce85
+C198	invoke-stdin.tcl	Supplemental driver that records how much finite stdin the loop consumed	42a61a892500c8a1ad86613ef4355878ac62feacf80e86dfaf4e16a056233079
+C198	scalar-real-read.tcl	Supplemental eager read in the archived scalar loop shape	3c1ea07bfdcde7eeeab4e47d0ec4428d83f9895e6b8548a62406ec9d1dfe21ae
