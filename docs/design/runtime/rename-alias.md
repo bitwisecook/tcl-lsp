@@ -39,16 +39,6 @@ In:
   ``rename``: an alias that would close a cycle is refused with
   ``cannot define or rename alias "X": would create a loop`` (§4.6).
 
-Out, deliberately: ``interp cancel``, ``interp share`` and ``interp
-transfer`` are neither implemented nor *advertised*.  They need
-infrastructure this runtime has none of — a cancellation flag the eval
-loop polls (C's ``Tcl_CancelEval``) and a channel table shared between
-interpreters — so the ``bad option`` list names only what actually
-dispatches, rather than repeating tclsh's full list and naming three
-subcommands that would then fail with the wrong error.  That is a
-knowing divergence from tclsh's advertised list;
-see [`child-interp.md`](child-interp.md) §1.
-
 Covered by sibling documents:
 
 - Child interpreters and the rest of the ``interp`` ensemble —
