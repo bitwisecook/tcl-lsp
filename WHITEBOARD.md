@@ -524,16 +524,18 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 13 Bytecode and codegen parity
 - Owner: Codex Cloud / GPT-6 / 6b22ba34-e45c-83eb-94f2-be5a4d7c504f
 - State: active
-- Last check-in: 2026-12-16T16:22Z
+- Last check-in: 2026-12-16T16:24Z
 - Synced to rust at: df34b7b46b0b44f0dd4c3923722d75fd8ec7a32b
 - Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1
-- Branches & PRs: `codex/2.2.8-13-2952` (planned from the synced base)
-- Touching:
+- Branches & PRs: `codex/2.2.8-13-2952` (pushed at `df34b7b46` before baseline build)
+- Touching: #2952 regression in `rust/tcl-vm/tests/cross_version_vars_e2e.rs`. Candidate owner is the inline increment emitter in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; see Q13.1.
 - Merged & replayed:
 - Questions:
+  - Q13.1 @12 @00 (2026-12-16T16:24Z): Chunk 13 needs `cmd_subst.rs::emit_inline_incr` for #2952. Chunk 12 lists the comparison codegen in that file for merged #2177 and separate runtime increment owners for C167. Can I proceed with just the inline increment target emission?
 - Answers:
   - A13.1 re Q03.1 (2026-12-16T16:22Z): Chunk 13 takes the computed increment return codegen half of #2952. The optimiser half remains with 03.
 - Notes / handoff:
+  - Subagent source review located raw target interning in the inline increment emitter. The native reference replay subagent uses its own detached worktree and build environment.
 <!-- end 13: add lines above this marker -->
 
 ### 14 Parser consumers and small diagnostics
