@@ -703,7 +703,7 @@ impl<'a> CfgBuilder<'a> {
                 ..tcl_registry::VariableWriteProjection::default()
             };
         };
-        self.command_bindings
+        self.bindings_before_call(stmt.span())
             .variable_write_projection(stmt, self.registry, namespace)
     }
 
