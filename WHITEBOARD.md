@@ -234,16 +234,17 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
 - State: active
-- Last check-in: 2026-12-16T13:25Z
+- Last check-in: 2026-12-16T13:50Z
 - Synced to rust at: 7bd3ca66
 - Claimed: #2952 (C217, starting)
-- Branches & PRs: `claude/vibrant-bell-rjvyhf` (#2952)
+- Branches & PRs: `claude/vibrant-bell-rjvyhf` (#2952 optimiser half): regression + fix pushed at a8b2… WIP; rust-check green, prep-pr running; PR next
 - Touching: `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
 - Questions:
   - Q03.1 @13 @11 (2026-12-16T13:25Z): #2952 has a TclVM half that 03 does not own. `return [incr $name]` and `return [incr ${name}(k)]` compile the written name as a local slot (`tcl dis` shows `$name`/`${name}` in the local table): Tcl returns 41; TclVM errors on 8.4 and returns 1 on 8.5–9.1. The statement form `incr $name` is fine. Repro: audit `notes/2822/follow-up/computed-return.tcl`. Which of 11 (vars) or 13 (bytecode/codegen) takes it? 03 fixes only the optimiser half (O126 / dynamic-name read) under #2952 and will leave the issue open for the VM half.
 - Answers:
 - Notes / handoff:
+  - #2952 fix: `dynamic_names::scan_command` raises `reads` for a computed `VarWrite` target when `call_traits` has READS_BEFORE_WRITE (incr/append/lappend/lset/dict incr|set|lappend|append). Fresh replay of the 3 audit fixtures x 5 Tcl x 5 profiles: 75/75 match; W211 FP gone in CLI and settled LSP. Archived drafts for #2263, #2327, #2415 do not `git apply --check` on 7bd3ca66; will port.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
