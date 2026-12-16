@@ -220,9 +220,8 @@ struct RealmFact {
     from: u32,
     /// What the head is bound to from that offset.
     binding: FactBinding,
-    /// The namespace whose command table the fact belongs to: `None` for the
-    /// global one, otherwise an index into
-    /// [`CommandBindingRealm::namespaces`] of the body the statement sat in.
+    /// The command table the fact belongs to: `None` for the global one,
+    /// otherwise an index into [`CommandBindingRealm::namespace_names`].
     /// A bare head reads its own namespace's facts before the global ones.
     scope: Option<u32>,
 }
@@ -230,12 +229,8 @@ struct RealmFact {
 /// One `namespace eval` body the scan descended into.
 #[derive(Debug)]
 struct NamespaceScope {
-    /// The namespace's fully-qualified name (`::n`, `::a::b`).  Facts are
-    /// matched by *name*, not by body, so a proc declared in one
-    /// `namespace eval ::a` block is still in force in a later one (tclsh
-    /// 8.6.18 / 9.0.4: `namespace eval a {proc format {args} {return A}}` then
-    /// `namespace eval a {format %d 7}` answers `A`).
-    name: String,
+    /// The shared command table of every body in the same namespace.
+    namespace: u32,
     /// Byte offsets of the body's inner text, `[start, end)`.
     start: u32,
     end: u32,
@@ -256,8 +251,10 @@ struct NamespaceScope {
 #[derive(Debug, Default)]
 pub struct CommandBindingRealm {
     facts: FxHashMap<String, Vec<RealmFact>>,
-    /// The `namespace eval` bodies the scan descended into, in source order;
-    /// a fact's `scope` indexes this, and an offset finds its namespace here.
+    /// Canonical names of the namespace command tables, including the parent
+    /// namespaces `namespace eval` creates while opening a nested name.
+    namespace_names: Vec<String>,
+    /// The `namespace eval` bodies the scan descended into, in source order.
     namespaces: Vec<NamespaceScope>,
 }
 
@@ -372,7 +369,7 @@ impl CommandBindingRealm {
     /// The fully-qualified name of the namespace a fact's `scope` names.
     fn scope_name(&self, scope: Option<u32>) -> Option<&str> {
         let index = scope? as usize;
-        self.namespaces.get(index).map(|ns| ns.name.as_str())
+        self.namespace_names.get(index).map(String::as_str)
     }
 
     /// The namespace whose command table a head at byte offset `at` resolves
@@ -382,18 +379,16 @@ impl CommandBindingRealm {
         self.scope_name(self.scope_index_at(at))
     }
 
-    /// The innermost `namespace eval` body containing `at`, as an index into
-    /// [`Self::namespaces`].
+    /// The command table of the innermost `namespace eval` body containing
+    /// `at`, as an index into [`Self::namespace_names`].
     fn scope_index_at(&self, at: u32) -> Option<u32> {
-        // Bodies nest, so the innermost is the last one opened that still
-        // contains the offset; the scan descends, so source order makes that
-        // the highest index.
+        // The walk records nested bodies after their enclosing bodies.
+        // Reverse order finds the innermost body containing this offset.
         self.namespaces
             .iter()
-            .enumerate()
             .rev()
-            .find(|(_, ns)| ns.start <= at && at < ns.end)
-            .and_then(|(i, _)| u32::try_from(i).ok())
+            .find(|ns| ns.start <= at && at < ns.end)
+            .map(|ns| ns.namespace)
     }
 
     /// Who `head` is at byte offset `at`, as far as the document's own facts
@@ -596,10 +591,32 @@ impl CommandBindingRealm {
     /// Register a `namespace eval` body the scan is about to descend into,
     /// covering `[start, end)` of the source and evaluating in namespace
     /// `name` (fully qualified).
-    fn open_namespace(&mut self, name: String, start: u32, end: u32) -> Option<u32> {
-        let index = u32::try_from(self.namespaces.len()).ok();
-        self.namespaces.push(NamespaceScope { name, start, end });
-        index
+    fn open_namespace(
+        &mut self,
+        namespace_indices: &mut FxHashMap<String, u32>,
+        name: &str,
+        start: u32,
+        end: u32,
+    ) {
+        let mut holder = name;
+        while !namespace_indices.contains_key(holder) {
+            let Ok(index) = u32::try_from(self.namespace_names.len()) else {
+                return;
+            };
+            namespace_indices.insert(holder.to_owned(), index);
+            self.namespace_names.push(holder.to_owned());
+            let (parent, _) = tcl_syntax::naming::key_holder_and_tail(holder);
+            if parent == "::" || parent == holder {
+                break;
+            }
+            holder = parent;
+        }
+        let namespace = namespace_indices[name];
+        self.namespaces.push(NamespaceScope {
+            namespace,
+            start,
+            end,
+        });
     }
 }
 
@@ -1001,9 +1018,7 @@ fn descend_into_namespace_body(
     // it govern.
     let start = body.span.start() + u32::from(body.content_offset);
     let end = start + u32::try_from(seg.texts[3].len()).unwrap_or(0);
-    if let Some(index) = map.open_namespace(name.clone(), start, end) {
-        imports.namespace_indices.insert(name.clone(), index);
-    }
+    map.open_namespace(&mut imports.namespace_indices, &name, start, end);
     let inner = segment_commands_with_offset_and_config(&seg.texts[3], start, config);
     record_segment_bindings(
         map,
@@ -1381,7 +1396,7 @@ struct ImportScan {
     /// `(destination, tail)` → canonical source namespace of each import in
     /// force, the origin evidence `namespace forget` and re-imports need.
     imported: FxHashMap<(String, String), String>,
-    /// The namespace tables opened by this scan, with their realm scope indices.
+    /// Canonical namespace command tables known to this scan.
     namespace_indices: FxHashMap<String, u32>,
     /// `(namespace, tail)` of every command the document defines itself.
     defined: FxHashSet<(String, String)>,

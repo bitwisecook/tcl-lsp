@@ -323,7 +323,7 @@ fn math_function_hover(
     }
 }
 
-/// Proc hover at `cursor_offset`: namespace-aware, following C Tcl's
+/// Hover for a procedure or alias at `cursor_offset`, following C Tcl's
 /// command resolution (`Tcl_FindCommand`, `tclNamesp.c`) — the cursor's
 /// namespace first (consulting `analysis.namespace_overrides` ahead of the
 /// ordinary lexical walk), then the global namespace.
@@ -332,12 +332,12 @@ fn math_function_hover(
 /// head position: hover shares `definition()`'s text-scan fallback, so
 /// without the gate an ordinary *argument* that happens to share a proc's
 /// name renders that proc's documentation. See
-/// [`crate::definition::offset_is_command_head`].
+/// [`crate::definition::invocation_head_at`].
 ///
 /// An already-resolved **indirect** head (a constant `${ns}::cmd` / `$cmd`)
 /// is answered from the analyser's own resolution, since the
 /// span carries no written command name for the bareword lookup to use.
-fn proc_hover_at(
+fn command_declaration_hover_at(
     analysis: &AnalysisResult,
     source: &str,
     cursor_offset: u32,
@@ -355,8 +355,20 @@ fn proc_hover_at(
     {
         return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
-    if !crate::definition::offset_is_command_head(analysis, cursor_offset) {
-        return None;
+    let invocation = crate::definition::invocation_head_at(analysis, cursor_offset)?;
+    if let Some(qualified) = invocation.resolved_qualified_name.as_deref()
+        && let Some(alias) = tcl_compiler::analyser::indirection::alias_in_effect(
+            analysis,
+            qualified,
+            invocation.range.start(),
+        )
+    {
+        let mut target = alias.target.clone();
+        if !alias.extras.is_empty() {
+            target.push(' ');
+            target.push_str(&alias.extras.join(" "));
+        }
+        return Some(Hover::markdown(format!("**Alias** \u{2192} `{target}`")));
     }
     let namespace = crate::definition::namespace_context_at(
         &analysis.global_scope,
@@ -973,12 +985,7 @@ fn hover_impl(
         return Some(hover);
     }
 
-    // Command alias (`interp alias {} = {} expr`) — show the resolved target.
-    if let Some(text) = alias_hover_text(analysis, &word) {
-        return Some(Hover::markdown(text));
-    }
-
-    // Proc hover — namespace-aware, following C Tcl's command resolution
+    // Proc and alias hover follow C Tcl's command resolution
     // (`Tcl_FindCommand`, `tclNamesp.c`): the cursor's namespace first, then
     // the global namespace (absolute `::`-prefixed words exact), so a
     // namespace proc shadows a same-named builtin *inside its namespace
@@ -986,7 +993,7 @@ fn hover_impl(
     // builtin, this yields nothing and the registry hover below wins — a
     // proc in an unrelated namespace must not hijack builtin hover.  A
     // non-builtin word keeps the lenient (deterministic) tail fallback.
-    if let Some(hover) = proc_hover_at(analysis, source, cursor_offset, &word, ctx) {
+    if let Some(hover) = command_declaration_hover_at(analysis, source, cursor_offset, &word, ctx) {
         return Some(hover);
     }
 
@@ -2249,23 +2256,6 @@ fn regex_escape_desc(token: &str) -> Option<&'static str> {
         "\\r" => Some("Carriage return"),
         _ => None,
     }
-}
-
-/// Render a hover for a command alias (`interp alias {} ALIAS {} TARGET …`)
-/// when `word` names a recorded alias.
-fn alias_hover_text(analysis: &AnalysisResult, word: &str) -> Option<String> {
-    for alias in analysis.command_aliases.values() {
-        let simple = alias.qualified_name.trim_start_matches("::");
-        if simple == word || alias.qualified_name == word {
-            let mut target = alias.target.clone();
-            if !alias.extras.is_empty() {
-                target.push(' ');
-                target.push_str(&alias.extras.join(" "));
-            }
-            return Some(format!("**Alias** \u{2192} `{target}`"));
-        }
-    }
-    None
 }
 
 /// Render a regex hover from parsed Tcl ARE components.

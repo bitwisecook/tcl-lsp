@@ -238,6 +238,36 @@ fn latest_binding<'a>(result: &'a AnalysisResult, key: &str, as_of: u32) -> Opti
         .max_by_key(|b| b.at)
 }
 
+/// The alias occupying the already-resolved command slot at `call_off`.
+/// The declaration is kept even when it prepends arguments, so hover can
+/// describe the actual command prefix.
+#[must_use]
+pub fn alias_in_effect<'a>(
+    result: &'a AnalysisResult,
+    qualified: &str,
+    call_off: u32,
+) -> Option<&'a crate::signature_scan::types::SignatureCommandAlias> {
+    let alias = result.command_aliases.get(qualified)?;
+    let binding = latest_binding(result, qualified, call_off)?;
+    let took_slot_after_alias = |at| binding.at < at && in_effect(result, at, call_off);
+    if binding.kind != LastHop::Alias
+        || result
+            .destroyed_commands
+            .get(qualified)
+            .is_some_and(|&at| took_slot_after_alias(at))
+        || result
+            .proc_def_in_effect_at(qualified, call_off)
+            .is_some_and(|proc_def| took_slot_after_alias(proc_def.name_span.start()))
+        || result
+            .all_classes
+            .get(qualified)
+            .is_some_and(|class_def| took_slot_after_alias(class_def.name_span.start()))
+    {
+        return None;
+    }
+    Some(alias)
+}
+
 /// One command-table binding as [`latest_binding`] resolved it.
 struct Binding<'a> {
     kind: LastHop,
