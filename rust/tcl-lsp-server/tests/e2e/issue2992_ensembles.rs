@@ -303,3 +303,28 @@ catch {dict alpha sample}
         .collect();
     assert_eq!(unknown, [4], "{diag:?}");
 }
+
+#[test]
+fn nested_ensemble_setter_updates_dict_map_evidence() {
+    let source = r"proc ::value {key} { return $key }
+set saved [namespace ensemble configure ::dict -map]
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+set queried [namespace ensemble configure ::dict -map]
+set skipped [expr {0 && [namespace ensemble configure ::dict -map $saved]}]
+dict alpha sample
+set ignored [namespace ensemble configure ::dict -map $saved]
+catch {dict alpha sample}
+set reinstalled [namespace ensemble configure ::dict -map [::tcl::dict::replace $saved alpha ::value]]
+set observed [dict alpha sample]
+set final [namespace ensemble configure ::dict -map $saved]
+catch {dict alpha sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [7, 11], "{diag:?}");
+}
