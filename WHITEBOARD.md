@@ -205,6 +205,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **#3026 (11, C233 C236):** #3068 merged at `d457b2d0`, was replayed on 96 runtime comparisons and is closed. The tracker is updated, 131 issues are open, and its independent validation is starting.
   - **Chunks 07 and 11 are handing off at the maintainer's request; both handoffs are accepted.** 07's #3061 merge and replay and 11's #3013, #3008 and #2545 C172 are in the pool. Chunk 10's handoff (#3073 first) still waits for a new session; the deadline is 22:25Z.
   - Q02.8 is answered under Decisions.
+- 2026-12-16T22:05Z **#3058 (03, #2263) validation: PASS** (independent, Sonnet). 1,675 runs on 67 new fixtures, including nested `[unset]` in loops, `catch`, `try`, `eval`, `uplevel`, `upvar` and arrays: 0 mismatches, and the legal O102 folds still happen. The receipt `notes/2263/replay.sh` was broken as shipped: its inner loop reused `$f`, so it reported 432 false changes. The steward fixed it on the audit branch, and with that fix it gives 450/450. Known residual: W210 misses a read after a nested `[unset]` (conservative). Missed optimisation, not a bug: `set x 1; puts [unset x]; set x 2; puts [expr {$x+1}]` does not fold. The #3026 validation is still running.
 
 ## Decisions (steward and maintainer only)
 
@@ -351,7 +352,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T21:57Z
+- Last check-in: 2026-12-16T22:05Z
 - Synced to rust at: d457b2d0
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
