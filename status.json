@@ -2275,8 +2275,8 @@
   },
   "3073": {
     "status": "fixing",
-    "owner": "unassigned",
-    "note": "Filed by the steward from the independent chunk 10 validation of #3050 on `rust` `c9321c73`. C258. Also notes two pre-existing gaps (parent -errorinfo frame; 8.4/8.5 refusal errorCode). [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16. Chunk 10 claimed the release item from `d2c967d87`. `4964b66f8` and `d9556aaa1` record the fail-first controls and five pinned references. [Chunk 10 receipt](notes/3073/README.md)"
+    "owner": "2.2.8 chunk 10",
+    "note": "Filed by the steward from the independent chunk 10 validation of #3050 on `rust` `c9321c73`. C258. Also notes two pre-existing gaps (parent -errorinfo frame; 8.4/8.5 refusal errorCode). [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16. Chunk 10 claimed the release item from `d2c967d87`. `4964b66f8` and `d9556aaa1` record the fail-first controls and five pinned references. [Chunk 10 receipt](notes/3073/README.md) Claimed by chunk 10 at 20:48Z on `codex/2.2.8-10-3073` from `d2c967d87`."
   },
   "3074": {
     "status": "reproduced",
