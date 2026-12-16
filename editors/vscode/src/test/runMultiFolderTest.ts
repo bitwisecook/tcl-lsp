@@ -22,7 +22,6 @@
 import * as path from "path";
 import * as fs from "fs";
 import { runWatchedSuite } from "./runnerWatchdog";
-import { createTestUserDataDir } from "./testUserDataDir";
 
 async function main() {
   const extensionDevelopmentPath = path.resolve(__dirname, "../../");
@@ -50,12 +49,6 @@ async function main() {
     "testFixtureMultiFolder",
     "multiFolder.code-workspace",
   );
-
-  // Private to this run, so no user setting survives into the next one. Same
-  // out-of-checkout dir the single-root suite uses (test-electron's in-checkout
-  // default blows the IPC socket's `sun_path` budget from a deeply nested
-  // worktree) — see createTestUserDataDir.
-  const userDataDir = createTestUserDataDir();
 
   // Materialise the per-folder ``.vscode/settings.json`` fixtures.  These
   // are gitignored (the repo-wide ``.vscode/`` rule), so they have to be
@@ -131,7 +124,7 @@ async function main() {
   await runWatchedSuite({
     extensionDevelopmentPath,
     extensionTestsPath,
-    launchArgs: [codeWorkspace, "--disable-extensions", `--user-data-dir=${userDataDir}`],
+    launchArgs: [codeWorkspace, "--disable-extensions"],
     heartbeatMarker,
     resultMarker,
   });
