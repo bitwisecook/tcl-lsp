@@ -14,3 +14,13 @@ python3 "$probe" lsp diagnostics "$fixture" --language-id tcl9.0 --settle --requ
 cargo test --locked -p tcl-lsp-server --test e2e \
   diagnostics::w140_preserves_child_interpreters_after_protected_substitutions_2911 -- --exact
 ```
+
+## Candidate replay
+
+The fix-forward at `54554379f`, including `rust` `e0ab8f2b7`, agrees across all 245 fresh CLI and settled LSP pairs on Tcl 8.4–9.1. All 115 checks of the original report, the array-index and target-order reports, and their controls match the expected W140. The [binary hashes](candidate-binaries.sha256) identify the products used in the [comparison table](candidate.json).
+
+The original report gives W140 at CLI 1:13, 2:20 and 3:19 and settled LSP 0:12, 1:19 and 2:18. Both exact review false warnings are clear. The array-index deletion now warns at CLI 1:103 and LSP 0:102. Deleting the child first warns at CLI 1:88 and LSP 0:87, even when the subsequent target causes a caught error.
+
+The scanner reports index commands and nested reads in source execution order. The analyser consumes the registry's ordered deletion targets and requires proof of a successful lookup before committing the next target's deletion. The 19 targeted compiler tests passed at `5dd696dd5`, before the registry ledger regeneration and lint corrections.
+
+The three C223 controls and the C225 computed-list control still show the documented outcomes on all five profiles. The steward agreed to defer C223 and C225 and keep #2911 open for those follow-ups. [Whiteboard decisions](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md#decisions-steward-and-maintainer-only)

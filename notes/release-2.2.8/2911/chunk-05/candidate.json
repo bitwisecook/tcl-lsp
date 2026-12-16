@@ -1,0 +1,3987 @@
+[
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 98,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 97,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 84,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 83,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "compound-concat/variable-index.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/body-local-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/called-delete-only.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/same-procedure-read.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/conditional-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/control.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n2\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-as-path-argument.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-caught-body.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-current-eval.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-same-substitution.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-selected-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-under-computed-parent.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "child\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/created-in-child.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter-space.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/exact-line-1.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact-line-1.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-2.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingB\"\n    while executing\n\"interp eval missingB {set x 1}\"\n    invoked from within\n\"set v [interp eval missingB {set x 1}]\"\n    (file \"exact-line-2.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 20,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 19,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-3.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingC\"\n    while executing\n\"interp eval missingC {set x 1}\"\n    invoked from within\n\"puts [interp eval missingC {set x 1}]\"\n    (file \"exact-line-3.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 20,
+        "suppressed": false
+      },
+      {
+        "line1": 3,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 19,
+        "suppressed": null
+      },
+      {
+        "line0": 2,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/late-create.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp eval child {set x VALUE}; interp create child]\"\n    (file \"late-create.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/no-creator.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"ghost\"\n    while executing\n\"interp eval ghost {set x VALUE}\"\n    invoked from within\n\"puts [interp eval ghost {set x VALUE}]\"\n    (file \"no-creator.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/parent-only-child-name.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"interp eval parent {interp eval child {set x VALUE}}\"\n    invoked from within\n\"puts [interp eval parent {interp eval child {set x VALUE}}]\"\n    (file \"parent-only-child-name.tcl\" line 3)\n"
+    },
+    "cli": [
+      {
+        "line1": 3,
+        "col1": 39,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 2,
+        "col0": 38,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/proc.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x 1}\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"proc.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 31,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 30,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/rebound-head.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/relative-nested-child.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/removed-in-substitution.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp delete child; interp eval child {set x VALUE}]\"\n    (file \"removed-in-substitution.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 40,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 39,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/short-circuit-child-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/short-circuit-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/substitution-forms.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingQuoted\"\n    while executing\n\"interp eval missingQuoted {set x VALUE}\"\n    invoked from within\n\"puts \"value [interp eval missingQuoted {set x VALUE}]\"\"\n    (file \"substitution-forms.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 26,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 18,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 25,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 17,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/uncalled-creator.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x VALUE}\"\n    invoked from within\n\"puts [interp eval vectorCoreChild {set x VALUE}]\"\n    (file \"uncalled-creator.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "switch-list/list-with-substitution.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 38,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 37,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 103,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 102,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 107,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 106,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 88,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 87,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 98,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 97,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 84,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 83,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "compound-concat/variable-index.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/body-local-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/called-delete-only.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/same-procedure-read.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/conditional-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/control.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n2\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-as-path-argument.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-caught-body.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-current-eval.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-same-substitution.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-selected-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-under-computed-parent.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "child\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/created-in-child.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter-space.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/exact-line-1.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact-line-1.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-2.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingB\"\n    while executing\n\"interp eval missingB {set x 1}\"\n    invoked from within\n\"set v [interp eval missingB {set x 1}]\"\n    (file \"exact-line-2.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 20,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 19,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-3.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingC\"\n    while executing\n\"interp eval missingC {set x 1}\"\n    invoked from within\n\"puts [interp eval missingC {set x 1}]\"\n    (file \"exact-line-3.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 20,
+        "suppressed": false
+      },
+      {
+        "line1": 3,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 19,
+        "suppressed": null
+      },
+      {
+        "line0": 2,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/late-create.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp eval child {set x VALUE}; interp create child]\"\n    (file \"late-create.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/no-creator.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"ghost\"\n    while executing\n\"interp eval ghost {set x VALUE}\"\n    invoked from within\n\"puts [interp eval ghost {set x VALUE}]\"\n    (file \"no-creator.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/parent-only-child-name.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"interp eval parent {interp eval child {set x VALUE}}\"\n    invoked from within\n\"puts [interp eval parent {interp eval child {set x VALUE}}]\"\n    (file \"parent-only-child-name.tcl\" line 3)\n"
+    },
+    "cli": [
+      {
+        "line1": 3,
+        "col1": 39,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 2,
+        "col0": 38,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/proc.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x 1}\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"proc.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 31,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 30,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/rebound-head.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/relative-nested-child.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/removed-in-substitution.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp delete child; interp eval child {set x VALUE}]\"\n    (file \"removed-in-substitution.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 40,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 39,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/short-circuit-child-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/short-circuit-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/substitution-forms.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingQuoted\"\n    while executing\n\"interp eval missingQuoted {set x VALUE}\"\n    invoked from within\n\"puts \"value [interp eval missingQuoted {set x VALUE}]\"\"\n    (file \"substitution-forms.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 26,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 18,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 25,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 17,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/uncalled-creator.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x VALUE}\"\n    invoked from within\n\"puts [interp eval vectorCoreChild {set x VALUE}]\"\n    (file \"uncalled-creator.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "switch-list/list-with-substitution.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 38,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 37,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 103,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 102,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 107,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 106,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 88,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 87,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 98,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 97,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 84,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 83,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "compound-concat/variable-index.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/body-local-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/called-delete-only.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/same-procedure-read.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/conditional-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/control.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n2\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-as-path-argument.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-caught-body.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-current-eval.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-same-substitution.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-selected-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-under-computed-parent.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "child\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/created-in-child.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter-space.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/exact-line-1.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact-line-1.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-2.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingB\"\n    while executing\n\"interp eval missingB {set x 1}\"\n    invoked from within\n\"set v [interp eval missingB {set x 1}]\"\n    (file \"exact-line-2.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 20,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 19,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-3.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingC\"\n    while executing\n\"interp eval missingC {set x 1}\"\n    invoked from within\n\"puts [interp eval missingC {set x 1}]\"\n    (file \"exact-line-3.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 20,
+        "suppressed": false
+      },
+      {
+        "line1": 3,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 19,
+        "suppressed": null
+      },
+      {
+        "line0": 2,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/late-create.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp eval child {set x VALUE}; interp create child]\"\n    (file \"late-create.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/no-creator.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"ghost\"\n    while executing\n\"interp eval ghost {set x VALUE}\"\n    invoked from within\n\"puts [interp eval ghost {set x VALUE}]\"\n    (file \"no-creator.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/parent-only-child-name.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"interp eval parent {interp eval child {set x VALUE}}\"\n    invoked from within\n\"puts [interp eval parent {interp eval child {set x VALUE}}]\"\n    (file \"parent-only-child-name.tcl\" line 3)\n"
+    },
+    "cli": [
+      {
+        "line1": 3,
+        "col1": 39,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 2,
+        "col0": 38,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/proc.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x 1}\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"proc.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 31,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 30,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/rebound-head.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/relative-nested-child.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/removed-in-substitution.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp delete child; interp eval child {set x VALUE}]\"\n    (file \"removed-in-substitution.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 40,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 39,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/short-circuit-child-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/short-circuit-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/substitution-forms.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingQuoted\"\n    while executing\n\"interp eval missingQuoted {set x VALUE}\"\n    invoked from within\n\"puts \"value [interp eval missingQuoted {set x VALUE}]\"\"\n    (file \"substitution-forms.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 26,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 18,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 25,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 17,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/uncalled-creator.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x VALUE}\"\n    invoked from within\n\"puts [interp eval vectorCoreChild {set x VALUE}]\"\n    (file \"uncalled-creator.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "switch-list/list-with-substitution.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 38,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 37,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 103,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 102,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 107,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 106,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 88,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 87,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 98,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 97,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 84,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 83,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "compound-concat/variable-index.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/body-local-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/called-delete-only.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/same-procedure-read.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/conditional-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/control.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n2\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-as-path-argument.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-caught-body.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-current-eval.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-same-substitution.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-selected-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-under-computed-parent.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "child\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/created-in-child.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter-space.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/exact-line-1.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact-line-1.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-2.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingB\"\n    while executing\n\"interp eval missingB {set x 1}\"\n    invoked from within\n\"set v [interp eval missingB {set x 1}]\"\n    (file \"exact-line-2.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 20,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 19,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-3.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingC\"\n    while executing\n\"interp eval missingC {set x 1}\"\n    invoked from within\n\"puts [interp eval missingC {set x 1}]\"\n    (file \"exact-line-3.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 20,
+        "suppressed": false
+      },
+      {
+        "line1": 3,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 19,
+        "suppressed": null
+      },
+      {
+        "line0": 2,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/late-create.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp eval child {set x VALUE}; interp create child]\"\n    (file \"late-create.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/no-creator.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"ghost\"\n    while executing\n\"interp eval ghost {set x VALUE}\"\n    invoked from within\n\"puts [interp eval ghost {set x VALUE}]\"\n    (file \"no-creator.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/parent-only-child-name.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"interp eval parent {interp eval child {set x VALUE}}\"\n    invoked from within\n\"puts [interp eval parent {interp eval child {set x VALUE}}]\"\n    (file \"parent-only-child-name.tcl\" line 3)\n"
+    },
+    "cli": [
+      {
+        "line1": 3,
+        "col1": 39,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 2,
+        "col0": 38,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/proc.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x 1}\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"proc.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 31,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 30,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/rebound-head.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/relative-nested-child.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/removed-in-substitution.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp delete child; interp eval child {set x VALUE}]\"\n    (file \"removed-in-substitution.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 40,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 39,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/short-circuit-child-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/short-circuit-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/substitution-forms.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingQuoted\"\n    while executing\n\"interp eval missingQuoted {set x VALUE}\"\n    invoked from within\n\"puts \"value [interp eval missingQuoted {set x VALUE}]\"\"\n    (file \"substitution-forms.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 26,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 18,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 25,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 17,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/uncalled-creator.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x VALUE}\"\n    invoked from within\n\"puts [interp eval vectorCoreChild {set x VALUE}]\"\n    (file \"uncalled-creator.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "switch-list/list-with-substitution.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 38,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 37,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 103,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 102,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 107,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 106,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 88,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 87,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 98,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 97,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 84,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 83,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "compound-concat/variable-index.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/body-local-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/called-delete-only.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "deferred-deletion/same-procedure-read.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/conditional-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/control.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n2\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-as-path-argument.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-caught-body.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-current-eval.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-same-substitution.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-in-selected-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/create-under-computed-parent.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "child\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/created-in-child.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\nVALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter-space.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/current-interpreter.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/exact-line-1.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact-line-1.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-2.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingB\"\n    while executing\n\"interp eval missingB {set x 1}\"\n    invoked from within\n\"set v [interp eval missingB {set x 1}]\"\n    (file \"exact-line-2.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 20,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 19,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact-line-3.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingC\"\n    while executing\n\"interp eval missingC {set x 1}\"\n    invoked from within\n\"puts [interp eval missingC {set x 1}]\"\n    (file \"exact-line-3.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/exact.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingA\"\n    while executing\n\"interp eval missingA {set x 1}\"\n    (file \"exact.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 13,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 20,
+        "suppressed": false
+      },
+      {
+        "line1": 3,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 12,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 19,
+        "suppressed": null
+      },
+      {
+        "line0": 2,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/late-create.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp eval child {set x VALUE}; interp create child]\"\n    (file \"late-create.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/no-creator.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"ghost\"\n    while executing\n\"interp eval ghost {set x VALUE}\"\n    invoked from within\n\"puts [interp eval ghost {set x VALUE}]\"\n    (file \"no-creator.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/parent-only-child-name.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"interp eval parent {interp eval child {set x VALUE}}\"\n    invoked from within\n\"puts [interp eval parent {interp eval child {set x VALUE}}]\"\n    (file \"parent-only-child-name.tcl\" line 3)\n"
+    },
+    "cli": [
+      {
+        "line1": 3,
+        "col1": 39,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 2,
+        "col0": 38,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/proc.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x 1}\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"proc.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 31,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 30,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/rebound-head.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/relative-nested-child.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/removed-in-substitution.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    invoked from within\n\"puts [interp delete child; interp eval child {set x VALUE}]\"\n    (file \"removed-in-substitution.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 40,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 39,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/short-circuit-child-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/short-circuit-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "VALUE\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "repros/substitution-forms.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"missingQuoted\"\n    while executing\n\"interp eval missingQuoted {set x VALUE}\"\n    invoked from within\n\"puts \"value [interp eval missingQuoted {set x VALUE}]\"\"\n    (file \"substitution-forms.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 26,
+        "suppressed": false
+      },
+      {
+        "line1": 2,
+        "col1": 18,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 25,
+        "suppressed": null
+      },
+      {
+        "line0": 1,
+        "col0": 17,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "repros/uncalled-creator.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"vectorCoreChild\"\n    while executing\n\"interp eval vectorCoreChild {set x VALUE}\"\n    invoked from within\n\"puts [interp eval vectorCoreChild {set x VALUE}]\"\n    (file \"uncalled-creator.tcl\" line 2)\n"
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 19,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 18,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "switch-list/list-with-substitution.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      {
+        "line1": 2,
+        "col1": 38,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 1,
+        "col0": 37,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 103,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 102,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 107,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 106,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 88,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 87,
+        "suppressed": null
+      }
+    ]
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      {
+        "line1": 1,
+        "col1": 116,
+        "suppressed": false
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 115,
+        "suppressed": null
+      }
+    ]
+  }
+]
