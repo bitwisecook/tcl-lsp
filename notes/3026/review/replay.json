@@ -1,0 +1,1010 @@
+[
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.4.20",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.4.20",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.4.20",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.4.20",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.4.20",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} NONE\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} NONE\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: -nan\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} NONE\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} NONE\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} NONE\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: -nan\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} NONE\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} NONE\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} NONE\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: -nan\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} NONE\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.4.20",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} NONE\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} NONE\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: -nan\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} NONE\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} NONE\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} NONE\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: -nan\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} NONE\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {couldn't find search \"s-1-ordered\"} NONE\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} NONE\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} NONE\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: -nan\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} NONE\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} NONE\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.5.19",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.5.19",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.5.19",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.5.19",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.5.19",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.5.19",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} NONE\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} NONE\n1 {wrong # args: should be \"array option arrayName ?arg ...?\"} NONE\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} NONE\nproc key\ndynamic replacement\nqualified {}\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.6.18",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.6.18",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.6.18",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.6.18",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.6.18",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.6.18",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.0.5",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.0.5",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.0.5",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.0.5",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.0.5",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.0.5",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.1.0",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.1.0",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.1.0",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.1.0",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.1.0",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.1.0",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.6.16",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "8.6.16",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.6.16",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "8.6.16",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.6.16",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "8.6.16",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {search identifier \"s-1-ordered\" isn't for variable \"alias\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n0 1\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.0.4",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.0.4",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.0.4",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.0.4",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.0.4",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.0.4",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.1b0",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-search-members.tcl",
+    "patchlevel": "9.1b0",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.1b0",
+    "entry": "file",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array-statistics.tcl",
+    "patchlevel": "9.1b0",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.1b0",
+    "entry": "file",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  },
+  {
+    "fixture": "array_search_lifecycle.tcl",
+    "patchlevel": "9.1b0",
+    "entry": "stdin",
+    "reference": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "tclvm": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "standalone": {
+      "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\nhandles s-1-ordered s-2-ordered\npeek 1 1\norder {{} a e b} {}\nindependent {}\nreused s-2-ordered\n0 1\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n1 {couldn't find search \"s-1-ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-ordered}\n0 1\n1 {couldn't find search \"s-1-alias\"} {TCL LOOKUP ARRAYSEARCH s-1-alias}\n1 {couldn't find search \"s-01-ordered\"} {TCL LOOKUP ARRAYSEARCH s-01-ordered}\n1 {illegal search identifier \"invalid\"} {TCL LOOKUP ARRAYSEARCH invalid}\n1 {search identifier \"s-1-values\" isn't for variable \"ordered\"} {TCL LOOKUP ARRAYSEARCH s-1-values}\n1 {\"missing\" isn't an array} {TCL LOOKUP ARRAY missing}\n1 {wrong # args: should be \"array startsearch arrayName\"} {TCL WRONGARGS}\n1 {wrong # args: should be \"array nextelement arrayName searchId\"} {TCL WRONGARGS}\nproc key\ndynamic replacement\nqualified ::tcl::array::startsearch\nqualifiedKey replacement\ntraces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}\n2 entries in table, 4 buckets\nnumber of buckets with 0 entries: 3\nnumber of buckets with 1 entries: 0\nnumber of buckets with 2 entries: 1\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.5\naverage search distance for entry: 0.0\n1 entries in table, 16 buckets\nnumber of buckets with 0 entries: 15\nnumber of buckets with 1 entries: 1\nnumber of buckets with 2 entries: 0\nnumber of buckets with 3 entries: 0\nnumber of buckets with 4 entries: 0\nnumber of buckets with 5 entries: 0\nnumber of buckets with 6 entries: 0\nnumber of buckets with 7 entries: 0\nnumber of buckets with 8 entries: 0\nnumber of buckets with 9 entries: 0\nnumber of buckets with 10 or more entries: 0\naverage search distance for entry: 1.0\n{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}\n1 2\n1 {couldn't find search \"s-1-tracedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}\ndefined 1\n2 entries in table, 4 buckets\nvisited live 0\nafterRemoval 0\n1 entries in table, 4 buckets\nretraced {y Y} 1\n2 entries in table, 4 buckets\n{read logArraySearch}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterGlobalAlias {1 entries in table, 4 buckets}\n1 {couldn't find search \"s-1-linkedArray\"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}\nalias 1 {2 entries in table, 4 buckets}\noneAlias {2 entries in table, 4 buckets}\nafterTracedAlias 0 {1 entries in table, 4 buckets}\nafterAliasTrace {0 entries in table, 4 buckets}\n",
+      "stderr": "",
+      "status": 0
+    },
+    "match": true
+  }
+]

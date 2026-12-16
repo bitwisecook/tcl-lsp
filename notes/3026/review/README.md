@@ -3,3 +3,7 @@
 The [first PR review](https://github.com/bitwisecook/tcl-lsp/pull/3068#discussion_r4951988498) identified a missing physical entry in the standalone runtime when an `upvar` points to an undefined array element. The extended lifecycle control at `38f27d1f4` reproduces it on both a procedure-local array and a namespace array. It also exposes TclVM retaining the physical entry after the last alias dies. Native Tcl invalidates searches immediately on insertion, counts the undefined physical entry while either alias lives, and removes it when the last alias goes away. A new alias to the collected key invalidates the next search again.
 
 The first PR head `79723bea8` produced these differences against pinned Tcl 8.6.18. [Standalone](standalone-red.diff) · [TclVM](tclvm-red.diff)
+
+Fresh candidate commit `575c5adccbd380744fc3dad374263251db4e8652` matches all 96 engine comparisons against the same eight Tcl references, including both original controls and the expanded file/stdin lifecycle regression. It covers alias relinking and an element trace whose registration outlives the alias. The native runs use both procedure-local and namespace arrays. [Engine replay](replay.json) · [Fresh CLI](cli.json) · [Settled LSP search](lsp-search.json) · [Settled LSP statistics](lsp-statistics.json)
+
+The release-sensitive distinction between directly unsetting an element and unsetting through an alias remains in #3013. The broader stale-link, scalar-target and undefined unset callback cases also stay with that issue.
