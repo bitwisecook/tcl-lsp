@@ -614,6 +614,7 @@ row!(StoredPropertyDef for PropertyDef {
     has_setter: bool,
 } );
 
+// Receiver creation ordering comes from the live document.
 row!(StoredClassDef for ClassDef {
     name: String,
     qualified_name: String,
@@ -647,7 +648,7 @@ row!(StoredClassDef for ClassDef {
     member_set_incomplete: bool,
     class_object_relations: Vec<String>,
     factory: Option<ClassFactory>,
-} );
+} creation_offset = None,);
 
 row!(StoredAutoPathEntry for AutoPathEntry {
     raw_path: String,

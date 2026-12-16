@@ -827,8 +827,7 @@ fn instance_method_definition(
     ) {
         return Some(found);
     }
-    let class_q = receiver_instance_class_at(analysis, &inst, is_dollar, cursor)?;
-    let bucket = receiver_method_bucket(analysis, &inst, is_dollar);
+    let (class_q, bucket) = receiver_class_and_bucket_at(analysis, &inst, is_dollar, cursor)?;
     let class_q = class_q.clone();
     // Per-object visibility flips on a *class*-provided member:
     // `oo::objdefine $o { unexport m }` masks the member for this
@@ -1260,10 +1259,8 @@ pub(crate) fn class_object_receiver_class(
                 Some(name) => (name, true),
                 None => (word, false),
             };
-            if receiver_method_bucket(analysis, name, is_dollar) != MethodBucket::Instance {
-                return None;
-            }
-            receiver_instance_class_at(analysis, name, is_dollar, offset).cloned()
+            let (class, bucket) = receiver_class_and_bucket_at(analysis, name, is_dollar, offset)?;
+            (bucket == MethodBucket::Instance).then(|| class.clone())
         }
     }
 }
@@ -1572,19 +1569,23 @@ pub(crate) fn instance_method_at_cursor(
 /// Shared by the definition / references / rename / hover cursor paths so
 /// they agree on which receivers dispatch (and, via
 /// `method_references_for_class`, so those match the code-lens count).
-pub(crate) fn receiver_instance_class<'a>(
+fn receiver_instance_class<'a>(
     analysis: &'a AnalysisResult,
     receiver: &str,
     is_dollar: bool,
-) -> Option<&'a String> {
+) -> Option<(&'a String, MethodBucket)> {
     if let Some(class) = analysis.instance_classes.get(receiver)
         && (is_dollar || analysis.created_instance_commands.contains(receiver))
     {
-        return Some(class);
+        return Some((class, MethodBucket::Instance));
     }
     if is_dollar {
         return None;
     }
+    direct_class_receiver(analysis, receiver).map(|class| (class, MethodBucket::Class))
+}
+
+fn direct_class_receiver<'a>(analysis: &'a AnalysisResult, receiver: &str) -> Option<&'a String> {
     let qualified = tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
         receiver,
         &analysis.all_classes,
@@ -1595,8 +1596,40 @@ pub(crate) fn receiver_instance_class<'a>(
         .map(|cd| &cd.qualified_name)
 }
 
-/// [`receiver_instance_class`] plus the compiler's object-type lattice as the
-/// fallback for a `$var` receiver.
+/// Resolve a recorded instance or class at its dispatch site. A named Tcl
+/// command can carry a namespace-qualified instance binding.
+pub(crate) fn receiver_class_from_bindings_at<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+) -> Option<&'a String> {
+    receiver_binding_at(analysis, receiver, is_dollar, offset).map(|(class, _)| class)
+}
+
+fn receiver_binding_at<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+) -> Option<(&'a String, MethodBucket)> {
+    if is_dollar || receiver.starts_with('[') || analysis.instance_command_bindings.is_empty() {
+        return receiver_instance_class(analysis, receiver, is_dollar);
+    }
+    match indirection::instance_command_at(analysis, receiver, offset) {
+        indirection::InstanceCommandLookup::Instance(class) => {
+            Some((class, MethodBucket::Instance))
+        }
+        indirection::InstanceCommandLookup::Class(class) => Some((class, MethodBucket::Class)),
+        indirection::InstanceCommandLookup::OtherCommand => None,
+        indirection::InstanceCommandLookup::Unrecorded => {
+            direct_class_receiver(analysis, receiver).map(|class| (class, MethodBucket::Class))
+        }
+    }
+}
+
+/// Resolve a receiver through its recorded bindings, the object-type lattice
+/// or a constructor substitution.
 ///
 /// `instance_classes` answers first.  When it has no
 /// binding, a **singleton** class in the lattice's scope-keyed map
@@ -1617,13 +1650,25 @@ pub(crate) fn receiver_instance_class_at<'a>(
     is_dollar: bool,
     offset: u32,
 ) -> Option<&'a String> {
-    if let Some(class) = receiver_instance_class(analysis, receiver, is_dollar) {
-        return Some(class);
+    receiver_class_and_bucket_at(analysis, receiver, is_dollar, offset).map(|(class, _)| class)
+}
+
+/// Return the receiver class and the side whose methods the call can reach.
+pub(crate) fn receiver_class_and_bucket_at<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+) -> Option<(&'a String, MethodBucket)> {
+    if let Some(binding) = receiver_binding_at(analysis, receiver, is_dollar, offset) {
+        return Some(binding);
     }
-    if !is_dollar {
-        return constructed_instance_class(analysis, receiver, offset);
-    }
-    lattice_singleton_class(analysis, receiver, offset)
+    let class = if is_dollar {
+        lattice_singleton_class(analysis, receiver, offset)
+    } else {
+        constructed_instance_class(analysis, receiver, offset)
+    }?;
+    Some((class, MethodBucket::Instance))
 }
 
 /// The class whose new instance the constructor substitution `receiver`
@@ -1884,43 +1929,6 @@ pub(crate) fn lattice_singleton_class<'a>(
     classes.iter().next()
 }
 
-/// Which [`MethodBucket`] `receiver` reaches, given how
-/// [`receiver_instance_class`] resolved it: recomputes that function's own
-/// first condition (the *instance* path —
-/// an object handle, `$var`, or a bound `CLASS create NAME` command)
-/// rather than inferring it from the outside (e.g. merely checking
-/// `instance_classes.contains_key`), so a same-named instance-command /
-/// class collision can't misclassify it. `false` on that check, with
-/// `receiver_instance_class` having still resolved a `class_q`, can only
-/// mean the bare-word-names-a-class-directly path fired instead.
-pub(crate) fn receiver_method_bucket(
-    analysis: &AnalysisResult,
-    receiver: &str,
-    is_dollar: bool,
-) -> MethodBucket {
-    // A `$var` receiver is always an *instance* dispatch: a variable holds an
-    // object handle read at run time, never the class's own written command
-    // name — so the bucket does not depend on which map resolved its class
-    // (`instance_classes` or the object-type lattice's scoped fallback in
-    // [`receiver_instance_class_at`]).  A bare receiver reaches the instance
-    // bucket only through a `CLASS create NAME` object-command binding.  A
-    // command substitution never names a class itself: the one such receiver
-    // that resolves a class is a constructor ([`constructed_instance_class`]).
-    let is_instance_path = is_dollar
-        || (analysis.instance_classes.contains_key(receiver)
-            && analysis.created_instance_commands.contains(receiver))
-        || tcl_compiler::value_shapes::parse_command_substitution_with_config(
-            receiver,
-            dialect_config(analysis),
-        )
-        .is_some();
-    if is_instance_path {
-        MethodBucket::Instance
-    } else {
-        MethodBucket::Class
-    }
-}
-
 /// Resolve a bare `ClassName method` call-site receiver directly to the
 /// class whose `classmethod` provides `method` — the reverse of
 /// [`crate::references::find_obj_method_call_sites`]'s forward "given the
@@ -2138,20 +2146,6 @@ fn class_side_member_owner(
         )
         .is_empty())
     .then_some(class_q)
-}
-
-/// [`receiver_instance_class_at`], then — for a constructor substitution the
-/// document alone cannot settle — [`workspace_constructed_class`].
-pub(crate) fn receiver_instance_class_in_workspace(
-    analysis: &AnalysisResult,
-    receiver: &str,
-    is_dollar: bool,
-    offset: u32,
-    workspace: Option<WorkspaceReceiver<'_>>,
-) -> Option<String> {
-    receiver_instance_class_at(analysis, receiver, is_dollar, offset)
-        .cloned()
-        .or_else(|| workspace_constructed_class(&workspace?, analysis, receiver, offset))
 }
 
 /// [`constructed_class_among`] with the workspace index answering for every
@@ -3113,14 +3107,7 @@ pub(crate) fn innermost_namespace_at(
     byte_offset: u32,
     overrides: &[(tcl_lexer::Span, String)],
 ) -> String {
-    let pinned = overrides
-        .iter()
-        .filter(|(span, _)| span.start() <= byte_offset && byte_offset < span.end())
-        .min_by_key(|(span, _)| span.end() - span.start());
-    if let Some((_, ns)) = pinned {
-        return ns.trim_start_matches("::").to_string();
-    }
-    tcl_compiler::analyser::command_resolution_namespace_at(scope, byte_offset)
+    tcl_compiler::analyser::scope::command_namespace_with_overrides(scope, byte_offset, overrides)
         .trim_start_matches("::")
         .to_string()
 }

@@ -579,7 +579,7 @@ fn rename_instance_method_call(
         character,
         tcl_lexer::LexerConfig::for_profile(Some(dialect)),
     ) && method == *word
-        && let Some(class_q) = crate::definition::receiver_instance_class_at(
+        && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
             &inst,
             is_dollar,
@@ -591,8 +591,7 @@ fn rename_instance_method_call(
             (
                 class_q,
                 &method,
-                crate::definition::receiver_method_bucket(analysis, &inst, is_dollar)
-                    == crate::definition::MethodBucket::Class,
+                bucket == crate::definition::MethodBucket::Class,
             ),
             new_name,
             analysis,
@@ -1131,6 +1130,46 @@ fn callback_prefix_target_in_workspace(
     Some((receiver, word.to_owned(), is_classmethod, access))
 }
 
+/// Resolve the class and method side of an external receiver for rename.
+fn external_method_class(
+    analysis: &AnalysisResult,
+    (receiver, method, is_dollar): (&str, &str, bool),
+    cursor: u32,
+    workspace: Option<crate::definition::WorkspaceReceiver<'_>>,
+) -> Option<(String, bool)> {
+    // Substituted class objects can reach class methods directly.
+    if let Some(receiver_class) =
+        crate::definition::class_object_receiver_class(analysis, receiver, cursor)
+        && let Some(class) = crate::definition::classmethod_dispatch_class_in_workspace(
+            analysis,
+            &receiver_class,
+            method,
+            workspace,
+        )
+    {
+        return Some((class, true));
+    }
+    let binding =
+        crate::definition::receiver_class_and_bucket_at(analysis, receiver, is_dollar, cursor);
+    // The workspace can resolve a bare class command in another document.
+    if !is_dollar
+        && !receiver.starts_with('[')
+        && !matches!(
+            binding,
+            Some((_, crate::definition::MethodBucket::Instance))
+        )
+        && let Some(class) = crate::definition::classmethod_dispatch_class_in_workspace(
+            analysis, receiver, method, workspace,
+        )
+    {
+        return Some((class, true));
+    }
+    let class = binding.map(|(class, _)| class.clone()).or_else(|| {
+        crate::definition::workspace_constructed_class(&workspace?, analysis, receiver, cursor)
+    })?;
+    Some((class, false))
+}
+
 /// [`method_target_with_access`] with the **workspace tier** available for
 /// receiver classification.
 ///
@@ -1205,53 +1244,10 @@ pub fn method_target_with_access_in_workspace(
         {
             return Some((class_q.to_owned(), method, false, MethodAccess::Internal));
         }
-        // Bare `ClassName method` — a classmethod dispatches on the class's
-        // **own** command, never an instance, so it's tried only when the
-        // receiver isn't `$`-prefixed (a `$var` can never name a class).
-        //
-        // Ordered ahead of the instance branch, and gated on the receiver
-        // resolving as a *class* rather than an object handle
-        // ([`MethodBucket`], which recomputes `receiver_instance_class`'s own
-        // instance test rather than inferring it from outside). Without the
-        // gate this arm was unreachable: `receiver_instance_class` answers for
-        // a bare class name too — its last resort is "this word names a class"
-        // — so every bare `ClassName member` was classified instance-side and
-        // resolved against the wrong table. That is why a class-side member
-        // could never reach the cross-file class-command dispatch, whatever
-        // the index held.
-        //
-        // The gate keeps the change to exactly the shape it is about: an
-        // object handle still takes the instance branch, and a bare class name
-        // whose class-object side has no such member falls through to it
-        // unchanged.
-        // `[self class] m` / `[info object class $o] m` — a class-side call
-        // on the class the substitution names (#2599).
-        if let Some(receiver_class) =
-            crate::definition::class_object_receiver_class(analysis, &inst, cursor)
-            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
-                analysis,
-                &receiver_class,
-                &method,
-                workspace,
-            )
+        if let Some((class, is_classmethod)) =
+            external_method_class(analysis, (&inst, &method, is_dollar), cursor, workspace)
         {
-            return Some((class_q, method, true, MethodAccess::External));
-        }
-        if !is_dollar
-            && crate::definition::receiver_method_bucket(analysis, &inst, is_dollar)
-                == crate::definition::MethodBucket::Class
-            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
-                analysis, &inst, &method, workspace,
-            )
-        {
-            return Some((class_q, method, true, MethodAccess::External));
-        }
-        // External `$obj method` — resolve `$obj`'s class.  Always
-        // instance-context too: a classmethod is never reached via `$obj`.
-        if let Some(class_q) = crate::definition::receiver_instance_class_in_workspace(
-            analysis, &inst, is_dollar, cursor, workspace,
-        ) {
-            return Some((class_q, method, false, MethodAccess::External));
+            return Some((class, method, is_classmethod, MethodAccess::External));
         }
     }
     // Inside a class body on one of its method / classmethod names — the

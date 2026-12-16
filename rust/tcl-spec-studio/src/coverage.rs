@@ -605,6 +605,7 @@ pub fn witness_sub_command(sub: &SubCommand) {
         is_unescape: _,
         cfg_rewrite_name: _,
         sub_subcommands: _,
+        creates_instance_at: _,
         defines_command_at: _,
         max_leading_option_words: _,
     } = sub;
@@ -735,6 +736,7 @@ pub const SUB_COMMAND: &[Field] = &[
     f("is_unescape", Surface::Key("is_unescape")),
     f("cfg_rewrite_name", Surface::Key("cfg_rewrite_name")),
     f("sub_subcommands", Surface::Key("sub_subcommands")),
+    f("creates_instance_at", Surface::Key("creates_instance_at")),
     f("defines_command_at", Surface::Key("defines_command_at")),
     f(
         "max_leading_option_words",
