@@ -6493,7 +6493,11 @@ fn loop_selected_caller_writes_match_the_actual_list_end_to_end_2960() {
         .lines()
         .position(|line| line == "    return $msg")
         .unwrap();
-    assert_eq!(on_line(&diags, "W210"), BTreeSet::from([read]), "{src}");
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([i64::try_from(read).unwrap()]),
+        "{src}"
+    );
 
     // With no such helper, a `return` of a name only one branch sets is one.
     let uri = unique_uri("tcl");
