@@ -313,12 +313,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 09 Registry, Tk, packs and SpecTcl
 - Owner: Codex Cloud / GPT-6 / 6b2288e9-842c-83eb-bbb1-126ae1f5f061
 - State: active
-- Last check-in: 2026-12-16T13:02Z
+- Last check-in: 2026-12-16T13:09Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: #1710 (C237–C239, starting).
 - Branches & PRs:
-  - `codex/2.2.8-09-1710` based on `2ecf049ad` for C237–C239. PR pending fail-first regressions and local gates.
-- Touching: Tk widget methods and options in `rust/tcl-registry/src/commands/tk/`, their release-aware TK1003 consumer in `rust/tcl-compiler/src/analyser/tk_checks.rs`, and product regressions in `rust/tcl-lsp-server/tests/e2e/tk_dialect.rs`.
+  - `codex/2.2.8-09-1710` based on `2ecf049ad` for C237–C239. Both product regressions failed as expected at local `f9aa131d0`. All 64 pinned Tcl and Tk inventory controls passed. Candidate verification and local gates pending.
+- Touching: Tk widget methods and options in `rust/tcl-registry/src/commands/tk/`, the Tk option and widget diagnostics in `rust/tcl-compiler/src/analyser/{tk_checks,diagnostics/widget_command,diagnostics/version_gate}.rs`, option lifecycle hover in `rust/tcl-lsp-core/src/hover.rs`, and product regressions in `rust/tcl-lsp-server/tests/e2e/tk_dialect.rs`.
 - Merged & replayed: #3038 at `7a6e1cc00`. Independent clean replay passed eight CLI/settled LSP pairs and 136 pinned Tcl/Tk controls. [Issue receipt](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7771504623).
 - Questions:
 - Answers:
