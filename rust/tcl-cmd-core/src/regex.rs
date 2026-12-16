@@ -687,6 +687,11 @@ fn search_from<E: RegexEngine>(
     offset: usize,
     version: TclVersion,
 ) -> RegexpPrecision<RegMatch> {
+    if offset > subject.len() {
+        // Tcl_RegExpExecObj clamps the engine's subject to an empty suffix.
+        // The command still reports the match relative to the requested offset.
+        return run.exec::<E>(re, &[], 0, true).shift(offset);
+    }
     let origin = if version.regex_keeps_initial_subject() {
         start
     } else if version == TclVersion::V9_1 {
@@ -768,20 +773,22 @@ fn notbol_at(cps: &[i32], offset: usize) -> bool {
     }
 }
 
-/// Resolve a `-start` index spec (integer / `end` / `end±N`) against the
-/// character length, clamped to `0` (Tcl resets negatives to the start).
-///
-/// `N` in `end±N` is a user-supplied integer, so `len - 1 ± N` is done with
-/// `saturating_*`: `end+9999999999999999999` would otherwise overflow `isize`
-/// and wrap to a bogus (possibly in-range) offset. Saturating pins it to the
-/// `isize` extremes — a too-large `+N` becomes "past the end" (the match loop's
-/// `offset >= char_len` check then yields no match) and a too-large `-N` becomes
-/// the start, both the intended clamp behaviour.
-#[allow(clippy::cast_possible_wrap, clippy::cast_sign_loss)]
-fn resolve_start_checked(spec: &[u8], char_len: usize) -> Result<usize, RegexError> {
-    let text = core::str::from_utf8(spec).map_err(|_| RegexError::new(b"bad index".to_vec()))?;
-    let idx = crate::index::resolve(text, char_len)?;
-    Ok(usize::try_from(idx).unwrap_or(0))
+/// Tcl 8.4 reads a C int. Later releases use the shared index grammar with
+/// `end` set to the length, the position after the last character.
+fn resolve_start_checked(
+    spec: &[u8],
+    char_len: usize,
+    version: TclVersion,
+) -> Result<usize, RegexError> {
+    let text = String::from_utf8_lossy(spec);
+    let index = if version == TclVersion::V8_4 {
+        i64::from(crate::index::read_c_int_84(&text)?)
+    } else {
+        crate::index::read_under(&text, char_len.saturating_add(1), version)
+            .on_this_host()
+            .ok_or_else(|| crate::index::bad_index_under(&text, version))?
+    };
+    Ok(usize::try_from(index.max(0)).unwrap_or(usize::MAX - 1))
 }
 
 /// The compile flags + `-all`/`-start` shared by both commands' option sets.
@@ -798,6 +805,20 @@ impl Common {
             flags: RegexFlags::for_release(version),
             start: None,
         }
+    }
+
+    fn set_start(&mut self, spec: &[u8], version: TclVersion) -> Result<(), RegexError> {
+        // Both commands check every option as it is scanned. Only the last
+        // valid -start is retained, and its end is resolved against the subject.
+        resolve_start_checked(spec, 0, version)?;
+        self.start = Some(spec.to_vec());
+        Ok(())
+    }
+
+    fn offset(&self, len: usize, version: TclVersion) -> Result<usize, RegexError> {
+        self.start
+            .as_deref()
+            .map_or(Ok(0), |spec| resolve_start_checked(spec, len, version))
     }
 }
 
@@ -947,7 +968,7 @@ where
             RE_NOCASE => c.flags.nocase = true,
             RE_START => match args.get(i) {
                 Some(v) => {
-                    c.start = Some(v.to_vec());
+                    c.set_start(v, version)?;
                     i += 1;
                 }
                 // A trailing `-start` ends the options (C's `goto
@@ -989,7 +1010,7 @@ where
         // subexpression count and the engine's `re_info` flag names. The
         // compile flags still apply — `regexp -about -expanded {a b}` is
         // `0 REG_UNONPOSIX` on every release — but nothing else about the
-        // command runs: no subject decode, no `-start`, no match loop, and
+        // command runs: no subject decode or match loop, and
         // `-indices`/`-all` are simply ignored (all tclsh-verified, 8.4.20
         // through 9.1b0).
         let re = run.compile_with_pattern_model::<E>(pattern, c.flags, version, pattern_model)?;
@@ -1014,10 +1035,7 @@ where
     let re = run.compile_with_pattern_model::<E>(pattern, c.flags, version, pattern_model)?;
     let nsubs = E::nsub(&re.borrow());
 
-    let mut offset = c
-        .start
-        .as_ref()
-        .map_or(Ok(0), |spec| resolve_start_checked(spec, char_len))?;
+    let mut offset = c.offset(char_len, version)?;
 
     // Tcl's `all` doubles as flag + counter: starts 1 if `-all`, else 0.
     let mut all_count: i64 = i64::from(c.all);
@@ -1333,7 +1351,7 @@ fn regsub_option_scan(
             "-nocase" => c.flags.nocase = true,
             "-start" => match args.get(i) {
                 Some(v) => {
-                    c.start = Some(v.to_vec());
+                    c.set_start(v, version)?;
                     i += 1;
                 }
                 // A trailing `-start` ends the options (C's `goto
@@ -1526,10 +1544,7 @@ where
     let char_len = subject.units.len();
     let re = run.compile_with_pattern_model::<E>(pattern, c.flags, version, pattern_model)?;
     let nsubs = E::nsub(&re.borrow());
-    let mut offset = c
-        .start
-        .as_ref()
-        .map_or(Ok(0), |spec| resolve_start_checked(spec, char_len))?;
+    let mut offset = c.offset(char_len, version)?;
 
     if offset == 0 && literal_empty {
         return Ok(substitute_before_each_unit(subspec, str_bytes, var, model));
@@ -1780,43 +1795,37 @@ mod tests {
 
     #[test]
     fn resolve_start_handles_integer_and_end_forms() {
-        // regexp `-start` index: integer / end / end±N against the char
-        // length, clamped to 0.
-        assert_eq!(resolve_start_checked(b"5", 10).unwrap(), 5);
-        assert_eq!(resolve_start_checked(b"0", 10).unwrap(), 0);
-        assert_eq!(resolve_start_checked(b"end", 10).unwrap(), 9);
-        assert_eq!(resolve_start_checked(b"end-2", 10).unwrap(), 7);
-        assert_eq!(resolve_start_checked(b"end+1", 10).unwrap(), 10);
-        assert_eq!(resolve_start_checked(b"1+1", 10).unwrap(), 2);
-        assert_eq!(resolve_start_checked(b"0x2", 10).unwrap(), 2);
-        assert_eq!(resolve_start_checked(b"+5", 10).unwrap(), 5);
-        assert_eq!(resolve_start_checked(b"-3", 10).unwrap(), 0); // Tcl clamps negatives.
-        assert!(resolve_start_checked(b"bad", 10).is_err());
-        assert!(resolve_start_checked(b"end - 2", 10).is_err());
-        assert_eq!(resolve_start_checked(b"end", 0).unwrap(), 0);
+        for release in [
+            TclVersion::V8_5,
+            TclVersion::V8_6,
+            TclVersion::V9_0,
+            TclVersion::V9_1,
+        ] {
+            let resolve = |word| resolve_start_checked(word, 10, release);
+            assert_eq!(resolve(b"5").unwrap(), 5);
+            assert_eq!(resolve(b"0").unwrap(), 0);
+            assert_eq!(resolve(b"end").unwrap(), 10);
+            assert_eq!(resolve(b"end-2").unwrap(), 8);
+            assert_eq!(resolve(b"end+1").unwrap(), 11);
+            assert_eq!(resolve(b"1+1").unwrap(), 2);
+            assert_eq!(resolve(b"0x2").unwrap(), 2);
+            assert_eq!(resolve(b"+5").unwrap(), 5);
+            assert_eq!(resolve(b"-3").unwrap(), 0);
+            assert!(resolve(b"bad").is_err());
+            assert!(resolve(b"end - 2").is_err());
+            assert_eq!(resolve_start_checked(b"end", 0, release).unwrap(), 0);
+        }
     }
 
     #[test]
-    fn resolve_start_end_offset_saturates_without_overflow() {
-        // A giant `end±N` must not overflow the isize add/sub. An `N` near
-        // `isize::MAX` still parses, so `(len-1) ± N` is where the wrap would
-        // happen — `saturating_*` pins it instead: `end+N` to "past the end" (the
-        // match loop then finds nothing), `end-N` back to the start.
-        let big = b"end+9223372036854775800"; // close to isize::MAX, parses fine
+    fn resolve_start_keeps_the_wide_index_sentinels() {
+        let resolve = |word| resolve_start_checked(word, 10, TclVersion::V9_0);
         assert_eq!(
-            resolve_start_checked(big, 10).unwrap(),
-            usize::try_from(i64::MAX).unwrap_or(usize::MAX)
+            resolve(b"end+9223372036854775800").unwrap(),
+            usize::try_from(i64::MAX - 1).unwrap_or(usize::MAX - 1)
         );
-        assert_eq!(
-            resolve_start_checked(b"end-9223372036854775800", 10).unwrap(),
-            0
-        );
-        // 9.0 reads a bignum offset after `end` as `end+1`: tclsh 9.0.4
-        // runs `regexp -start end+99999999999999999999999 x abc` to 0.
-        assert_eq!(
-            resolve_start_checked(b"end+99999999999999999999999", 10).unwrap(),
-            10
-        );
+        assert_eq!(resolve(b"end-9223372036854775800").unwrap(), 0);
+        assert_eq!(resolve(b"end+99999999999999999999999").unwrap(), 11);
     }
 
     #[test]

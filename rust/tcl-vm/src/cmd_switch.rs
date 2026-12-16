@@ -39,6 +39,27 @@ use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
     vm.register("switch", cmd_switch);
+    vm.register("case", cmd_case);
+}
+
+fn cmd_case(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let (pattern, body) = match tcl_cmd_core::case::body(vm, args) {
+        Ok(Some([pattern, body])) => (pattern, body),
+        Ok(None) => return ok(Value::empty()),
+        Err(error) => return vm.cmd_error(error),
+    };
+    let evaluation = vm.script_evaluation(std::slice::from_ref(&body));
+    let completion = match vm.eval_source_as(&body.to_str(), evaluation) {
+        Ok(completion) => completion,
+        Err(error) => err(error.message),
+    };
+    if completion.code == Code::Error {
+        // case retains the %.50s spelling used by Tcl 8.4's switch.
+        let frame =
+            core_switch::arm_frame_text(pattern.to_str().as_bytes(), tcl_dialect::TclVersion::V8_4);
+        vm.append_frame_line(&String::from_utf8_lossy(&frame));
+    }
+    settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
 }
 
 const USAGE_LIST: &str = "switch ?-option ...? string {?pattern body ...? ?default body?}";
