@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned Tcl controls and the generated checks. The two regenerated analysis-plan budgets passed all seven WASM tier checks. The full suite then rejected two new Tcllib stamps in the analyser hook inventory. Candidate `da521072f` uses the shared definition grammar and positional command-name descriptor. Fresh Tcllib and Practcl passed. Both shadow controls publish a phantom class. The generated checks passed at `eac5facf3`. The editor test at `705778c37` covers both shadow cases and is queued for its fail-first run. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned Tcl controls and the generated checks. The two regenerated analysis-plan budgets passed all seven WASM tier checks. The full suite then rejected two new Tcllib stamps in the analyser hook inventory. Candidate `da521072f` uses the shared definition grammar and positional command-name descriptor. Fresh Tcllib and Practcl passed. Both shadow controls publish a phantom class. The generated checks passed at `eac5facf3`. The editor test at `705778c37` failed at the phantom `Ghost` class as expected. Clay and Tool will consume the shared binding fix from #2065. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
@@ -2245,7 +2245,7 @@
   },
   "2065": {
     "status": "reproduced",
-    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified control stays clear. Dedicated `f95c03d89` baseline and realm test `f3156de82` are queued. [Evidence](notes/2065/README.md).",
+    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified control stays clear. The dedicated `f95c03d89` baseline and three fail-first realm tests are queued at `b4b4b817b`. The eight reference builds pass both added deletion and relative lookup controls. [Evidence](notes/2065/README.md).",
     "owner": "2.2.8 audit, codex/audit-2065-qualified-realm"
   }
 }
