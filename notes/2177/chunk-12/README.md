@@ -17,6 +17,8 @@ Both local gates passed at `56f563db8`, including all 30 smoke tests. The standa
 
 The first CI run failed a registry invariant that used Tcl 9.0 as its inventory of builtins. The test now checks all supported releases and retains the backing requirement for release-appropriate core builtins such as Tcl 8 `case`. The updated registry suite passed all 43 tests. Both local gates also passed at `27b3e1bb0fe8b40d1db9ad848a725f90daf40067`, including all 30 smokes. The two issue-report tests that differ under Cloud root discovery passed in GitHub CI. [First CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/49817609797) [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49828031139)
 
+Fresh builds at `27b3e1bb0` matched all 112 runtime file comparisons and 14 native optimiser comparisons. The diagnostic probe reported a fresh CLI and five successful release runs with no warnings. Codex re-review completed on that head with zero findings. [Freshness receipt](candidate-probe-27b3.json) [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3049#issuecomment-7775416072)
+
 ## Commands
 
 From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.
