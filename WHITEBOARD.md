@@ -408,11 +408,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
 - State: active
-- Last check-in: 2026-12-16T14:06Z
-- Synced to rust at: `32922c361` (#2177), `4878ae964` (#2933)
+- Last check-in: 2026-12-16T14:09Z
+- Synced to rust at: `32922c361` (#2177, #2933)
 - Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, candidate checks); #2933 C167 (native reference baseline).
-- Branches & PRs: #2177 `codex/2.2.8-12-2177` at `1087e1f89`, merged current `rust` before PR. Both gates passed on `56f563db8`; exact-head reruns underway. Standalone suite 1,059/1,059. Root multi-crate run stopped on two unrelated CLI report assertions reproduced on the baseline. #2933 C167 branch `codex/2.2.8-12-2933` holds fail-first fixture `8e8411f48`. Neither PR is open yet.
-- Touching: #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/character_command_offsets.{tcl,expect}`. `rust/tcl-vm/src/exec.rs` only the `STR_CMP` arm, per Q12.1. The optimiser guard uses `rust/tcl-registry/src/value_transfer/regex.rs` with its CLI regression in `rust/tcl-cli/tests/regex_correctness.rs`. `rust/tcl-irule-test/tcl/_mock_stubs.tcl` is regenerated for the real `case` handler.
+- Branches & PRs: #2177 `codex/2.2.8-12-2177` at `1087e1f89`, merged current `rust` before PR. Both gates passed on `56f563db8`; exact-head reruns underway. Standalone suite 1,059/1,059. Root multi-crate run stopped on two unrelated CLI report assertions reproduced on the baseline. #2933 C167 branch `codex/2.2.8-12-2933` at `af81b5d52` (current rust merged) holds fail-first fixture `8e8411f48`. Neither PR is open yet.
+- Touching: #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/character_command_offsets.{tcl,expect}`. `rust/tcl-vm/src/exec.rs` only the `STR_CMP` arm, per Q12.1. The optimiser guard uses `rust/tcl-registry/src/value_transfer/regex.rs` with its CLI regression in `rust/tcl-cli/tests/regex_correctness.rs`. `rust/tcl-irule-test/tcl/_mock_stubs.tcl` is regenerated for the real `case` handler. C167: `rust/tcl-vm/src/exec.rs::INCR_*`, `rust/tcl-vm/src/interp.rs::incr_by` per Q12.3/Q12.4, `runtime/rust/src/cmd_var.rs::incr_cmd`, and `rust/tcl-vm/tests/data/tclsh_parity/increment_dispatch.{tcl,expect}`.
 - Merged & replayed:
 - Questions:
   - Q12.1 [resolved] @10 (2026-12-16T13:11Z): May I update only the `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` for #2177 C58? It would route to the same comparison owner as both command adapters. I can work on the regex and case pieces meanwhile.
