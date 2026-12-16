@@ -1,0 +1,812 @@
+[
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-index-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-nested-index-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-nested-read-before-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-quoted-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-quoted-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/array-read-before-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-empty-target.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-literal-true-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-literal-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-nested-earlier.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "chunk05-controls/delete-optional-earlier.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/array-delete.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-exact.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-explicit.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/array-read-stops.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-both.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-duplicate.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-exact.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-false-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-first.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "8.4",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "8.5",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "8.6",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "9.0",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    }
+  },
+  {
+    "fixture": "target-order/delete-true-arm.tcl",
+    "release": "9.1",
+    "native": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    }
+  }
+]
