@@ -1,0 +1,7 @@
+8:thread 'issue2992_ensembles::unproven_dict_backing_does_not_prove_map_keys' (343528) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:304:5:
+10:  left: []
+11: right: [4]
+14:thread 'issue2992_ensembles::unproven_dict_prefix_does_not_prove_map_keys' (343529) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:286:5:
+16:  left: []
+17: right: [6]
+27:test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1883 filtered out; finished in 0.45s

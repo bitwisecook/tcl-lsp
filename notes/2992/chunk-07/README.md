@@ -177,3 +177,12 @@ The candidate `5cb2ab229` invalidates the default dispatch after a reachable
 map write. A registry-resolved direct backing command can still supply the
 added keys. The exact C242 addition runs before the first map write and
 keeps its original fixture.
+
+Independent read-only review found two separate ways to reach a different
+command with the original map. `-prefixes 0` can send an abbreviated call
+through the unknown handler. Rebinding `::tcl::dict::replace` changes the
+operation reached through the default map. Both LSP regressions failed at
+`cacb0b0be`, and all seven native pins agree on the two controls. The
+follow-up `3d78d9ae8` checks the positioned backing binding and the
+configure option before trusting the ensemble invocation.
+[Fail-first tests](review/backing-prefix/fail-first.txt) · [Disabled-prefix Tcl replay](review/backing-prefix/prefix-native.tsv) · [Rebound-backing Tcl replay](review/backing-prefix/backing-native.tsv)
