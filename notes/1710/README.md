@@ -190,3 +190,5 @@ All 17,037 compiler, LSP core and server tests and doctests passed on `5a484aeb8
 `e334e9c8b` passed workspace and runtime lint. The subsequent `cargo xtask value-transfers --check` reported a stale `docs/generated/value-transfers.md`. The gate runs the registry inventory and records source coordinates for its existing reviewed sites. The generator follows the in-flight Clay product replay.
 
 `cargo xtask value-transfers` on the fresh Tk branch changed exactly three coordinates in `analyser/diagnostics/var_command.rs`. The inventory check passed with all 6,615 rows. Commit `bf015d1a3` records the generated file, and both local gates run from that head.
+
+`bf015d1a3` cleared the value-transfer check. The following `cargo xtask registry-axes --check` reported stale generated coordinates in `docs/generated/registry-axes.md`. The next run regenerates that ledger and runs `make -j1 -k xtask-check` to collect every remaining drift result before repeating the local gates.
