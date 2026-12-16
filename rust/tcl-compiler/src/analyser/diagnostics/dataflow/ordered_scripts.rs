@@ -78,6 +78,13 @@ impl Flow {
             ..Self::default()
         }
     }
+
+    fn dispatch_is_certain(&self) -> bool {
+        self.normal
+            .iter()
+            .chain(self.stopped.iter().map(|(_, facts)| facts))
+            .all(|facts| !facts.dispatch_uncertain)
+    }
 }
 
 #[derive(Default)]
@@ -853,7 +860,7 @@ impl Reads<'_> {
         };
         let list_loop_runs = self.list_loop_runs(call, &plan);
         let mut alternative = None;
-        let mut loop_condition = None;
+        let mut loop_condition = Condition::default();
         let mut loop_next = None;
         for clause in &plan.clauses {
             let expression = clause
@@ -866,14 +873,16 @@ impl Reads<'_> {
                 .operand(ArgRole::Body)
                 .and_then(|index| args.get(index))
             else {
-                loop_condition = condition.truth;
+                if expression.is_some() {
+                    loop_condition = condition;
+                }
                 continue;
             };
             if clause.timing == ClauseTiming::LoopFixture(tcl_registry::LoopPhase::Next) {
                 loop_next = Some(word);
                 continue;
             }
-            if condition.truth.or(loop_condition) == Some(false)
+            if condition.truth.or(loop_condition.truth) == Some(false)
                 || (clause.timing == ClauseTiming::PerIteration && list_loop_runs == Some(false))
             {
                 continue;
@@ -883,6 +892,7 @@ impl Reads<'_> {
             };
             let mut body = Flow::continuing(entry);
             if clause.timing == ClauseTiming::PerIteration {
+                self.refine_existence(&mut body.normal, &loop_condition.edges.on_true);
                 self.bind_loop_names(call, &mut body);
             } else if clause.timing == ClauseTiming::Selected {
                 self.refine_existence(&mut body.normal, &condition.edges.on_true);
@@ -914,7 +924,7 @@ impl Reads<'_> {
                 }
                 ClauseTiming::PerIteration => {
                     if list_loop_runs == Some(true)
-                        || condition.truth.or(loop_condition) == Some(true)
+                        || condition.truth.or(loop_condition.truth) == Some(true)
                     {
                         flow.normal = body.normal;
                     } else {
@@ -1435,7 +1445,10 @@ pub(super) fn collect(
                     0,
                 ),
             }
-            if reads.complete {
+            // Unmapped scripts and resolution changes leave the CFG verdict in use.
+            if reads.complete
+                && (matches!(projection, Projection::Phases(_)) || flow.dispatch_is_certain())
+            {
                 for (name, span) in ordered {
                     first
                         .entry(name)
