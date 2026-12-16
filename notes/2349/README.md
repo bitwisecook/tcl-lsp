@@ -30,3 +30,5 @@ Fresh products on `a0cc8659b` matched all 20 stdout, stderr and status compariso
 Both local gates passed on `de2fbd76b` with all 30 smoke tests. Full TclVM and standalone suites are in progress.
 
 At `de2fbd76b`, 1,778 TclVM tests and 1,035 standalone tests passed, including both TclVM WASM coroutine executions and the pinned shell harnesses. Both local gates and all 435 dialect and command-core tests passed on that head. `f92b74991` merged `5fef6418a` under Q05.5. The intervening changes are outside the regexp store-error owner paths. [PR #3062](https://github.com/bitwisecook/tcl-lsp/pull/3062) is open and subscribed. [TclVM test results](owner-vm-de2fbd76b.txt) [Standalone test results](owner-standalone-de2fbd76b.txt)
+
+All eight [required checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/49866694202) and exact-head review passed on `f92b74991`. The branch merged the disjoint upstream commit `e48bf4fc3` under Q05.5 and now publishes `509bc0f63`. [Synced CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49873909929) [Exact-head review request](https://github.com/bitwisecook/tcl-lsp/pull/3062#issuecomment-7781599281)

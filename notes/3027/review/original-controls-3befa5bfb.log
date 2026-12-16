@@ -1,0 +1,28 @@
+vm 8.4 control: option refused, existing list differs
+standalone 8.4 control: option refused, existing list differs
+vm 8.5 control: option refused, existing list differs
+standalone 8.5 control: option refused, existing list differs
+vm 8.6 control: same
+standalone 8.6 control: same
+vm 8.6 variants: same
+standalone 8.6 variants: same
+vm 8.6 depth: same
+standalone 8.6 depth: same
+vm 8.6 unwind: same
+standalone 8.6 unwind: same
+vm 9.0 control: same
+standalone 9.0 control: same
+vm 9.0 variants: same
+standalone 9.0 variants: same
+vm 9.0 depth: same
+standalone 9.0 depth: same
+vm 9.0 unwind: same
+standalone 9.0 unwind: same
+vm 9.1 control: same
+standalone 9.1 control: same
+vm 9.1 variants: same
+standalone 9.1 variants: same
+vm 9.1 depth: same
+standalone 9.1 depth: same
+vm 9.1 unwind: same
+standalone 9.1 unwind: same
