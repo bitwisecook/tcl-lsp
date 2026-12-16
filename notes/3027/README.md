@@ -1,0 +1,34 @@
+# #3027 / C234 interpreter cancellation
+
+The [reported control](../2936/controls/interp-cancel-control.tcl) failed on fresh TclVM and standalone builds of `2ecf049ad298577b935e6de13dbcb55c83ddc4e9`. On 8.6, 9.0 and 9.1 both rejected `interp cancel child` as a bad option and printed `child 0 ready`. Both release-gated regressions at `b35ac2a91` failed at the 8.6 case for that reason.
+
+The candidate on `codex/2.2.8-10-3027` uses each interpreter's existing evaluation and descendant-path owners and shares the cancellation flags, message, error-code construction and option parsing in `tcl-cmd-core`. The runtime dispatch tables use the existing registry availability row for `interp cancel`.
+
+## Candidate execution comparisons
+
+Fresh TclVM and standalone binaries at `0e3be977e` agreed with Tcl 8.6.18, 9.0.5 and 9.1.0 in all 24 stdout, stderr and exit-status comparisons across the four scripts. This includes custom messages and structured codes, option errors, repeated requests, nested paths, deferred delivery, active re-entry, `-unwind`, and the next evaluation after each cancellation. The reported control printed empty stderr and exited 0 on all three releases.
+
+```text
+cancel 0 {}
+child 1 {eval canceled}
+```
+
+On Tcl 8.4.20 and 8.5.19 both runtimes still refused the option and printed `child 0 ready` with empty stderr and status 0. The option-list text differs from C Tcl because each runtime lists its available members. That difference reproduces on the baseline.
+
+## Replay
+
+From the product worktree, use the reference binaries prepared by `make ensure-tcl-deps`. Confirm `info patchlevel` for each Tcl shell. Build `tclvm` and the standalone runner in the current worktree with its isolated target directory.
+
+```sh
+source scripts/dev/agent-build-env.sh
+cargo build --locked -p tcl-vm-cli --bin tclvm
+cargo build --locked --manifest-path runtime/rust/Cargo.toml --example run_script
+```
+
+Run the reported control on all five releases. Run [variants](interp-cancel-variants.tcl), [descendant and re-entry cases](interp-cancel-depth.tcl) and [unwind cases](interp-cancel-unwind.tcl) on 8.6, 9.0 and 9.1.
+
+```sh
+tclsh9.0 "$fixture"
+"$CARGO_TARGET_DIR/debug/tclvm" --tcl-version 9.0 "$fixture"
+"$CARGO_TARGET_DIR/debug/examples/run_script" --quiet --tcl-version 9.0 "$fixture"
+```
