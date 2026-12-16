@@ -45,6 +45,7 @@ proc handle {} {
 - Skipped when the variable could be read via `upvar`, `uplevel`, or other dynamic access — among them a call to a procedure of the file that links the variable it is handed, or whose parameter's default names it where the call leaves that argument out (`proc bumpd {{name n}} {upvar 1 $name v; incr v}` called as `bumpd` reads `n`).
 - Skipped when an existence check or an unset observes the stored value — `info exists v`, `array exists v`, `unset v` or `array unset v`, whether it is a command of its own, a condition, or a `[…]` substitution inside another command — because removing the store changes the check's answer or makes the `unset` fail.
 - Skipped at the top level of a file, where another file or an interactive session can still read the variable.
+- Skipped for a store in a script's final command, a nested arm's included. A procedure that runs off the end of its body returns that command's result: `proc p {} {set go 0; incr go}` returns `1`, and without `incr go` it returns `0`. The result of an iRule event handler goes nowhere, so the rule does not apply there.
 
 ## How to disable
 

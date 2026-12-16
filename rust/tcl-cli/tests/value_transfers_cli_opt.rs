@@ -200,6 +200,55 @@ fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
     }
 }
 
+/// #2307: a procedure that falls off the end of its body returns its final
+/// command's result, so no store in that command is dead, even in a nested
+/// arm. A store before the final command that nothing reads still goes.
+#[test]
+fn opt_keeps_the_stores_that_make_the_implicit_result() {
+    let programs = [
+        (
+            "proc p {} {\n    set go 0\n    for {} {$go} {} { puts x }\n    incr go\n}\nputs [p]\n",
+            "1\n",
+            Some("incr go"),
+        ),
+        (
+            "proc p {} {set go 0; incr go}\nset c p\nputs [$c]\n",
+            "1\n",
+            Some("incr go"),
+        ),
+        (
+            "proc p {c} {if {$c} {set x 1} else {set x 2}}\nset f p\nputs [$f 1]\nputs [$f 0]\n",
+            "1\n2\n",
+            Some("set x 2"),
+        ),
+        (
+            "proc p {} {set v a; append v b}\nset c p\nputs [$c]\n",
+            "ab\n",
+            // Folding the pair into `set v ab` keeps the result.
+            None,
+        ),
+    ];
+    let control = "proc p {} {set u 1; puts hi; return done}\nputs [p]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed, kept) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {source}"
+            );
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            if let Some(kept) = kept {
+                assert!(optimised.contains(kept), "tclsh{series}:\n{optimised}");
+            }
+        }
+        let optimised = rewrite_behaves_alike(control, series, &tclsh);
+        assert!(
+            !optimised.contains("set u 1"),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
 /// #2263: a nested `[unset x]`, in whatever word it stands, ends the value
 /// `x` held, so `tcl opt` forwards no read past it and decides no `info
 /// exists` from the store before it. tclsh 8.4 to 9.1 print an empty line for
