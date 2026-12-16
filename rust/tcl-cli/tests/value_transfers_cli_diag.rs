@@ -41,6 +41,14 @@ fn w210_uses_the_resolved_command_for_name_roles_2954() {
     assert!(w210_positions(rebound, "tcl8.4").is_empty());
     assert_eq!(w210_positions("incr z\n", "tcl8.4"), [(1, 1)]);
     assert!(w210_positions("incr z\n", "tcl8.5").is_empty());
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert_eq!(
+            w210_positions(&rebound.replace("incr z", "incr $absent"), &dialect),
+            [(2, 6)],
+            "{dialect}"
+        );
+    }
     assert_eq!(
         w210_positions(&rebound.replace("incr z", "incr z $amount"), "tcl8.4"),
         [(2, 8)],
