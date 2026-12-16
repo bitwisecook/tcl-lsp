@@ -63,7 +63,8 @@ tcl-f5mku = { path = "../../tcl-f5mku", default-features = false }
 # randomness, keeping the wasm build entropy-free like `tcl-f5mku` above).
 sha-crypt = "0.6"
 # Verify legacy BIG-IP / Linux MD5-crypt hashes using the same API on all hosts.
-pwhash = "1"
+md5crypt = "1"
+subtle = "2.6"
 regex = "1"
 ipnet = "2"
 base64 = "0.23"
@@ -99,7 +100,6 @@ tcl-bigip-io = { path = "../../tcl-bigip-io" }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 js-sys = "0.3"
-getrandom = { version = "0.2", features = ["js"] }
 
 # The native CLI generator: `cargo run -p bigip-report-gen-rust --features cli
 # --bin bigip-report-gen -- device.ucs -o report.html`. Requires `cli` (which
