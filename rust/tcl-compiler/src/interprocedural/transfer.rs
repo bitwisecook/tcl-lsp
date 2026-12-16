@@ -351,6 +351,21 @@ pub(crate) struct RerunStance<'s> {
 }
 
 impl<'a> ModuleProcedures<'a> {
+    /// Whole-module builtin trust for ordered local alias reads in a
+    /// retained root-namespace procedure.
+    pub(crate) fn ordered_alias_mutations(
+        &self,
+        procedure: &str,
+    ) -> Option<&ModuleCommandMutations> {
+        (self
+            .procedures
+            .get(procedure)
+            .is_some_and(|p| p.execution_namespace == "::")
+            && !self.mutations.has_dynamic_mutation()
+            && !self.mutations.alias_write_may_be_traced())
+        .then_some(self.mutations)
+    }
+
     /// The module's procedures with their summaries computed: a procedure
     /// whose summary needs a lattice run only at the deep tier, where its
     /// existence rung runs.

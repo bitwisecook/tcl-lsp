@@ -1019,6 +1019,12 @@ impl Analyser {
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
+            ordered_alias_mutations: function_unit
+                .cfg
+                .declared_frame_effects
+                .is_empty()
+                .then(|| module.and_then(|m| m.ordered_alias_mutations(&function_unit.cfg.name)))
+                .flatten(),
         };
         self.emit_read_before_set_diagnostics(function_unit, &read_frame);
         self.emit_branch_fact_diagnostics(function_unit);

@@ -1586,6 +1586,7 @@ impl ModuleCommandBindings {
             // A variable fact, which the source scan owns.
             precision_written: PrecisionWrites::Unwritten,
             assignment_trace: AssignmentTrace::Absent,
+            alias_trace_possible: self.alias_write_may_be_traced(),
         }
     }
 
@@ -5061,6 +5062,7 @@ pub struct ModuleCommandMutations {
     precision_written: PrecisionWrites,
     /// The module registers an execution trace that can intercept a store.
     assignment_trace: AssignmentTrace,
+    alias_trace_possible: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -5154,6 +5156,11 @@ impl ModuleCommandMutations {
 
     pub(crate) const fn assignment_may_be_traced(&self) -> bool {
         matches!(self.assignment_trace, AssignmentTrace::Possible)
+    }
+
+    /// Whether a normally completing alias write can run a trace callback.
+    pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
+        self.alias_trace_possible || self.assignment_may_be_traced()
     }
 
     /// Whether any command-table mutation has a dynamic source or target.
@@ -5348,6 +5355,7 @@ impl ModuleCommandMutations {
             opaque_namespaces: std::collections::HashSet::new(),
             precision_written: PrecisionWrites::MayBeWritten,
             assignment_trace: AssignmentTrace::Possible,
+            alias_trace_possible: true,
         }
     }
 
@@ -5374,6 +5382,7 @@ impl ModuleCommandMutations {
             },
             precision_written: self.precision_written,
             assignment_trace: self.assignment_trace,
+            alias_trace_possible: self.alias_trace_possible,
         }
     }
 
@@ -5492,6 +5501,7 @@ pub struct CommandTrustSnapshot {
     precision_written: PrecisionWrites,
     /// A trace can change whether a typed assignment reaches its store.
     assignment_trace: AssignmentTrace,
+    alias_trace_possible: bool,
 }
 
 impl CommandTrustSnapshot {
@@ -5522,6 +5532,7 @@ impl CommandTrustSnapshot {
             opaque_namespaces: self.opaque_namespaces.iter().cloned().collect(),
             precision_written: self.precision_written,
             assignment_trace: self.assignment_trace,
+            alias_trace_possible: self.alias_trace_possible,
         }
     }
 }
@@ -6051,6 +6062,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         opaque_namespaces,
         precision_written: module_may_set_precision(ir_module, registry),
         assignment_trace: AssignmentTrace::scan(ir_module),
+        alias_trace_possible: projected.alias_trace_possible,
     }
 }
 
@@ -6342,6 +6354,7 @@ mod tests {
             opaque_namespaces: std::iter::once("::ns".to_owned()).collect(),
             precision_written: PrecisionWrites::MayBeWritten,
             assignment_trace: AssignmentTrace::Possible,
+            alias_trace_possible: true,
         };
         assert_eq!(every.snapshot().to_mutations(), every);
         let base = ModuleCommandMutations::default();
