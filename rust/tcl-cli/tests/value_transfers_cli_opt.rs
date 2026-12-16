@@ -160,6 +160,120 @@ fn computed_key_updates_observe_stores_and_can_create_arrays() {
     );
 }
 
+/// #2327: O125 never moves a store past a write of its variable — a write in
+/// the target arm before the read, in a nested arm, in the `switch` subject,
+/// or by code the module cannot see — and still sinks a store whose only
+/// reader is one arm.
+#[test]
+fn sinking_never_moves_a_store_past_a_write() {
+    let cases: [(&str, &str, &str, &str, bool); 11] = [
+        (
+            "write in the target arm",
+            "set a 1\nswitch -glob -- $argv x { } default {\n    set a 2\n    \
+             if {$a == 1} {puts one} else {puts two}\n}\n",
+            "",
+            "two\n",
+            false,
+        ),
+        (
+            "write in a nested arm",
+            "proc p {c d} {\n    set v2 0\n    if {!$c} {\n        puts a\n    } else {\n        \
+             set v2 2\n        if {$d} {\n            incr v2\n            puts $v2\n        }\n    \
+             }\n}\nforeach c {0 1} {foreach d {0 1} {p $c $d}}\n",
+            "",
+            "a\na\n3\n",
+            false,
+        ),
+        (
+            "write in the switch subject",
+            "proc p {} {set x 1; switch -- [incr x] {2 {return \"two $x\"} default \
+             {return other}}}\nputs [p]\n",
+            "",
+            "two 2\n",
+            false,
+        ),
+        (
+            "write in a glob switch subject at the top level",
+            "set x 1\nswitch -glob -- [incr x] {2 {puts \"two $x\"} default {puts other}}\n",
+            "",
+            "two 2\n",
+            false,
+        ),
+        (
+            "unseen command",
+            "set a 1; if {[gets stdin] eq \"x\"} { } else { foo; puts $a }\n",
+            "proc foo {} {set ::a 2}\n",
+            "2\n",
+            false,
+        ),
+        (
+            "computed command",
+            "set cmd foo; set a 1; if {[gets stdin] eq \"x\"} { } else { $cmd; puts $a }\n",
+            "proc foo {} {set ::a 2}\n",
+            "2\n",
+            false,
+        ),
+        (
+            "exact switch",
+            "set a 1\nswitch -exact -- $argv x {} default {\n    foo\n    puts $a\n}\n",
+            "proc foo {} {set ::a 2}\n",
+            "2\n",
+            false,
+        ),
+        (
+            "upvar callee",
+            "proc change {} {upvar 1 a alias; set alias 2}\nproc run {c} {\n    set a 1\n    \
+             if {$c eq \"x\"} {} else {\n        change\n        puts $a\n    }\n}\nrun [gets stdin]\n",
+            "",
+            "2\n",
+            false,
+        ),
+        (
+            "safe if",
+            "set a 1\nif {$argv eq \"x\"} {puts $a} else {\n    set sibling 2\n    puts $sibling\n}\n",
+            "set argv x\n",
+            "1\n",
+            true,
+        ),
+        (
+            "safe glob switch",
+            "set a 1\nswitch -glob -- $argv x {puts $a} default {puts no}\n",
+            "set argv x\n",
+            "1\n",
+            true,
+        ),
+        (
+            "safe nested arm",
+            "proc p {c d} {\n    set v 0\n    if {$c} {\n        if {$d} {puts $v}\n    }\n}\n\
+             p 1 1\n",
+            "",
+            "0\n",
+            true,
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, prefix, expected, sinks) in cases {
+            let rewritten = opt_under(source, series);
+            let expected = Some((true, expected.to_owned()));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{prefix}{source}")),
+                expected,
+                "tclsh{series} {name}: original"
+            );
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{prefix}{}", statements_of(&rewritten))),
+                expected,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+            assert_eq!(
+                rewritten.contains("# O125"),
+                sinks,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+        }
+    }
+}
+
 /// #2214: a `::`-qualified global a nested `incr` writes is a
 /// global write in its procedure's summary, so `set hits 0` and `puts
 /// $hits` around `bump`'s `[incr ::hits]` are both kept — the program
