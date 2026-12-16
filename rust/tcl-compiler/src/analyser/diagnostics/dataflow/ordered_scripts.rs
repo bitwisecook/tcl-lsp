@@ -801,7 +801,7 @@ impl Reads<'_> {
         };
         let list_loop_runs = self.list_loop_runs(call, &plan);
         let mut alternative = None;
-        let mut loop_condition = None;
+        let mut loop_condition = Condition::default();
         let mut loop_next = None;
         for clause in &plan.clauses {
             let expression = clause
@@ -814,14 +814,16 @@ impl Reads<'_> {
                 .operand(ArgRole::Body)
                 .and_then(|index| args.get(index))
             else {
-                loop_condition = condition.truth;
+                if expression.is_some() {
+                    loop_condition = condition;
+                }
                 continue;
             };
             if clause.timing == ClauseTiming::LoopFixture(tcl_registry::LoopPhase::Next) {
                 loop_next = Some(word);
                 continue;
             }
-            if condition.truth.or(loop_condition) == Some(false)
+            if condition.truth.or(loop_condition.truth) == Some(false)
                 || (clause.timing == ClauseTiming::PerIteration && list_loop_runs == Some(false))
             {
                 continue;
@@ -831,6 +833,7 @@ impl Reads<'_> {
             };
             let mut body = Flow::continuing(entry);
             if clause.timing == ClauseTiming::PerIteration {
+                self.refine_existence(&mut body.normal, &loop_condition.edges.on_true);
                 self.bind_loop_names(call, &mut body);
             } else if clause.timing == ClauseTiming::Selected {
                 self.refine_existence(&mut body.normal, &condition.edges.on_true);
@@ -862,7 +865,7 @@ impl Reads<'_> {
                 }
                 ClauseTiming::PerIteration => {
                     if list_loop_runs == Some(true)
-                        || condition.truth.or(loop_condition) == Some(true)
+                        || condition.truth.or(loop_condition.truth) == Some(true)
                     {
                         flow.normal = body.normal;
                     } else {
