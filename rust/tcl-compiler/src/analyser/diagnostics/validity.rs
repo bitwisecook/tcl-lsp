@@ -1595,6 +1595,9 @@ impl Analyser {
         if shape_exempt_from_w001(&sig, first_arg) {
             return;
         }
+        if self.statically_mapped_ensemble_subcommand_known(cmd_name, first_arg, scope_path) {
+            return;
+        }
         // Resolve the word through the shared registry abbreviation API:
         // a unique prefix (`string le` ⇒ `length`) is legal and must
         // not trip W001; an ambiguous one (`string l`) is a guaranteed
@@ -1634,9 +1637,7 @@ impl Analyser {
         // "unknown subcommand". Registry-driven via
         // `CommandSpec::implementation_namespace`, so it applies to any
         // future ensemble that declares one, not just `dict`.
-        if self.dynamic_ensemble_subcommand_known(cmd_name, first_arg)
-            || self.statically_mapped_ensemble_subcommand_known(cmd_name, first_arg, scope_path)
-        {
+        if self.dynamic_ensemble_subcommand_known(cmd_name, first_arg) {
             return;
         }
         self.push_w001_unknown_subcommand(
@@ -1926,6 +1927,9 @@ impl Analyser {
         subcommand_name: &str,
         scope_path: &[usize],
     ) -> bool {
+        if self.result.ensemble_subcommand_targets.is_empty() {
+            return false;
+        }
         let ns = self.command_resolution_namespace(scope_path);
         crate::naming::bareword_resolution_candidates(&ns, cmd_name)
             .into_iter()

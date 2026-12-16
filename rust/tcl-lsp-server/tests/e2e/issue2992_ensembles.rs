@@ -51,3 +51,24 @@ puts [list restored [catch {dict audit_value sample}]]
         );
     }
 }
+
+#[test]
+fn dict_map_query_keeps_installed_pairs_c242() {
+    let source = r"proc ::value {tag key} { return [list $tag $key] }
+set saved [namespace ensemble configure ::dict -map]
+catch {dict alpha sample}
+namespace ensemble configure ::dict -map [::dict repla $saved alpha {::value A} beta {::value B}]
+namespace ensemble configure ::dict -map
+puts [list [dict alpha sample] [dict beta sample]]
+namespace ensemble configure ::dict -map $saved
+puts [list [catch {dict alpha sample}] [catch {dict beta sample}]]
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [2, 7, 7], "{diag:?}");
+}

@@ -193,6 +193,16 @@ fn word_substitutes(text: &str, tok: Token) -> bool {
     tok.kind != TokenType::Str && super::diagnostics::helpers::has_substitution(text, &tok)
 }
 
+/// One literal operand whose character positions still match the source.
+fn literal_ensemble_operand(segment: &SegmentedCommand, index: usize) -> Option<(&str, Token)> {
+    let text = segment.args().get(index)?;
+    let &tok = segment.arg_tokens().get(index)?;
+    (segment.arg_single_token().get(index) == Some(&true)
+        && !word_substitutes(text, tok)
+        && (tok.kind == TokenType::Str || !text.contains('\\')))
+    .then_some((text.as_str(), tok))
+}
+
 /// Whether a written-variable word names a static variable: a non-empty word
 /// that substitutes nothing, or an element of an array whose name is written
 /// literally — the key may substitute (`incr hits($word)`), the base may not.
@@ -4168,13 +4178,11 @@ impl Analyser {
                 // the W129 safe-interpreter gate can resolve a call through
                 // this redirect to the target.
                 "-map" => {
-                    explicit_table = true;
-                    if let (Some(value), Some(tok)) = (value, value_tok)
-                        && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
-                    {
+                    if let Some((value, tok)) = value.zip(value_tok) {
+                        explicit_table = true;
                         self.record_ensemble_map_targets(
-                            &text,
-                            text_tok,
+                            value,
+                            tok,
                             scope_path,
                             ensemble_key.as_deref(),
                         );
@@ -4183,16 +4191,18 @@ impl Analyser {
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 "-subcommands" => {
-                    explicit_table = true;
-                    if let (Some(value), Some(tok)) = (value, value_tok)
-                        && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
-                    {
-                        self.record_ensemble_subcommands(
-                            &text,
-                            text_tok,
-                            &ns_prefix,
-                            ensemble_key.as_deref(),
-                        );
+                    if let Some((value, tok)) = value.zip(value_tok) {
+                        explicit_table = true;
+                        if let Some((text, text_tok)) =
+                            self.ensemble_list_literal(value, tok, scope_path)
+                        {
+                            self.record_ensemble_subcommands(
+                                &text,
+                                text_tok,
+                                &ns_prefix,
+                                ensemble_key.as_deref(),
+                            );
+                        }
                     }
                 }
                 "-prefixes" => self.record_ensemble_prefixes(value, ensemble_key.as_deref()),
@@ -4258,34 +4268,36 @@ impl Analyser {
     /// `[dict merge [namespace ensemble configure tk -map] {systray
     /// ::tk::systray}]` would misread fragments of the *expression*
     /// (`"tk"`, `"configure"`, …) as bogus subcommand/target pairs, which is
-    /// worse than abstaining. Falls back to
-    /// [`Self::dict_merge_literal_tail`] for the one dynamic shape real code
-    /// needs; anything else abstains.
-    fn ensemble_list_literal(&self, value: &str, value_tok: Token) -> Option<(String, Token)> {
+    /// worse than abstaining. For a dictionary merge the final operand can
+    /// still supply known entries.
+    fn ensemble_list_literal(
+        &mut self,
+        value: &str,
+        value_tok: Token,
+        scope_path: &[usize],
+    ) -> Option<(String, Token)> {
         if !crate::naming::is_dynamic_word(value) {
             return Some((value.to_owned(), value_tok));
         }
-        self.dict_merge_literal_tail(value_tok)
+        let (segment, overlay) = self.ensemble_dictionary_overlay(value_tok, scope_path)?;
+        let tcl_registry::resolved_invocation::DictionaryOverlay::Dictionary(index) = overlay
+        else {
+            return None;
+        };
+        let (text, tok) = literal_ensemble_operand(&segment, index)?;
+        Some((text.to_owned(), tok))
     }
 
-    /// Recognise the `[dict merge EXISTING {literal}]`-shaped value the real
-    /// `tk/library/systray.tcl` (and `print.tcl`, `fileicon.tcl`,
-    /// `accessibility.tcl`) idiom uses to splice new entries onto a
-    /// pre-existing ensemble's `-map`/`-subcommands` without a literal
-    /// `{...}` value of its own: `namespace ensemble
-    /// configure tk -map [dict merge [namespace ensemble configure tk -map]
-    /// {systray ::tk::systray sysnotify ::tk::sysnotify::sysnotify}]`.
-    /// `EXISTING` (whatever it evaluates to — typically a self-referential
-    /// query of the ensemble's own current map) is left unknown, but the
-    /// spliced literal tail is a statically known fact regardless of what
-    /// `EXISTING` is.
-    ///
-    /// Deliberately narrow: exactly `dict merge ARG {literal}` (2 dict-merge operands, the
-    /// second a literal word) — does not recognise `dict set`/`dict
-    /// replace`/`concat`/a list-building helper proc, or a `dict merge`
-    /// with more than 2 operands. A documented scope boundary, not an
-    /// oversight (no attested real-world instance of those forms).
-    fn dict_merge_literal_tail(&self, value_tok: Token) -> Option<(String, Token)> {
+    /// The registry projects the operands that survive in the dictionary
+    /// result regardless of the preceding dictionaries' contents.
+    fn ensemble_dictionary_overlay(
+        &mut self,
+        value_tok: Token,
+        scope_path: &[usize],
+    ) -> Option<(
+        SegmentedCommand,
+        tcl_registry::resolved_invocation::DictionaryOverlay,
+    )> {
         if value_tok.kind != TokenType::Cmd {
             return None;
         }
@@ -4296,16 +4308,59 @@ impl Analyser {
             self.cached_line_index_source_len,
         );
         let descended = descend_token(&sm, value_tok, config);
-        let segs = segments_from_tree(descended.tree(), &sm);
-        let [seg] = segs.as_slice() else { return None };
-        if seg.texts.len() != 4 || seg.texts[0] != "dict" || seg.texts[1] != "merge" {
+        let mut segments = segments_from_tree(descended.tree(), &sm);
+        if segments.len() != 1 {
             return None;
         }
-        let tail = seg.texts[3].clone();
-        if crate::naming::is_dynamic_word(&tail) {
+        let segment = segments.pop()?;
+        if segment.is_partial
+            || segment
+                .expand_word
+                .as_ref()
+                .is_some_and(|expanded| expanded.iter().any(|&word| word))
+        {
             return None;
         }
-        seg.argv.get(3).map(|tok| (tail, *tok))
+        let call = self.source_call(segment.name(), segment.args(), segment.arg_tokens(), &[]);
+        let invocation = call.resolve()?;
+        let overlay = invocation.dictionary_overlay()?;
+        let target = self.resolve_command_qualified_name(segment.name(), scope_path);
+        let trust = self.whole_file_command_trust();
+        if trust.as_ref().is_some_and(|trust| {
+            !trust.observed_binding_is_the_builtin(invocation.canonical_command)
+                || !trust.observed_binding_is_the_builtin(&target)
+        }) {
+            return None;
+        }
+        Some((segment, overlay))
+    }
+
+    fn known_ensemble_map_words(
+        &mut self,
+        value: &str,
+        tok: Token,
+        scope_path: &[usize],
+    ) -> Vec<(String, Span)> {
+        use tcl_registry::resolved_invocation::DictionaryOverlay;
+
+        if !crate::naming::is_dynamic_word(value) {
+            return Self::list_word_elements(value, tok);
+        }
+        let Some((segment, overlay)) = self.ensemble_dictionary_overlay(tok, scope_path) else {
+            return Vec::new();
+        };
+        match overlay {
+            DictionaryOverlay::Dictionary(index) => literal_ensemble_operand(&segment, index)
+                .map_or_else(Vec::new, |(text, tok)| Self::list_word_elements(text, tok)),
+            DictionaryOverlay::Pairs(first) => (first..segment.args().len())
+                .map(|index| {
+                    let (text, tok) = literal_ensemble_operand(&segment, index)?;
+                    let start = tok.span.start() + u32::from(tok.content_offset);
+                    Some((text.to_owned(), Span::new(start, tok.span.end().max(start))))
+                })
+                .collect::<Option<_>>()
+                .unwrap_or_default(),
+        }
     }
 
     /// The `(element, span)` pairs of a list word's *top-level* Tcl-list
@@ -4436,18 +4491,27 @@ impl Analyser {
     /// blind in exactly the same way already, for the direct-call case).
     fn record_ensemble_map_targets(
         &mut self,
-        list_text: &str,
+        value: &str,
         tok: Token,
         scope_path: &[usize],
         ensemble_key: Option<&str>,
     ) {
+        let words = self.known_ensemble_map_words(value, tok, scope_path);
         if let Some(key) = ensemble_key {
-            self.ensemble_command_maps
-                .entry(key.to_string())
-                .or_default()
-                .clear();
+            if let Some(subs) = self.result.ensemble_subcommand_targets.get_mut(key) {
+                subs.retain(|_, entry| {
+                    entry.provenance
+                        != crate::signature_scan::types::EnsembleSubcommandProvenance::Map
+                });
+            }
+            if !words.is_empty() || !crate::naming::is_dynamic_word(value) {
+                self.ensemble_command_maps
+                    .entry(key.to_string())
+                    .or_default()
+                    .clear();
+            }
         }
-        for pair in Self::list_word_elements(list_text, tok).chunks(2) {
+        for pair in words.chunks(2) {
             let [(sub, _), (target, span)] = pair else {
                 continue;
             };
