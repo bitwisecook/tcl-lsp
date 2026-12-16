@@ -1,0 +1,58 @@
+==== 8.4 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::aliasProbe::such original {list second}
+==== 8.4 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::aliasProbe::such original {list second}
+after_retire {list second} current {list second}
+after_replace {}
+==== 8.5 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 8.5 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 8.6 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 8.6 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 9.0 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 9.0 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 9.1 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
+==== 9.1 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire {} current {list second}
+after_replace {}
