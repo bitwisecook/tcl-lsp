@@ -1,0 +1,212 @@
+[
+  {
+    "release": "8.4",
+    "fixture": "package-command-controls",
+    "results": {
+      "C": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} NONE\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version1 version2\"} NONE\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?version?\"} NONE\npresent-version 1 {package absent 2.0 is not present} NONE\nprerelease 1 {expected version number but got \"1.2a1\"} NONE\nprefer 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\nprefer-usage 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\nprefer-bad-value 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 1.0 {}\nnames-extra 0 {Tcl identity provided_only} {}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} NONE\npresent-arity 1 {wrong # args: should be \"package require ?-exact? package ?requirement ...?\"} NONE\npresent-version 1 {package absent is not present} NONE\nprerelease 0 {} {}\nprefer 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\nprefer-usage 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\nprefer-bad-value 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "versions 0 {1.0 2.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} NONE\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} NONE\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} NONE\npresent-version 1 {package absent is not present} NONE\nprerelease 0 {} {}\nprefer 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\nprefer-usage 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\nprefer-bad-value 1 {bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.4",
+    "fixture": "loader-errors",
+    "results": {
+      "C": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded\" script)\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded\" script)\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nselected 0 2.0 {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.5",
+    "fixture": "package-command-controls",
+    "results": {
+      "C": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} NONE\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement requirement...\"} NONE\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement...?\"} NONE\npresent-version 1 {package absent 2.0 is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?latest|stable?\"} NONE\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 1.0 {}\nnames-extra 0 {Tcl identity provided_only} {}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} NONE\npresent-arity 1 {wrong # args: should be \"package require ?-exact? package ?requirement ...?\"} NONE\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?preference?\"} NONE\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "versions 0 {1.0 2.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} NONE\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} NONE\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} NONE\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 1 {package prefer is not supported by this runtime} NONE\nprefer-usage 1 {package prefer is not supported by this runtime} NONE\nprefer-bad-value 1 {package prefer is not supported by this runtime} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.5",
+    "fixture": "loader-errors",
+    "results": {
+      "C": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nselected 0 2.0 {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "package-command-controls",
+    "results": {
+      "C": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} {TCL WRONGARGS}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent 2.0 is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?latest|stable?\"} {TCL WRONGARGS}\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 1.0 {}\nnames-extra 0 {Tcl TclOO identity provided_only} {}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package require ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?preference?\"} {TCL WRONGARGS}\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "versions 0 {1.0 2.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} {TCL WRONGARGS}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 1 {package prefer is not supported by this runtime} NONE\nprefer-usage 1 {package prefer is not supported by this runtime} NONE\nprefer-bad-value 1 {package prefer is not supported by this runtime} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "loader-errors",
+    "results": {
+      "C": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nselected 0 2.0 {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "package-command-controls",
+    "results": {
+      "C": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} {TCL WRONGARGS}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent 2.0 is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?latest|stable?\"} {TCL WRONGARGS}\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 1.0 {}\nnames-extra 0 {Tcl TclOO identity provided_only tcl tcl::oo} {}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package require ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?preference?\"} {TCL WRONGARGS}\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "versions 0 {1.0 2.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} {TCL WRONGARGS}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 1 {package prefer is not supported by this runtime} NONE\nprefer-usage 1 {package prefer is not supported by this runtime} NONE\nprefer-bad-value 1 {package prefer is not supported by this runtime} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "loader-errors",
+    "results": {
+      "C": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nselected 0 2.0 {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "package-command-controls",
+    "results": {
+      "C": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} {TCL WRONGARGS}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent 2.0 is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?latest|stable?\"} {TCL WRONGARGS}\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "versions 0 {2.0 1.0} {}\nprovided-only 0 1.0 {}\nnames-extra 0 {Tcl TclOO identity provided_only tcl tcl::oo} {}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package require ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 0 stable {}\nprefer-usage 1 {wrong # args: should be \"package prefer ?preference?\"} {TCL WRONGARGS}\nprefer-bad-value 1 {bad preference \"shade\": must be latest or stable} {TCL LOOKUP INDEX preference shade}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "versions 0 {1.0 2.0} {}\nprovided-only 0 {} {}\nnames-extra 1 {wrong # args: should be \"package names\"} {TCL WRONGARGS}\nvsatisfies-arity 1 {wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"} {TCL WRONGARGS}\npresent-arity 1 {wrong # args: should be \"package present ?-exact? package ?requirement ...?\"} {TCL WRONGARGS}\npresent-version 1 {package absent is not present} {TCL LOOKUP PACKAGE absent}\nprerelease 0 {} {}\nprefer 1 {package prefer is not supported by this runtime} NONE\nprefer-usage 1 {package prefer is not supported by this runtime} NONE\nprefer-bad-value 1 {package prefer is not supported by this runtime} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "loader-errors",
+    "results": {
+      "C": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} {} 2.0 1\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nselected 1 loader-failure {CUSTOM ERROR} {} 2.0 2\nTRACE\n    (\"package ifneeded selected 2.0\" script)\n    invoked from within\n\"package require selected\"\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\n    (\"package unknown\" script)\n    invoked from within\n\"package require discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "selected 1 loader-failure {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nselected 0 2.0 {CUSTOM ERROR} 2.0 2.0 1\nTRACE\nunknown 1 unknown-failure {CUSTOM DISCOVERY} 1.0\nIDENT\n    (procedure \"discover\" line 1)\n    invoked from within\n\"discover discovered 1.0\"\nneighbor 3.0\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]

@@ -2130,7 +2130,7 @@
   },
   "3002": {
     "status": "investigating",
-    "note": "Tracks C44, C79, C80, C81, C84, C118. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C44, C79, C80, C81, C84, C118. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Five pinned releases replayed with fresh TclVM and standalone builds. Recheck C44 and C79 after the release package work merges. [Controls and results](notes/3002/chunk-10/README.md)."
   },
   "3003": {
     "status": "investigating",
@@ -2142,7 +2142,7 @@
   },
   "3005": {
     "status": "investigating",
-    "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Pinned replay identifies the descendant lookup, coroutine suspension and namespace publication gaps. Recheck C71 and C121 after the release interpreter work merges. [Controls and results](notes/3005/chunk-10/README.md)."
   },
   "3006": {
     "status": "investigating",

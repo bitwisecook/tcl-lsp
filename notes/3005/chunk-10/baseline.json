@@ -1,0 +1,611 @@
+[
+  {
+    "release": "8.4",
+    "fixture": "descendant-controls",
+    "results": {
+      "C": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 1 {bad option \"children\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}\nchildren-a: 1 {bad option \"children\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}\nchildren-missing: 1 {bad option \"children\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 1 {bad option \"children\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nchildren-a: 1 {bad option \"children\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nchildren-missing: 1 {bad option \"children\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 0 0\nchildren-nested: 1 {bad option \"children\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target}\nchildren-a: 1 {bad option \"children\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target}\nchildren-missing: 1 {bad option \"children\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 0 {}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}\nhidden-missing: 0 {}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.4",
+    "fixture": "option-gating",
+    "results": {
+      "C": {
+        "stdout": "1bad option \"bgerror\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer\n1bad option \"debug\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer\n1bad option \"limit\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer\n1bad option \"set\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1bad option \"bgerror\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer\n1bad option \"debug\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer\n1bad option \"limit\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer\n1bad option \"set\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1bad option \"bgerror\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target\n1bad option \"debug\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target\n1bad option \"limit\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target\n1bad option \"set\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.4",
+    "fixture": "creation-controls",
+    "results": {
+      "C": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {a b}}\n1 {interpreter named \"a x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n0 a\\ \\{\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.4",
+    "fixture": "namespace-publication",
+    "results": {
+      "C": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "relative 0 1\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.5",
+    "fixture": "descendant-controls",
+    "results": {
+      "C": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 1 {bad option \"children\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}\nchildren-a: 1 {bad option \"children\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}\nchildren-missing: 1 {bad option \"children\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source unload}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 1 {bad option \"children\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nchildren-a: 1 {bad option \"children\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nchildren-missing: 1 {bad option \"children\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 0 0\nchildren-nested: 1 {bad option \"children\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}\nchildren-a: 1 {bad option \"children\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}\nchildren-missing: 1 {bad option \"children\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 0 {}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}\nhidden-missing: 0 {}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.5",
+    "fixture": "option-gating",
+    "results": {
+      "C": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "0\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.5",
+    "fixture": "creation-controls",
+    "results": {
+      "C": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {a b}}\n1 {interpreter named \"a x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n0 a\\ \\{\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.5",
+    "fixture": "namespace-publication",
+    "results": {
+      "C": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "relative 0 1\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "descendant-controls",
+    "results": {
+      "C": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 1 {could not find interpreter \"a z\"}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source tcl:encoding:dirs tcl:file:atime tcl:file:attributes tcl:file:copy tcl:file:delete tcl:file:dirname tcl:file:executable tcl:file:exists tcl:file:extension tcl:file:isdirectory tcl:file:isfile tcl:file:link tcl:file:lstat tcl:file:mkdir tcl:file:mtime tcl:file:nativename tcl:file:normalize tcl:file:owned tcl:file:readable tcl:file:readlink tcl:file:rename tcl:file:rootname tcl:file:size tcl:file:stat tcl:file:tail tcl:file:tempfile tcl:file:type tcl:file:volumes tcl:file:writable unload}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 1 {could not find interpreter \"a z\"}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 0 0\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 0 {}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 0 {}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}\nhidden-missing: 0 {}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "option-gating",
+    "results": {
+      "C": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "0\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "creation-controls",
+    "results": {
+      "C": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {a b}}\n1 {interpreter named \"a x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n0 a\\ \\{\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "source-suspension",
+    "results": {
+      "C": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nyielded normal-wait normal-child\nsource-resumed normal caller-first\nsource-ended normal 0 normal-done parent\nrestored-normal parent\nsource-entered error suspended-source-body.tcl\nyielded error-wait error-child\nsource-resumed error caller-second\nsource-ended error 1 error-witness parent-error\nrestored-error parent-error\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nsource-ended normal 1 {cannot yield: C stack busy} {}\nyielded {} {}\nrestored-normal {}\nsource-entered error suspended-source-body.tcl\nsource-ended error 1 {cannot yield: C stack busy} {}\nyielded {} {}\nrestored-error {}\n",
+        "stderr": "invalid command name \"c1\"\ninvalid command name \"c2\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nyielded normal-wait parent\nsource-resumed normal normal-child\nsource-ended normal 0 normal-done {}\nrestored-normal caller-first\nsource-entered error suspended-source-body.tcl\nyielded error-wait parent-error\nsource-resumed error error-child\nsource-ended error 1 error-witness {}\nrestored-error caller-second\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "source-overlap",
+    "results": {
+      "C": {
+        "stdout": "source-entered one suspended-source-body.tcl\nyielded one-wait one-child\nsource-entered two suspended-source-body.tcl\nyielded two-wait two-child\nsource-resumed one caller\nsource-ended one 0 one-done original\nafter-c1 original\nsource-resumed two original\nsource-ended two 1 two-witness between\nafter-c2 between\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "source-entered one suspended-source-body.tcl\nsource-ended one 1 {cannot yield: C stack busy} {}\nyielded {} {}\nsource-entered two suspended-source-body.tcl\nsource-ended two 1 {cannot yield: C stack busy} {}\nyielded {} {}\nafter-c1 {}\nafter-c2 {}\n",
+        "stderr": "invalid command name \"c1\"\ninvalid command name \"c2\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source-entered one suspended-source-body.tcl\nyielded one-wait original\nsource-entered two suspended-source-body.tcl\nyielded two-wait between\nsource-resumed one one-child\nsource-ended one 0 one-done {}\nafter-c1 caller\nsource-resumed two two-child\nsource-ended two 1 two-witness {}\nafter-c2 caller\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "namespace-publication",
+    "results": {
+      "C": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "relative 0 1\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "8.6",
+    "fixture": "coroutine-publication",
+    "results": {
+      "C": {
+        "stdout": "missing_holder 1 {can't create procedure \"::ghost::resume\": unknown namespace} no 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "missing_holder 0 paused yes 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "missing_holder 0 paused yes 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "descendant-controls",
+    "results": {
+      "C": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 1 {could not find interpreter \"a z\"}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source tcl:encoding:dirs tcl:encoding:system tcl:file:atime tcl:file:attributes tcl:file:copy tcl:file:delete tcl:file:dirname tcl:file:executable tcl:file:exists tcl:file:extension tcl:file:home tcl:file:isdirectory tcl:file:isfile tcl:file:link tcl:file:lstat tcl:file:mkdir tcl:file:mtime tcl:file:nativename tcl:file:normalize tcl:file:owned tcl:file:readable tcl:file:readlink tcl:file:rename tcl:file:rootname tcl:file:size tcl:file:stat tcl:file:tail tcl:file:tempdir tcl:file:tempfile tcl:file:tildeexpand tcl:file:type tcl:file:volumes tcl:file:writable tcl:info:cmdtype tcl:info:nameofexecutable tcl:process:autopurge tcl:process:list tcl:process:purge tcl:process:status tcl:unsupported:assemble tcl:unsupported:corotype tcl:unsupported:disassemble tcl:unsupported:getbytecode tcl:unsupported:loadIcu tcl:unsupported:representation tcl:zipfs:canonical tcl:zipfs:exists tcl:zipfs:info tcl:zipfs:list tcl:zipfs:lmkimg tcl:zipfs:lmkzip tcl:zipfs:mkimg tcl:zipfs:mkkey tcl:zipfs:mkzip tcl:zipfs:mount tcl:zipfs:mountdata tcl:zipfs:root tcl:zipfs:unmount unload zipfs}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 1 {could not find interpreter \"a z\"}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 0 0\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 0 {}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 0 {}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}\nhidden-missing: 0 {}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "option-gating",
+    "results": {
+      "C": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, share, target, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, share, or transfer\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "0\n0-frame 0\n1limits on current interpreter inaccessible\n1bad option \"set\": must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, or target\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "creation-controls",
+    "results": {
+      "C": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {a b}}\n1 {interpreter named \"a x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n0 a\\ \\{\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "source-suspension",
+    "results": {
+      "C": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nyielded normal-wait normal-child\nsource-resumed normal caller-first\nsource-ended normal 0 normal-done parent\nrestored-normal parent\nsource-entered error suspended-source-body.tcl\nyielded error-wait error-child\nsource-resumed error caller-second\nsource-ended error 1 error-witness parent-error\nrestored-error parent-error\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nsource-ended normal 1 {cannot yield: C stack busy} {}\nyielded {} {}\nrestored-normal {}\nsource-entered error suspended-source-body.tcl\nsource-ended error 1 {cannot yield: C stack busy} {}\nyielded {} {}\nrestored-error {}\n",
+        "stderr": "invalid command name \"c1\"\ninvalid command name \"c2\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nyielded normal-wait parent\nsource-resumed normal normal-child\nsource-ended normal 0 normal-done {}\nrestored-normal caller-first\nsource-entered error suspended-source-body.tcl\nyielded error-wait parent-error\nsource-resumed error error-child\nsource-ended error 1 error-witness {}\nrestored-error caller-second\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "source-overlap",
+    "results": {
+      "C": {
+        "stdout": "source-entered one suspended-source-body.tcl\nyielded one-wait one-child\nsource-entered two suspended-source-body.tcl\nyielded two-wait two-child\nsource-resumed one caller\nsource-ended one 0 one-done original\nafter-c1 original\nsource-resumed two original\nsource-ended two 1 two-witness between\nafter-c2 between\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "source-entered one suspended-source-body.tcl\nsource-ended one 1 {cannot yield: C stack busy} {}\nyielded {} {}\nsource-entered two suspended-source-body.tcl\nsource-ended two 1 {cannot yield: C stack busy} {}\nyielded {} {}\nafter-c1 {}\nafter-c2 {}\n",
+        "stderr": "invalid command name \"c1\"\ninvalid command name \"c2\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source-entered one suspended-source-body.tcl\nyielded one-wait original\nsource-entered two suspended-source-body.tcl\nyielded two-wait between\nsource-resumed one one-child\nsource-ended one 0 one-done {}\nafter-c1 caller\nsource-resumed two two-child\nsource-ended two 1 two-witness {}\nafter-c2 caller\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "namespace-publication",
+    "results": {
+      "C": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "relative 0 1\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.0",
+    "fixture": "coroutine-publication",
+    "results": {
+      "C": {
+        "stdout": "missing_holder 1 {can't create procedure \"::ghost::resume\": unknown namespace} no 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "missing_holder 0 paused yes 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "missing_holder 0 paused yes 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "descendant-controls",
+    "results": {
+      "C": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 1 {could not find interpreter \"a z\"}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd clock encoding exec exit fconfigure file glob load open pwd socket source tcl:clock:add tcl:clock:format tcl:clock:scan tcl:encoding:dirs tcl:encoding:system tcl:file:atime tcl:file:attributes tcl:file:copy tcl:file:delete tcl:file:dirname tcl:file:executable tcl:file:exists tcl:file:extension tcl:file:home tcl:file:isdirectory tcl:file:isfile tcl:file:link tcl:file:lstat tcl:file:mkdir tcl:file:mtime tcl:file:nativename tcl:file:normalize tcl:file:owned tcl:file:readable tcl:file:readlink tcl:file:rename tcl:file:rootname tcl:file:size tcl:file:stat tcl:file:tail tcl:file:tempdir tcl:file:tempfile tcl:file:tildeexpand tcl:file:type tcl:file:volumes tcl:file:writable tcl:info:cmdtype tcl:info:nameofexecutable tcl:process:autopurge tcl:process:list tcl:process:purge tcl:process:status tcl:unsupported:assemble tcl:unsupported:corotype tcl:unsupported:disassemble tcl:unsupported:getbytecode tcl:unsupported:loadIcu tcl:unsupported:representation tcl:zipfs:canonical tcl:zipfs:exists tcl:zipfs:info tcl:zipfs:list tcl:zipfs:lmkimg tcl:zipfs:lmkzip tcl:zipfs:mkimg tcl:zipfs:mkkey tcl:zipfs:mkzip tcl:zipfs:mount tcl:zipfs:mountdata tcl:zipfs:root tcl:zipfs:unmount unload zipfs}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 1 {could not find interpreter \"a z\"}\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 1 {could not find interpreter \"a z\"}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 1 {could not find interpreter \"a z\"}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}\nhidden-missing: 1 {could not find interpreter \"a z\"}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "exists-nested: 0 1\nexists-direct: 0 1\nexists-empty: 0 1\nexists-missing: 0 0\nexists-deep-missing: 0 0\nexists-badlist: 0 0\nissafe-nested: 0 1\nissafe-nested-trusted: 0 0\nissafe-direct: 0 0\nissafe-empty: 0 0\nissafe-missing: 0 0\nchildren-nested: 0 {}\nchildren-a: 0 {b c}\nchildren-missing: 0 {}\nslaves-nested: 0 {}\nslaves-a: 0 {b c}\nslaves-missing: 0 {}\nreclimit-nested: 0 1000\nreclimit-set: 0 77\nreclimit-get: 0 77\nreclimit-check: 0 77\nreclimit-missing: 1 {could not find interpreter \"a z\"}\nhidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}\nhidden-missing: 0 {}\nhide-nested: 0 {}\nhidden-after-hide: 0 list\ninvokehidden-nested: 0 {x y}\nexpose-nested: 0 {}\nlist-after-expose: 0 {p q}\nhide-missing: 1 {could not find interpreter \"a z\"}\ninvokehidden-missing: 1 {could not find interpreter \"a z\"}\nmarktrusted-nested: 0 {}\nissafe-after-mark: 0 0\nmarktrusted-missing: 1 {could not find interpreter \"a z\"}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "option-gating",
+    "results": {
+      "C": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n01\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "0::tcl::Bgerror\n0-frame 0\n1limits on current interpreter inaccessible\n01\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "0\n0-frame 0\n1limits on current interpreter inaccessible\n01\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "creation-controls",
+    "results": {
+      "C": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {{a b}}}\n1 {interpreter named \"x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n1 {unmatched open brace in list}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{a x2} x2 1\n5 5\n{{a b}} {a {a b}}\n1 {interpreter named \"a x2\" already exists, cannot create}\n1 {could not find interpreter \"q\"}\n{a x2 y} y\n{a s} 1\n{sp k} 1\n{} s\n0 a\\ \\{\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "source-suspension",
+    "results": {
+      "C": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nyielded normal-wait normal-child\nsource-resumed normal caller-first\nsource-ended normal 0 normal-done parent\nrestored-normal parent\nsource-entered error suspended-source-body.tcl\nyielded error-wait error-child\nsource-resumed error caller-second\nsource-ended error 1 error-witness parent-error\nrestored-error parent-error\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nsource-ended normal 1 {cannot yield: C stack busy} {}\nyielded {} {}\nrestored-normal {}\nsource-entered error suspended-source-body.tcl\nsource-ended error 1 {cannot yield: C stack busy} {}\nyielded {} {}\nrestored-error {}\n",
+        "stderr": "invalid command name \"c1\"\ninvalid command name \"c2\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source-entered normal suspended-source-body.tcl\nyielded normal-wait parent\nsource-resumed normal normal-child\nsource-ended normal 0 normal-done {}\nrestored-normal caller-first\nsource-entered error suspended-source-body.tcl\nyielded error-wait parent-error\nsource-resumed error error-child\nsource-ended error 1 error-witness {}\nrestored-error caller-second\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "source-overlap",
+    "results": {
+      "C": {
+        "stdout": "source-entered one suspended-source-body.tcl\nyielded one-wait one-child\nsource-entered two suspended-source-body.tcl\nyielded two-wait two-child\nsource-resumed one caller\nsource-ended one 0 one-done original\nafter-c1 original\nsource-resumed two original\nsource-ended two 1 two-witness between\nafter-c2 between\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "source-entered one suspended-source-body.tcl\nsource-ended one 1 {cannot yield: C stack busy} {}\nyielded {} {}\nsource-entered two suspended-source-body.tcl\nsource-ended two 1 {cannot yield: C stack busy} {}\nyielded {} {}\nafter-c1 {}\nafter-c2 {}\n",
+        "stderr": "invalid command name \"c1\"\ninvalid command name \"c2\"\n",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "source-entered one suspended-source-body.tcl\nyielded one-wait original\nsource-entered two suspended-source-body.tcl\nyielded two-wait between\nsource-resumed one one-child\nsource-ended one 0 one-done {}\nafter-c1 caller\nsource-resumed two two-child\nsource-ended two 1 two-witness {}\nafter-c2 caller\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "namespace-publication",
+    "results": {
+      "C": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "relative 1 0\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "relative 0 1\nmissing_rename 1 {can't rename \"::absent\": command doesn't exist} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "release": "9.1",
+    "fixture": "coroutine-publication",
+    "results": {
+      "C": {
+        "stdout": "missing_holder 1 {can't create procedure \"::ghost::resume\": unknown namespace} no 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "missing_holder 0 paused yes 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "missing_holder 0 paused yes 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]
