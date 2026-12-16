@@ -1,0 +1,26 @@
+running 24 tests
+test control_a_literal_eval_body_is_not_a_barrier ... ok
+test eval_of_an_unreadable_script_blinds_its_own_frame ... ok
+test idx1019_uplevel_constructed_call_forwards_the_callees_upvar_one_frame ... ok
+test idx1019_control_a_plain_call_wrapper_does_not_forward ... ok
+test idx38_literal_uplevel_body_defines_the_callers_variable ... ok
+test idx38_absolute_constructed_set_resolves_to_the_exact_name ... ok
+test idx57_control_a_proc_without_an_upvar_does_not_suppress ... ok
+test idx38_uplevel_constructed_set_defines_the_callers_variable ... ok
+test idx59_a_callee_this_unit_cannot_see_may_write_the_names_it_is_handed ... ok
+test idx57_control_an_unrelated_local_still_reports ... ok
+test idx59_control_a_registry_command_is_not_an_opaque_callee ... ok
+test idx59_control_a_name_the_opaque_call_never_spells_still_reports ... ok
+test idx59_control_a_substituted_argument_names_nothing_resolvable ... ok
+test idx7_control_a_proc_without_argparse_still_reports ... ok
+test idx7_argparse_injects_caller_frame_locals ... ok
+test loop_selected_caller_writes_use_the_first_formal_binding_2960 ... ok
+test loop_selected_caller_writes_keep_opaque_actuals_2960 ... ok
+test uplevel_at_the_current_frame_blinds_the_frame_it_is_written_in ... ok
+test loop_selected_caller_writes_match_the_actual_list_2960 ... ok
+test upvar_beyond_the_caller_widens_instead_of_naming ... ok
+test idx57_out_param_write_is_seen_through_every_call_spelling ... ok
+test upvar_hash_zero_raises_no_caller_frame_barrier ... ok
+test upvar_with_a_computed_level_widens ... ok
+test uplevel_of_an_unreadable_script_blinds_the_callers_frame_not_its_own ... ok
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s
