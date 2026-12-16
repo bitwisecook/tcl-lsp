@@ -1,0 +1,27 @@
+# #2177 runtime replay
+
+The source builds of Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 came from `make ensure-tcl-deps`. The two [historical builds](../../release-2.2.8/reference-toolchains.md) used the archived manifests through the same target. All runs used `LC_ALL=C.UTF-8` and `LANG=C.UTF-8`.
+
+Fresh TclVM and standalone builds at `2ecf049ad298577b935e6de13dbcb55c83ddc4e9` disagreed with the five current pins on C22 and C64. Both rejected `case` on 8.4–8.6 and reported `0 1` for the whole-range equality and ordering on 8.4/8.5, where C Tcl reported `1 0`. The C63 numeric start at 2 in `a𝄞b` already matched. The hex results were `61c3b05ac284c29e62` on 8.4/8.5, `61eda0b45a62` on 8.6 and `61f09d849e5a` on 9.0/9.1. [Baseline transcripts](baseline.jsonl)
+
+The fail-first fixture and native expectations are at `d1b1c1cd9` on [the chunk branch](https://github.com/bitwisecook/tcl-lsp/tree/codex/2.2.8-12-2177/rust/tcl-vm/tests/data/tclsh_parity). The first candidate at `1c222b0f7` matched all 98 file-mode comparisons against the seven pins. The Tcl 9 `case` control compares error identity, stdout and exit status, since the launchers render the stack differently.
+
+## Commands
+
+From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.
+
+```sh
+source scripts/dev/agent-build-env.sh
+export TCL_LSP_TCL_BIN_DIR="$PWD/tmp/tcl-bin"
+export PATH="$TCL_LSP_TCL_BIN_DIR:$PATH"
+make ensure-tcl-deps
+export TCL_TOMMATH_DIR="$PWD/tmp/tcl9.0.5/libtommath"
+cargo build --locked -p tcl-vm-cli -p tcl-cli
+cargo build --locked --manifest-path runtime/rust/Cargo.toml --example run_script
+python3 .claude/skills/tcl-probe/tcl_probe.py diag --require-fresh --show-suppressed \
+  --tcl-bin target/debug/tcl --dialect tcl8.4 --dialect tcl8.5 --dialect tcl8.6 \
+  --dialect tcl9.0 --dialect tcl9.1 tmp/2177-reference/reported-character-indices.tcl
+python3 "$AUDIT_WORKTREE/notes/2177/chunk-12/replay.py" "$PWD"
+```
+
+The replay uses all six archived issue scripts and the new parity vector. Place the builds named by the historical manifests at `tmp/2177-reference/historical-9.0/bin/tclsh9.0` and `tmp/2177-reference/historical-9.1/bin/tclsh9.1` in the product worktree.

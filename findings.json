@@ -292,9 +292,9 @@
   {
     "key": "C22",
     "github_issue": 2177,
-    "status": "deferred",
+    "status": "fixing",
     "title": "Regexp and regsub start bounds use the wrong release grammar",
-    "evidence": "Pinned Tcl 8.4 accepts a plain integer and Tcl 8.5 onward use release-specific index syntax with end equal to the subject length. C validates every -start during option parsing even if later replaced. All five ASCII baseline pairs disagree. Shared index-owner patches are staged in 2177/start-review. Regsub capture addressing and out-of-range empty regexp matches are tracked separately. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner and its shared index-grammar draft. The Tcl 8.4 and later start-index results are in notes/release-2.2.8/engine-reference/2177."
+    "evidence": "Pinned Tcl 8.4 accepts a plain integer and Tcl 8.5 onward use release-specific index syntax with end equal to the subject length. C validates every -start during option parsing even if later replaced. All five ASCII baseline pairs disagree. Shared index-owner patches are staged in 2177/start-review. Regsub capture addressing and out-of-range empty regexp matches are tracked separately. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner and its shared index-grammar draft. The Tcl 8.4 and later start-index results are in notes/release-2.2.8/engine-reference/2177. Chunk 12 reproduced both runtimes on 2ecf049ad. See notes/2177/chunk-12."
   },
   {
     "key": "C23",
@@ -667,9 +667,9 @@
   {
     "key": "C58",
     "github_issue": 2177,
-    "status": "deferred",
+    "status": "fixing",
     "title": "Legacy full-range string comparison differs from literal input",
-    "evidence": "Pinned Tcl 8.4/8.5 say a supplementary literal equals its complete string range. TclVM returns 0 even though encoded hex is identical. Both products agree on the reported range length, so compare through the shared release-unit model. See #2177 and /tmp/tcl-since-225/2177/regex-review. Pinned Tcl 8.4/8.5 also compare equal to the four corresponding glyphs. Tcl 8.6 compares the two UTF-16 halves and Tcl 9 uses scalars. A shared comparator, generic and bytecode guards, and a separate expression mismatch are documented in 2177/compare-review. Candidate validation is pending. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner and its command comparison draft. See notes/2177/compare-review/README.md and notes/release-2.2.8/engine-reference/2177."
+    "evidence": "Pinned Tcl 8.4/8.5 say a supplementary literal equals its complete string range. TclVM returns 0 even though encoded hex is identical. Both products agree on the reported range length, so compare through the shared release-unit model. See #2177 and /tmp/tcl-since-225/2177/regex-review. Pinned Tcl 8.4/8.5 also compare equal to the four corresponding glyphs. Tcl 8.6 compares the two UTF-16 halves and Tcl 9 uses scalars. A shared comparator, generic and bytecode guards, and a separate expression mismatch are documented in 2177/compare-review. Candidate validation is pending. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner and its command comparison draft. See notes/2177/compare-review/README.md and notes/release-2.2.8/engine-reference/2177. Chunk 12 reproduced both runtimes on 2ecf049ad. See notes/2177/chunk-12."
   },
   {
     "key": "P41",
@@ -711,14 +711,14 @@
     "github_issue": 2177,
     "status": "reproduced",
     "title": "Regsub start and captures use scalar subject offsets in Tcl 8",
-    "evidence": "Pinned Tcl 8.6 matches the low surrogate at start 2 on a𝄞b, while the VM skips to b. The same release-unit distinction affects Tcl 8.4 and 8.5. The shared regexp engine now has release-unit inputs; regsub still needs release-unit spans for replacement and captures. The ASCII option grammar is separate. See 2177/start-review/addressing.tcl."
+    "evidence": "Pinned Tcl 8.6 matches the low surrogate at start 2 on a𝄞b, while the VM skips to b. The same release-unit distinction affects Tcl 8.4 and 8.5. The shared regexp engine now has release-unit inputs; regsub still needs release-unit spans for replacement and captures. The ASCII option grammar is separate. See 2177/start-review/addressing.tcl. Chunk 12 matched the exact byte output under Tcl 8.4–9.1 on fresh 2ecf049ad runtimes and retained the control in the product fixture."
   },
   {
     "key": "C64",
     "github_issue": 2177,
-    "status": "deferred",
+    "status": "fixing",
     "title": "Regexp past-end empty match reports different index boundaries",
-    "evidence": "The pinned Tcl grammar matrix shows a past-end regexp start can produce a zero-width result beyond the subject. The corresponding regsub does not substitute. Separate the shared numeric grammar from the match-loop boundary before changing either. See 2177/start-review. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner. The past-end zero-width match and substitution controls are in notes/release-2.2.8/engine-reference/2177."
+    "evidence": "The pinned Tcl grammar matrix shows a past-end regexp start can produce a zero-width result beyond the subject. The corresponding regsub does not substitute. Separate the shared numeric grammar from the match-loop boundary before changing either. See 2177/start-review. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner. The past-end zero-width match and substitution controls are in notes/release-2.2.8/engine-reference/2177. Chunk 12 reproduced both runtimes on 2ecf049ad. See notes/2177/chunk-12."
   },
   {
     "key": "C65",
