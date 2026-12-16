@@ -58,8 +58,9 @@ The walk reuses the expression owner's edge facts for a positioned, trusted
 existence query about one local. A command that may change dispatch ends that
 proof. A literal list-loop body runs only when a list is nonempty. The walk
 applies a conditional loop's true edge at body entry and carries its
-reachable breaks to the exit. It reuses the lexical loop-termination check
-when resolved dispatch and completion facts leave only a repeating path.
+reachable breaks to the exit. A loop with a direct continuation body and
+no step has no normal successor when the existing lexical termination
+check proves it repeats.
 
 ## The rules, in order
 

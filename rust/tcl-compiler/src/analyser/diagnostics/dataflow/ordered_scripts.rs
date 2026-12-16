@@ -339,29 +339,7 @@ impl Reads<'_> {
     }
 
     fn script_word(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
-        use crate::ir::Provenance;
-        let literal = match word {
-            WordExpr::BracedLiteral { text, source } if source.provenance == Provenance::Source => {
-                Some((text.as_str(), source.span.start() + 1))
-            }
-            WordExpr::Literal { text, source } if source.provenance == Provenance::Source => {
-                Some((text.as_str(), source.span.start()))
-            }
-            WordExpr::Template {
-                parts,
-                rejected: None,
-                ..
-            } => match parts.as_slice() {
-                [WordPart::Text { text, source }]
-                    if source.provenance == Provenance::Source && !text.contains('\\') =>
-                {
-                    Some((text.as_str(), source.span.start()))
-                }
-                _ => None,
-            },
-            _ => None,
-        };
-        if let Some((text, start)) = literal {
+        if let Some((text, start)) = source_script_word(word) {
             self.script(text, base + start, flow, depth + 1);
         } else {
             self.unknown_script(flow);
@@ -845,17 +823,22 @@ impl Reads<'_> {
             self.script_word(word, 0, &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration {
                 let continuing = Self::take_completion(&mut body, Code::Continue);
+                let only_continues =
+                    continuing.is_some() && body.normal.is_none() && body.stopped.is_empty();
                 self.join(&mut body.normal, continuing);
                 if let Some(next) = loop_next {
                     self.script_word(next, 0, &mut body, depth);
                 }
                 let breaking = Self::take_completion(&mut body, Code::Break);
-                if breaking.is_none()
+                // A repeating-loop proof needs the same continuation on every iteration.
+                if only_continues
+                    && loop_next.is_none()
                     && condition.truth.or(loop_condition.truth) == Some(true)
                     && body
                         .normal
                         .as_ref()
                         .is_some_and(|facts| !facts.opaque && !facts.dispatch_uncertain)
+                    && self.is_direct_continuation(word)
                     && self.loop_is_lexically_infinite(call, tokens)
                 {
                     body.normal = None;
@@ -892,6 +875,24 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    fn is_direct_continuation(&self, word: &WordExpr) -> bool {
+        let Some((text, start)) = source_script_word(word) else {
+            return false;
+        };
+        let config = self.analyser.lexer_config();
+        let commands = segment_commands_with_offset_and_config(text, start, config);
+        let [command] = commands.as_slice() else {
+            return false;
+        };
+        let tokens = CommandTokens::from_segmented(self.map, config, command);
+        let [head] = tokens.word_exprs.as_slice() else {
+            return false;
+        };
+        resolved_head(self.analyser, head, 0)
+            .and_then(|target| self.registry.get(&target))
+            .is_some_and(|spec| spec.traits.contains(Traits::CONTINUES_LOOP))
     }
 
     fn loop_is_lexically_infinite(
@@ -1219,6 +1220,31 @@ fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
         .iter()
         .map(crate::registry_invocation::invocation_word)
         .collect()
+}
+
+fn source_script_word(word: &WordExpr) -> Option<(&str, u32)> {
+    use crate::ir::Provenance;
+    match word {
+        WordExpr::BracedLiteral { text, source } if source.provenance == Provenance::Source => {
+            Some((text.as_str(), source.span.start() + 1))
+        }
+        WordExpr::Literal { text, source } if source.provenance == Provenance::Source => {
+            Some((text.as_str(), source.span.start()))
+        }
+        WordExpr::Template {
+            parts,
+            rejected: None,
+            ..
+        } => match parts.as_slice() {
+            [WordPart::Text { text, source }]
+                if source.provenance == Provenance::Source && !text.contains('\\') =>
+            {
+                Some((text.as_str(), source.span.start()))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 pub(super) fn collect(
