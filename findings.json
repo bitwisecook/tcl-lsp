@@ -1717,9 +1717,9 @@
   {
     "key": "C186",
     "github_issue": 2911,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "W140 never fires for an interp eval inside a command substitution",
-    "evidence": "Deferred for 2.2.8. PR #2927 at c46b28643 passed 10,732 compiler tests, all 17 focused regressions, both local gates, CI and Performance. Earlier fresh evidence matched 595 of 620 diagnostic comparisons and all 700 rewrite comparisons. The latest review found new false W140 warnings in the array-index creation and ordered deletion cases. Fresh rust and PR CLI and settled LSP ran 50 comparisons each, including both exact reports and their controls on Tcl 8.4–9.1. The PR adds 25 false warnings where rust stays clear. The array-index capture and ordered deletion prerequisites are tracked in C227 and C229. PR #2927 remains open with both review findings. See notes/release-2.2.8/2911/target-order/README.md.",
+    "evidence": "Deferred for 2.2.8. PR #2927 at c46b28643 passed 10,732 compiler tests, all 17 focused regressions, both local gates, CI and Performance. Earlier fresh evidence matched 595 of 620 diagnostic comparisons and all 700 rewrite comparisons. The latest review found new false W140 warnings in the array-index creation and ordered deletion cases. Fresh rust and PR CLI and settled LSP ran 50 comparisons each, including both exact reports and their controls on Tcl 8.4–9.1. The PR adds 25 false warnings where rust stays clear. The array-index capture and ordered deletion prerequisites are tracked in C227 and C229. PR #2927 remains open with both review findings. See notes/release-2.2.8/2911/target-order/README.md. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The exact report restores W140 at all three child paths across the five pinned Tcl profiles in both products. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017).",
     "owner": "2.2.8 audit, codex/audit-2911-nested-interp"
   },
   {
@@ -1991,7 +1991,7 @@
     "status": "deferred",
     "owner": "procedure execution order and W140 interpreter existence",
     "title": "W140 misses a child deletion that executes in a called procedure",
-    "evidence": "The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. The b83cc0868 candidate keeps both surfaces quiet for the uncalled control. Both now miss the three called-procedure cases. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md."
+    "evidence": "The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. The b83cc0868 candidate keeps both surfaces quiet for the uncalled control. Both now miss the three called-procedure cases. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The three called-deletion controls still reproduce. The steward deferred this pending proof of definite procedure execution and deletion ordering. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
   },
   {
     "key": "C224",
@@ -2005,7 +2005,7 @@
     "github_issue": 2911,
     "status": "deferred",
     "title": "W140 after a child is created by a computed case list",
-    "evidence": "The computed list in notes/release-2.2.8/2911/switch-list/list-with-substitution.tcl prints 1 on Tcl 8.4–9.1. A freshly built CLI and settled LSP both report W140 on all five profiles. CLI 2:38 and LSP 1:37. A fix needs the proven value of the list at the call and source positions for the selected script, which are distinct from the written-list fix in #2911."
+    "evidence": "The computed list in notes/release-2.2.8/2911/switch-list/list-with-substitution.tcl prints 1 on Tcl 8.4–9.1. A freshly built CLI and settled LSP both report W140 on all five profiles. CLI 2:38 and LSP 1:37. A fix needs the proven value of the list at the call and source positions for the selected script, which are distinct from the written-list fix in #2911. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The computed-list control still reproduces. The steward deferred this pending proof of the runtime list value and source mapping for the selected script. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
   },
   {
     "key": "C226",
@@ -2017,10 +2017,10 @@
   {
     "key": "C227",
     "github_issue": 2911,
-    "status": "deferred",
+    "status": "verified complete",
     "owner": "interpreter effects in array-index substitutions",
     "title": "W140 after a child is created in an array-index substitution",
-    "evidence": "On b77823663, both fresh products report W140 at CLI 1:78 and LSP 0:77. The exact array-index witness prints an empty line and 1 on all five pinned Tcl releases. The argument walk retains the outer variable token and its index substitutions are not positioned word fragments. Deferred pending the existing array-index capture supplying ordered child commands to the analyser. See notes/release-2.2.8/2911/compound-concat/README.md. The new review exact script prints ok and 1 on all five Tcl releases. Fresh rust stays clear while c46b28643 warns at CLI 1:79 and LSP 0:78 on all five profiles. The read-stop and deletion controls are in notes/release-2.2.8/2911/target-order/README.md."
+    "evidence": "On b77823663, both fresh products report W140 at CLI 1:78 and LSP 0:77. The exact array-index witness prints an empty line and 1 on all five pinned Tcl releases. The argument walk retains the outer variable token and its index substitutions are not positioned word fragments. Deferred pending the existing array-index capture supplying ordered child commands to the analyser. See notes/release-2.2.8/2911/compound-concat/README.md. The new review exact script prints ok and 1 on all five Tcl releases. Fresh rust stays clear while c46b28643 warns at CLI 1:79 and LSP 0:78 on all five profiles. The read-stop and deletion controls are in notes/release-2.2.8/2911/target-order/README.md. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The positioned index command runs before the enclosing read. The exact creation is clear, and deletion still warns at CLI 1:103 and LSP 0:102. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
   },
   {
     "key": "C228",
@@ -2033,10 +2033,10 @@
   {
     "key": "C229",
     "github_issue": 2911,
-    "status": "deferred",
+    "status": "verified complete",
     "owner": "ordered interpreter deletion in the analyser",
     "title": "W140 after a nested interpreter deletion stops at its first missing target",
-    "evidence": "The exact Tcl 8.4–9.1 script catches the first missing path, leaves child available and prints 1. Fresh rust d3f6e2d34 stays clear on all five profiles. PR c46b28643 emits W140 at CLI 1:88 and settled LSP 0:87. The duplicate and untaken-create controls reproduce the false warning. The valid first-target, two-target and taken-create controls retain W140. Deferred pending proof that each prior target succeeded. See notes/release-2.2.8/2911/target-order/README.md."
+    "evidence": "The exact Tcl 8.4–9.1 script catches the first missing path, leaves child available and prints 1. Fresh rust d3f6e2d34 stays clear on all five profiles. PR c46b28643 emits W140 at CLI 1:88 and settled LSP 0:87. The duplicate and untaken-create controls reproduce the false warning. The valid first-target, two-target and taken-create controls retain W140. Deferred pending proof that each prior target succeeded. See notes/release-2.2.8/2911/target-order/README.md. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The exact caught deletion leaves the later child available. A successful first deletion still warns at CLI 1:88 and settled LSP 0:87 even when a later target fails. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
   },
   {
     "key": "C230",

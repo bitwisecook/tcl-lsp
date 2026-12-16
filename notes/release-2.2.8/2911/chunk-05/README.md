@@ -39,3 +39,11 @@ python3 "$receipt/check-replay.py" "$results"
 ```
 
 The full touched-crate run at the PR head covered the compiler, lexer, syntax, registry and LSP server. It reported 16,137 passes, 13 existing ignores and seven failures. Six failures came from Wasmtime trying to write its cache to the read-only home directory. Both affected test targets passed all 50 tests with Wasmtime's `cache-config` pointing to the workspace. The LSP startup-persistence test timed out waiting for the workspace-restored message during the full run and passed twice on retry with the exact same test executable and server build. The combined verification covers 16,144 passing tests including all 19 focused compiler regressions and both original and new W140 LSP tests.
+
+## Merged replay
+
+PR #2927 merged at `rust` `3cc1251deedde14edd4d6719ba40f47940fcc28e` after all eight required CI checks and clean review on `142152217a8a766921558754137feb9239e62ba0`. [CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/49843338951) [Review](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7777645679)
+
+A clean build of that merge repeated all 245 fresh CLI and settled LSP pairs on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, including 115 exact and target-order pairs. The original C186 warning locations remain CLI 1:13, 2:20 and 3:19 and settled LSP 0:12, 1:19 and 2:18. Both exact review false warnings are absent and both deletion controls still warn. The full [diagnostic matrix](candidate.json) and all 450 [rewrite comparisons](candidate-rewrites.json) match the earlier matrix byte for byte. The [merged binary hashes](merged-binaries.sha256) identify the fresh build.
+
+C186, C227 and C229 are verified complete. #2911 stays open for the steward-approved deferrals. C223 still needs proof of definite procedure execution and deletion ordering. C225 still needs the runtime list value and source mapping for the selected script. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)
