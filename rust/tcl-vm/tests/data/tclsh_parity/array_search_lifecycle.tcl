@@ -169,3 +169,13 @@ puts [list afterGlobalAlias [lindex [split [array statistics linkedArray] "\n"] 
 
 # A new alias for the collected key invalidates a second search as well.
 holdArrayElement [array startsearch linkedArray]
+
+# A trace registered through an alias retains the shell after the alias dies.
+proc traceElementAlias {} {
+    upvar #0 tracedAlias(shell) element
+    trace add variable element read logArraySearch
+}
+traceElementAlias
+puts [list afterTracedAlias [array size tracedAlias] [lindex [split [array statistics tracedAlias] "\n"] 0]]
+trace remove variable tracedAlias(shell) read logArraySearch
+puts [list afterAliasTrace [lindex [split [array statistics tracedAlias] "\n"] 0]]

@@ -284,15 +284,7 @@ impl VarArena {
                 .expect("variable link reference count overflow");
         }
         match old {
-            VarState::Link(target) => {
-                if let Some(target_cell) = self.cells.get_mut(&target) {
-                    target_cell.link_refs = target_cell
-                        .link_refs
-                        .checked_sub(1)
-                        .expect("variable link reference count underflow");
-                }
-                self.collect(target);
-            }
+            VarState::Link(target) => self.release_link(target),
             VarState::Array(elements) => {
                 for element in elements.into_values() {
                     self.unbind(element);
@@ -441,6 +433,27 @@ impl VarArena {
             .is_some_and(|cell| cell.operation_refs == 1)
     }
 
+    fn release_link(&mut self, target: VarId) {
+        let Some(cell) = self.cells.get_mut(&target) else {
+            return;
+        };
+        cell.link_refs = cell
+            .link_refs
+            .checked_sub(1)
+            .expect("variable link reference count underflow");
+        if cell.link_refs == 0
+            && cell.pins == 0
+            && cell.operation_refs == 0
+            && matches!(cell.state, VarState::Undefined)
+            && let Some((parent, key)) = cell.parent.clone()
+            && let Some(raw) = self.array_discard_if(parent, &key, target)
+        {
+            self.unbind(raw);
+            return;
+        }
+        self.collect(target);
+    }
+
     fn collect(&mut self, id: VarId) {
         let collectable = self.cells.get(&id).is_some_and(|cell| {
             cell.bindings == 0 && cell.link_refs == 0 && cell.pins == 0 && cell.operation_refs == 0
@@ -452,15 +465,7 @@ impl VarArena {
             return;
         };
         match cell.state {
-            VarState::Link(target) => {
-                if let Some(target_cell) = self.cells.get_mut(&target) {
-                    target_cell.link_refs = target_cell
-                        .link_refs
-                        .checked_sub(1)
-                        .expect("variable link reference count underflow");
-                }
-                self.collect(target);
-            }
+            VarState::Link(target) => self.release_link(target),
             VarState::Array(elements) => {
                 for element in elements.into_values() {
                     self.unbind(element);

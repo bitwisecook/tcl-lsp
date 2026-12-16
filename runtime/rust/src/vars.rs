@@ -42,12 +42,10 @@
 //! [`make_upvar`]). The coordinator borrows both the frame stack and the
 //! namespace tree (the two var-table owners) from the interp.
 
-use std::rc::Rc;
-
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
 
-use crate::frame::{FrameStack, Link, Var, VarError, VarHome, VarTable};
+use crate::frame::{FrameStack, Link, LinkHold, Var, VarError, VarHome, VarTable};
 use crate::namespace::{Namespaces, NsId, GLOBAL};
 use crate::obj::{self, TclObj};
 
@@ -873,11 +871,17 @@ pub(crate) fn ensure_traced_array_element(
     key: &[u8],
 ) -> Result<(), VarError> {
     let place = match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => p,
-        Resolved::Place(_) => return Err(VarError::IsScalar),
+        Resolved::Place(p) => p,
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
     };
-    table_mut(frames, ns, place.home).ensure_traced_element(&place.name, key)
+    let table = table_mut(frames, ns, place.home);
+    if let Some(element) = place.elem {
+        if table.is_array(&place.name) {
+            return table.ensure_traced_element(&place.name, &element);
+        }
+        return Ok(());
+    }
+    table.ensure_traced_element(&place.name, key)
 }
 
 pub(crate) fn discard_traced_array_element(
@@ -1165,19 +1169,27 @@ fn link_local_with_origin(
     if target.home == here && target.elem.is_none() && target.name == local {
         return; // already the same variable — `global`/`variable` is a no-op
     }
-    let hold = hold_target(ns, &target);
+    let hold = hold_target(frames, ns, &target);
     table_mut(frames, ns, here).insert_link_with_origin(local, target, origin, hold);
 }
 
-/// An alias's hold on a namespace target, so the undefined target stays in
-/// the search path while the alias lives (C's `Var.refCount`). A procedure
-/// local has no search path to stay in.
-fn hold_target(ns: &mut Namespaces, target: &Link) -> Option<Rc<()>> {
+/// Keep an alias's element entry alive in either type of variable table.
+/// Scalar frame variables already have stable slots.
+fn hold_target(frames: &mut FrameStack, ns: &mut Namespaces, target: &Link) -> Option<LinkHold> {
+    let resolved = follow_links(
+        frames,
+        ns,
+        Place {
+            home: target.home,
+            name: target.name.clone(),
+            elem: target.elem.clone(),
+        },
+    );
+    if let Some(key) = resolved.elem {
+        return table_mut(frames, ns, resolved.home).hold_element(&resolved.name, &key);
+    }
     match target.home {
-        VarHome::Namespace(id) => Some(
-            ns.var_table_mut(id)
-                .hold(&target.name, target.elem.is_some()),
-        ),
+        VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
         VarHome::Frame(_) => None,
     }
 }
@@ -1300,7 +1312,7 @@ pub(crate) fn make_upvar_in(
     tail: &[u8],
     target: Link,
 ) {
-    let hold = hold_target(ns, &target);
+    let hold = hold_target(frames, ns, &target);
     table_mut(frames, ns, VarHome::Namespace(home_ns)).insert_link_with_origin(
         tail,
         target,
