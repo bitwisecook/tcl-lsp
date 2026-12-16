@@ -78,3 +78,9 @@ no freshness warnings and reported O100 and W212 only.
 
 The focused CLI integration regression also passed from the clean merged
 checkout. [Regression output](merged-8fd3a9191/2952-merged-regression.log)
+
+## 20:05Z check-in handoff
+
+The steward’s independent validation passed at `8fd3a919`. It reproduced all 20 exact comparisons and 129 of 135 extended comparisons. The six extended mismatches predate the fix and are filed under #3071. [Validation](../../release-2.2.8/validation/chunk-13/REPORT.md)
+
+[Gate logs and additional receipts](handoff-evidence/)

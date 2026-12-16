@@ -1,0 +1,27 @@
+   Compiling syn v3.0.10
+   Compiling serde_core v1.0.230
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-dialect)
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lexer)
+   Compiling cobs v0.3.0
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-syntax)
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+    Finished `test` profile [unoptimized] target(s) in 9.87s
+     Running unittests src/lib.rs (target/debug/build/tcl-bytecode/b52e62e11335bdf7/out/tcl_bytecode-b52e62e11335bdf7)
+
+running 7 tests
+test layout::tests::optimise_jumps_shrinks ... ok
+test layout::tests::optimise_jumps_preserves_switch_labels ... ok
+test layout::tests::resolve_layout_basic ... ok
+test layout::tests::resolve_layout_past_end ... ok
+test layout::tests::wide_jump_threading_preserves_shared_labels_and_replay_boundaries ... ok
+test layout::tests::wide_layout_sizes_by_tcl_9_1_forms_and_keeps_long_jumps ... ok
+test layout::tests::wide_jump_threading_keeps_the_entry_to_a_jump_cycle ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s
+

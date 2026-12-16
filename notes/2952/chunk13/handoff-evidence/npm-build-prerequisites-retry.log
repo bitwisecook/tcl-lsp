@@ -1,0 +1,45 @@
+==> Installing npm dependencies
+cd /workspace/tcl-lsp-chunk-13/editors/vscode && npm install
+==> Installing shared report front-end npm dependencies
+cd /workspace/tcl-lsp-chunk-13/rust/bigip-report-gen/frontend && npm install
+==> Installing spec studio front-end npm dependencies
+cd /workspace/tcl-lsp-chunk-13/rust/tcl-spec-studio/web && npm install
+
+added 3 packages, and changed 4 packages in 8s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+npm warn deprecated @secretlint/secretlint-rule-preset-recommend@10.2.2: Built into secretlint v14 and later. Remove this package; the rule id still works. https://github.com/secretlint/secretlint/blob/HEAD/docs/rules/preset-recommend.md
+
+added 10 packages, and changed 8 packages in 13s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+npm error code 1
+npm error path /workspace/tcl-lsp-chunk-13/editors/vscode/node_modules/@playwright/browser-chromium
+npm error command failed
+npm error command sh -c node install.js
+npm error node:internal/fs/promises:1719
+npm error   return await PromisePrototypeThen(
+npm error          ^
+npm error
+npm error Error: ENOENT: no such file or directory, mkdir '/home/agent/.cache/ms-playwright'
+npm error     at async Object.mkdir (node:internal/fs/promises:1719:10)
+npm error     at async Registry.install (/workspace/tcl-lsp-chunk-13/editors/vscode/node_modules/playwright-core/lib/coreBundle.js:35238:9)
+npm error     at async installBrowsersForNpmInstall (/workspace/tcl-lsp-chunk-13/editors/vscode/node_modules/playwright-core/lib/coreBundle.js:34440:3) {
+npm error   errno: -2,
+npm error   code: 'ENOENT',
+npm error   syscall: 'mkdir',
+npm error   path: '/home/agent/.cache/ms-playwright'
+npm error }
+npm error
+npm error Node.js v26.14.0
+npm error A complete log of this run can be found in: /workspace/.npm/_logs/2026-12-16T16_29_17_201Z-debug-0.log
+make: *** [Makefile:1759: /workspace/tcl-lsp-chunk-13/build/stamps/npm-install] Error 1

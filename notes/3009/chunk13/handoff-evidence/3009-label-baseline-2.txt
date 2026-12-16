@@ -1,0 +1,169 @@
+ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "loops"
+    2: "values"
+    3: "\n    foreach a $values {set x $a}\n ..."
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "loops"
+    (4) push1 2	# "values"
+    (6) push1 3	# "\n    foreach a $values {set x $a}\n ..."
+    (8) invokeStk1 4	# proc
+  # exit_2:
+    (10) done
+
+ByteCode ::loops, 85 instructions, 258 bytes, 1 literals, 8 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "values"
+    %v1: "a"
+    %v2: "x"
+    %v3: "b"
+    %v4: "c"
+    %v5: "d"
+    %v6: "e"
+    %v7: "f"
+  Instructions:
+  # entry_1:
+  # foreach_header_2:
+    (0) loadScalar1 %v0	# var "values"
+    (2) foreach_start 0
+  # foreach_body_3:
+    (7) startCommand +13 1	# next cmd at pc 20, 1 cmds start here
+    (16) loadScalar1 %v1	# var "a"
+    (18) storeScalar1 %v2	# var "x"
+  # cmd_end_12:
+    (20) pop
+  # foreach_continue_6:
+    (21) foreach_step
+  # foreach_break_7:
+    (22) foreach_end
+  # foreach_end_4:
+    (23) nop
+    (24) nop
+    (25) nop
+  # foreach_header_5:
+    (26) startCommand +35 1	# next cmd at pc 61, 1 cmds start here
+    (35) loadScalar1 %v0	# var "values"
+    (37) foreach_start 0
+  # foreach_body_6:
+    (42) startCommand +13 1	# next cmd at pc 55, 1 cmds start here
+    (51) loadScalar1 %v3	# var "b"
+    (53) storeScalar1 %v2	# var "x"
+  # cmd_end_14:
+    (55) pop
+  # foreach_continue_8:
+    (56) foreach_step
+  # foreach_break_9:
+    (57) foreach_end
+  # foreach_end_7:
+    (58) nop
+    (59) nop
+    (60) nop
+  # cmd_end_13:
+  # foreach_header_8:
+    (61) startCommand +35 1	# next cmd at pc 96, 1 cmds start here
+    (70) loadScalar1 %v0	# var "values"
+    (72) foreach_start 0
+  # foreach_body_9:
+    (77) startCommand +13 1	# next cmd at pc 90, 1 cmds start here
+    (86) loadScalar1 %v4	# var "c"
+    (88) storeScalar1 %v2	# var "x"
+  # cmd_end_16:
+    (90) pop
+  # foreach_continue_10:
+    (91) foreach_step
+  # foreach_break_11:
+    (92) foreach_end
+  # foreach_end_10:
+    (93) nop
+    (94) nop
+    (95) nop
+  # cmd_end_15:
+  # foreach_header_11:
+    (96) startCommand +54 1	# next cmd at pc 150, 1 cmds start here
+    (105) loadScalar1 %v0	# var "values"
+    (107) foreach_start 0
+  # foreach_body_12:
+    (112) startCommand +32 1	# next cmd at pc 144, 1 cmds start here
+    (121) loadScalar1 %v5	# var "d"
+    (123) nop
+    (124) jumpFalse1 +18	# pc 142
+  # if_then_15:
+    (126) startCommand +14 1	# next cmd at pc 140, 1 cmds start here
+    (135) jump4 +10	# pc 145
+  # cmd_end_19:
+    (140) jump1 +5	# pc 145
+  # if_next_16:
+    (142) push1 0	# ""
+  # cmd_end_18:
+  # if_end_14:
+    (144) pop
+  # foreach_continue_2:
+  # foreach_end_13:
+    (145) foreach_step
+  # foreach_break_3:
+    (146) foreach_end
+    (147) nop
+    (148) nop
+    (149) nop
+  # cmd_end_17:
+  # foreach_header_17:
+    (150) startCommand +54 1	# next cmd at pc 204, 1 cmds start here
+    (159) loadScalar1 %v0	# var "values"
+    (161) foreach_start 0
+  # foreach_body_18:
+    (166) startCommand +32 1	# next cmd at pc 198, 1 cmds start here
+    (175) loadScalar1 %v6	# var "e"
+    (177) nop
+    (178) jumpFalse1 +18	# pc 196
+  # if_then_21:
+    (180) startCommand +14 1	# next cmd at pc 194, 1 cmds start here
+    (189) jump4 +10	# pc 199
+  # cmd_end_22:
+    (194) jump1 +5	# pc 199
+  # if_next_22:
+    (196) push1 0	# ""
+  # cmd_end_21:
+  # if_end_20:
+    (198) pop
+  # foreach_continue_0:
+  # foreach_end_19:
+    (199) foreach_step
+  # foreach_break_1:
+    (200) foreach_end
+    (201) nop
+    (202) nop
+    (203) nop
+  # cmd_end_20:
+  # foreach_header_23:
+    (204) startCommand +53 1	# next cmd at pc 257, 1 cmds start here
+    (213) loadScalar1 %v0	# var "values"
+    (215) foreach_start 0
+  # foreach_body_24:
+    (220) startCommand +32 1	# next cmd at pc 252, 1 cmds start here
+    (229) loadScalar1 %v7	# var "f"
+    (231) nop
+    (232) jumpFalse1 +18	# pc 250
+  # if_then_27:
+    (234) startCommand +14 1	# next cmd at pc 248, 1 cmds start here
+    (243) jump4 +10	# pc 253
+  # cmd_end_25:
+    (248) jump1 +5	# pc 253
+  # if_next_28:
+    (250) push1 0	# ""
+  # cmd_end_24:
+  # if_end_26:
+    (252) pop
+  # foreach_continue_4:
+  # foreach_end_25:
+    (253) foreach_step
+  # foreach_break_5:
+    (254) foreach_end
+    (255) push1 0	# ""
+  # cmd_end_23:
+  # exit_29:
+    (257) done

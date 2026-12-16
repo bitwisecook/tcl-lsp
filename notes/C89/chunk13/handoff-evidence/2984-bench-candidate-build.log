@@ -1,0 +1,12 @@
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-sslictcl)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-vm)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-engine-tclvm)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-lsp-core)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-spec-hooks)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-spectcl)
+    Finished `dev` profile [unoptimized] target(s) in 3m 56s

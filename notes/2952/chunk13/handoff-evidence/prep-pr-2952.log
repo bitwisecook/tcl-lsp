@@ -1,0 +1,8 @@
+==> Formatting TypeScript code with Prettier
+cd /workspace/tcl-lsp-chunk-13/editors/vscode && npm run format
+
+> tcl-lsp@0.0.0-dev format
+> prettier --write "src/**/*.ts"
+
+sh: 1: prettier: Permission denied
+make: *** [Makefile:735: format-ts] Error 127

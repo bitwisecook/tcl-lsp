@@ -1,0 +1,2 @@
+tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=614.154
+tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2926.741

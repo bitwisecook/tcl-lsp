@@ -87,3 +87,9 @@ pinned Tcl builds. This replay includes the final P51 change in the product.
 `9793f34919bcf5be6a2e034ef22203f18ea1a997`, synced to `rust` `8fd3a9191`.
 `make prep-pr` passed at `a7f7f7dda` with all 30 smoke tests. Review,
 exact-head CI and clean merged replay are pending.
+
+## 20:05Z check-in handoff
+
+The published #3067 head is `9793f34919bcf5be6a2e034ef22203f18ea1a997`. A merge preview against `rust` `c9321c731` finds a conflict in `runtime/rust/src/cmd_error.rs` and automatically merges `rust/tcl-vm/src/cmd_try.rs`. Reconcile #3050’s cancellation behavior with the handler validation changes, refresh both local gates, and rerun the eleven pinned comparisons and standalone compiled-try regression before updating the PR.
+
+[Gate logs and additional receipts](handoff-evidence/)

@@ -67,3 +67,9 @@ five manifest-pinned `tclsh<major.minor>` binaries.
 After merging `rust` `8fd3a9191`, the refreshed `make rust-check` also
 passed at pushed head `d563839bca70b4026f49745e39e8c13fe543b031`.
 `make prep-pr` is running at handoff.
+
+## 20:05Z check-in handoff
+
+Both refreshed gates passed on `d563839bca70b4026f49745e39e8c13fe543b031`. That `prep-pr` run completed at 19:29Z with 30 passing smoke tests. Current `rust` `c9321c731` changes shared `exec.rs`, and the merge preview is clean. Merge current `rust`, refresh both gates on the incoming paths and open a PR with `Refs #2958`.
+
+[Gate logs and additional receipts](handoff-evidence/)

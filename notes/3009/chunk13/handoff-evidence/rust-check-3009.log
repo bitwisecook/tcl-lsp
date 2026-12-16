@@ -1,0 +1,185 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+    note: wasm-pack not found — 'cargo install wasm-pack' for 'make explorer-wasm'
+==> Checking top-level Rust workspace (fmt + clippy)
+   Compiling syn v3.0.10
+    Checking libc v0.2.191
+    Checking cfg-if v1.0.5
+   Compiling serde_core v1.0.230
+    Checking zeroize v1.9.2
+    Checking typenum v1.20.1
+    Checking subtle v2.6.1
+    Checking rand_core v0.10.1
+    Checking cmov v0.5.4
+   Compiling getrandom v0.4.4
+    Checking ctutils v0.4.9
+    Checking hybrid-array v0.4.15
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.1
+   Compiling thiserror-impl v2.0.21
+    Checking cpufeatures v0.3.1
+    Checking thiserror v2.0.21
+    Checking const-oid v0.10.3
+    Checking block-padding v0.4.2
+    Checking inout v0.2.6
+    Checking num-traits v0.2.19
+    Checking cipher v0.5.2
+    Checking digest v0.11.3
+    Checking bitflags v2.13.2
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-dialect)
+    Checking memchr v2.8.4
+    Checking libm v0.2.16
+    Checking tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-core-types)
+    Checking sha2 v0.11.3
+    Checking tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lexer)
+    Checking chacha20 v0.10.2
+    Checking num-integer v0.1.47
+    Checking rand v0.10.4
+    Checking smallvec v1.16.6
+    Checking jiff-core v1.1.0
+    Checking num-bigint v0.5.1
+    Checking jiff v1.1.0
+    Checking tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-syntax)
+    Checking tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-platform)
+    Checking tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+    Checking sha1 v0.11.0
+    Checking tinyvec v1.13.3
+    Checking unicode-normalization v0.1.26
+    Checking md-5 v0.11.0
+    Checking unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-13-3009/rust/vendor/unicode-segmentation)
+    Checking rustc-hash v2.1.4
+    Checking tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+    Checking cobs v0.3.0
+    Checking postcard v1.2.0
+    Checking aho-corasick v1.1.5
+    Checking regex-syntax v0.8.12
+    Checking tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+    Checking regex-automata v0.4.19
+    Checking regex v1.13.2
+    Checking xxhash-rust v0.8.21
+    Checking unicode-general-category v1.1.0
+    Checking tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+    Checking foldhash v0.2.0
+    Checking allocator-api2 v0.2.22
+    Checking equivalent v1.0.3
+    Checking hashbrown v0.17.2
+    Checking indexmap v2.14.2
+    Checking itoa v1.0.19
+    Checking zmij v1.0.23
+    Checking serde_json v1.0.157
+    Checking cpubits v0.1.1
+    Checking hmac v0.13.0
+    Checking base64ct v1.8.3
+    Checking nix v0.32.0
+    Checking tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-host-native)
+    Checking pem-rfc7468 v1.0.0
+    Checking universal-hash v0.6.1
+    Checking aes v0.9.4
+    Checking polyval v0.7.3
+    Checking der v0.8.3
+    Checking crypto-bigint v0.7.12
+    Checking ghash v0.6.0
+    Checking pbkdf2 v0.13.0
+    Checking ctr v0.10.1
+    Checking aead v0.6.1
+    Checking aes-gcm v0.11.1
+    Checking spki v0.8.1
+    Checking salsa20 v0.11.0
+    Checking scrypt v0.12.0
+    Checking cbc v0.2.1
+    Checking once_cell v1.21.4
+    Checking base64 v0.23.1
+    Checking pkcs5 v0.8.1
+   Compiling displaydoc v0.2.7
+    Checking pkcs8 v0.11.0
+    Checking signature v3.0.0
+    Checking ff v0.14.0
+    Checking group v0.14.0
+    Checking base16ct v1.0.0
+    Checking untrusted v0.9.0
+    Checking sec1 v0.8.1
+    Checking hkdf v0.13.0
+    Checking elliptic-curve v0.14.3
+    Checking primefield v0.14.0
+    Checking wnaf v0.14.1
+    Checking rfc6979 v0.6.0
+    Checking ecdsa v0.17.1
+    Checking primeorder v0.14.0
+    Checking percent-encoding v2.3.2
+    Checking num-conv v0.2.2
+    Checking powerfmt v0.2.1
+    Checking time-core v0.1.9
+    Checking tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+    Checking tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+    Checking deranged v0.5.9
+    Checking minimal-lexical v0.2.1
+    Checking nom v7.1.3
+    Checking time v0.3.55
+    Checking pkcs1 v0.8.0
+    Checking crypto-primes v0.7.2
+   Compiling rustix v1.1.6
+    Checking rsa v0.10.0
+    Checking rusticata-macros v4.1.0
+    Checking p384 v0.14.0
+    Checking p256 v0.14.0
+    Checking getrandom v0.2.17
+    Checking data-encoding v2.11.1
+    Checking linux-raw-sys v0.12.1
+    Checking asn1-rs v0.7.2
+    Checking ring v0.17.14
+    Checking bigip-object v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+    Checking num-bigint v0.4.8
+    Checking der-parser v10.0.0
+    Checking oid-registry v0.8.1
+    Checking lazy_static v1.5.1
+    Checking x509-parser v0.18.1
+   Compiling ref-cast-impl v1.0.27
+    Checking hex v0.4.3
+    Checking ref-cast v1.0.27
+    Checking borrow-or-share v0.2.4
+    Checking fluent-uri v0.4.1
+    Checking nom v8.0.0
+error: this function has too many lines (106/100)
+   --> rust/tcl-compiler/src/cfg_builder/cfg_lower.rs:396:5
+    |
+396 |     pub(super) fn lower_for(&mut self, stmt: &Statement, block_name: &str) -> Option<String> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_lines
+    = note: `-D clippy::too-many-lines` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_lines)]`
+
+    Checking uuid v1.29.3
+    Checking rusticata-macros v5.0.0
+    Checking strum v0.28.0
+    Checking purl v0.1.6
+    Checking spdx v0.13.7
+    Checking ordered-float v5.5.1
+    Checking xml-rs v0.8.29
+    Checking base64 v0.22.1
+    Checking circular v0.3.0
+    Checking arrayvec v0.7.9
+    Checking etherparse v0.21.1
+error: could not compile `tcl-compiler` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+make[1]: *** [Makefile:1489: _check-rust-pr] Error 101
+make: *** [Makefile:1471: check-rust-pr] Error 2

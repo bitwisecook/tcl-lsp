@@ -1,0 +1,174 @@
+[1m=== append-scalar: all versions ===[0m
+
+  tclsh 8.4:  [31mMISMATCH[0m  ours:  9 instrs  8.4:  6 instrs  (+3)
+  tclsh 8.5:  [32mMATCH[0m  ours:  9 instrs  8.5:  9 instrs  
+  tclsh 8.6:  [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  tclsh 9.0:  [32mMATCH[0m  ours:  9 instrs  9.0:  9 instrs  
+  tclsh 9.1:  [32mMATCH[0m  ours:  9 instrs  9.1:  9 instrs  
+
+[1m--- diff vs tclsh 8.4 ---[0m
+[1mappend-scalar[0m:
+  [2m--- 8.4/append-scalar[0m
+  [2m+++ ours/append-scalar[0m
+  [36m@@ -4,3 +4,6 @@[0m
+   (6) push1 3
+   (8) invokeStk1 4
+   (10) done
+  [32m+(0) push1 0[0m
+  [32m+(2) appendScalar1 %v0[0m
+  [32m+(4) done[0m
+
+[1m=== while-simple: all versions ===[0m
+
+  tclsh 8.4:  [31mMISMATCH[0m  ours: 15 instrs  8.4: 12 instrs  (+3)
+  tclsh 8.5:  [31mMISMATCH[0m  ours: 15 instrs  8.5: 17 instrs  (-2)
+  tclsh 8.6:  [32mMATCH[0m  ours: 15 instrs  8.6: 15 instrs  
+  tclsh 9.0:  [32mMATCH[0m  ours: 15 instrs  9.0: 15 instrs  
+  tclsh 9.1:  [32mMATCH[0m  ours: 15 instrs  9.1: 15 instrs  
+
+[1m--- diff vs tclsh 8.4 ---[0m
+[1mwhile-simple[0m:
+  [2m--- 8.4/while-simple[0m
+  [2m+++ ours/while-simple[0m
+  [36m@@ -1,12 +1,15 @@[0m
+   (0) push1 0
+  [31m-(2) storeScalar1 0[0m
+  [31m-(4) pop[0m
+  [31m-(5) jump1 6[0m
+  [31m-(7) incrScalar1Imm 0 1[0m
+  [31m-(10) pop[0m
+  [31m-(11) loadScalar1 0[0m
+  [31m-(13) push1 1[0m
+  [31m-(15) lt[0m
+  [31m-(16) jumpTrue1 -9[0m
+  [31m-(18) push1 2[0m
+  [31m-(20) done[0m
+  [32m+(2) push1 1[0m
+  [32m+(4) storeStk[0m
+  [32m+(5) pop[0m
+  [32m+(6) jump1 +7[0m
+  [32m+(8) push1 0[0m
+  [32m+(10) incrStkImm +1[0m
+  [32m+(12) pop[0m
+  [32m+(13) push1 0[0m
+  [32m+(15) loadStk[0m
+  [32m+(16) push1 2[0m
+  [32m+(18) lt[0m
+  [32m+(19) jumpTrue1 -11[0m
+  [32m+(21) push1 3[0m
+  [32m+(23) done[0m
+
+[1m--- diff vs tclsh 8.5 ---[0m
+[1mwhile-simple[0m:
+  [2m--- 8.5/while-simple[0m
+  [2m+++ ours/while-simple[0m
+  [36m@@ -1,17 +1,15 @@[0m
+   (0) push1 0
+   (2) push1 1
+  [31m-(4) storeScalarStk[0m
+  [32m+(4) storeStk[0m
+   (5) pop
+  [31m-(6) startCommand +35 1[0m
+  [31m-(15) jump1 +16[0m
+  [31m-(17) startCommand +13 1[0m
+  [31m-(26) push1 0[0m
+  [31m-(28) incrScalarStkImm +1[0m
+  [31m-(30) pop[0m
+  [31m-(31) push1 0[0m
+  [31m-(33) loadScalarStk[0m
+  [31m-(34) push1 2[0m
+  [31m-(36) lt[0m
+  [31m-(37) jumpTrue1 -20[0m
+  [31m-(39) push1 3[0m
+  [31m-(41) done[0m
+  [32m+(6) jump1 +7[0m
+  [32m+(8) push1 0[0m
+  [32m+(10) incrStkImm +1[0m
+  [32m+(12) pop[0m
+  [32m+(13) push1 0[0m
+  [32m+(15) loadStk[0m
+  [32m+(16) push1 2[0m
+  [32m+(18) lt[0m
+  [32m+(19) jumpTrue1 -11[0m
+  [32m+(21) push1 3[0m
+  [32m+(23) done[0m
+
+[1m=== for-loop: all versions ===[0m
+
+  tclsh 8.4:  [31mMISMATCH[0m  ours: 21 instrs  8.4: 16 instrs  (+5)
+  tclsh 8.5:  [31mMISMATCH[0m  ours: 21 instrs  8.5: 21 instrs  
+  tclsh 8.6:  [32mMATCH[0m  ours: 21 instrs  8.6: 21 instrs  
+  tclsh 9.0:  [32mMATCH[0m  ours: 21 instrs  9.0: 21 instrs  
+  tclsh 9.1:  [32mMATCH[0m  ours: 21 instrs  9.1: 21 instrs  
+
+[1m--- diff vs tclsh 8.4 ---[0m
+[1mfor-loop[0m:
+  [2m--- 8.4/for-loop[0m
+  [2m+++ ours/for-loop[0m
+  [36m@@ -1,16 +1,21 @@[0m
+   (0) push1 0
+  [31m-(2) storeScalar1 0[0m
+  [31m-(4) pop[0m
+  [31m-(5) jump1 13[0m
+  [31m-(7) push1 1[0m
+  [31m-(9) loadScalar1 0[0m
+  [31m-(11) invokeStk1 2[0m
+  [31m-(13) pop[0m
+  [31m-(14) incrScalar1Imm 0 1[0m
+  [31m-(17) pop[0m
+  [31m-(18) loadScalar1 0[0m
+  [31m-(20) push1 2[0m
+  [31m-(22) lt[0m
+  [31m-(23) jumpTrue1 -16[0m
+  [31m-(25) push1 3[0m
+  [31m-(27) done[0m
+  [32m+(2) push1 1[0m
+  [32m+(4) storeStk[0m
+  [32m+(5) pop[0m
+  [32m+(6) jump1 +24[0m
+  [32m+(8) push1 2[0m
+  [32m+(10) push1 0[0m
+  [32m+(12) loadStk[0m
+  [32m+(13) invokeStk1 2[0m
+  [32m+(15) pop[0m
+  [32m+(16) startCommand +13 1[0m
+  [32m+(25) push1 0[0m
+  [32m+(27) incrStkImm +1[0m
+  [32m+(29) pop[0m
+  [32m+(30) push1 0[0m
+  [32m+(32) loadStk[0m
+  [32m+(33) push1 3[0m
+  [32m+(35) lt[0m
+  [32m+(36) jumpTrue1 -28[0m
+  [32m+(38) push1 4[0m
+  [32m+(40) done[0m
+
+[1m--- diff vs tclsh 8.5 ---[0m
+[1mfor-loop[0m:
+  [2m--- 8.5/for-loop[0m
+  [2m+++ ours/for-loop[0m
+  [36m@@ -1,19 +1,19 @@[0m
+   (0) push1 0
+   (2) push1 1
+  [31m-(4) storeScalarStk[0m
+  [32m+(4) storeStk[0m
+   (5) pop
+   (6) jump1 +24
+   (8) push1 2
+   (10) push1 0
+  [31m-(12) loadScalarStk[0m
+  [32m+(12) loadStk[0m
+   (13) invokeStk1 2
+   (15) pop
+   (16) startCommand +13 1
+   (25) push1 0
+  [31m-(27) incrScalarStkImm +1[0m
+  [32m+(27) incrStkImm +1[0m
+   (29) pop
+   (30) push1 0
+  [31m-(32) loadScalarStk[0m
+  [32m+(32) loadStk[0m
+   (33) push1 3
+   (35) lt
+   (36) jumpTrue1 -28
+

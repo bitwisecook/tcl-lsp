@@ -1,0 +1,37 @@
+    Blocking waiting for file lock on build directory
+   Compiling bitflags v2.13.2
+   Compiling digest v0.11.3
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-syntax)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-registry)
+   Compiling nix v0.32.0
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-bytecode)
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-host-native)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-vm)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-test-support)
+    Finished `test` profile [unoptimized] target(s) in 7m 32s
+     Running tests/cmd_control_e2e.rs (target/debug/build/tcl-vm/04713a93dca24c4c/out/cmd_control_e2e-04713a93dca24c4c)
+
+running 1 test
+test try_validates_handler_variable_lists_before_body_in_both_compiler_paths ... FAILED
+
+failures:
+
+---- try_validates_handler_variable_lists_before_body_in_both_compiler_paths stdout ----
+
+thread 'try_validates_handler_variable_lists_before_body_in_both_compiler_paths' (135173) panicked at rust/tcl-vm/tests/cmd_control_e2e.rs:2476:9:
+bytecode compiler: key "-errorcode" not known in dictionary
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    try_validates_handler_variable_lists_before_body_in_both_compiler_paths
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `-p tcl-vm --test cmd_control_e2e`

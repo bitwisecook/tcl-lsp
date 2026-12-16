@@ -1,0 +1,32 @@
+catch-value 0 0
+catch-cond 0 {}
+catch-stmt 0 0
+catch-result 0 0
+catch-options 0 0
+catch-invoked-outer 0 0
+catch-error-local 0 {1 {can't read "missing": no such variable} 0}
+list-exists 0 0
+list-exists-value 0 0
+list-stmt 0 {{a b}}
+list-value 0 {{a b}}
+lindex-stmt 0 a
+lindex-value 0 a
+lindex-invalid 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+3
+expr-word 0 {}
+7
+expr-word-string 0 {}
+3
+expr-word-leading-space 0 {}
+expr-word-malformed 1 {missing operand at _@_
+in expression "2 * _@_*+1"} {TCL PARSE EXPR MISSING}
+3
+expr-braced 0 {}
+expr-braced-string 1 {can't use non-numeric string as operand of "+"} {ARITH DOMAIN {non-numeric string}}
+expr-value 0 3
+expr-value-string 0 7
+expr-bare-value 0 6
+3
+expr-word-literal 0 {}
+5
+expr-word-expansion 0 {}

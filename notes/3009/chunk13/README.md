@@ -83,3 +83,9 @@ This repeats all 65 runtime comparisons.
 `make rust-check` passed at `cf68bdc5d`. `make prep-pr` passed at
 `45d5b5afe` with all 30 smoke tests. Review, exact-head CI and clean merged
 replay are pending.
+
+## 20:05Z check-in handoff
+
+On `8a9e33a1c6d6038eac4c3288dc61e08d116cb9b2`, `rust-check` passed and `prep-pr` failed while linking the smoke build with `ld` signal 7. The workspace filled during the concurrent builds. The failed generated target was cleared. The published #3064 head `45d5b5afe` has all eight required CI checks green. Current `rust` `c9321c731` changes shared `exec.rs`, and the merge preview is clean. Merge current `rust` into the sync branch, run both gates in a clean target, then fast-forward the existing PR branch.
+
+[Gate logs and additional receipts](handoff-evidence/)

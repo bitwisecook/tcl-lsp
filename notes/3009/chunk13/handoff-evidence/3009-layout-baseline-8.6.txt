@@ -1,0 +1,422 @@
+ByteCode ::top, 72 instructions, 132 bytes, 27 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "c126_while"
+    2: "x"
+    3: "while {$x} {}"
+    4: "c127_empty"
+    5: "for {} {$x} {} {}"
+    6: "c127_whitespace"
+    7: "for {} {$x} { \t\n} {}"
+    8: "c127_comment"
+    9: "for {} {$x} {# leave x alone\n} {}"
+    10: "c127_semicolon"
+    11: "for {} {$x} {;} {}"
+    12: "c127_vtab"
+    13: "for {} {$x} {\v} {}"
+    14: "c127_nbsp"
+    15: "for {} {$x} {\u00c2\u00a0} {}"
+    16: "c127_real"
+    17: "for {} {$x} {set x 0} {}"
+    18: "c131_compact"
+    19: "set a 1; lappend q [expr {$x*2}]"
+    20: "c131_invoke"
+    21: "set a 1; lappend q [identity [expr {$..."
+    22: "c131_expr_stk"
+    23: "script"
+    24: "set a 1; lappend q [expr $script]"
+    25: "identity"
+    26: "return $x"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "c126_while"
+    (4) push1 2	# "x"
+    (6) push1 3	# "while {$x} {}"
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "c127_empty"
+    (15) push1 2	# "x"
+    (17) push1 5	# "for {} {$x} {} {}"
+    (19) invokeStk1 4	# proc
+  # cmd_end_0:
+    (21) pop
+    (22) push1 0	# "proc"
+    (24) push1 6	# "c127_whitespace"
+    (26) push1 2	# "x"
+    (28) push1 7	# "for {} {$x} { \t\n} {}"
+    (30) invokeStk1 4	# proc
+  # cmd_end_1:
+    (32) pop
+    (33) push1 0	# "proc"
+    (35) push1 8	# "c127_comment"
+    (37) push1 2	# "x"
+    (39) push1 9	# "for {} {$x} {# leave x alone\n} {}"
+    (41) invokeStk1 4	# proc
+  # cmd_end_2:
+    (43) pop
+    (44) push1 0	# "proc"
+    (46) push1 10	# "c127_semicolon"
+    (48) push1 2	# "x"
+    (50) push1 11	# "for {} {$x} {;} {}"
+    (52) invokeStk1 4	# proc
+  # cmd_end_3:
+    (54) pop
+    (55) push1 0	# "proc"
+    (57) push1 12	# "c127_vtab"
+    (59) push1 2	# "x"
+    (61) push1 13	# "for {} {$x} {\v} {}"
+    (63) invokeStk1 4	# proc
+  # cmd_end_4:
+    (65) pop
+    (66) push1 0	# "proc"
+    (68) push1 14	# "c127_nbsp"
+    (70) push1 2	# "x"
+    (72) push1 15	# "for {} {$x} {\u00c2\u00a0} {}"
+    (74) invokeStk1 4	# proc
+  # cmd_end_5:
+    (76) pop
+    (77) push1 0	# "proc"
+    (79) push1 16	# "c127_real"
+    (81) push1 2	# "x"
+    (83) push1 17	# "for {} {$x} {set x 0} {}"
+    (85) invokeStk1 4	# proc
+  # cmd_end_6:
+    (87) pop
+    (88) push1 0	# "proc"
+    (90) push1 18	# "c131_compact"
+    (92) push1 2	# "x"
+    (94) push1 19	# "set a 1; lappend q [expr {$x*2}]"
+    (96) invokeStk1 4	# proc
+  # cmd_end_7:
+    (98) pop
+    (99) push1 0	# "proc"
+    (101) push1 20	# "c131_invoke"
+    (103) push1 2	# "x"
+    (105) push1 21	# "set a 1; lappend q [identity [expr {$..."
+    (107) invokeStk1 4	# proc
+  # cmd_end_8:
+    (109) pop
+    (110) push1 0	# "proc"
+    (112) push1 22	# "c131_expr_stk"
+    (114) push1 23	# "script"
+    (116) push1 24	# "set a 1; lappend q [expr $script]"
+    (118) invokeStk1 4	# proc
+  # cmd_end_9:
+    (120) pop
+    (121) push1 0	# "proc"
+    (123) push1 25	# "identity"
+    (125) push1 2	# "x"
+    (127) push1 26	# "return $x"
+    (129) invokeStk1 4	# proc
+  # cmd_end_10:
+  # exit_2:
+    (131) done
+
+ByteCode ::c126_while, 9 instructions, 13 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) jump1 +5	# pc 5
+  # while_body_3:
+    (2) nop
+    (3) nop
+    (4) nop
+  # while_header_2:
+    (5) loadScalar1 %v0	# var "x"
+    (7) nop
+    (8) jumpTrue1 -6	# pc 2
+  # while_end_4:
+    (10) push1 0	# ""
+  # exit_5:
+    (12) done
+
+ByteCode ::c127_comment, 15 instructions, 19 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +8	# pc 11
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) nop
+    (9) nop
+    (10) nop
+  # for_header_2:
+    (11) loadScalar1 %v0	# var "x"
+    (13) nop
+    (14) jumpTrue1 -9	# pc 5
+  # for_end_5:
+    (16) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (18) done
+
+ByteCode ::c127_empty, 15 instructions, 19 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +8	# pc 11
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) nop
+    (9) nop
+    (10) nop
+  # for_header_2:
+    (11) loadScalar1 %v0	# var "x"
+    (13) nop
+    (14) jumpTrue1 -9	# pc 5
+  # for_end_5:
+    (16) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (18) done
+
+ByteCode ::c127_nbsp, 16 instructions, 30 bytes, 2 literals, 1 variables
+  Literals:
+    0: ""
+    1: "\u00c2\u00a0"
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +19	# pc 22
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) startCommand +13 1	# next cmd at pc 21, 1 cmds start here
+    (17) push1 1	# "\u00c2\u00a0"
+    (19) invokeStk1 1	#  
+  # cmd_end_1:
+    (21) pop
+  # for_header_2:
+    (22) loadScalar1 %v0	# var "x"
+    (24) nop
+    (25) jumpTrue1 -20	# pc 5
+  # for_end_5:
+    (27) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (29) done
+
+ByteCode ::c127_real, 15 instructions, 21 bytes, 2 literals, 1 variables
+  Literals:
+    0: ""
+    1: "0"
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +10	# pc 13
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) push1 1	# "0"
+    (10) storeScalar1 %v0	# var "x"
+  # cmd_end_1:
+    (12) pop
+  # for_header_2:
+    (13) loadScalar1 %v0	# var "x"
+    (15) nop
+    (16) jumpTrue1 -11	# pc 5
+  # for_end_5:
+    (18) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (20) done
+
+ByteCode ::c127_semicolon, 15 instructions, 19 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +8	# pc 11
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) nop
+    (9) nop
+    (10) nop
+  # for_header_2:
+    (11) loadScalar1 %v0	# var "x"
+    (13) nop
+    (14) jumpTrue1 -9	# pc 5
+  # for_end_5:
+    (16) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (18) done
+
+ByteCode ::c127_vtab, 15 instructions, 19 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +8	# pc 11
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) nop
+    (9) nop
+    (10) nop
+  # for_header_2:
+    (11) loadScalar1 %v0	# var "x"
+    (13) nop
+    (14) jumpTrue1 -9	# pc 5
+  # for_end_5:
+    (16) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (18) done
+
+ByteCode ::c127_whitespace, 15 instructions, 19 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) nop
+    (1) nop
+    (2) nop
+    (3) jump1 +8	# pc 11
+  # for_body_3:
+    (5) nop
+    (6) nop
+    (7) nop
+  # for_step_4:
+    (8) nop
+    (9) nop
+    (10) nop
+  # for_header_2:
+    (11) loadScalar1 %v0	# var "x"
+    (13) nop
+    (14) jumpTrue1 -9	# pc 5
+  # for_end_5:
+    (16) push1 0	# ""
+  # exit_6:
+  # for_cmd_end_0:
+    (18) done
+
+ByteCode ::c131_compact, 8 instructions, 13 bytes, 2 literals, 3 variables
+  Literals:
+    0: "1"
+    1: "2"
+  Local variables:
+    %v0: "x"
+    %v1: "a"
+    %v2: "q"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v1	# var "a"
+    (4) pop
+    (5) loadScalar1 %v0	# var "x"
+    (7) push1 1	# "2"
+    (9) mult
+    (10) lappendScalar1 %v2	# var "q"
+  # cmd_end_0:
+  # exit_2:
+    (12) done
+
+ByteCode ::c131_expr_stk, 9 instructions, 23 bytes, 2 literals, 3 variables
+  Literals:
+    0: "1"
+    1: "expr"
+  Local variables:
+    %v0: "script"
+    %v1: "a"
+    %v2: "q"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v1	# var "a"
+    (4) pop
+    (5) startCommand +17 1	# next cmd at pc 22, 1 cmds start here
+    (14) push1 1	# "expr"
+    (16) loadScalar1 %v0	# var "script"
+    (18) invokeStk1 2
+    (20) lappendScalar1 %v2	# var "q"
+  # cmd_end_0:
+  # exit_2:
+    (22) done
+
+ByteCode ::c131_invoke, 12 instructions, 35 bytes, 3 literals, 3 variables
+  Literals:
+    0: "1"
+    1: "identity"
+    2: "2"
+  Local variables:
+    %v0: "x"
+    %v1: "a"
+    %v2: "q"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v1	# var "a"
+    (4) pop
+    (5) startCommand +29 1	# next cmd at pc 34, 1 cmds start here
+    (14) push1 1	# "identity"
+    (16) startCommand +14 1	# next cmd at pc 30, 1 cmds start here
+    (25) loadScalar1 %v0	# var "x"
+    (27) push1 2	# "2"
+    (29) mult
+  # cmd_end_1:
+    (30) invokeStk1 2
+    (32) lappendScalar1 %v2	# var "q"
+  # cmd_end_0:
+  # exit_2:
+    (34) done
+
+ByteCode ::identity, 2 instructions, 3 bytes, 0 literals, 1 variables
+  Local variables:
+    %v0: "x"
+  Instructions:
+  # entry_1:
+    (0) loadScalar1 %v0	# var "x"
+    (2) done

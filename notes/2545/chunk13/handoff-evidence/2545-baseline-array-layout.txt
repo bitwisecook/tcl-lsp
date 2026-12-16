@@ -1,0 +1,36 @@
+Tcl 8.4
+    (8) invokeStk1 4	# proc
+    (13) invokeStk1 1	# run
+ByteCode ::run, 18 instructions, 46 bytes, 7 literals, 1 variables
+    (8) invokeStk1 4	# array
+    (30) invokeStk1 5	# array
+Tcl 8.5
+    (8) invokeStk1 4	# proc
+    (13) invokeStk1 1	# run
+ByteCode ::run, 18 instructions, 46 bytes, 7 literals, 1 variables
+    (8) invokeStk1 4	# array
+    (30) invokeStk1 5	# array
+Tcl 8.6
+    (8) invokeStk1 4	# proc
+    (13) invokeStk1 1	# run
+ByteCode ::run, 19 instructions, 52 bytes, 8 literals, 2 variables
+    7: "::array"
+    (8) invokeStk1 4	# array
+    (30) push1 7	# "::array"
+    (32) invokeReplace 5 1
+Tcl 9.0
+    (8) invokeStk1 4	# proc
+    (13) invokeStk1 1	# run
+ByteCode ::run, 17 instructions, 44 bytes, 7 literals, 2 variables
+    4: "::tcl::array::for"
+    (8) invokeStk1 4	# array
+    (20) push1 4	# "::tcl::array::for"
+    (28) invokeStk1 4
+Tcl 9.1
+    (20) invokeStk 4	# proc
+    (31) invokeStk 1	# run
+ByteCode ::run, 17 instructions, 77 bytes, 7 literals, 2 variables
+    4: "::tcl::array::for"
+    (20) invokeStk 4	# array
+    (35) push 4	# "::tcl::array::for"
+    (55) invokeStk 4

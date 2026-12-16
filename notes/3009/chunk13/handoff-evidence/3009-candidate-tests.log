@@ -1,0 +1,195 @@
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-runtime-api)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-syntax)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-test-support)
+   Compiling crossbeam-epoch v0.9.21
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-version)
+   Compiling crossbeam-deque v0.8.8
+   Compiling rayon-core v1.13.0
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bytecode)
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-pkg-model)
+   Compiling tcl-pkg v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-pkg)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-registry)
+   Compiling parking_lot v0.12.5
+   Compiling either v1.19.0
+   Compiling rayon v1.12.0
+   Compiling temp-env v0.3.6
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-core)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-hooks)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-bigip-query)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-diagram)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spectcl)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-explorer)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-studio)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-db)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli)
+    Finished `test` profile [unoptimized] target(s) in 2m 34s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/c1fb7d22aff58398/out/compile_verbs-c1fb7d22aff58398)
+
+running 17 tests
+test compwasm_dash_o_writes_stdout ... ok
+test compwasm_defaults_to_out_wasm_file ... ok
+test compwasm_rejects_removed_backend_selection ... ok
+test compwasm_emits_valid_module_header ... ok
+test compwasm_literal_uses_canonical_semantic_argv_plan ... ok
+test compwasm_codegen_passes_natively_lower_a_hot_loop ... ok
+test dis_keeps_plain_tcl_free_of_irules_opcodes ... ok
+test dis_blanks_an_empty_for_start_one_nop_per_byte ... ok
+test dis_lowers_word_operators_for_the_detected_dialect ... ok
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... ok
+test dis_optimise_folds_constants ... ok
+test dis_omits_blank_for_next_clauses_on_tcl_nine_one ... ok
+test dis_renders_bytecode_for_inline_source ... ok
+test dis_numbers_foreach_labels_reproducibly ... ok
+test explore_rejects_codegen_passes_with_serve ... ok
+test dis_threads_wide_jumps_past_empty_loop_body_nops ... ok
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them has been running for over 60 seconds
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 98.38s
+
+     Running tests/expr_word_listing.rs (target/debug/build/tcl-cli/bd4aa4db5652a5ad/out/expr_word_listing-bd4aa4db5652a5ad)
+
+running 1 test
+test dis_compiles_a_braced_expr_word_inline_as_tclsh_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.31s
+
+     Running tests/codegen_golden.rs (target/debug/build/tcl-compiler/3a6a2abe01690401/out/codegen_golden-3a6a2abe01690401)
+
+running 1 test
+test rust_codegen_matches_golden_corpus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/codegen_tclsh_parity.rs (target/debug/build/tcl-compiler/9fe42fd096283471/out/codegen_tclsh_parity-9fe42fd096283471)
+
+running 1 test
+test codegen_corpus_matches_tclsh_or_is_pinned ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+
+     Running tests/command_mutation_deopt_e2e.rs (target/debug/build/tcl-vm/b7d040ae1e7a2cca/out/command_mutation_deopt_e2e-b7d040ae1e7a2cca)
+
+running 85 tests
+test a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites ... ok
+test a_pin_to_other_package_floors_refuses_the_units_that_rest_on_packs ... ok
+test a_rung_zero_module_is_admitted_under_a_changed_pack_set ... ok
+test a_rung_zero_unit_is_admitted_under_a_changed_pack_set ... ok
+test a_manifest_for_another_world_refuses_the_whole_module ... ok
+test a_running_function_is_checked_against_its_manifest_when_the_pin_changes ... ok
+test a_manifest_for_another_intrinsic_table_refuses_only_shipped_backing_sites ... ok
+test a_host_registered_builtin_at_a_registry_name_is_not_the_shipped_command ... ok
+test active_catch_body_redispatches_after_nested_command_mutation ... ok
+test active_constant_fold_replays_after_an_earlier_argument_mutates_its_binding ... ok
+test active_nested_try_body_redispatches_after_nested_command_mutation ... ok
+test active_proc_frame_redispatches_after_namespace_path_mutation ... ok
+test active_proc_frame_redispatches_after_nested_command_mutation ... ok
+test active_return_expr_redispatches_after_nested_command_mutation ... ok
+test active_proc_frame_revalidates_a_cfg_consumed_eval_head ... ok
+test active_inlined_namespaced_boundary_replays_in_its_defining_namespace ... ok
+test active_proc_frame_revalidates_a_cfg_consumed_while_head ... ok
+test apply_and_tcloo_bodies_compile_with_parameter_lvt_context ... ok
+test cached_eval_is_not_reused_after_builtin_replacement ... ok
+test builtin_replacement_crosses_proc_and_eval_unit_boundaries ... ok
+test compiler_swap_invalidates_cached_eval_in_both_directions ... ok
+test constant_fold_dependency_redispatches_after_replacement ... ok
+test exact_static_proc_provenance_preserves_the_precompiled_body ... ok
+test compiler_swap_refreshes_function_proc_and_tcloo_bodies ... ok
+test escaped_head_stays_on_live_dispatch_after_replacement ... ok
+test explicit_inline_codegen_pipeline_invalidates_after_user_proc_redefinition ... ok
+test foreign_proc_provenance_name_must_match_its_module_entry ... ok
+test foreign_module_procs_are_recompiled_by_the_current_service_in_both_orders ... ok
+test forgotten_import_revalidates_a_compiled_proc_binding ... ok
+test function_handle_reoptimises_after_running_plain_during_a_builtin_replacement ... ok
+test final_native_compiler_swap_cannot_settle_old_deferred_bytecode ... ok
+test fused_expr_alias_tracks_its_source_implementation ... ok
+test fresh_try_return_cannot_pop_a_stale_directly_invoked_proc ... ok
+test fused_expr_alias_uses_the_alias_binding_identity ... ok
+test hide_and_expose_lifecycle_mutations_revalidate_artifacts ... ok
+test generated_procedure_body_keeps_proc_locals_and_entered_append_token ... ok
+test fused_expr_keeps_its_entered_token_when_an_operand_mutates_expr ... ok
+test inline_expr_word_replays_after_an_earlier_argument_rebinds_expr ... ok
+test inlined_namespaced_body_revalidates_commands_in_its_defining_namespace ... ok
+test mutation_recovery_fails_closed_without_plain_dispatch_capability ... ok
+test inlined_bare_procedure_call_revalidates_resolution_after_local_shadow ... ok
+test namespace_teardown_revalidates_a_cached_eval_binding ... ok
+test mutation_recovery_rejects_a_dishonest_plain_compiler ... ok
+test namespaced_boundary_replay_preserves_the_frame_namespace_pairing ... ok
+test namespaced_builtin_shadow_invalidates_future_proc_compilation ... ok
+test native_reentry_recompiles_module_in_the_running_namespace ... ok
+test native_reentry_refreshes_function_handle_in_the_invoking_namespace ... ok
+test native_replacement_fails_closed_when_no_plain_compiler_exists ... ok
+test native_reentry_rejects_a_bare_function_from_another_namespace ... ok
+test non_expr_codegen_hook_redispatches_after_replacement ... ok
+test non_expr_lowering_hook_redispatches_after_replacement ... ok
+test owned_registry_controls_value_position_constant_folds ... ok
+test precompiled_proc_cache_requires_exact_body_and_parameters ... ok
+test proc_reoptimises_after_running_plain_during_a_builtin_replacement ... ok
+test proc_reoptimises_after_running_plain_under_a_removed_step_trace ... ok
+test profileless_function_fails_closed_after_binding_replacement ... ok
+test procedure_consumers_preserve_a_missing_typed_compiler_capability ... ok
+test procedure_recovery_rejects_a_dishonest_plain_compiler ... ok
+test replacement_delete_trace_reentry_cannot_acknowledge_the_preinstall_epoch ... ok
+test restored_builtin_identity_does_not_leave_the_vm_permanently_untrusted ... ok
+test reusable_function_handle_is_revalidated_after_command_mutation ... ok
+test reusable_module_is_revalidated_after_command_mutation ... ok
+test reusable_consumers_revalidate_command_execution_traces ... ok
+test runtime_foreach_does_not_tag_old_profile_assembly_as_fresh ... ok
+test runtime_foreach_revalidates_after_a_loop_variable_write_trace ... ok
+test runtime_foreach_revalidates_its_stored_body_between_iterations ... ok
+test runtime_lmap_revalidates_its_stored_body_between_iterations ... ok
+test source_less_vm_admits_multiple_exact_bodies_for_one_foreign_proc_name ... ok
+test source_less_vm_runs_a_self_contained_foreign_module_proc_as_supplied ... ok
+test source_less_vm_uses_each_foreign_modules_same_source_proc_artifact ... ok
+test stale_constant_if_boundary_replays_only_the_owning_command ... ok
+test stale_coroutine_ancestor_cannot_leak_from_fresh_try_handler_or_finally ... ok
+test stale_coroutine_teardown_does_not_run_queued_injection ... ok
+test tailcall_non_ok_after_compiler_swap_rejects_the_stale_parent ... ok
+test suspended_coroutine_fails_closed_after_compiler_swap ... ok
+test tcloo_method_reoptimises_after_running_plain_during_a_builtin_replacement ... ok
+test tcloo_method_reoptimises_after_running_plain_under_a_removed_step_trace ... ok
+test terminal_profile_flips_fail_closed_in_catch_try_and_trace ... ok
+test top_level_dict_fold_replay_skips_stale_verification_and_payload ... ok
+test top_level_cross_namespace_call_keeps_its_proc_frame_and_matches_tcl90 ... ok
+test top_level_fold_replays_after_a_specialised_write_trace_mutates_its_binding ... ok
+test replay_after_a_stale_binding_resumes_after_each_structured_command ... ok
+test untouched_builtin_keeps_normal_result ... ok
+test unrelated_mutation_does_not_deoptimise_a_reusable_artifact ... ok
+test argument_substitution_mutation_keeps_entered_token_then_deopts_at_next_command ... ok
+
+test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+
+     Running tests/error_info_text_e2e.rs (target/debug/build/tcl-vm/eab086a123501d0f/out/error_info_text_e2e-eab086a123501d0f)
+
+running 7 tests
+test error_info_inline_body_command_keeps_trailing_whitespace ... ok
+test error_info_keeps_trailing_whitespace ... ok
+test a_floating_point_division_by_zero_is_not_folded_to_an_error ... ok
+test error_info_logs_a_folded_expr_failure_as_already_raised ... ok
+test error_info_truncates_long_lambda_and_procedure_names ... ok
+test error_info_names_an_apply_lambda ... ok
+test error_info_names_the_command_inside_a_substitution ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+     Running tests/release_running_bytecode_e2e.rs (target/debug/build/tcl-vm/12b4979d1adc3a8d/out/release_running_bytecode_e2e-12b4979d1adc3a8d)
+
+running 2 tests
+test nested_replay_preserves_words_already_evaluated ... ok
+test running_bytecode_sees_a_command_table_change_as_its_release_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.05s
+

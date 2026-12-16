@@ -1,0 +1,74 @@
+  append-array              [32mMATCH[0m  ours: 10 instrs  8.6: 10 instrs  
+  append-multi              [32mMATCH[0m  ours: 16 instrs  8.6: 16 instrs  
+  append-scalar             [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  append-stmt               [32mMATCH[0m  ours: 12 instrs  8.6: 12 instrs  
+  apply-lambda              [32mMATCH[0m  ours:  5 instrs  8.6:  5 instrs  
+  array-for                 [31mMISMATCH[0m  ours: 13 instrs  8.6: 14 instrs  (-1)
+  array-names               [32mMATCH[0m  ours:  5 instrs  8.6:  5 instrs  
+  concat-empty              [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  concat-fold               [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  concat-mixed              [32mMATCH[0m  ours: 11 instrs  8.6: 11 instrs  
+  concat-vars               [32mMATCH[0m  ours: 10 instrs  8.6: 10 instrs  
+  dict-create-fold          [32mMATCH[0m  ours:  6 instrs  8.6:  6 instrs  
+  dict-incr                 [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  dict-set                  [32mMATCH[0m  ours: 10 instrs  8.6: 10 instrs  
+  dict-set-ensemble         [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  dict-unset                [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  dict-update               [31mMISMATCH[0m  ours: 31 instrs  8.6: 31 instrs  
+  dict-with                 [31mMISMATCH[0m  ours: 34 instrs  8.6: 34 instrs  
+  empty                     [32mMATCH[0m  ours:  2 instrs  8.6:  2 instrs  
+  expr-add                  [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  expr-double-cast          [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  expr-fold-add             [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  expr-fold-bit             [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  expr-fold-subexpr         [32mMATCH[0m  ours: 11 instrs  8.6: 11 instrs  
+  expr-fold-tail            [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  for-body-break            [31mMISMATCH[0m  ours: 24 instrs  8.6: 24 instrs  
+  for-continue-runs-next    [31mMISMATCH[0m  ours: 16 instrs  8.6: 17 instrs  (-1)
+  for-loop                  [32mMATCH[0m  ours: 21 instrs  8.6: 21 instrs  
+  foreach-after-set         [31mMISMATCH[0m  ours: 13 instrs  8.6: 10 instrs  (+3)
+  foreach-multi-stmt        [31mMISMATCH[0m  ours: 15 instrs  8.6:  6 instrs  (+9)
+  foreach-multi-var         [31mMISMATCH[0m  ours:  9 instrs  8.6:  6 instrs  (+3)
+  foreach-simple            [31mMISMATCH[0m  ours: 11 instrs  8.6:  6 instrs  (+5)
+  format-literal            [32mMATCH[0m  ours:  4 instrs  8.6:  4 instrs  
+  global-multi              [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  global-single             [32mMATCH[0m  ours: 17 instrs  8.6: 17 instrs  
+  if-const-true             [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  if-else                   [32mMATCH[0m  ours: 13 instrs  8.6: 13 instrs  
+  incr                      [32mMATCH[0m  ours:  3 instrs  8.6:  3 instrs  
+  lappend-array             [32mMATCH[0m  ours: 10 instrs  8.6: 10 instrs  
+  lappend-multi             [32mMATCH[0m  ours: 11 instrs  8.6: 11 instrs  
+  lappend-scalar            [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  lappend-stmt              [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  lassign                   [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  linsert                   [31mMISMATCH[0m  ours:  6 instrs  8.6: 11 instrs  (-5)
+  list-expand-concat        [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  llength                   [32mMATCH[0m  ours:  4 instrs  8.6:  4 instrs  
+  lrange                    [32mMATCH[0m  ours:  4 instrs  8.6:  4 instrs  
+  lset-proc                 [32mMATCH[0m  ours: 12 instrs  8.6: 12 instrs  
+  multi-stmt                [32mMATCH[0m  ours: 12 instrs  8.6: 12 instrs  
+  namespace-eval            [32mMATCH[0m  ours:  7 instrs  8.6:  7 instrs  
+  proc-and-top              [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  proc-param                [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  proc-return-const         [32mMATCH[0m  ours:  8 instrs  8.6:  8 instrs  
+  puts                      [32mMATCH[0m  ours:  4 instrs  8.6:  4 instrs  
+  set-const                 [32mMATCH[0m  ours:  4 instrs  8.6:  4 instrs  
+  set-inline-expand         [32mMATCH[0m  ours: 15 instrs  8.6: 15 instrs  
+  set-inline-strlen         [32mMATCH[0m  ours: 10 instrs  8.6: 10 instrs  
+  set-var                   [32mMATCH[0m  ours:  5 instrs  8.6:  5 instrs  
+  tailcall-stmt             [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  tailcall-tail             [32mMATCH[0m  ours: 12 instrs  8.6: 12 instrs  
+  unset-array               [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  unset-multi               [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  unset-nocomplain          [32mMATCH[0m  ours: 13 instrs  8.6: 13 instrs  
+  unset-qualified           [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  unset-scalar              [32mMATCH[0m  ours: 13 instrs  8.6: 13 instrs  
+  unset-tail                [32mMATCH[0m  ours:  9 instrs  8.6:  9 instrs  
+  uplevel-static-body       [32mMATCH[0m  ours:  5 instrs  8.6:  5 instrs  
+  upvar-hash0               [32mMATCH[0m  ours: 12 instrs  8.6: 12 instrs  
+  upvar-level               [32mMATCH[0m  ours: 17 instrs  8.6: 17 instrs  
+  upvar-multi               [32mMATCH[0m  ours: 14 instrs  8.6: 14 instrs  
+  upvar-nolevel             [32mMATCH[0m  ours: 17 instrs  8.6: 17 instrs  
+  while-simple              [32mMATCH[0m  ours: 15 instrs  8.6: 15 instrs  
+
+62/72 snippets match tclsh 8.6

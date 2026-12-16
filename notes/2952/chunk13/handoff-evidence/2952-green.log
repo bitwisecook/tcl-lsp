@@ -1,0 +1,18 @@
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-lexer)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-version)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-compiler)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 56s
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/d5461e95d3b5d06f/out/top_level_e2e-d5461e95d3b5d06f)
+
+running 1 test
+test returned_increment_uses_the_substituted_variable_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 2.07s
+

@@ -1,0 +1,21 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-dialect)
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-lexer)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-runtime-api)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-bytecode)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-version)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-vm)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2545/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized] target(s) in 3m 19s
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/6d5014cd04a9aad0/out/top_level_e2e-6d5014cd04a9aad0)
+
+running 2 tests
+test expanded_list_checks_its_operands_in_release_order ... ok
+test expanded_list_load_errors_name_the_inner_command ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 5.22s
+

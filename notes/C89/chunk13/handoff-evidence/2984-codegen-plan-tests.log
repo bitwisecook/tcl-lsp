@@ -1,0 +1,31 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 3m 18s
+     Running unittests src/lib.rs (target/debug/build/tcl-compiler/d2199a2ffef03f9f/out/tcl_compiler-d2199a2ffef03f9f)
+
+running 23 tests
+test codegen::control_flow::tests::catch_body_qualified_error_compiles_as_error ... ok
+test codegen::control_flow::tests::catch_body_preserves_argument_expansion ... ok
+test codegen::control_flow::tests::catch_body_break_emits_break_op ... ok
+test codegen::control_flow::tests::catch_body_expr_follows_the_compile_target_release ... ok
+test codegen::control_flow::tests::catch_body_throw_stays_generic ... ok
+test codegen::control_flow::tests::catch_error_emits_return_imm ... ok
+test codegen::control_flow::tests::catch_inline_runs_complete_prefix_before_fatal_command_tail ... ok
+test codegen::control_flow::tests::catch_inline_emits_begin_end_catch ... ok
+test codegen::control_flow::tests::catch_inline_incomplete_body_uses_catchable_script_path ... ok
+test codegen::control_flow::tests::catch_return_simple ... ok
+test codegen::control_flow::tests::catch_return_with_code ... ok
+test codegen::control_flow::tests::detect_div_by_zero ... ok
+test codegen::control_flow::tests::inline_catch_ignores_a_trailing_unseen_call_marker ... ok
+test codegen::control_flow::tests::catch_inline_stores_result_var ... ok
+test codegen::control_flow::tests::needs_start_cmd_trait_matches_previous_hardcoded_set ... ok
+test codegen::control_flow::tests::nested_try_binds_both_typed_handler_variables ... ok
+test codegen::control_flow::tests::catch_inline_with_options_var ... ok
+test codegen::control_flow::tests::nested_try_multicommand_phases_keep_live_ranges_and_boundaries ... ok
+test codegen::control_flow::tests::no_error_for_non_zero ... ok
+test codegen::control_flow::tests::nested_try_declines_unbraced_dynamic_phase_words ... ok
+test codegen::control_flow::tests::lenient_try_variable_list_can_exceed_the_compiled_binding_limit ... ok
+test codegen::control_flow::tests::catch_inline_multicommand_body_preserves_each_command_boundary ... ok
+test codegen::control_flow::tests::the_release_compiles_a_substituted_catch_try_or_for_script_word ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 7172 filtered out; finished in 0.52s
+

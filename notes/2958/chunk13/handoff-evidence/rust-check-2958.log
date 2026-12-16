@@ -1,0 +1,507 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+    note: wasm-pack not found — 'cargo install wasm-pack' for 'make explorer-wasm'
+==> Checking top-level Rust workspace (fmt + clippy)
+   Compiling syn v3.0.10
+    Checking libc v0.2.191
+    Checking cfg-if v1.0.5
+   Compiling serde_core v1.0.230
+    Checking zeroize v1.9.2
+    Checking typenum v1.20.1
+    Checking subtle v2.6.1
+    Checking rand_core v0.10.1
+    Checking cmov v0.5.4
+   Compiling getrandom v0.4.4
+    Checking ctutils v0.4.9
+    Checking hybrid-array v0.4.15
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.1
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+    Checking cpufeatures v0.3.1
+    Checking thiserror v2.0.21
+    Checking const-oid v0.10.3
+    Checking block-padding v0.4.2
+    Checking inout v0.2.6
+    Checking num-traits v0.2.19
+    Checking cipher v0.5.2
+    Checking digest v0.11.3
+    Checking bitflags v2.13.2
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-dialect)
+    Checking memchr v2.8.4
+    Checking libm v0.2.16
+    Checking tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-core-types)
+    Checking sha2 v0.11.3
+    Checking tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lexer)
+    Checking chacha20 v0.10.2
+    Checking num-integer v0.1.47
+    Checking rand v0.10.4
+    Checking smallvec v1.16.6
+    Checking num-bigint v0.5.1
+    Checking tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-syntax)
+    Checking jiff-core v1.1.0
+    Checking jiff v1.1.0
+    Checking tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-platform)
+    Checking tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-runtime-api)
+    Checking sha1 v0.11.0
+    Checking tinyvec v1.13.3
+    Checking unicode-normalization v0.1.26
+    Checking md-5 v0.11.0
+    Checking unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-13-2958/rust/vendor/unicode-segmentation)
+    Checking tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+    Checking tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+    Checking rustc-hash v2.1.4
+    Checking cobs v0.3.0
+    Checking postcard v1.2.0
+    Checking tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+    Checking aho-corasick v1.1.5
+    Checking regex-syntax v0.8.12
+    Checking regex-automata v0.4.19
+    Checking regex v1.13.2
+    Checking xxhash-rust v0.8.21
+    Checking unicode-general-category v1.1.0
+    Checking tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bytecode)
+    Checking tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+    Checking foldhash v0.2.0
+    Checking allocator-api2 v0.2.22
+    Checking equivalent v1.0.3
+    Checking hashbrown v0.17.2
+    Checking indexmap v2.14.2
+    Checking itoa v1.0.19
+    Checking zmij v1.0.23
+    Checking serde_json v1.0.157
+    Checking cpubits v0.1.1
+    Checking hmac v0.13.0
+    Checking base64ct v1.8.3
+    Checking nix v0.32.0
+    Checking tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-host-native)
+    Checking pem-rfc7468 v1.0.0
+    Checking tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+    Checking universal-hash v0.6.1
+    Checking aes v0.9.4
+    Checking polyval v0.7.3
+    Checking der v0.8.3
+    Checking crypto-bigint v0.7.12
+    Checking ghash v0.6.0
+    Checking pbkdf2 v0.13.0
+    Checking ctr v0.10.1
+    Checking aead v0.6.1
+    Checking aes-gcm v0.11.1
+    Checking spki v0.8.1
+    Checking salsa20 v0.11.0
+    Checking scrypt v0.12.0
+    Checking cbc v0.2.1
+    Checking base64 v0.23.1
+    Checking once_cell v1.21.4
+    Checking pkcs5 v0.8.1
+   Compiling displaydoc v0.2.7
+    Checking pkcs8 v0.11.0
+    Checking signature v3.0.0
+    Checking ff v0.14.0
+    Checking group v0.14.0
+    Checking base16ct v1.0.0
+    Checking untrusted v0.9.0
+    Checking sec1 v0.8.1
+    Checking hkdf v0.13.0
+    Checking elliptic-curve v0.14.3
+    Checking primefield v0.14.0
+    Checking wnaf v0.14.1
+    Checking rfc6979 v0.6.0
+    Checking ecdsa v0.17.1
+    Checking primeorder v0.14.0
+    Checking percent-encoding v2.3.2
+    Checking tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-irules)
+    Checking minimal-lexical v0.2.1
+    Checking deranged v0.5.9
+    Checking num-conv v0.2.2
+    Checking powerfmt v0.2.1
+    Checking time-core v0.1.9
+    Checking time v0.3.55
+    Checking nom v7.1.3
+    Checking pkcs1 v0.8.0
+    Checking crypto-primes v0.7.2
+   Compiling rustix v1.1.6
+    Checking rsa v0.10.0
+    Checking rusticata-macros v4.1.0
+    Checking p384 v0.14.0
+    Checking p256 v0.14.0
+    Checking getrandom v0.2.17
+    Checking data-encoding v2.11.1
+    Checking linux-raw-sys v0.12.1
+    Checking asn1-rs v0.7.2
+    Checking ring v0.17.14
+    Checking bigip-object v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-conf-tree-rs/crates/bigip-object)
+    Checking num-bigint v0.4.8
+    Checking der-parser v10.0.0
+    Checking oid-registry v0.8.1
+    Checking lazy_static v1.5.1
+    Checking x509-parser v0.18.1
+    Checking bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling ref-cast-impl v1.0.27
+    Checking hex v0.4.3
+    Checking ref-cast v1.0.27
+    Checking tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-sslictcl)
+    Checking borrow-or-share v0.2.4
+    Checking fluent-uri v0.4.1
+    Checking nom v8.0.0
+    Checking uuid v1.29.3
+    Checking rusticata-macros v5.0.0
+    Checking strum v0.28.0
+    Checking purl v0.1.6
+    Checking spdx v0.13.7
+    Checking ordered-float v5.5.1
+    Checking arrayvec v0.7.9
+    Checking base64 v0.22.1
+    Checking xml-rs v0.8.29
+    Checking circular v0.3.0
+    Checking pcap-parser v0.17.0
+    Checking cyclonedx-bom v0.9.0
+    Checking etherparse v0.21.1
+    Checking ipnet v2.12.3
+    Checking tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip)
+    Checking tcl-userdirs v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-userdirs)
+    Checking redb v5.0.1
+    Checking lz4_flex v0.14.2
+    Checking tcl-cache v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cache)
+    Checking tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg-model)
+    Checking typeid v1.0.3
+    Checking thiserror v1.0.69
+    Checking erased-discriminant v1.0.1
+    Checking serde-reflection v0.7.0
+    Checking tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-core)
+    Checking tcl-engine-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-engine-api)
+    Checking tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-test-support)
+    Checking tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-engine-tclvm)
+    Checking tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-hooks)
+    Checking tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spectcl)
+    Checking scopeguard v1.2.0
+    Checking crossbeam-utils v0.8.23
+    Checking parking_lot_core v0.9.12
+    Checking lock_api v0.4.14
+    Checking either v1.19.0
+    Checking crossbeam-epoch v0.9.21
+    Checking crossbeam-deque v0.8.8
+    Checking rayon-core v1.13.0
+    Checking rayon v1.12.0
+    Checking bytes v1.12.2
+    Checking log v0.4.35
+    Checking pin-project-lite v0.2.19
+    Checking crc32fast v1.5.6
+    Checking parking_lot v0.12.5
+    Checking temp-env v0.3.6
+    Checking socket2 v0.6.5
+   Compiling aws-lc-rs v1.19.0
+    Checking aws-lc-sys v0.47.0
+    Checking untrusted v0.7.1
+    Checking rustls-pki-types v1.16.0
+   Compiling rustls v0.23.48
+    Checking simd-adler32 v0.3.10
+    Checking rustls-webpki v0.103.17
+    Checking adler2 v2.0.1
+    Checking miniz_oxide v0.9.1
+    Checking zlib-rs v0.6.9
+    Checking flate2 v1.1.11
+    Checking futures-core v0.3.34
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-version)
+    Checking csv-core v0.1.13
+    Checking openssl-probe v0.2.2
+    Checking ryu v1.0.23
+    Checking csv v1.4.0
+    Checking rustls-native-certs v0.8.5
+    Checking httparse v1.10.1
+    Checking filetime v0.2.30
+    Checking dns-lookup v4.0.2
+    Checking xattr v1.7.0
+    Checking errno v0.3.15
+    Checking signal-hook-registry v1.4.9
+    Checking tar v0.4.46
+    Checking mio v1.2.5
+   Compiling tokio-macros v2.7.2
+    Checking futures-sink v0.3.34
+    Checking futures-channel v0.3.34
+    Checking tokio v1.54.1
+    Checking tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip-query)
+    Checking bumpalo v3.20.4
+   Compiling futures-macro v0.3.34
+    Checking slab v0.4.12
+    Checking futures-task v0.3.34
+    Checking futures-io v0.3.34
+    Checking futures-util v0.3.34
+    Checking http v1.6.0
+    Checking fnv v1.0.7
+    Checking futures-executor v0.3.34
+    Checking tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-studio)
+    Checking futures v0.3.34
+    Checking tokio-util v0.7.20
+    Checking hashbrown v0.14.5
+    Checking dashmap v6.2.1
+    Checking anyhow v1.0.105
+    Checking utf8parse v0.2.2
+    Checking anstyle-parse v1.0.1
+    Checking enumflags2 v0.7.12
+    Checking ureq-proto v0.7.2
+    Checking webpki-roots v1.0.12
+    Checking winnow v1.0.5
+    Checking anstyle-query v1.1.6
+    Checking colorchoice v1.0.6
+    Checking is_terminal_polyfill v1.70.2
+    Checking anstyle v1.0.15
+    Checking utf8-zero v0.8.1
+    Checking ureq v3.6.0
+    Checking anstream v1.0.1
+    Checking toml_parser v1.1.7+spec-1.1.0
+    Checking landlock v0.4.8
+    Checking serde_spanned v1.1.3
+    Checking toml_datetime v1.1.3+spec-1.1.0
+    Checking wait-timeout v0.2.1
+    Checking seccompiler v0.5.0
+    Checking toml_writer v1.2.0+spec-1.1.0
+    Checking toml v1.2.3+spec-1.1.0
+    Checking constant_time_eq v0.6.2
+    Checking zopfli v0.8.4
+    Checking typed-path v0.13.0
+    Checking zip v9.9.0
+    Checking tcl-sandbox v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-sandbox)
+    Checking terminal_size v0.4.4
+    Checking clap_lex v1.1.2
+    Checking strsim v0.11.1
+    Checking clap_builder v4.6.10
+   Compiling clap_derive v4.6.9
+    Checking bytecount v0.6.9
+    Checking unicode-width v0.2.3
+    Checking papergrid v0.18.0
+    Checking clap v4.6.10
+    Checking tcl-pkg v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg)
+    Checking tracing-core v0.1.36
+    Checking rtoolbox v0.0.6
+    Checking byteorder v1.5.1
+    Checking rpassword v7.5.5
+    Checking tracing v0.1.44
+    Checking tabled v0.22.0
+    Checking lock_api v0.5.0
+    Checking hashlink v0.12.2
+    Checking parking_lot_core v0.10.0
+    Checking parking_lot v0.13.0
+    Checking portable-atomic v1.15.0
+    Checking tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli-support)
+    Checking crossbeam-queue v0.3.14
+   Compiling salsa-macros v0.28.7
+    Checking intrusive-collections v0.10.3
+    Checking inventory v0.3.25
+    Checking thin-vec v0.2.21
+    Checking boxcar v0.2.14
+    Checking salsa-macro-rules v0.28.7
+    Checking salsa v0.28.7
+    Checking clap_complete v4.6.12
+    Checking tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-db)
+    Checking cpu-dispatch v0.1.5
+    Checking crc-turbo-rs v0.1.1
+    Checking tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-diagram)
+    Checking deflate-turbo v0.2.1
+    Checking bzip2-turbo-rs v0.2.0
+    Checking glomar v0.6.0
+    Checking rand_core v0.6.4
+    Checking glomar-pgp v0.6.0
+    Checking tower-service v0.3.3
+    Checking bigip-archive v0.1.1 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-archive-rs/crates/bigip-archive)
+    Checking bigip-archive-input v0.1.1 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-archive-rs/crates/bigip-archive-input)
+    Checking sync_wrapper v1.0.3
+    Checking md5 v0.8.1
+    Checking tower-layer v0.3.3
+    Checking tower v0.5.3
+    Checking f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/f5-xc)
+    Checking ecb v0.2.1
+    Checking tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-explorer)
+    Checking ls-types v0.0.6
+    Checking tower-lsp-server v0.23.0
+    Checking tcl-f5mku v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-f5mku)
+    Checking tcl-bigip-io v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip-io)
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+    Checking tcl-irule-test v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-irule-test)
+    Checking hashbrown v0.16.1
+    Checking sponge-cursor v0.1.0
+    Checking keccak v0.2.2
+   Compiling curve25519-dalek v5.1.0
+    Checking tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-server)
+    Checking shake v0.1.0
+    Checking ssh-encoding v0.4.0-rc.2
+   Compiling nix v0.31.4
+    Checking module-lattice v0.2.4
+   Compiling curve25519-dalek-derive v0.1.1
+    Checking blowfish v0.10.0
+    Checking bigip-model v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-control-rs/crates/bigip-model)
+    Checking ed25519 v3.0.0
+    Checking poly1305 v0.9.1
+    Checking blake2 v0.11.0
+    Checking httpdate v1.0.3
+    Checking argon2 v0.6.0
+    Checking ssh-cipher v0.4.0-rc.0
+    Checking ed25519-dalek v3.0.0
+    Checking bcrypt-pbkdf v0.11.0
+    Checking ml-dsa v0.1.2
+    Checking sha3 v0.12.0
+    Checking p521 v0.14.1
+    Checking kem v0.3.0
+   Compiling enum_dispatch v0.3.13
+    Checking ml-kem v0.3.4
+    Checking ssh-key v0.7.0-rc.13
+    Checking russh-cryptovec v0.66.0
+   Compiling bigip-device v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-control-rs/crates/bigip-device)
+    Checking russh-util v0.66.0
+    Checking serde_bytes v0.11.19
+   Compiling delegate v0.13.5
+    Checking hex-literal v1.1.0
+    Checking russh v0.66.1
+    Checking russh-sftp v4.0.0
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli)
+    Checking bigip-orchestrator v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-control-rs/crates/bigip-orchestrator)
+    Checking bigip-profiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-control-rs/crates/bigip-profiler)
+    Checking libsqlite3-sys v0.40.0
+    Checking fallible-iterator v0.3.0
+    Checking fallible-streaming-iterator v0.1.9
+    Checking rusqlite v0.43.0
+    Checking bigip-journal v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-control-rs/crates/bigip-journal)
+    Checking bigip-control v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-control-rs/crates/bigip-control)
+    Checking f5-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/f5-cli)
+    Checking bpf-tcl-ir v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/bpf-tcl-ir)
+    Checking combine v4.6.9
+    Checking rbpf v0.4.3
+    Checking bpf-tcl-codegen v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/bpf-tcl-codegen)
+    Checking bpf-tcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/bpf-tcl)
+   Compiling synstructure v0.14.0
+   Compiling wasmtime-internal-core v51.0.1
+   Compiling cranelift-srcgen v0.138.1
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling cranelift-assembler-x64-meta v0.138.1
+   Compiling zerofrom-derive v0.1.8
+    Checking zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling pulley-macros v51.0.1
+    Checking stable_deref_trait v1.2.1
+    Checking yoke v0.8.4
+   Compiling cranelift-bitset v0.138.1
+   Compiling cranelift-isle v0.138.1
+   Compiling pulley-interpreter v51.0.1
+   Compiling zerovec-derive v0.11.7
+   Compiling target-lexicon v0.13.6
+   Compiling cranelift-codegen-shared v0.138.1
+   Compiling cranelift-codegen-meta v0.138.1
+    Checking zerovec v0.11.9
+    Checking cranelift-entity v0.138.1
+    Checking block-buffer v0.10.4
+    Checking crypto-common v0.1.7
+   Compiling cranelift-assembler-x64 v0.138.1
+    Checking digest v0.10.7
+    Checking cranelift-bforest v0.138.1
+   Compiling cranelift-codegen v0.138.1
+    Checking gimli v0.33.0
+    Checking cpufeatures v0.2.17
+    Checking arbitrary v1.5.0
+    Checking cranelift-control v0.138.1
+    Checking sha2 v0.10.9
+    Checking regalloc2 v0.15.4
+   Compiling pulldown-cmark v0.13.6
+    Checking wasmparser v0.263.0
+    Checking tinystr v0.8.5
+    Checking http-body v1.1.0
+    Checking mcf v0.6.0
+   Compiling async-trait v0.1.92
+    Checking leb128fmt v0.1.0
+    Checking unicase v2.10.0
+    Checking writeable v0.6.4
+    Checking password-hash v0.6.1
+    Checking litemap v0.8.3
+    Checking pulldown-cmark-escape v0.11.0
+    Checking utf_types v1.0.0
+   Compiling bigip-report-gen-rust v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/bigip-report-gen/rust)
+    Checking termcolor v1.4.1
+    Checking wasmprinter v0.263.0
+    Checking utf8_iter v1.1.0
+    Checking icu_locale_core v2.4.0
+    Checking sha-crypt v0.6.0
+    Checking wasm-encoder v0.263.0
+    Checking potential_utf v0.1.6
+    Checking zerotrie v0.2.5
+    Checking md5crypt v1.0.0
+    Checking object v0.40.0
+    Checking minijinja v3.1.0
+   Compiling wasmtime-internal-versioned-export-macros v51.0.1
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling wasmtime-internal-unwinder v51.0.1
+    Checking wasmtime-internal-component-util v51.0.1
+    Checking wasmtime-environ v51.0.1
+    Checking icu_provider v2.4.0
+    Checking icu_collections v2.4.0
+   Compiling tcl-cshim v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cshim)
+   Compiling ident_case v1.0.1
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/runtime/rust)
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling darling_core v0.24.1
+   Compiling wasmtime v51.0.1
+    Checking http-body-util v0.1.5
+    Checking cranelift-native v0.138.1
+    Checking cranelift-frontend v0.138.1
+    Checking itertools v0.14.0
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+   Compiling darling_macro v0.24.1
+    Checking wasmtime-internal-jit-icache-coherence v51.0.1
+    Checking memfd v0.6.6
+   Compiling serde_derive_internals v0.30.0
+   Compiling proc-macro2 v1.0.107
+    Checking atomic-waker v1.1.2
+    Checking hyper v1.13.0
+   Compiling schemars_derive v1.2.3
+   Compiling darling v0.24.1
+    Checking idna_adapter v1.2.2
+    Checking unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rmcp v3.12.1
+    Checking mime v0.3.18
+    Checking dyn-clone v1.0.20
+    Checking schemars v1.2.3
+    Checking axum-core v0.5.6
+    Checking idna v1.1.0
+   Compiling rmcp-macros v3.12.1
+    Checking hyper-util v0.1.21
+    Checking sse-stream v0.2.6
+    Checking tokio-stream v0.1.19
+    Checking form_urlencoded v1.2.3
+    Checking serde_path_to_error v0.1.20
+   Compiling pastey v0.2.3
+    Checking matchit v0.8.4
+    Checking axum v0.8.9
+    Checking url v2.5.9
+    Checking jsonwebtoken v12.0.0
+    Checking unicode-xid v0.2.6
+    Checking rustc_lexer v0.1.0
+    Checking cargo-config2 v0.1.46
+    Checking tcl-debugger v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-debugger)
+    Checking tcl-engine-wasm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-engine-wasm)
+    Checking xtask v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/xtask)
+    Checking tcl-mcp v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-mcp)
+    Checking tcl-fuzz v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-fuzz)
+    Checking tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm-cli)
+    Finished `dev` profile [unoptimized] target(s) in 23m 13s
+==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)
+    Blocking waiting for file lock on build directory

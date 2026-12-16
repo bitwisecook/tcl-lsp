@@ -1,0 +1,44 @@
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-dialect)
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling tcl-core-types v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-core-types)
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-lexer)
+   Compiling tcl-platform v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-platform)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-runtime-api)
+   Compiling sha2 v0.11.3
+   Compiling crc32fast v1.5.6
+   Compiling unicode-segmentation v1.13.3 (/workspace/tcl-lsp-chunk-13-2984/rust/vendor/unicode-segmentation)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-cmd-core)
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-regex)
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/runtime/rust)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-registry)
+   Compiling flate2 v1.1.11
+   Compiling tcl-host-native v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-host-native)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2984/rust/tcl-test-support)
+    Finished `test` profile [unoptimized] target(s) in 2m 50s
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/a3d848461db73be5/out/tcl_runtime-a3d848461db73be5)
+
+running 1 test
+test cmd_error::tests::try_validates_handler_variable_lists_before_evaluating_body ... FAILED
+
+failures:
+
+---- cmd_error::tests::try_validates_handler_variable_lists_before_evaluating_body stdout ----
+
+thread 'cmd_error::tests::try_validates_handler_variable_lists_before_evaluating_body' (139817) panicked at src/cmd_error.rs:821:17:
+assertion `left == right` failed: V8_6: malformed on list
+  left: [49, 32, 123, 99, 97, 110, 39, 116, 32, 114, 101, 97, 100, 32, 34, 109, 101, 115, 115, 97, 103, 101, 34, 58, 32, 110, 111, 32, 115, 117, 99, 104, 32, 118, 97, 114, 105, 97, 98, 108, 101, 125, 32, 121, 101, 115]
+ right: [49, 32, 123, 117, 110, 109, 97, 116, 99, 104, 101, 100, 32, 111, 112, 101, 110, 32, 98, 114, 97, 99, 101, 32, 105, 110, 32, 108, 105, 115, 116, 125, 32, 110, 111]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cmd_error::tests::try_validates_handler_variable_lists_before_evaluating_body
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 784 filtered out; finished in 0.87s
+
+error: test failed, to rerun pass `--lib`

@@ -40,3 +40,9 @@ This adds all five expansion-order controls to the 25 original direct comparison
 `make rust-check` passed at `5894798c6`. `make prep-pr` passed at
 `bf70d57c6` with all 30 smoke tests. Review, exact-head CI and clean merged
 replay are pending.
+
+## 20:05Z check-in handoff
+
+On `d3c1a9239a0e64fff93252725037bfde7983ab3c`, `rust-check` passed and `prep-pr` hit `ENOSPC` during smoke compilation. The failed generated target was cleared. The published #3065 head `bf70d57c6` has all eight required CI checks green. Merge current `rust` into the sync branch, complete the local gates with a clean target, then fast-forward the existing PR branch. The VM rows remain with chunk 11.
+
+[Gate logs and additional receipts](handoff-evidence/)

@@ -1,0 +1,111 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling tcl-dialect v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-dialect)
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lexer)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-runtime-api)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bytecode)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip)
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg-model)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-core)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-hooks)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spectcl)
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-version)
+   Compiling rayon-core v1.13.0
+   Compiling tcl-pkg v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-db)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip-query)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-explorer)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/f5-xc)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-diagram)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli-support)
+   Compiling parking_lot v0.12.5
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-test-support)
+   Compiling either v1.19.0
+   Compiling rayon v1.12.0
+   Compiling temp-env v0.3.6
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli)
+    Finished `test` profile [unoptimized] target(s) in 8m 41s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/c1fb7d22aff58398/out/compile_verbs-c1fb7d22aff58398)
+
+running 15 tests
+test compwasm_defaults_to_out_wasm_file ... ok
+test compwasm_emits_valid_module_header ... ok
+test compwasm_rejects_removed_backend_selection ... ok
+test compwasm_dash_o_writes_stdout ... ok
+test compwasm_codegen_passes_natively_lower_a_hot_loop ... ok
+test compwasm_literal_uses_canonical_semantic_argv_plan ... ok
+test dis_keeps_plain_tcl_free_of_irules_opcodes ... ok
+test dis_blanks_an_empty_for_start_one_nop_per_byte ... ok
+test dis_lowers_word_operators_for_the_detected_dialect ... ok
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... ok
+test dis_optimise_folds_constants ... ok
+test dis_renders_bytecode_for_inline_source ... ok
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them ... FAILED
+test explore_rejects_codegen_passes_with_serve ... ok
+test dis_specialises_catch_bodies_list_commands_and_nested_expressions ... ok
+
+failures:
+
+---- dis_gives_catch_and_info_exists_the_slots_c_gives_them stdout ----
+
+thread 'dis_gives_catch_and_info_exists_the_slots_c_gives_them' (124313) panicked at rust/tcl-cli/tests/compile_verbs.rs:623:13:
+assertion `left == right` failed: tcl8.5: list [info exists pub]
+ 7 instructions, 23 bytes, 3 literals, 0 variables
+  Literals:
+    0: "info"
+    1: "exists"
+    2: "pub"
+  Instructions:
+  # entry_1:
+    (0) startCommand +17 1	# next cmd at pc 17, 1 cmds start here
+    (9) push1 0	# "info"
+    (11) push1 1	# "exists"
+    (13) push1 2	# "pub"
+    (15) invokeStk1 3
+  # cmd_end_0:
+    (17) list 1
+  # exit_2:
+    (22) done
+
+  left: ""
+ right: "pub"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    dis_gives_catch_and_info_exists_the_slots_c_gives_them
+
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.90s
+
+error: test failed, to rerun pass `-p tcl-cli --test compile_verbs`
+     Running tests/codegen_golden.rs (target/debug/build/tcl-compiler/3a6a2abe01690401/out/codegen_golden-3a6a2abe01690401)
+
+running 1 test
+test rust_codegen_matches_golden_corpus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running tests/codegen_tclsh_parity.rs (target/debug/build/tcl-compiler/9fe42fd096283471/out/codegen_tclsh_parity-9fe42fd096283471)
+
+running 1 test
+test codegen_corpus_matches_tclsh_or_is_pinned ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+error: 1 target failed:
+    `-p tcl-cli --test compile_verbs`
