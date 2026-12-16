@@ -2210,8 +2210,8 @@
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
-    "status": "merged pending replay",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is at `b3ff828f8`. All 11 fresh class, alias and instance controls and all 88 pinned Tcl and Tk comparisons passed. The touched suites passed 17,039 tests and doctests with 12 existing ignores. Both local gates, 30 smoke tests and 32 CI checks passed. The review of the exact head was clean. The PR merged to rust at 7a6e1cc00 and its fresh merged replay is queued. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
+    "status": "partly fixed",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is at `b3ff828f8`. All 11 fresh class, alias and instance controls and all 88 pinned Tcl and Tk comparisons passed. The touched suites passed 17,039 tests and doctests with 12 existing ignores. Both local gates, 30 smoke tests and 32 CI checks passed. The review of the exact head was clean. The fresh merged rust replay passed at 7a6e1cc00, including 136 pinned Tcl and Tk controls and 19 focused Rust regressions. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md) [Verification](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7766719102).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
@@ -2246,7 +2246,7 @@
   },
   "2065": {
     "status": "candidate ready",
-    "note": "Reopened for C243–C244. Both the implicit-parent and alias-hover regressions failed first. Fresh `9986a693a` passes 15 original product pairs, 40 namespace controls, 32 realm tests, the hover regression, 14,476 touched tests and doctests, and two editor alias regressions. Clippy flagged two statement terminators. `008cf8eb0` supplies them. The fresh replay, both local gates and 30 smoke tests passed on that commit. The user requested publication as an issue branch. The editor W123 discrepancy remains with #973. [Evidence](notes/2065/README.md) [Pushed branch and issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7766318340).",
+    "note": "Reopened for C243–C244. Both the implicit-parent and alias-hover regressions failed first. Fresh `9986a693a` passes 15 original product pairs, 40 namespace controls, 32 realm tests, the hover regression, 14,476 touched tests and doctests, and two editor alias regressions. Clippy flagged two statement terminators. `008cf8eb0` supplies them. The fresh replay, both local gates and 30 smoke tests passed on that commit. The candidate is published on the issue branch. The editor W123 discrepancy remains with #973. [Evidence](notes/2065/README.md) [Pushed branch and issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7766318340).",
     "owner": "2.2.8 audit, codex/audit-2065-qualified-realm"
   },
   "973": {

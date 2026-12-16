@@ -2,7 +2,7 @@ issue	github_state	state_reason	labels	audit_status
 940	open	reopened	bug,compiler	open
 973	open	reopened	bug,compiler	reproduced
 1655	open		enhancement,compiler	investigating
-1710	open		enhancement,compiler	merged pending replay
+1710	open		enhancement,compiler	partly fixed
 1796	closed	completed	bug,compiler,tclvm	verified complete
 1956	open		bug,compiler	investigating
 2065	open	reopened	bug,compiler	candidate ready
