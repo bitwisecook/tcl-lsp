@@ -119,7 +119,6 @@ name = "bigip-archive"
 version = "0.1.0"
 dependencies = [
  "aes",
- "bigip-conf-tree",
  "digest",
  "flate2",
  "md-5",
@@ -127,7 +126,14 @@ dependencies = [
  "sha1",
  "sha2",
  "tar",
- "tcl-core-types",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "bigip-archive-input"
+version = "0.1.0"
+dependencies = [
+ "bigip-archive",
  "thiserror 2.0.21",
 ]
 
@@ -1668,6 +1674,8 @@ name = "tcl-bigip-io"
 version = "0.1.0"
 dependencies = [
  "bigip-archive",
+ "bigip-archive-input",
+ "bigip-conf-tree",
 ]
 
 [[package]]

@@ -56,7 +56,8 @@ rust/tcl-vm
 rust/tcl-vm-cli
 rust/xtask
 rust/vendor/unicode-segmentation
-rust/.deps/bigip-conf-tree-rs/crates/bigip-archive
+rust/.deps/bigip-archive-rs/crates/bigip-archive
+rust/.deps/bigip-archive-rs/crates/bigip-archive-input
 rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
 rust/.deps/bigip-conf-tree-rs/crates/bigip-object
 rust/.deps/bigip-control-rs/crates/bigip-control
