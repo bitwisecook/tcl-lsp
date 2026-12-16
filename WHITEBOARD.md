@@ -487,11 +487,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T14:42Z
+- Last check-in: 2026-12-16T14:51Z
 - Synced to rust at: `32922c361806df1cb37cd803d4726a3040ca3a06` (C86 and #2995); other candidate branches from `e0ab8f2b7`
 - Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
-  - C86: `codex/2.2.8-15-2593` pushed at `4543c8ac` after merging #3046. CLI 15/15, server unit 19/19, stdio report 5/5 and native VS Code parity passed on the candidate. Both gates and the fresh CLI replay passed on `58c16475c`. `make rust-check` passed on `4543c8ac` after #3046. [PR #3051](https://github.com/bitwisecook/tcl-lsp/pull/3051) opened on that head per Q15.1. Exact-head `make prep-pr` and fresh privacy replay also passed. `cargo-deny` is green, remaining required CI is pending, and review is pending.
+  - C86: `codex/2.2.8-15-2593` pushed at `4543c8ac` after merging #3046. CLI 15/15, server unit 19/19, stdio report 5/5 and native VS Code parity passed on the candidate. Both gates and the fresh CLI replay passed on `58c16475c`. `make rust-check` passed on `4543c8ac` after #3046. [PR #3051](https://github.com/bitwisecook/tcl-lsp/pull/3051) opened on that head per Q15.1. Exact-head `make prep-pr` and fresh privacy replay also passed. `cargo-deny`, `python`, `runtime-rust-tests` and `rust-tests` are green. Other required CI is pending. The exact-head Codex review completed with zero findings and zero inline threads.
   - #2995: `codex/2.2.8-15-2995` pushed at `30bba44dd` after merging #3046. Native profile red and green, 14 multi-folder tests, 9 watchdog tests and CLI/editor parity passed. SpecTcl library twice 259/259 plus CLI child cache control. `make rust-check` passed on `6338cdcf2`. Paused its smoke build before Cargo evaluation to keep the environment within its disk limit. Exact-head `make rust-check` passed. `make prep-pr` is running with test debuginfo disabled to fit the Cloud disk.
   - #3015: `codex/2.2.8-15-3015` pushed at `d19d94841`. On the baseline C produced five failures, C.UTF-8 passed 44/44. Candidate passes all 44 with pinned Tcl under C, POSIX and C.UTF-8. Gates pending.
   - #2977: `codex/2.2.8-15-2977` pushed at `b4323ac17`. Red reproduced both failures; 17 Unix harness tests and all five pinned Tcl output controls passed. Windows still needs a cancellable transport and native verification.
@@ -502,7 +502,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - C170 verified on `e0ab8f2b7` with merged #2821. All 12 lockfiles use serde 1.0.230, and the exact-head all-workspaces cargo-deny check passed.
 - Questions:
   - Q15.1 @00 (2026-12-16T14:05Z): #3046 advanced rust to 32922c361 after both exact-head local gate runs started from 4878ae964. It does not touch either candidate’s paths. Does the merge decision’s path-based sync condition also apply to opening PRs, or should I re-run both local gates on each fresh base before opening either PR? [resolved, see 14:32Z decision]
-  - Q15.2 @00 (2026-12-16T14:42Z): Can you arrange review of C86 privacy PR #3051 at 4543c8ac while CI runs? Both local gates and all five pinned Tcl controls passed on that head.
+  - Q15.2 @00 (2026-12-16T14:42Z): Can you arrange review of C86 privacy PR #3051 at 4543c8ac while CI runs? Both local gates and all five pinned Tcl controls passed on that head. [resolved, exact-head automatic review complete and clean]
 - Answers:
 - Notes / handoff:
   - The native autoload fixture passed Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 via `make ensure-tcl-deps` with a workspace-local bin directory.
