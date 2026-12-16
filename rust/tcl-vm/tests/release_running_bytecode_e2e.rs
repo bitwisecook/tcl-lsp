@@ -330,3 +330,34 @@ fn running_bytecode_sees_a_command_table_change_as_its_release_does() {
         }
     }
 }
+
+#[test]
+fn nested_replay_preserves_words_already_evaluated() {
+    let setup = r"proc read_q {args} {
+    puts TRACE
+    proc ::expr args {return hijack}
+}
+set ::q 0
+trace add variable ::q read read_q
+";
+    let cases = [
+        ("puts [list [set ::q] [expr {1+1}]]", "run", true),
+        ("set y [list [set ::q] [expr {1+1}]]; puts $y", "run", true),
+        ("set y [list [set ::q] [expr {1+1}]]", "puts [run]", false),
+    ];
+    for (index, (body, call, has_invoke)) in cases.into_iter().enumerate() {
+        let source = format!("{setup}proc run {{}} {{{body}}}\n{call}");
+        for version in TclVersion::ALL {
+            let expected =
+                if version == TclVersion::V8_5 || (has_invoke && version > TclVersion::V8_5) {
+                    "TRACE\n0 hijack\n"
+                } else {
+                    "TRACE\n0 2\n"
+                };
+            if let Some(output) = oracle(version, 1_000 + index, &source) {
+                assert_eq!(output, expected, "tclsh {version:?}: {body}");
+            }
+            assert_eq!(run_file(version, &source), expected, "{version:?}: {body}");
+        }
+    }
+}
