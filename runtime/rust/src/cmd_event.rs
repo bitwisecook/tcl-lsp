@@ -367,6 +367,33 @@ mod tests {
     }
 
     #[test]
+    fn background_errors_use_the_configured_prefix_and_completion_options() {
+        let mut interp = Interp::new();
+        let result = ok(
+            &mut interp,
+            br"
+                set events {}
+                proc bgerror {message} {lappend ::events [list default $message]}
+                proc record {tag message options} {
+                    lappend ::events [list $tag $message [dict get $options -code] [dict get $options -errorcode]]
+                }
+                set default [interp bgerror {}]
+                after 0 {error first}
+                update
+                set first $events
+                set custom [interp bgerror {} {record custom}]
+                after 0 {error {second message} {} EXAMPLE}
+                update
+                list $default $first $custom $events
+            ",
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&result),
+            "::tcl::Bgerror {{default first}} {record custom} {{default first} {custom {second message} 1 EXAMPLE}}"
+        );
+    }
+
+    #[test]
     fn timer_shares_the_after_queue_on_tcl_91() {
         use tcl_dialect::TclVersion;
 
