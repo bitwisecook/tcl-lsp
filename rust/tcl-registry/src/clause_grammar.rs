@@ -203,11 +203,12 @@ pub enum LoopPhase {
 }
 
 /// How many clauses one call selects.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ClauseSelection {
     /// The first clause whose condition or pattern matches, and no other.
     FirstMatch,
     /// Every clause present runs, in order.
+    #[default]
     All,
 }
 
@@ -223,6 +224,8 @@ pub struct DefaultClause {
 /// The one clause answer a consumer asks for: what the walk found in a call.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ClausePlan {
+    /// Whether this call selects one clause or can execute several.
+    pub selection: ClauseSelection,
     /// Every clause the call supplied, in source order — including a partial
     /// one the defect stopped in.
     pub clauses: Vec<ResolvedClause>,
@@ -1141,6 +1144,7 @@ impl<'a> Walk<'a> {
         }
         (
             ClausePlan {
+                selection: self.grammar.selection,
                 clauses: self.clauses,
                 roles: self.roles,
                 defect: self.defect,
