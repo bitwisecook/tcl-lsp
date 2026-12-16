@@ -17,7 +17,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# tcl-lsp installer for the released `tcl` / `f5` CLIs, the MCP server,
+# tcl-lsp installer for the released `tcl` CLI, the MCP server,
 # and the Claude Code skills bundle.
 #
 # Detects the host OS (macOS, Debian/Ubuntu, RHEL/CentOS/Fedora, Arch,
@@ -53,7 +53,7 @@
 #   TCL_LSP_PREFIX          - install dir (default: prompt; non-interactive: ~/.local/bin)
 #   TCL_LSP_REPO            - GitHub owner/repo (default: bitwisecook/tcl-lsp)
 #   TCL_LSP_INSTALLER_BRANCH - source branch shown in re-run instructions (default: rust)
-#   TCL_LSP_ONLY            - "tcl", "f5", or "both" (default: both)
+#   TCL_LSP_ONLY            - "tcl" or "none" (default: tcl)
 #   TCL_LSP_OS              - bypass /etc/os-release: debian|rhel|fedora|arch|alpine|macos
 #   TCL_LSP_NO_DEPS         - 1 to skip OS-package install (curl, unzip)
 #   TCL_LSP_NO_PATH         - 1 to skip PATH/rc modification
@@ -128,13 +128,13 @@ select_release_version() {
 VERSION="$(select_release_version "${TCL_LSP_VERSION:-}" "$INSTALLER_VERSION_TAG")"
 SOURCE_BUILD_GUIDE="https://github.com/${REPO}/blob/rust/docs/kcs/kcs-howto-build-and-install-on-an-unsupported-platform.md"
 
-# ONLY: which CLIs to install (tcl / f5 / both). ONLY_EXPLICIT=1 when
+# ONLY: whether to install tcl. ONLY_EXPLICIT=1 when
 # pinned via env so choose_clis() skips the prompt.
 if [ -n "${TCL_LSP_ONLY:-}" ]; then
     ONLY="$TCL_LSP_ONLY"
     ONLY_EXPLICIT=1
 else
-    ONLY=both
+    ONLY=tcl
     ONLY_EXPLICIT=0
 fi
 
@@ -143,7 +143,6 @@ fi
 # install_cli / install_ai_* read these instead of
 # asking again later.
 WANT_TCL=""
-WANT_F5=""
 WANT_MCP=""
 WANT_SKILLS=""
 
@@ -497,14 +496,12 @@ fi
 
 # Per-CLI override dirs (split-directory update). Empty = use $PREFIX.
 TCL_PREFIX_OVERRIDE=""
-F5_PREFIX_OVERRIDE=""
 MCP_PREFIX_OVERRIDE=""
 
 # Install dir for binary $1.
 prefix_for() {
     case "$1" in
         tcl)              printf '%s' "${TCL_PREFIX_OVERRIDE:-$PREFIX}" ;;
-        f5)               printf '%s' "${F5_PREFIX_OVERRIDE:-$PREFIX}" ;;
         mcp)              printf '%s' "${MCP_PREFIX_OVERRIDE:-$PREFIX}" ;;
         *)                printf '%s' "$PREFIX" ;;
     esac
@@ -781,9 +778,6 @@ pkg_manager_install_cmd() {
 # question phase); read by install_cli_runtime_dependencies (in the
 # execute phase) after require_root_or_die has cleared.
 DEPS_PLAN_TCLSH=0
-DEPS_PLAN_SSH=0
-DEPS_PLAN_SSHPASS=0
-DEPS_PLAN_TSHARK=0
 
 # Ask the user about a single optional/required dep. $1=tool $2=required
 # (REQUIRED|optional) $3=description. Returns 0 if user accepted (and
@@ -818,76 +812,28 @@ _plan_one_dep() {
 }
 
 plan_cli_runtime_dependencies() {
-    # Survey external tools the tcl/f5 CLIs may shell out to. Asks the
-    # user about each missing dep individually. The install itself runs
-    # later in phase 3.
     [ "${TCL_LSP_NO_DEPS:-0}" = "1" ] && return
+    if have tclsh || have tclsh9.0 || have tclsh8.6 || have tclsh8.5; then
+        return
+    fi
 
-    needs_tclsh=0
-    needs_ssh=0
-    needs_sshpass=0
-    needs_tshark=0
-
-    case "$ONLY" in
-        tcl|both)
-            if ! have tclsh && ! have tclsh9.0 && ! have tclsh8.6 && ! have tclsh8.5; then
-                needs_tclsh=1
-            fi
-            ;;
-    esac
-    case "$ONLY" in
-        f5|both)
-            have ssh     || needs_ssh=1
-            have sshpass || needs_sshpass=1
-            have tshark  || needs_tshark=1
-            ;;
-    esac
-
-    total=$((needs_tclsh + needs_ssh + needs_sshpass + needs_tshark))
-    [ "$total" = 0 ] && return
-
-    log "CLI runtime dependencies missing (${total})"
     PLANNED_PKGS=""
-
-    if [ "$needs_ssh" = 1 ]; then
-        _plan_one_dep ssh "REQUIRED" \
-            "f5 fetch downloads BIG-IP configs over SSH; without this, fetch will fail." \
-            && DEPS_PLAN_SSH=1
+    if _plan_one_dep tclsh "optional" \
+        "the real Tcl interpreter; required for 'tcl pkg', 'tcl venv', and 'tcl explore' against live code."; then
+        DEPS_PLAN_TCLSH=1
     fi
-    if [ "$needs_tclsh" = 1 ]; then
-        _plan_one_dep tclsh "optional" \
-            "the real Tcl interpreter; required for 'tcl pkg', 'tcl venv', and 'tcl explore' against live code." \
-            && DEPS_PLAN_TCLSH=1
-    fi
-    if [ "$needs_sshpass" = 1 ]; then
-        _plan_one_dep sshpass "optional" \
-            "fallback password auth for 'f5 fetch'; not needed if you use SSH keys." \
-            && DEPS_PLAN_SSHPASS=1
-    fi
-    if [ "$needs_tshark" = 1 ]; then
-        _plan_one_dep tshark "optional" \
-            "Wireshark CLI; powers 'f5 explain-flow --tshark', 'enrich-pcapng', and 'pcap-remap'." \
-            && DEPS_PLAN_TSHARK=1
-    fi
-
     PLANNED_PKGS="${PLANNED_PKGS# }"
     [ -z "$PLANNED_PKGS" ] && return
 
     log "will install: $(pkg_manager_install_cmd) $PLANNED_PKGS"
-
-    # macOS brew runs as the user; everything else needs root.
     if [ "$OS" != "macos" ]; then
         need_root "install $PLANNED_PKGS via $(pkg_manager_label)" \
-                  "decline the prompts above, or set TCL_LSP_NO_DEPS=1 (you'll lose the listed features)"
+                  "decline the prompt above, or set TCL_LSP_NO_DEPS=1"
     fi
 }
 
 install_cli_runtime_dependencies() {
-    # Phase 3 — execute the plan recorded by plan_cli_runtime_dependencies.
-    [ "$DEPS_PLAN_SSH"     = 1 ] && install_pkg ssh
-    [ "$DEPS_PLAN_TCLSH"   = 1 ] && install_pkg tclsh
-    [ "$DEPS_PLAN_SSHPASS" = 1 ] && install_pkg sshpass
-    [ "$DEPS_PLAN_TSHARK"  = 1 ] && install_pkg tshark
+    [ "$DEPS_PLAN_TCLSH" = 1 ] && install_pkg tclsh
     return 0
 }
 
@@ -1367,66 +1313,34 @@ collect_install_candidates() {
 }
 
 choose_clis() {
-    # Phase 1: which CLI binaries to install. Sets WANT_TCL / WANT_F5
-    # and reflects the result into $ONLY (tcl|f5|both|none).
+    WANT_TCL=1
     case "$ONLY" in
-        tcl)    d_tcl=1; d_f5=0; d_default=tcl ;;
-        f5)     d_tcl=0; d_f5=1; d_default=f5 ;;
-        both|*) d_tcl=1; d_f5=1; d_default=both ;;
+        f5) die "Install f5-query from https://github.com/bitwisecook/f5q-rs/releases." ;;
+        both)
+            log "Install f5-query from https://github.com/bitwisecook/f5q-rs/releases."
+            ONLY=tcl
+            ;;
+        tcl) ;;
+        none) WANT_TCL=0 ;;
+        *) die "invalid TCL_LSP_ONLY value: $ONLY (expected tcl or none)" ;;
     esac
 
-    if [ "$ONLY_EXPLICIT" = "1" ] || ! tty_available \
-       || [ "${TCL_LSP_ASSUME_YES:-0}" = "1" ] || [ "${TCL_LSP_ASSUME_NO:-0}" = "1" ]; then
-        WANT_TCL="$d_tcl"; WANT_F5="$d_f5"
-        log "CLIs (non-interactive): tcl=$WANT_TCL f5=$WANT_F5"
-        _finalise_only
-        return
+    if [ "$ONLY_EXPLICIT" = "0" ] && tty_available \
+       && [ "${TCL_LSP_ASSUME_YES:-0}" != "1" ] && [ "${TCL_LSP_ASSUME_NO:-0}" != "1" ]; then
+        if ! ask "Install the Tcl command-line tools? [Y/n]"; then
+            WANT_TCL=0
+            ONLY=none
+        fi
     fi
-
-    menu_default=3
-    case "$d_default" in tcl) menu_default=1 ;; f5) menu_default=2 ;; both) menu_default=3 ;; esac
-    if [ "$UI_BACKEND" != plain ]; then
-        ans="$(ui_menu "Choose which command-line tools to install" "$menu_default" \
-            1 "tcl — Tcl language tools" \
-            2 "f5 — BIG-IP query tools" \
-            3 "both — tcl and f5" \
-            4 "none — AI integrations only")" || ans="$menu_default"
-    else
-        print_line ""
-        print_line "Choose which CLIs to install:"
-        print_line "  1) tcl"
-        print_line "  2) f5"
-        print_line "  3) both (tcl + f5)"
-        print_line "  4) none (AI-only install)"
-        print_prompt "$(printf '  selection [%s]: ' "$menu_default")"
-        read_user_line || reply=""
-        ans="${reply:-$menu_default}"
-    fi
-    case "$ans" in
-        1) WANT_TCL=1; WANT_F5=0 ;;
-        2) WANT_TCL=0; WANT_F5=1 ;;
-        3) WANT_TCL=1; WANT_F5=1 ;;
-        4) WANT_TCL=0; WANT_F5=0 ;;
-        *) die "invalid selection: $ans (expected 1..4)" ;;
-    esac
-    prompt_record cli-plan "menu pick (1..4)" "$ans"
-    _finalise_only
-    log "CLIs: tcl=$WANT_TCL f5=$WANT_F5"
+    log "CLI: tcl=$WANT_TCL"
 }
 
-_finalise_only() {
-    if   [ "$WANT_TCL" = "1" ] && [ "$WANT_F5" = "1" ]; then ONLY=both
-    elif [ "$WANT_TCL" = "1" ]; then ONLY=tcl
-    elif [ "$WANT_F5"  = "1" ]; then ONLY=f5
-    else ONLY=none
-    fi
-}
 
 # Anything that lands a binary under $PREFIX — used to decide whether
 # the prefix-related setup (location prompt, PATH update, conflict
 # detection, etc.) needs to run.
 needs_prefix() {
-    [ "$WANT_TCL" = "1" ] || [ "$WANT_F5" = "1" ]
+    [ "$WANT_TCL" = "1" ]
 }
 
 ai_client_detected() {
@@ -1564,7 +1478,7 @@ choose_ai_components() {
 }
 
 guard_install_plan() {
-    if [ "$WANT_TCL" != "1" ] && [ "$WANT_F5" != "1" ] \
+    if [ "$WANT_TCL" != "1" ] \
        && [ "$WANT_MCP" != "1" ] && [ "$WANT_SKILLS" != "1" ]; then
         die "nothing selected — at least one component must be picked"
     fi
@@ -1753,7 +1667,6 @@ legacy_installer_dirs() {
         /usr/local/bin /opt/homebrew/bin /opt/local/bin
     [ -n "${PREFIX:-}" ] && printf '%s\n' "$PREFIX"
     [ -n "${TCL_PREFIX_OVERRIDE:-}" ] && printf '%s\n' "$TCL_PREFIX_OVERRIDE"
-    [ -n "${F5_PREFIX_OVERRIDE:-}" ] && printf '%s\n' "$F5_PREFIX_OVERRIDE"
     [ -n "${MCP_PREFIX_OVERRIDE:-}" ] && printf '%s\n' "$MCP_PREFIX_OVERRIDE"
 
     for rc in "${RC:-$HOME/.profile}" "$HOME/.profile" "$HOME/.bashrc" \
@@ -2043,71 +1956,25 @@ cleanup_legacy_python_installs() {
 }
 
 propose_update_clis() {
-    # Offer to update each existing tcl/f5 install in place;
-    # recorded per-binary in *_PREFIX_OVERRIDE for split-directory
-    # layouts.
-    [ "$PREFIX_EXPLICIT" = "1" ] && return 0
-
-    # `|| return 0` because propose_update_one's non-zero is an internal
-    # "fall back to picker" signal, not a failure to propagate.
-    case "$ONLY" in
-        tcl)  propose_update_one tcl  || return 0 ;;
-        f5)   propose_update_one f5   || return 0 ;;
-        both) propose_update_one tcl  || return 0
-              propose_update_one f5   || return 0 ;;
-    esac
-
-    # Pick a PATH/completion anchor from whichever overrides got
-    # populated, preferring tcl (the headline binary) then f5.
-    # When the user is updating multiple binaries that live in
-    # different dirs, the helper above already set per-binary
-    # overrides; this just picks the one we'll log + use as $PREFIX.
-    anchor=""
-    [ -n "$TCL_PREFIX_OVERRIDE" ]          && anchor="$TCL_PREFIX_OVERRIDE"
-    [ -z "$anchor" ] && [ -n "$F5_PREFIX_OVERRIDE" ]           && anchor="$F5_PREFIX_OVERRIDE"
-    [ -z "$anchor" ] && return
-
-    # Report split-directory updates when any pair of overrides
-    # disagrees with the anchor.
-    split=0
-    for o in "$TCL_PREFIX_OVERRIDE" "$F5_PREFIX_OVERRIDE"; do
-        if [ -n "$o" ] && [ "$o" != "$anchor" ]; then split=1; fi
-    done
-    if [ "$split" = 1 ]; then
-        log "split-directory update:"
-        [ -n "$TCL_PREFIX_OVERRIDE" ]          && log "  tcl              -> $TCL_PREFIX_OVERRIDE/tcl"
-        [ -n "$F5_PREFIX_OVERRIDE" ]           && log "  f5               -> $F5_PREFIX_OVERRIDE/f5"
-        log "(PATH / completion anchor on $anchor)"
-    else
-        log "updating in place: $anchor"
+    [ "$PREFIX_EXPLICIT" = "1" ] && return
+    path="$(find_on_path tcl)" || return 0
+    if ! looks_like_ours "$path"; then
+        warn "found 'tcl' at $path but it is not a recognised tcl-lsp installation"
+        warn "picker will run as usual; the unrelated command will not be overwritten"
+        return
     fi
-    set_prefix "$anchor"
+
+    log "found existing tcl at $path"
+    if ! ask_optout "Update existing tcl at $path (in place)? [Y/n]"; then
+        log "leaving $path alone; will pick a fresh install location"
+        return
+    fi
+    TCL_PREFIX_OVERRIDE="$(dirname "$path")"
+    log "updating in place: $TCL_PREFIX_OVERRIDE"
+    set_prefix "$TCL_PREFIX_OVERRIDE"
     PREFIX_EXPLICIT=1
     PREFIX_FROM_UPDATE=1
 }
-
-propose_update_one() {
-    # Returns non-zero to signal the caller should bail to the picker.
-    n="$1"
-    path="$(find_on_path "$n")" || return 0
-    if looks_like_ours "$path"; then
-        dir="$(dirname "$path")"
-        log "found existing $n at $path"
-        if ! ask_optout "Update existing $n at $path (in place)? [Y/n]"; then
-            log "leaving $path alone; will pick a fresh install location"
-            return 1
-        fi
-        case "$n" in
-            tcl)              TCL_PREFIX_OVERRIDE="$dir" ;;
-            f5)               F5_PREFIX_OVERRIDE="$dir" ;;
-        esac
-        return 0
-    fi
-    warn "found '$n' at $path but it is not a recognised tcl-lsp installation"
-    warn "picker will run as usual; the unrelated command will not be overwritten"
-    return 1
-}
-
 
 # Suffix applied to our binaries (e.g. "-lsp"). Set by detect_conflicts
 # when the user picks "rename" or via the TCL_LSP_SUFFIX env override.
@@ -2150,11 +2017,7 @@ detect_conflicts() {
     [ "${PREFIX_FROM_UPDATE:-0}" = "1" ] && return
 
     conflicts=0
-    case "$ONLY" in
-        tcl)  count_conflicts_for tcl ;;
-        f5)   count_conflicts_for f5  ;;
-        both) count_conflicts_for tcl; count_conflicts_for f5 ;;
-    esac
+    count_conflicts_for tcl
     [ "$conflicts" = 0 ] && return
 
     if [ -n "$INSTALL_SUFFIX" ]; then
@@ -2339,21 +2202,14 @@ write_target() {
 
 
 install_cli() {
-    # Install CLI $1 (tcl or f5) to its prefix_for() dir.  The CLIs ship as
-    # native per-triple binaries (`tcl-<triple>` / `f5-query-<triple>`, per the
-    # publish-native-binaries CI job).
+    # Install the native tcl binary for the host target.
     name="$1"
     final_name="${name}${INSTALL_SUFFIX}"
     dir="$(prefix_for "$name")"
     ensure_tag
-    # The published asset's base name: the `f5` CLI binary is `f5-query`.
-    case "$name" in
-        f5) asset_base="f5-query" ;;
-        *)  asset_base="$name" ;;
-    esac
     triple="$(host_triple)" || die "no native $name binary for \
 $(uname -sm 2>/dev/null) — this platform has no published CLI build."
-    asset="${asset_base}-${triple}"
+    asset="${name}-${triple}"
     url="$(asset_url "$asset")"
     log "resolved $name -> $asset (tag $RESOLVED_TAG)"
 
@@ -2409,36 +2265,20 @@ apply_path_update() {
 
 
 WANT_COMP_TCL=0
-WANT_COMP_F5=0
 plan_completion() {
-    # Front-loaded decision: install shell completion for each chosen CLI.
     [ "${TCL_LSP_NO_COMP:-0}" = "1" ] && return
     [ -n "$INSTALL_SUFFIX" ] && {
-        log "shell completion: skipped (binaries install as <name>${INSTALL_SUFFIX})"
+        log "shell completion: skipped (binary installs as tcl${INSTALL_SUFFIX})"
         return
     }
-    case "$ONLY" in
-        tcl|both)
-            if ask "Install tcl shell completion for $SHELL_NAME? [Y/n]"; then
-                WANT_COMP_TCL=1
-            fi
-            ;;
-    esac
-    case "$ONLY" in
-        f5|both)
-            if ask "Install f5 shell completion for $SHELL_NAME? [Y/n]"; then
-                WANT_COMP_F5=1
-            fi
-            ;;
-    esac
+    if ask "Install tcl shell completion for $SHELL_NAME? [Y/n]"; then
+        WANT_COMP_TCL=1
+    fi
 }
 
 install_completion() {
     name="$1"
-    case "$name" in
-        tcl) [ "$WANT_COMP_TCL" = 1 ] || return 0 ;;
-        f5)  [ "$WANT_COMP_F5"  = 1 ] || return 0 ;;
-    esac
+    [ "$WANT_COMP_TCL" = 1 ] || return 0
     bin="$(prefix_for "$name")/$name"
     case "$SHELL_NAME" in
         bash)
@@ -2591,7 +2431,7 @@ MCP_PATH=""
 PRIOR_MCP_PATH=""
 
 # Map the host OS/arch to the Rust target triple used in the per-triple native
-# release asset names (`tcl-mcp-<triple>`, `tcl-<triple>`, `f5-query-<triple>`;
+# release asset names (`tcl-mcp-<triple>`, `tcl-<triple>`;
 # see the publish-native-binaries CI job). Prints the triple, or returns 1 for a
 # platform without a published native binary.
 host_triple_for() {
@@ -3070,24 +2910,12 @@ execute_install_plan() {
     install_downloader || return 1
 
     if needs_prefix; then
-        case "$ONLY" in
-            tcl)  install_cli tcl || return 1 ;;
-            f5)   install_cli f5 || return 1 ;;
-            both) install_cli tcl || return 1
-                  install_cli f5 || return 1 ;;
-            none) : ;;
-            *) die "invalid ONLY=$ONLY" ;;
-        esac
+        install_cli tcl || return 1
         install_cli_runtime_dependencies || return 1
         apply_path_update || return 1
     fi
 
-    case "$ONLY" in
-        tcl)  install_completion tcl || return 1 ;;
-        f5)   install_completion f5 || return 1 ;;
-        both) install_completion tcl || return 1
-              install_completion f5 || return 1 ;;
-    esac
+    install_completion tcl || return 1
 
     install_ai_integrations || return 1
     cleanup_legacy_python_installs
@@ -3130,12 +2958,7 @@ main() {
                       "pick a writable directory (e.g. TCL_LSP_PREFIX=\$HOME/.local/bin)"
         fi
         # Check for non-tcl-lsp files at each planned target path.
-        case "$ONLY" in
-            tcl)  plan_overwrite_check "$(prefix_for tcl)/tcl${INSTALL_SUFFIX}" ;;
-            f5)   plan_overwrite_check "$(prefix_for f5)/f5${INSTALL_SUFFIX}" ;;
-            both) plan_overwrite_check "$(prefix_for tcl)/tcl${INSTALL_SUFFIX}"
-                  plan_overwrite_check "$(prefix_for f5)/f5${INSTALL_SUFFIX}" ;;
-        esac
+        plan_overwrite_check "$(prefix_for tcl)/tcl${INSTALL_SUFFIX}"
     fi
 
     if [ "$WANT_MCP" = "1" ]; then
@@ -3162,15 +2985,8 @@ main() {
         printf 'Open a new shell, or run:  %sexport PATH="%s:$PATH"%s\n' \
                "$BOLD" "$PREFIX" "$RESET"
     fi
-    s="$INSTALL_SUFFIX"
-    verify_parts=""
-    case "$ONLY" in
-        tcl)  verify_parts="tcl${s} --help" ;;
-        f5)   verify_parts="f5${s} --help" ;;
-        both) verify_parts="tcl${s} --help && f5${s} --help" ;;
-    esac
-    if [ -n "$verify_parts" ]; then
-        printf 'Verify:  %s%s%s\n' "$BOLD" "$verify_parts" "$RESET"
+    if needs_prefix; then
+        printf 'Verify:  %stcl%s --help%s\n' "$BOLD" "$INSTALL_SUFFIX" "$RESET"
     fi
     if [ "$WANT_MCP" = "1" ] || [ "$WANT_SKILLS" = "1" ]; then
         printf 'AI integrations: '

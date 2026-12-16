@@ -272,8 +272,8 @@ END {
     # v2.2.5 re-tag for a shard that was never going to run a test.
     not_green_tag = " && !(startsWith(github.ref, '\''refs/tags/'\'') && needs.channel.outputs.already_green == '\''true'\'')"
     active = changed not_green_tag " && (needs.channel.outputs.already_green != '\''true'\'' || matrix.shard == '\''1/5'\'')"
-    bigip_fetch = step(shard_job, "name", "Fetch pinned bigip-rs")
-    need(bigip_fetch >= 0 && values[shard_job ".steps." bigip_fetch ".if"] == active, "bigip-rs fetch must be path- and warm-path-gated")
+    bigip_fetch = step(shard_job, "name", "Fetch pinned bigip-control-rs")
+    need(bigip_fetch >= 0 && values[shard_job ".steps." bigip_fetch ".if"] == active, "bigip-control-rs fetch must be path- and warm-path-gated")
     preflight = step(shard_job, "name", "Verify canonical Rust homes")
     need(preflight >= 0 && values[shard_job ".steps." preflight ".if"] == active, "canonical-home preflight must be path- and warm-path-gated")
     contains(shard_job ".steps." preflight ".run", "test ! -L \"$root\"", "canonical-home preflight must reject a symlinked root")
@@ -301,7 +301,7 @@ END {
     need(nextest >= 0, "Rust shards must retain the broad nextest step")
     contains(shard_job ".steps." nextest ".run", "if [ \"$RUST_TESTS_RUNNER\" = tank ]; then", "nextest must branch on the actual per-shard runner mode")
     contains(shard_job ".steps." nextest ".run", "rust-test-binary-shard.sh run \"$SHARD\" $extra", "nextest must use the reviewed binary-aware selection")
-    contains(shard_job ".steps." nextest ".run", "cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude f5-cli --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features", "already-green must warm the complete root workspace")
+    contains(shard_job ".steps." nextest ".run", "cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features", "already-green must warm the complete root workspace")
     contains(shard_job ".steps." nextest ".run", "persistent-cargo-target.sh with-lock", "Tank nextest must hold the persistent target lock")
     need(index(values[shard_job ".steps." nextest ".if"], "matrix.shard == '\''1/5'\''") != 0, "already-green warm compilation must be restricted to shard 1")
     shard_upload = step(shard_job, "name", "Upload selected shard listing")

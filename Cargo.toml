@@ -71,10 +71,6 @@ members = [
     "rust/bpf-tcl-ir",
     "rust/bpf-tcl-codegen",
     "rust/bpf-tcl",
-    "rust/tcl-bigip",
-    "rust/tcl-bigip-query",
-    "rust/bigip-report-gen/rust",
-    "rust/tcl-f5mku",
     "rust/tcl-irules",
     "rust/tcl-cache",
     "rust/tcl-lsp-core",
@@ -88,7 +84,6 @@ members = [
     "rust/tcl-pkg-model",
     "rust/tcl-sandbox",
     "rust/tcl-mcp",
-    "rust/f5-cli",
     "rust/f5-xc",
     "rust/tcl-fuzz",
     "rust/tcl-irule-test",
@@ -96,26 +91,31 @@ members = [
     "rust/xtask",
 ]
 exclude = [
-    "rust/.deps/bigip-rs/rust/tcl-bigip-io",
-    "rust/.deps/bigip-rs/rust/tcl-bigip-rest",
+    "rust/.deps/f5q-rs/rust/tcl-bigip-query",
+    "rust/.deps/f5q-rs/rust/f5-cli",
+    "rust/.deps/bigip-conf-rs/rust/tcl-bigip",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-archive",
+    "rust/.deps/bigip-conf-rs/rust/tcl-f5mku",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-object",
+    "rust/.deps/bigip-control-rs/crates/bigip-control",
+    "rust/.deps/bigip-control-rs/crates/bigip-device",
+    "rust/.deps/bigip-control-rs/crates/bigip-journal",
+    "rust/.deps/bigip-control-rs/crates/bigip-model",
+    "rust/.deps/bigip-control-rs/crates/bigip-orchestrator",
+    "rust/.deps/bigip-control-rs/crates/bigip-profiler",
+    "rust/.deps/bigip-control-rs/bindings/protocol",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
     # Excluded for the same reason as `editors/zed`: PyO3's generated glue trips
     # the workspace `unsafe_code = "forbid"` lint, and the cdylib links
     # libpython, which the rest of the workspace must not require. See
-    # `rust/bigip-report-gen/python/` and the `f5report` Python package it backs.
-    "rust/bigip-report-gen/python",
-    "rust/tcl-bigip-python",
-    "rust/tcl-bigip-bindings-wasm",
     # wasm32 build of the query engine for the report's in-browser console.
     # Excluded for the same reasons as bigip-query-py: wasm-bindgen glue needs
     # `unsafe`, and it targets wasm32 with its own lockfile.
-    "rust/bigip-query-wasm",
     # wasm32 build of the BIG-IP report generator (upload a UCS/SCF → standalone
     # HTML report, entirely in-browser). Excluded for the same reasons as
-    # bigip-query-wasm: wasm-bindgen glue needs `unsafe`, targets wasm32.
-    "rust/bigip-report-gen/wasm",
     # The compiler-explorer WASM facade is a cdylib for wasm32-unknown-unknown;
     # wasm-bindgen's generated glue needs `unsafe`, which the workspace
     # `unsafe_code = "forbid"` lint bans. Built via `make explorer-wasm`.
@@ -181,8 +181,6 @@ repository = "https://github.com/bitwisecook/tcl-lsp"
 authors = ["tcl-lsp contributors"]
 
 [workspace.dependencies]
-tcl-bigip-io = { path = "rust/.deps/bigip-rs/rust/tcl-bigip-io" }
-tcl-bigip-rest = { path = "rust/.deps/bigip-rs/rust/tcl-bigip-rest" }
 
 # Non-cryptographic FxHash maps/sets (rustc's hasher). Used in the
 # per-keystroke HOT analysis/fixpoint/per-request paths in tcl-compiler,
@@ -238,7 +236,7 @@ codegen-units = 16
 debug = "line-tables-only"
 
 # Decompression and crypto are 20-50x slower unoptimised, and the UCS-archive
-# tests (tcl-bigip-io, bigip-report-gen) gunzip + KDF real fixtures on every
+# tests (bigip-archive, bigip-report-gen) gunzip + KDF real fixtures on every
 # run — measured ~157 s of dev-profile test time spent inside these three
 # crates' hot loops.  Optimising just them barely moves compile time.
 [profile.dev.package.miniz_oxide]
@@ -249,8 +247,15 @@ opt-level = 3
 opt-level = 3
 
 
-# Keep the BIG-IP libraries and the CLI on the workspace's Tcl types.
+# Keep the BIG-IP libraries on the workspace's Tcl types.
 [patch."https://github.com/bitwisecook/tcl-lsp"]
-tcl-bigip = { path = "rust/tcl-bigip" }
 tcl-compiler = { path = "rust/tcl-compiler" }
 tcl-core-types = { path = "rust/tcl-core-types" }
+tcl-dialect = { path = "rust/tcl-dialect" }
+tcl-lexer = { path = "rust/tcl-lexer" }
+tcl-registry = { path = "rust/tcl-registry" }
+tcl-irules = { path = "rust/tcl-irules" }
+tcl-syntax = { path = "rust/tcl-syntax" }
+tcl-sslictcl = { path = "rust/tcl-sslictcl" }
+tcl-cli-support = { path = "rust/tcl-cli-support" }
+tcl-irule-test = { path = "rust/tcl-irule-test" }

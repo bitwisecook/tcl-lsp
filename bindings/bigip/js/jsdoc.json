@@ -1,8 +1,0 @@
-{
-  "source": {
-    "includePattern": ".+\\.mjs$"
-  },
-  "opts": {
-    "encoding": "utf8"
-  }
-}

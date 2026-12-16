@@ -43,7 +43,7 @@ tcl-spec-studio = { path = "../tcl-spec-studio" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-regex = { path = "../tcl-regex" }
 tcl-syntax = { path = "../tcl-syntax" }
-tcl-bigip = { path = "../tcl-bigip" }
+tcl-bigip = { path = "../.deps/bigip-conf-rs/rust/tcl-bigip" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-cli = { path = "../tcl-cli" }
 # `spec_import` runs the same local-snapshot pipeline `tcl spec import` does.
@@ -51,7 +51,7 @@ tcl-cli = { path = "../tcl-cli" }
 # the derivation without gaining the CLI's GitHub fetcher.
 tcl-cli-support = { path = "../tcl-cli-support" }
 f5-xc = { path = "../f5-xc" }
-f5-cli = { path = "../f5-cli" }
+f5-cli = { path = "../.deps/f5q-rs/rust/f5-cli", default-features = false }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io", "transport-streamable-http-server"] }

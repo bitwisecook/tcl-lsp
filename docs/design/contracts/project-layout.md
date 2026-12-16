@@ -19,14 +19,13 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-engine-api`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim` | The engine-neutral Tcl extension interface, the `tcl-vm` engine behind it, the runtime compiled to `wasm32` as an engine under wasmtime (with the C extensions built for it), and the C Tcl extension shim over it. |
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
-| `tcl-bigip`, `tcl-bigip-io` (from bigip-rs), `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
+| `tcl-bigip-query` ([f5q-rs](https://github.com/bitwisecook/f5q-rs)) | The f5-query DSL engine. Configuration types, parsing and offline I/O come from [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs). |
 | `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
 | `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
-| `tcl-bigip-rest` ([bigip-rs](https://github.com/bitwisecook/bigip-rs)) | Native BIG-IP integration with an iControl REST client, managed appliance workflows and estate coordination. [Design](../f5/bigip-rest-workspace-sync.md). |
-| `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |
+| `tcl-bigip-rest` ([bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs)) | Native BIG-IP integration with an iControl REST client, managed appliance workflows and estate coordination. [Design](../f5/bigip-rest-workspace-sync.md). |
 | `tcl-mcp` | Native MCP server binary (`tcl-mcp`) — the tool surface Claude skills / Codex call. |
 | `tcl-explorer` | Compiler-explorer verbs behind `tcl explore` (and the embedded web GUI's `tcl explore --serve`). |
 | `tcl-pkg`, `tcl-debugger`, `tcl-fuzz`, `tcl-irule-test`, `tcl-sandbox`, `tcl-host-native` | Tcl package manager, interactive debugger, differential fuzzer, iRule-test framework, sandbox, and native host bridge. |
@@ -36,14 +35,19 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `bpf-tcl`, `bpf-tcl-ir`, `bpf-tcl-codegen` | Experimental Tcl→BPF backend. |
 | `xtask` | Build / codegen / check-gate runner (`cargo xtask …`) — editor-settings and catalogue generation, DiagCode-table drift checks, docs index-link validation. |
 
-The BIG-IP transport and configuration input crates are consumed from a
-pinned upstream bigip-rs checkout under `rust/.deps/bigip-rs`. The local Tcl
-parser, compiler and core types are shared through Cargo source patches.
-[Checkout and update instructions](../../../bindings/bigip/README.md#rust-dependency-source)
+| Project | Owns | Integration |
+| --- | --- | --- |
+| [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) | Configuration validation, transformation, SCF/UCS/QKView I/O and SecureVault | Re-exports the tree types for control, F5Q, the report and tcl-lsp. |
+| [bigip-conf-tree-rs](https://github.com/bitwisecook/bigip-conf-tree-rs) | Typed BIG-IP configuration, parsing, object references and configured profile stacks | Uses Tcl lexer and registry libraries at a pinned pre-split revision. |
+| [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) | iControl REST, tmsh and SSH connections, managed appliance adapter, estate and application orchestration | Uses the configuration model and supplies the managed adapter F5Q uses for device operations. |
+| [f5q-rs](https://github.com/bitwisecook/f5q-rs) | Query engine, CLI, CLI CI and release assets | The CLI uses the configuration and control crates and Tcl analysis. The LSP uses the query engine for **Rename Partition**, Tcl MCP embeds the offline flow explanation API, and the VS Code profiler invokes the installed CLI. |
+| [bigip-report](https://github.com/bitwisecook/bigip-report) | Native, Python and browser report, report CI, release assets and Pages | Uses the configuration model, F5Q engine, and Tcl source analysis and diagrams. |
+| [tcl-lsp](https://github.com/bitwisecook/tcl-lsp) | Tcl toolchain, editor integrations and the BIG-IP language features for iRules, iApps, iCall and configuration files | Builds and releases `tcl`, `tcl-lsp-server` and `tcl-mcp`. |
 
-The four shipped binaries are cargo bins: `tcl` (crate `tcl-cli`),
-`f5-query` (crate `f5-cli`), `tcl-lsp-server` (crate `tcl-lsp-server`),
-and `tcl-mcp` (crate `tcl-mcp`).
+Run `make ensure-bigip-control-rs` before running Cargo to fetch the pinned
+BIG-IP libraries, including the configuration tree. Standalone F5Q builds use pinned Tcl support
+crates. Editor builds resolve those shared Tcl types from the local workspace.
+[Dependency setup](../../../bindings/bigip/README.md#rust-dependency-source)
 
 Outside the Cargo workspace:
 
@@ -51,7 +55,7 @@ Outside the Cargo workspace:
 |------|------|
 | `editors/` | Editor integrations — VS Code (TypeScript), Zed (Rust cdylib), JetBrains (Kotlin), plus Neovim / Emacs / Helix / Sublime configs. |
 | `runtime/rust/` | Rust-compiled WASM runtime (crate `tcl-runtime`) the compiler's WASM codegen targets. |
-| `rust/*-wasm`, `rust/tcl-lsp-server-wasi`, `rust/zed-query-check`, `rust/bigip-report-gen/{python,wasm}` | Crates named in `[workspace] exclude` — the wasm32 cdylib facades (`tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-lsp-server-wasm`, `tcl-vm-wasm`, `bigip-query-wasm`), the WASI LSP transport, the tree-sitter grammar gate, and the PyO3 / WASM report builds.  Their generated glue needs `unsafe`, which the workspace `unsafe_code = "forbid"` lint bans; each has its own `make` target. |
+| `rust/*-wasm`, `rust/tcl-lsp-server-wasi`, `rust/zed-query-check` | Crates named in `[workspace] exclude` — the wasm32 cdylib facades (`tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-lsp-server-wasm`, `tcl-vm-wasm`, `bigip-query-wasm`), the WASI LSP transport, the tree-sitter grammar gate.  Their generated glue needs `unsafe`, which the workspace `unsafe_code = "forbid"` lint bans; each has its own `make` target. |
 | `samples/` | Sample Tcl, iRules, and BIG-IP configs. |
 | `docs/` | Design docs, KCS notes, references, perf reports. |
 | `scripts/` | Build, release, capture, and dev automation (shell). |
@@ -89,7 +93,7 @@ dependency graph (a crate can only use what it declares in
    why".  The edge introduces no cycle, and it is the only reason
    `tcl-spectcl` may name anything in the LSP layer.
 5. **Developer tools sit above the compiler, beside the server.**
-   `tcl-cli`, `f5-cli`, `tcl-explorer`, `tcl-pkg`, `tcl-debugger`,
+   `tcl-cli`, `tcl-explorer`, `tcl-pkg`, `tcl-debugger`,
    `tcl-fuzz`, and the F5 query/XC crates consume the compiler /
    registry / VM but are not consumed by them. What a lower crate needs of
    one of them lives below it instead: the pack loader reads a package's
@@ -141,7 +145,7 @@ dependency graph (a crate can only use what it declares in
 ## File-path anchors
 
 - [`Cargo.toml`](../../../Cargo.toml) — `[workspace] members` and the
-  per-crate `[[bin]]` entries (`tcl`, `f5-query`, `tcl-lsp-server`,
+  per-crate `[[bin]]` entries (`tcl`, `tcl-lsp-server`,
   `tcl-mcp`).
 - [`AGENTS.md`](../../../AGENTS.md) — the agent guide; links here for the crate map.
 

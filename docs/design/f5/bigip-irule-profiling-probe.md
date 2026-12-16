@@ -143,8 +143,8 @@ Verify the outcome by fetching the rule and the whole ordered attachment list
 again. If the API lacks a proven precondition, record that limitation for the
 editor's conflict UX. Use the existing REST client for the editor path and SSH
 only for the independent lab checks. [REST
-object I/O](../../../rust/f5-cli/src/commands/remote/object_io.rs) · [SSH
-transport](../../../rust/f5-cli/src/commands/remote/ssh.rs)
+object I/O](https://github.com/bitwisecook/f5q-rs/blob/main/rust/f5-cli/src/commands/remote/object_io.rs) · [SSH
+transport](https://github.com/bitwisecook/f5q-rs/blob/main/rust/f5-cli/src/commands/remote/ssh.rs)
 
 F5 documents the iRule and virtual server resources. Confirm stats fields,
 profiler operations and telemetry retrieval on the target independently.

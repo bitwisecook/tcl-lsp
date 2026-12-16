@@ -15,7 +15,7 @@ How do I bulk-readdress virtual servers into a new subnet?
 
 - A `bigip.conf` / SCF text file (e.g. extracted from a UCS with `f5 extract`).
 - The target network in CIDR form, for example `192.168.9.0/24`.
-- The `f5` CLI on your `PATH`; in a checkout, `cargo run -p f5-cli --` works the same way.
+- The `f5` CLI on your `PATH`; available from [F5Q releases](https://github.com/bitwisecook/f5q-rs/releases).
 
 ## Answer
 
@@ -54,4 +54,4 @@ The partition prefix on `destination` (`/Common/...`) and the `:port` suffix are
 
 - [BIG-IP Query DSL](features/kcs-feature-bigip-query.md)
 - [BIG-IP rename](features/kcs-feature-rename.md)
-- [F5 query DSL design](../references/f5_query/dsl.md)
+- [F5 query DSL design](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md)

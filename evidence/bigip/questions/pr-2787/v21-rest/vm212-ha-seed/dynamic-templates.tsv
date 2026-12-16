@@ -1,8 +1,0 @@
-path_template	example_path	namespace	product_area	route_kind	documented_methods	advertised_methods	exercised_methods	evidence
-/mgmt/tm/cm/cert/{resource-id}	/mgmt/tm/cm/cert/~Common~object8	/mgmt/tm/cm	CM	item	OPTIONS, GET, POST	unknown	unknown	link vm212-ha-seed/discovery.jsonl.gz:196
-/mgmt/tm/cm/device-group/{resource-id}	/mgmt/tm/cm/device-group/~Common~object10	/mgmt/tm/cm	CM	item	OPTIONS, GET, POST, PUT, PATCH, DELETE	unknown	unknown	selfLink vm212-ha-seed/discovery.jsonl.gz:197
-/mgmt/tm/cm/device-group/{resource-id}/devices	/mgmt/tm/cm/device-group/~Common~object10/devices	/mgmt/tm/cm	CM	item	unknown	unknown	unknown	link vm212-ha-seed/discovery.jsonl.gz:197
-/mgmt/tm/cm/device/{resource-id}	/mgmt/tm/cm/device/~Common~object6	/mgmt/tm/cm	CM	item	OPTIONS, GET, POST, PUT, PATCH, DELETE	unknown	unknown	selfLink vm212-ha-seed/discovery.jsonl.gz:196
-/mgmt/tm/cm/key/{resource-id}	/mgmt/tm/cm/key/~Common~object9	/mgmt/tm/cm	CM	item	OPTIONS, GET, POST	unknown	unknown	link vm212-ha-seed/discovery.jsonl.gz:196
-/mgmt/tm/ltm/rule/{resource-id}	/mgmt/tm/ltm/rule/~Common~object12	/mgmt/tm/ltm	LTM	item	OPTIONS, GET, POST, PUT, PATCH, DELETE	unknown	unknown	selfLink vm212-ha-seed/discovery.jsonl.gz:200; selfLink vm212-ha-seed/discovery.jsonl.gz:212; selfLink vm212-ha-seed/discovery.jsonl.gz:214
-/mgmt/tm/task/sys/ucs	/mgmt/tm/task/sys/ucs	/mgmt/tm/task	SYS	collection	unknown	unknown	GET	link vm212-ha-seed/discovery.jsonl.gz:210; selfLink vm212-ha-seed/discovery.jsonl.gz:210; exchange vm212-ha-seed/discovery.jsonl.gz:210

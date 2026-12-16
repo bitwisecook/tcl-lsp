@@ -27,9 +27,10 @@ work across processes or regions.
 Dependencies run from estate to managed adapter to driver. iControl REST
 is the initial driver. Qualified iControl SOAP or tmsh drivers can sit
 alongside it. Consumers share the managed contract and can restrict
-accepted drivers. The current implementation spans the REST, managed and
-estate modules of one crate.
-[Current crate](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lib.rs) ·
+accepted drivers. The `bigip-control` facade brings together `bigip-device`,
+`bigip-model`, `bigip-orchestrator`, `bigip-profiler` and `bigip-journal`.
+The configuration tree and archive reader come from `bigip-conf-tree-rs`.
+[Current crate](https://github.com/bitwisecook/bigip-control-rs/blob/main/crates/bigip-control/src/lib.rs) ·
 [Profiler workflow](bigip-irule-profiler-v1.md)
 
 | Shared operation | Consumers |
@@ -74,7 +75,7 @@ returned 403 or 429 while the explicit transaction POST succeeded.
 The preserved 12 December resolver sets contain 1,876 unique advertised
 paths. The earlier 1,942-route count is 66 higher. The earlier path set
 remains unavailable, so the difference has no verified per-route
-attribution. [Resolver provenance, build manifests and dynamic evidence](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md)
+attribution. [Resolver provenance, build manifests and dynamic evidence](https://github.com/bitwisecook/bigip-catalog/blob/main/evidence/bigip/questions/pr-2787/v21-rest/README.md)
 
 Discover from the configured management origin. Read both `items[].link`
 and `items[].reference.link` where the index provides them. Keep route and
@@ -150,8 +151,8 @@ independent from routine inventory and log polling.
 
 | Format | Appliance acquisition | Local interpretation |
 | --- | --- | --- |
-| SCF | The REST fetch workflow derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `tcl-bigip-io` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
-| UCS | The REST client sends the native save and range requests. The managed adapter coordinates the named job and can resume retrieval by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
+| SCF | The REST fetch workflow derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `bigip-archive` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
+| UCS | The REST client sends the native save and range requests. The managed adapter coordinates the named job and can resume retrieval by name. | The UCS reader in `bigip-archive` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
 | QKView | Qualify the target's native generate, status, download and removal operations independently. The 21.1 catalog registers `/mgmt/tm/util/qkview`. F5's Python client also identifies that endpoint. | The read-only driver imports recognised gzip-tar configuration members. Qualify additional layouts and redaction with captured fixtures. Missing objects and unsupported fields remain unknown. |
 | PCAP/PCAPNG | A future verified capture API owns start, stop and download on the appliance. The 21.1 evidence establishes connection-table reads and a root-shell packet path. The packet path falls outside the native API requirement. | The existing BIG-IP packet code owns decoding, F5 flow metadata, enrichment and trace correlation. Feed imported captures through that path. The profiler consumes packet observations with clock, direction and capture-point provenance. |
 
@@ -160,10 +161,10 @@ headers. The managed adapter owns acquisition policy, verifies completion
 and streams to a caller-supplied writer. The CLI or native collector owns cache and output files,
 snapshot provenance, conversion and handoff to reports or the editor.
 This keeps the report and its WASM renderer usable with local inputs.
-[Current UCS acquisition](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·
-[Archive reader](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-io/src/ucs.rs) ·
-[Packet enrichment](../../../rust/tcl-bigip/src/pcap_enrich.rs) ·
-[Flow model](../../../rust/tcl-bigip/src/flow/mod.rs)
+[Current UCS acquisition](https://github.com/bitwisecook/bigip-control-rs/blob/main/crates/bigip-device/src/appliance/artefacts.rs) ·
+[Archive reader](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-archive/src/ucs.rs) ·
+[Packet enrichment](https://github.com/bitwisecook/bigip-conf-rs/blob/main/rust/tcl-bigip/src/pcap_enrich.rs) ·
+[Flow model](https://github.com/bitwisecook/bigip-conf-rs/blob/main/rust/tcl-bigip/src/flow/mod.rs)
 
 Named UCS retrieval uses
 `GET /mgmt/shared/file-transfer/ucs-downloads/{name}.ucs`. The adapter
@@ -225,7 +226,7 @@ Deployments invalidate cached attachment context where relevant and close
 the profiler's current stats baseline for the updated rule. A capture's
 stored source remains immutable. Associate later samples with the newly
 verified revision. Attachment editing and rule creation remain separate
-operations. [Current CLI write path](../../../rust/f5-cli/src/commands/remote/object_io.rs)
+operations. [Current CLI write path](https://github.com/bitwisecook/f5q-rs/blob/main/rust/f5-cli/src/commands/remote/object_io.rs)
 
 ### Write safety
 
@@ -325,6 +326,6 @@ rule-source PATCH. IRule Manager was the lowest tested role that committed
 the fenced rule-source operation on the standalone lab build. Direct
 rule-source PATCH and additional combinations of objects remain separate
 qualification cases. The 1,942-route discovery TSV is still pending.
-The [endpoint reference](../../../bindings/bigip/icontrolrest/README.md)
-indexes the separate 12 December inventory and retains its provenance.
+The [adapter route catalogue](https://github.com/bitwisecook/bigip-control-rs/blob/main/catalogue/v21-routes.json)
+records the separate 12 December inventory and its provenance.
 [Roles transcript](bigip-21-rest-api-roles.md) · [Fencing transcript](bigip-21-transaction-fencing.md)

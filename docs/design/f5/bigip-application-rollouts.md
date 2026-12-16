@@ -44,7 +44,7 @@ releases from a validated manifest, starting with an all-blue baseline in
 memory. Callers can apply one stage at a time, read weights, and request
 rollback. They can inject a refusal or failed verification to exercise
 automatic compensation.
-[Python package and tests](../../../rust/tcl-bigip-python/README.md)
+[Python package and tests](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 ## Application and release model
 
@@ -104,7 +104,7 @@ following allocations at the regional ingress.
 These are illustrative allocations. Stage policies select the actual
 scopes, weights, denominators, observation windows and gates. A full
 blue/green switch uses the same model with a single promotion stage.
-The [Python fixture](../../../rust/tcl-bigip-python/README.md) applies one
+The [Python fixture](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md) applies one
 stage at a time. It exercises both rejected writes and failed post-write
 verification, with compensation back to the stage's verified baseline.
 Release-wide unwind across earlier completed stages needs fresh checked

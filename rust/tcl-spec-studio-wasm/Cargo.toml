@@ -92,3 +92,13 @@ codegen-units = 1
 wasm-opt = false
 
 # NOTE: no `[lints] workspace = true` — must not inherit `unsafe_code = "forbid"`.
+
+# Keep shared BIG-IP analysis on the same Tcl types as this workspace.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-irules = { path = "../tcl-irules" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }
+tcl-syntax = { path = "../tcl-syntax" }

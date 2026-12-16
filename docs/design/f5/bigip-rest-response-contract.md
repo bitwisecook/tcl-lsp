@@ -79,10 +79,9 @@ managed driver. [Managed appliance adapter](bigip-managed-adapter.md)
 
 ## Endpoint inventory and adapter conformance
 
-The [iControl REST endpoint reference](../../../bindings/bigip/icontrolrest/README.md)
-indexes the F5-published URI declarations and every route in the captured
-21.1.0.1 resolver inventory. It carries documented methods, raw OPTIONS
-outcomes, evidence pointers and named adapter coverage separately. A new
+The [F5 iControl REST reference](https://clouddocs.f5.com/api/icontrol-rest/)
+publishes vendor URI declarations. The [adapter route catalogue](https://github.com/bitwisecook/bigip-control-rs/blob/main/catalogue/v21-routes.json)
+records paths, versioned discovery evidence and method observations separately. A new
 resource enters the typed adapter when its response envelope and operation
 semantics are known for the relevant build and role. Managed mutations also
 need forward and inverse qualification. Use version-scoped data for
@@ -227,14 +226,14 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
 
 ## File-path anchors
 
-The Rust paths below are relative to [bigip-rs](https://github.com/bitwisecook/bigip-rs).
+The Rust paths below are relative to [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs).
 
-- `rust/tcl-bigip-rest/src/transport.rs` — exchange and delivery.
-- `rust/tcl-bigip-rest/src/api.rs` — operation decoders, classes and
+- `crates/bigip-device/src/transport.rs` — exchange and delivery.
+- `crates/bigip-device/src/api.rs` — operation decoders, classes and
   transactions.
-- `rust/tcl-bigip-rest/src/appliance.rs` — outcomes, readback and
+- `crates/bigip-device/src/appliance.rs` — outcomes, readback and
   reconciliation.
-- `rust/tcl-bigip-rest/src/appliance/artefacts.rs` — file transfer and
+- `crates/bigip-device/src/appliance/artefacts.rs` — file transfer and
   artefact jobs.
 - `rust/f5-cli/src/commands/remote/rest.rs` — CLI connection options.
 
@@ -251,7 +250,7 @@ The Rust paths below are relative to [bigip-rs](https://github.com/bitwisecook/b
 
 ## Test anchors
 
-- `rust/tcl-bigip-rest/tests/appliance.rs` —
+- `crates/bigip-device/tests/appliance.rs` —
   `answered_compile_error_survives_without_polling_the_missing_transaction`,
   `partial_ucs_is_rejected_and_retrieval_can_resume_without_a_save`,
   `missing_commit_acknowledgement_is_rechecked_without_resubmitting` and

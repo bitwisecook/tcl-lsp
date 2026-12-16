@@ -35,6 +35,6 @@ it loaded is in [`irules/bigip-21-follow-up/FENCE-1/`](../../../scripts/dev/bigi
 epoch-test rule were created only over REST. Teardown deleted every probe name by prefix and proved each absent.
 The configuration was not saved.
 
-**Fence names.** They follow `rust/tcl-bigip-rest/src/lifecycle/fence.rs`, with the probe prefix in place of
+**Fence names.** They follow `crates/bigip-model/src/lifecycle/fence.rs`, with the probe prefix in place of
 `tcl_lsp_fence_`. The name is the SHA-256 of `["tcl-lsp-cooperative-fence-v1", object, state, revision]`,
 base64url-encoded without padding. The marker name is a hash of the object path alone.

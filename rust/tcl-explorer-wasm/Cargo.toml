@@ -72,3 +72,13 @@ codegen-units = 1
 # wasm-bindgen output has the correct binding; we ship it unoptimised.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
+
+# Keep shared BIG-IP analysis on the same Tcl types as this workspace.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-irules = { path = "../tcl-irules" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }
+tcl-syntax = { path = "../tcl-syntax" }

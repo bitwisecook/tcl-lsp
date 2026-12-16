@@ -18,7 +18,7 @@ The first Python slice is available from the `f5orchestrator` package.
 It reads SCF, UCS and recognised QKView snapshots into a typed graph and
 runs blue/green and staged canary rehearsals through Rust estate transactions. The package README has buildable
 examples. The wider APIs below remain proposed where indicated.
-[Python package](../../../rust/tcl-bigip-python/README.md)
+[Python package](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 ## 1. REST transport and driver
 

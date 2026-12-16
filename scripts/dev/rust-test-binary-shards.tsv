@@ -11,22 +11,14 @@
 # fails closed until this table assigns it.
 @partitions	5
 @exclude	tcl-irule-test
-@exclude	f5-cli
 @exclude	tcl-lsp-server
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
-2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
 2	bpf-tcl-ir	lib	bpf-tcl-ir	bpf_tcl_ir
 2	bpf-tcl::hardening	test	bpf-tcl	hardening
 2	bpf-tcl::loops	test	bpf-tcl	loops
-2	tcl-bigip	lib	tcl-bigip	tcl_bigip
-2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
-2	tcl-bigip::integration	test	tcl-bigip	integration
-2	tcl-bigip::request_collection	test	tcl-bigip	request_collection
-2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry
-2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
 2	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
@@ -116,8 +108,6 @@
 2	tcl-vm::switch_integer_e2e	test	tcl-vm	switch_integer_e2e
 2	tcl-vm::wasm_coro_e2e	test	tcl-vm	wasm_coro_e2e
 2	tcl-vm::word_parts_owner_e2e	test	tcl-vm	word_parts_owner_e2e
-3	bigip-report-gen-rust::apm	test	bigip-report-gen-rust	apm
-3	bigip-report-gen-rust::gtm	test	bigip-report-gen-rust	gtm
 3	bpf-tcl	lib	bpf-tcl	bpf_tcl
 3	bpf-tcl::deploy	test	bpf-tcl	deploy
 3	bpf-tcl::diagnostics	test	bpf-tcl	diagnostics
@@ -150,7 +140,6 @@
 3	tcl-cshim	lib	tcl-cshim	tcl_cshim
 3	tcl-cshim::pkga_e2e	test	tcl-cshim	pkga_e2e
 3	tcl-explorer	lib	tcl-explorer	tcl_explorer
-3	tcl-f5mku	lib	tcl-f5mku	tcl_f5mku
 3	tcl-irules::event_emission	test	tcl-irules	event_emission
 3	tcl-irules::object_refs	test	tcl-irules	object_refs
 3	tcl-irules::script_bearing_args	test	tcl-irules	script_bearing_args
@@ -212,9 +201,6 @@
 3	tcl-vm::variable_name_resolution_e2e	test	tcl-vm	variable_name_resolution_e2e
 3	tcl-vm::variable_trace_semantics_e2e	test	tcl-vm	variable_trace_semantics_e2e
 3	tcl-vm::word_value_resolution_e2e	test	tcl-vm	word_value_resolution_e2e
-4	bigip-report-gen-rust::bin/bigip-report-gen	bin	bigip-report-gen-rust	bigip-report-gen
-4	bigip-report-gen-rust::certs	test	bigip-report-gen-rust	certs
-4	bigip-report-gen-rust::render_arch	test	bigip-report-gen-rust	render_arch
 4	bpf-tcl::bin/bpf-tcl	bin	bpf-tcl	bpf-tcl
 4	bpf-tcl::composition	test	bpf-tcl	composition
 4	bpf-tcl::kernel_attach	test	bpf-tcl	kernel_attach
@@ -304,16 +290,11 @@
 4	tcl-vm::regexp_cmd_corpus	test	tcl-vm	regexp_cmd_corpus
 4	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load
 4	xtask::bin/xtask	bin	xtask	xtask
-5	bigip-report-gen-rust::architecture	test	bigip-report-gen-rust	architecture
-5	bigip-report-gen-rust::firewall	test	bigip-report-gen-rust	firewall
-5	bigip-report-gen-rust::report	test	bigip-report-gen-rust	report
 5	bpf-tcl::capability	test	bpf-tcl	capability
 5	bpf-tcl::loader_lifecycle	test	bpf-tcl	loader_lifecycle
 5	bpf-tcl::profiles	test	bpf-tcl	profiles
 5	bpf-tcl::socket_filter	test	bpf-tcl	socket_filter
 5	bpf-tcl::xdp	test	bpf-tcl	xdp
-5	tcl-bigip-query::integration	test	tcl-bigip-query	integration
-5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
 5	tcl-cli::baseline	test	tcl-cli	baseline
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build

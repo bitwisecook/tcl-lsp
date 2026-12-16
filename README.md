@@ -15,8 +15,8 @@ A language server for Tcl with multi-editor support.
 > LSP, MCP, and the browser. Live demos:
 > [compiler explorer](https://bitwisecook.github.io/tcl-lsp/compiler-explorer/) ·
 > [command registry spec studio](https://bitwisecook.github.io/tcl-lsp/spec-studio/) ·
-> [BIG-IP report generator](https://bitwisecook.github.io/tcl-lsp/bigip-report-generator/) ·
-> [example report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/).
+> [BIG-IP report generator](https://bitwisecook.github.io/bigip-report/bigip-report-generator/) ·
+> [example report](https://bitwisecook.github.io/bigip-report/bigip-report-demo/).
 
 <p align="center">
   <img src="docs/screenshots/tcl-lsp-demo.gif" alt="tcl-lsp in action" width="820">
@@ -1241,21 +1241,21 @@ ordered iRule attachment edits and their inverses. Native operation evidence is 
 Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
 recognised QKView snapshot.
 
-The Rust iControl REST driver in [bigip-rs](https://github.com/bitwisecook/bigip-rs) exposes a versioned route catalog and managed
+The Rust iControl REST driver in [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) exposes a versioned route catalog and managed
 reads of native objects, collections and statistics.
-[BIG-IP v21 endpoint inventory](bindings/bigip/icontrolrest/modules/v21.md) ·
-[Rust read adapter](bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
+[BIG-IP v21 endpoint inventory](https://github.com/bitwisecook/bigip-control-rs/blob/main/catalogue/v21-routes.json) ·
+[Rust read adapter](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/rest-protocol.md#catalogued-v21-reads)
 
 The offline BIG-IP API has clients for Rust, Python, Go, C, C++, Tcl,
 Ruby, Java, JavaScript, TypeScript and browser WebAssembly.
 [Language bindings and manuals](bindings/bigip/README.md) ·
-[Management stack by layer](bindings/bigip/layers/README.md)
+[Management stack by layer](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/README.md)
 
 The `f5orchestrator` Python package exposes typed graphs from SCF, UCS
 and recognised QKView snapshots. Rehearse blue/green and staged canary
 rollouts with fixture-backed promotion and rollback. Pool views expose typed monitor
 policies, including quorum thresholds.
-[Python package](rust/tcl-bigip-python/README.md)
+[Python package](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 Rust callers can bind workers by estate authority, check forward and inverse
 operations before applying, and drive application stages with explicit gate
@@ -1280,8 +1280,7 @@ document: **[README-f5.md](README-f5.md)**.
 It covers the `f5-irules`, `f5-iapps`, `f5-bigip`, and `f5-tmsh` dialects; the
 BIG-IP configuration model and iRule extraction; the `f5` CLI (`query`,
 `cleanup`, `grep`, `explain`, `irule`, …); the jq-shaped
-[query DSL](docs/references/f5_query/dsl.md) and its Python bindings (`f5report`);
-the standalone HTML report generator; iRules-to-XC translation; and the iRule
+[query DSL](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md); the standalone [BIG-IP report](https://github.com/bitwisecook/bigip-report); iRules-to-XC translation; and the iRule
 Event Orchestrator test framework with fakeCMP multi-TMM simulation.
 
 ## Compiler explorer
@@ -1742,8 +1741,8 @@ The iRules-specific assistant (`@irule`) and the F5 skills are documented in [RE
 
 ## CLI tools
 
-All CLI tools are distributed as native binaries (`tcl`, `f5-query`) — no
-runtime required.
+Install the native `tcl` CLI from tcl-lsp releases and the `f5-query` CLI from
+[F5Q releases](https://github.com/bitwisecook/f5q-rs/releases).
 
 ### Unified Tcl tool (`tcl`)
 
@@ -2185,11 +2184,15 @@ wasi-sdk compiler used for `wasm32-unknown-unknown` C dependencies.
 
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
-make ensure-bigip-rs
+make ensure-bigip-control-rs
 make test                  # the whole suite
 make build-editor-vsix     # build the VS Code .vsix
 make package-vsix-all      # package the universal and six platform-targeted VSIXes
 ```
+
+The BIG-IP setup reads the dependency tags in `rust/*.rev` and checks out
+the matching sources under `rust/.deps`. Cargo uses sibling path dependencies
+for the SHA-256 repositories.
 
 `make help` lists every target. For the development workflow — the gates to run
 before pushing, how to add a diagnostic or a formatter option, the repository

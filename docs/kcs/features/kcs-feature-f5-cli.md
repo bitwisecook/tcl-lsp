@@ -58,10 +58,10 @@ An incomplete UCS transfer is reported as a fetch error.
 
 ### Find an iControl REST endpoint
 
-The Rust driver shares its route catalog with the v21 endpoint reference.
-Use it to find a route template and see which appliance profiles advertised
-it. Each capture records the build, role and method evidence.
-[v21 endpoint inventory](../../../bindings/bigip/icontrolrest/modules/v21.md)
+Use the Rust driver's route catalogue to find a route template and see
+which appliance profiles advertised it. The entries distinguish advertised
+methods from exercised methods and record the capture context.
+[v21 endpoint inventory](https://github.com/bitwisecook/bigip-control-rs/blob/main/catalogue/v21-routes.json)
 
 ### Preview a BIG-IP estate deployment
 
@@ -127,7 +127,7 @@ read-only observation suitable for an estate preview. The CLI also exposes
 a REST carrier. It needs a Bash utility POST, which the current transport
 rejects before transmission.
 [Managed adapter](../../design/f5/bigip-managed-adapter.md#tmsh-over-ssh-or-icontrol-rest) ·
-[tmsh topic reference](../../../bindings/bigip/tmsh/README.md)
+[tmsh topic reference](https://clouddocs.f5.com/cli/tmsh-reference/latest/)
 
 ### Inspect an archive graph from Python
 
@@ -137,7 +137,7 @@ to inspect virtual destinations and linked pools. IP hosts are Python
 QKView on disk. Use `pool.monitor_policy` to inspect the configured monitor
 paths and quorum. `FixtureRollout` rehearses blue/green and staged canary
 promotions in memory. A failed stage returns to the preceding allocation.
-[Python usage](../../../rust/tcl-bigip-python/README.md)
+[Python usage](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 ### Observe iRule performance
 

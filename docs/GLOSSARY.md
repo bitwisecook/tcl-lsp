@@ -2009,7 +2009,7 @@ and any minimum number of successful checks.
 The reference paths and templates available to the Rust iControl REST
 driver, with vendor declarations and capture evidence per appliance
 profile. A route can have different OPTIONS outcomes between profiles.
-[Route catalog and managed reads](../bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
+[Route catalog and managed reads](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/rest-protocol.md#catalogued-v21-reads)
 
 ### BIG-IP managed mutation
 

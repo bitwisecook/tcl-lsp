@@ -14,27 +14,28 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 1 |
 | special_vars | 0 |
-| irreducible | 72 |
+| irreducible | 73 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
-| irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:102` | site | only this exact option form has been reviewed |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:134` | site | select the registry-resolved names operation that constructs the list |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:158` | site | string is a BIG-IP data-group value type, not a Tcl command |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:171` | site | type is a BIG-IP config property; duplicates make the model ambiguous |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:102` | site | accept one terminator in the measured form |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:127` | site | select the registry-resolved search direction for the measured behavior |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:146` | site | string is a BIG-IP data-group value type, not a Tcl command word |
-| irreducible | never | `rust/tcl-bigip/src/validator/pool_reselection.rs:55` | site | a BIG-IP configuration value for fallback persistence |
-| irreducible | never | `rust/tcl-bigip/src/validator/pool_reselection.rs:128` | site | a BIG-IP pool configuration value for service-down-action |
-| irreducible | never | `rust/tcl-bigip/src/validator/response_commitment.rs:136` | site | context all is a BIG-IP profile attachment property, not a Tcl command |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:106` | site | only the value-returning source form is in scope |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:111` | site | consume exactly one literal option terminator |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:128` | site | look up this requested registry-declared flag's version |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:149` | site | select the registry-resolved match direction this check requires |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:181` | site | a BIG-IP data-group type, not a Tcl command word |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:198` | site | count duplicate BIG-IP config type properties |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/f5_trailer.rs:566` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_enumeration.rs:101` | site | only this exact option form has been reviewed |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_enumeration.rs:133` | site | select the registry-resolved names operation that constructs the list |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_enumeration.rs:157` | site | string is a BIG-IP data-group value type, not a Tcl command |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_enumeration.rs:170` | site | type is a BIG-IP config property; duplicates make the model ambiguous |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_prefix.rs:87` | site | accept one terminator in the measured form |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_prefix.rs:112` | site | select the registry-resolved search direction for the measured behavior |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_prefix.rs:131` | site | string is a BIG-IP data-group value type, not a Tcl command word |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/pool_reselection.rs:40` | site | a BIG-IP configuration value for fallback persistence |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/pool_reselection.rs:113` | site | a BIG-IP pool configuration value for service-down-action |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/response_commitment.rs:121` | site | context all is a BIG-IP profile attachment property, not a Tcl command |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:105` | site | only the value-returning source form is in scope |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:110` | site | consume exactly one literal option terminator |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:127` | site | look up this requested registry-declared flag's version |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:148` | site | select the registry-resolved match direction this check requires |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:180` | site | a BIG-IP data-group type, not a Tcl command word |
+| irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:197` | site | count duplicate BIG-IP config type properties |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs:20` | site | BIG-IP unset pool value |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:82` | site | HTTP Host header |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:85` | site | HTTP Origin header |
 | irreducible | never | `rust/tcl-cli/src/commands/index.rs:197` | site | index producer metadata kind |
@@ -90,7 +91,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
-| options | option effects describe class results | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:97` | site | restrict advice to the measured value-returning form |
+| options | option effects describe class results | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/datagroup_prefix.rs:82` | site | restrict advice to the measured value-returning form |
 | subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
 ## The ratchet
@@ -101,35 +102,35 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 
 | File | Unwaived sites |
 |---|---|
-| `rust/tcl-bigip/src/apl/iapp_diagnostics.rs` | 1 |
-| `rust/tcl-bigip/src/apl/parser.rs` | 3 |
-| `rust/tcl-bigip/src/apl/tokens.rs` | 5 |
-| `rust/tcl-bigip/src/conf_tokens.rs` | 10 |
-| `rust/tcl-bigip/src/graph.rs` | 33 |
-| `rust/tcl-bigip/src/grep.rs` | 3 |
-| `rust/tcl-bigip/src/irule_context.rs` | 6 |
-| `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/model/gen/dispatch.rs` | 16 |
-| `rust/tcl-bigip/src/parser/bespoke.rs` | 28 |
-| `rust/tcl-bigip/src/parser/driver.rs` | 13 |
-| `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
-| `rust/tcl-bigip/src/policy_eval.rs` | 9 |
-| `rust/tcl-bigip/src/redact.rs` | 3 |
-| `rust/tcl-bigip/src/secrets.rs` | 1 |
-| `rust/tcl-bigip/src/tls.rs` | 10 |
-| `rust/tcl-bigip/src/tmsh_emit.rs` | 26 |
-| `rust/tcl-bigip/src/validator.rs` | 4 |
-| `rust/tcl-bigip/src/value/attachments.rs` | 2 |
-| `rust/tcl-bigip/src/value/cert_key_chain.rs` | 3 |
-| `rust/tcl-bigip/src/value/data_group_record.rs` | 1 |
-| `rust/tcl-bigip/src/value/firewall_rule.rs` | 5 |
-| `rust/tcl-bigip/src/value/monitor_expression.rs` | 3 |
-| `rust/tcl-bigip/src/value/network.rs` | 2 |
-| `rust/tcl-bigip/src/value/policy.rs` | 21 |
-| `rust/tcl-bigip/src/value/port.rs` | 1 |
-| `rust/tcl-bigip/src/value/port_set.rs` | 1 |
-| `rust/tcl-bigip/src/value/snat_mode.rs` | 4 |
-| `rust/tcl-bigip/src/wireshark_profile.rs` | 7 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/apl/iapp_diagnostics.rs` | 1 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/apl/parser.rs` | 3 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/apl/tokens.rs` | 5 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/conf_tokens.rs` | 10 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/grep.rs` | 3 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/irule_context.rs` | 6 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/lint.rs` | 6 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/policy_eval.rs` | 9 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/redact.rs` | 3 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/secrets.rs` | 1 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/tls.rs` | 10 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/tmsh_emit.rs` | 26 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator.rs` | 4 |
+| `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/wireshark_profile.rs` | 7 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs` | 33 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs` | 13 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/attachments.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/cert_key_chain.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/data_group_record.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/firewall_rule.rs` | 5 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/monitor_expression.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/network.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/policy.rs` | 21 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port_set.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |
 | `rust/tcl-cli/src/commands/help.rs` | 1 |
