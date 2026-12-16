@@ -1975,7 +1975,7 @@ impl Vm {
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
     ) -> Option<Completion<Value>> {
-        if matches!(c.code, Code::Error | Code::Return) {
+        if matches!(c.code, Code::Error | Code::Return | Code::Other(_)) {
             self.discard_one_shot_cancellation();
         }
         self.log_failed_command(acts.last(), &c);

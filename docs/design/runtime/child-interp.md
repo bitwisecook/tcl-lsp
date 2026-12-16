@@ -37,8 +37,8 @@ In:
   `-unwind`, cancellation propagates out of the selected interpreter
   through its active `catch` frames. The catch epilogue stores the existing
   result and options before reporting the unwinding cancellation. An ordinary
-  cancellation accompanying an error or return is consumed while the original
-  completion goes to its handler.
+  cancellation accompanying an error, return or custom completion is consumed
+  while the original completion goes to its handler.
 - `interp issafe ?path?` / `interp marktrusted path`.
 - `interp hide` / `expose` / `hidden` / `invokehidden`, each
   path-aware, with the safe-interpreter permission checks.

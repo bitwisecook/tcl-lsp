@@ -8776,7 +8776,7 @@ impl Interp {
         let code = if code == Code::Ok {
             self.poll_cancellation().unwrap_or(code)
         } else {
-            if matches!(code, Code::Error | Code::Return) {
+            if matches!(code, Code::Error | Code::Return | Code::Other(_)) {
                 self.cancellation.borrow_mut().discard_once();
             }
             code
