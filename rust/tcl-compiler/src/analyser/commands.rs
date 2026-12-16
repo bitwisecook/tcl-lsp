@@ -1779,6 +1779,24 @@ impl Analyser {
         })
     }
 
+    /// Whether this head resolves to a class definer with a positional name
+    /// and a TclOO definition body.
+    pub(super) fn defines_positional_tcloo_class(&self, cmd_name: &str) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let Some(spec) = registry.get(cmd_name) else {
+            return false;
+        };
+        spec.defines_positional_tcloo_class()
+            && self.context.as_deref().is_none_or(|context| {
+                context
+                    .context()
+                    .resolve_spec(registry, cmd_name)
+                    .is_some_and(|proved| std::ptr::eq(proved, spec))
+            })
+    }
+
     /// The clause plan of a call to `cmd_name` with `args`, resolved as the
     /// hook dispatch resolves heads: through the document's context when the
     /// walk carries one, and walked at its authoring point. `None` when the
@@ -1846,7 +1864,8 @@ impl Analyser {
         }) = self.resolve_analyser_hook_call(cmd_name, args)
         else {
             // No stamped family — the definition-grammar-driven definers
-            // (TclOO metaclass create, snit::type/widget, itcl::class) get
+            // (TclOO positional and metaclass definers, snit::type/widget,
+            // itcl::class) get
             // their chance, then the tracked-interpreter-handle dispatch
             // (`sandbox eval { … }`, `cmd_name` never a registry name so it
             // can never reach a stamped hook the way literal `interp eval`
@@ -1856,7 +1875,10 @@ impl Analyser {
             // ones), so running them only on the hookless path preserves the
             // dispatch order.
             self.note_pack_definer(cmd_name);
-            return self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
+            return (self.defines_positional_tcloo_class(cmd_name)
+                && self
+                    .handle_oo_define_command(cmd_name, args, arg_tokens, arg_single, scope_path))
+                || self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
                 || self.handle_snit_type_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_itcl_class_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_jim_class_command(cmd_name, args, arg_tokens, scope_path)
@@ -4901,7 +4923,7 @@ impl Analyser {
         // also dispatched as a plain script in the *enclosing* scope.  The
         // dispatch mirrors the top-level chain exactly: the stamped `Proc` /
         // `OoDefine` / `Apply` hooks first (the handlers do not name-guard
-        // themselves), then the grammar-driven definer trio only on the
+        // themselves), then the grammar-driven definers only on the
         // hookless path.
         // Each handler returns whether it claimed the command; nothing
         // follows this dispatch, so an unclaimed command simply ends the
@@ -4936,8 +4958,13 @@ impl Analyser {
                 }
                 None => {
                     self.note_pack_definer(&cmd_name);
-                    let _claimed = self
-                        .handle_oo_class_command(&cmd_name, args, arg_tokens, scope_path, cmd_tok)
+                    let _claimed = (self.defines_positional_tcloo_class(&cmd_name)
+                        && self.handle_oo_define_command(
+                            &cmd_name, args, arg_tokens, arg_single, scope_path,
+                        ))
+                        || self.handle_oo_class_command(
+                            &cmd_name, args, arg_tokens, scope_path, cmd_tok,
+                        )
                         || self.handle_snit_type_command(&cmd_name, args, arg_tokens, scope_path)
                         || self.handle_itcl_class_command(&cmd_name, args, arg_tokens, scope_path)
                         || self.handle_jim_class_command(&cmd_name, args, arg_tokens, scope_path)
@@ -5734,9 +5761,9 @@ impl Analyser {
         // `IS_OO_METACLASS` alone is insufficient because `oo::object` creates
         // object commands, while `definition_body` alone also marks commands
         // that extend an existing class rather than create one.
-        if spec.definition_body.is_some()
-            && (spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS)
-                || spec.analyser_hook == Some(tcl_registry::hooks::AnalyserHookId::OoDefine))
+        if spec.defines_positional_tcloo_class()
+            || (spec.definition_body.is_some()
+                && spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS))
         {
             return;
         }

@@ -24,9 +24,7 @@ use crate::prelude::*;
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "clay::define",
-        traits: Traits::NOT_PROC_FACTORY
-            | Traits::INSTALLS_NAMED_DEFINITION
-            | Traits::NEVER_INLINE_BODY,
+        traits: Traits::NOT_PROC_FACTORY | Traits::NEVER_INLINE_BODY,
         arity: Arity::at_least(1),
         arg_roles: &[(0, ArgRole::Name)],
         arg_role_resolver: Some(oo_definer_arg_roles),
@@ -44,7 +42,6 @@ pub fn spec() -> CommandSpec {
         tcllib_package: Some("clay"),
         required_package: Some("clay"),
         definition_body: Some(&crate::definer::TCLOO_DIALECT_GRAMMAR),
-        analyser_hook: Some(crate::hooks::AnalyserHookId::OoDefine),
         defines_command_at: Some(0),
         ..CommandSpec::DEFAULT
     }

@@ -128,8 +128,10 @@ Three conditions bound it, and each abstains rather than guessing:
   reassignment, branch joins and parameters abstain without a target.
 
 Tcllib's `clay::define` and `tool::define` extend the TclOO member grammar.
-Their registry descriptors let the analyser record a new class with an
-optional definition body and apply later definitions to an existing class.
+Their definition grammar and command-name slot let the analyser record a new
+class with an optional definition body and apply later definitions to an
+existing class. The regular command walk, substitutions and literal loop
+iterations use the same descriptor to select the definition handler.
 The callback-prefix resolver uses those class and method facts in sources
 such as Tcllib's `httpd.tcl`. The dialect grammars account for methods
 installed by the packages at runtime. Tool also provides its own property

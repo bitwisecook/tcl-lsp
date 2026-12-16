@@ -4757,11 +4757,19 @@ impl Analyser {
         let installers: Vec<(SegmentedCommand, Hook)> = segs
             .iter()
             .filter_map(|seg| {
-                let resolved = self.resolve_analyser_hook_call(seg.name(), seg.args())?;
-                resolved
-                    .traits
-                    .contains(tcl_registry::Traits::INSTALLS_NAMED_DEFINITION)
-                    .then(|| (seg.clone(), resolved.hook))
+                let hook = self
+                    .resolve_analyser_hook_call(seg.name(), seg.args())
+                    .filter(|resolved| {
+                        resolved
+                            .traits
+                            .contains(tcl_registry::Traits::INSTALLS_NAMED_DEFINITION)
+                    })
+                    .map(|resolved| resolved.hook)
+                    .or_else(|| {
+                        self.defines_positional_tcloo_class(seg.name())
+                            .then_some(Hook::OoDefine)
+                    })?;
+                Some((seg.clone(), hook))
             })
             .collect();
         let class_creators = self.dynamic_class_creators(&segs, scope_path);
@@ -9639,9 +9647,9 @@ impl Analyser {
     /// ``oo::define`` calls + the workspace index see a
     /// consistent record.
     ///
-    /// Dispatched via
-    /// [`tcl_registry::hooks::AnalyserHookId::OoDefine`]; the invocation's
-    /// spec supplies its grammar and whether it can create the target.
+    /// The invocation's spec supplies its grammar and whether it can create
+    /// the target. Both the TclOO hook and the positional class definers use
+    /// this path.
     pub fn handle_oo_define_command(
         &mut self,
         cmd_name: &str,

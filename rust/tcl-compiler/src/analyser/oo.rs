@@ -1232,6 +1232,10 @@ impl Analyser {
         let Some(side) = self
             .resolve_analyser_hook(cmd_name, args)
             .and_then(TclOoDefinitionSide::for_hook)
+            .or_else(|| {
+                self.defines_positional_tcloo_class(cmd_name)
+                    .then_some(TclOoDefinitionSide::Class)
+            })
         else {
             return;
         };
