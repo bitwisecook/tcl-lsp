@@ -4,7 +4,7 @@ The [native replay](native-results.jsonl) records 77 file-mode executions. Each 
 
 The dispatch witness on Tcl 9.0 and 9.1 prints `-9223372036854775808` for the compiled local scalar immediate. It prints `9223372036854775808` for top-level, array, traced and non-immediate controls. Tcl 8.5–8.6 widen across these paths. On Tcl 8.4, a preceding expression read can change the direct increment result from `-8` to `0` through the held-long path.
 
-An exploratory check used the #2177 products based on `e0ab8f2b7`, whose changes are in string comparison, regexp and legacy `case`. Both runtimes still report `-8` for the Tcl 8.4 held-long direct case and widen Tcl 9's compiled local scalar immediate. Both agree with the 8.5 and 8.6 native traces for the three arithmetic fixtures. The #2933 branch starts from `4878ae964`; a fresh product baseline from that branch is pending.
+The [fresh product baseline](product-baseline.jsonl) is from the fixture-only branch `af81b5d52`, synced to `32922c361`. It records 175 runs through both products. On the exact new fixture, TclVM differs on Tcl 8.4, 9.0 and 9.1 in both file and stdin modes. The standalone interpreter differs on all five current pins in file mode. The TclVM operand-error controls already agree with the corresponding shells. The standalone operand rows expose the validation order and missing `(reading increment)` frame.
 
 The TclVM `INCR_*` stack-operand handlers now pass the `Value` to the existing `Vm::incr_by` owner. The 8.4 integer-first read runs in that owner. The remaining arithmetic tests distinguish the command, local immediate, traced and array paths. In the standalone runtime, `cmd_var::incr_cmd` still checks the current operand before the increment and lacks the operand-read errorInfo frame.
 
