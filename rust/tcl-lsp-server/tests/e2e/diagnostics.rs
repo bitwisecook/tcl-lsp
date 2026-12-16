@@ -2495,6 +2495,11 @@ fn assert_w210_reads(source: &str, expected: &[(&str, i64, i64)]) {
         })
         .collect();
     assert_eq!(reads, expected, "{source}");
+    for (warning, &(message, line, column)) in warnings.iter().zip(expected) {
+        let name = message.split('\'').nth(1).unwrap();
+        let width = i64::try_from(name.encode_utf16().count()).unwrap() + 1;
+        assert_eq!(diag_range(warning).1, (line, column + width), "{source}");
+    }
 }
 
 #[test]
@@ -2562,7 +2567,7 @@ TEST test1 {
 
 #[test]
 fn tcltest_w210_preserves_word_branch_and_phase_order_2959() {
-    let body = r#"package require tcltest
+    let body = r"package require tcltest
 namespace import tcltest::test
 TEST same-command-before {} -body {
     list $sameBefore [catch {error fail} sameBefore]
@@ -2581,7 +2586,7 @@ TEST setup-phase {} -body {
 } -cleanup {
     unset fromSetup
 } -result fail
-"#;
+";
     for head in ["test", "::tcltest::test"] {
         assert_w210_reads(
             &body.replace("TEST", head),
