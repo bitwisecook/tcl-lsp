@@ -26,3 +26,5 @@ The fixture and pinned file and stdin records are `rust/tcl-vm/tests/data/tclsh_
 Fresh products on `a0cc8659b` matched all 20 stdout, stderr and status comparisons against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, covering the archived report and the complete store-error fixture. The fresh Tcl 9.0 CLI probe exited 0 with a W211 hint on the scalar control and one suppressed optimiser entry. [Archived control](chunk-10/archived-2349-comparison.json) [Expanded control](chunk-10/pinned-2349-comparison.json) [Probe](chunk-10/fresh-2349-probe.log)
 
 `make rust-check` passed on `de2fbd76b`, including all 393 WASM command-backing checks. `make prep-pr` is running on the same head.
+
+Both local gates passed on `de2fbd76b` with all 30 smoke tests. Full TclVM and standalone suites are in progress.
