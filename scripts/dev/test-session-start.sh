@@ -100,6 +100,16 @@ case "$url" in
     *) printf 'tampered wasmtime\n' > "$out" ;;
 esac
 CURL
+cat > "$fake_bin/tar" <<'TAR'
+#!/bin/sh
+set -eu
+if [ -n "${SESSION_START_TEST_TAR_MARKER:-}" ]; then
+    touch "$SESSION_START_TEST_TAR_MARKER"
+    exit 1
+fi
+exec "$SESSION_START_TEST_REAL_TAR" "$@"
+TAR
+real_tar="$(command -v tar)"
 for tool in rsync xz sleep; do
     printf '#!/bin/sh\nexit 0\n' > "$fake_bin/$tool"
 done
@@ -112,6 +122,7 @@ run_hook() {
     env CLAUDE_CODE_REMOTE=true CLAUDE_PROJECT_DIR="$fixture" \
         SESSION_START_STEPS="$1" PATH="$fake_bin:$PATH" \
         SESSION_START_TEST_TCLLIB_ARCHIVE="${2:-}" \
+        SESSION_START_TEST_TAR_MARKER="${3:-}" SESSION_START_TEST_REAL_TAR="$real_tar" \
         bash "$fixture/.claude/hooks/session-start.sh" >"$out_json" 2>"$work/stderr" || status=$?
     [ "$status" -eq 0 ] || fail "[$1] hook exited $status; it must exit 0 so the report is read"
     if ! jq -se 'length == 1 and (.[0] | type == "object")' "$out_json" >/dev/null 2>&1; then
@@ -147,9 +158,10 @@ if run_hook install_wasmtime; then
 fi
 
 printf 'tampered tcllib\n' > "$work/tcllib-tampered.tar.gz"
-if run_hook install_tcllib "$work/tcllib-tampered.tar.gz"; then
+if run_hook install_tcllib "$work/tcllib-tampered.tar.gz" "$work/tar-called"; then
     expect_message tcllib-mismatch "install_tcllib: tcllib 2.0 not installed: SHA-256 MISMATCH"
 fi
+[ ! -e "$work/tar-called" ] || fail "[tcllib mismatch] tar was called before verification"
 [ ! -e "$fixture/tmp/tcllib-2.0" ] || fail "[tcllib mismatch] an unverified download was installed"
 
 if run_hook "install_tcllib setup_tcl_library"; then
