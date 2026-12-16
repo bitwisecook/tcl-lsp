@@ -16,6 +16,7 @@
 // Usage: `npm run build` (from rust/bigip-report-gen/frontend).
 
 import * as esbuild from "esbuild";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,6 +103,11 @@ function sync() {
   copyFileSync(join(templatesDir, "input.html"), join(pyTemplates, "input.html"));
 }
 
+execFileSync(
+  process.platform === "win32" ? "python" : "python3",
+  [join(vendorDir, "prepare_query_wasm.py")],
+  { stdio: "inherit" },
+);
 await build();
 sync();
 console.log("shared report front-end: built dist/ and synced into py/f5report");

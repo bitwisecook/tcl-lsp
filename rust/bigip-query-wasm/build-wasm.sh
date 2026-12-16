@@ -17,9 +17,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Build the wasm32 query engine and vendor the artifacts into the f5report
-# Python package, so `f5report` can embed a live in-browser query console
-# without needing the wasm toolchain at report-generation time.
+# Build the wasm32 query engine and its JavaScript glue for release packaging.
 #
 # Use the artifact toolchain documented in the report assets README.
 set -euo pipefail
@@ -36,21 +34,27 @@ fi
 
 case "$(rustc --version)" in
     'rustc 1.100.1 '*) ;;
-    *) echo "the checked-in query WASM uses Rust 1.100.1" >&2; exit 1 ;;
+    *) echo "the pinned query WASM uses Rust 1.100.1" >&2; exit 1 ;;
 esac
 if [ "$(wasm-bindgen --version)" != "wasm-bindgen 0.2.130" ]; then
-    echo "the checked-in query WASM uses wasm-bindgen-cli 0.2.130" >&2
+    echo "the pinned query WASM uses wasm-bindgen-cli 0.2.130" >&2
     exit 1
 fi
 case "$(wasm-opt --version)" in
     'wasm-opt version 134'|'wasm-opt version 134 '*) ;;
-    *) echo "the checked-in query WASM uses Binaryen 134.a" >&2; exit 1 ;;
+    *) echo "the pinned query WASM uses Binaryen 134.a" >&2; exit 1 ;;
 esac
 
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../../scripts/dev/wasm-cc-env.sh
 . "$here/../../scripts/dev/wasm-cc-env.sh"
 vendor="$here/../bigip-report-gen/assets"
+dist="$here/dist"
+if "$check"; then
+    python3 "$vendor/prepare_query_wasm.py"
+else
+    mkdir -p "$dist"
+fi
 target="${CARGO_TARGET_DIR:-"$here/target"}"
 case "$target" in
     /*) ;;
@@ -63,7 +67,7 @@ wasm_cc_prepare
 compiler_version="$(wasm_cc_run "$CC_wasm32_unknown_unknown" --version)"
 case "$compiler_version" in
     'clang version 23.1.0-wasi-sdk (https://github.com/llvm/llvm-project 895aa2c896ada719451be2e3673c83da8ddf1141)'*) ;;
-    *) echo "the checked-in query WASM uses the clang from WASI SDK 34.0" >&2; exit 1 ;;
+    *) echo "the pinned query WASM uses the clang from WASI SDK 34.0" >&2; exit 1 ;;
 esac
 
 # Rust includes the location of panics in release modules. Apply the same
@@ -148,11 +152,11 @@ status=0
 for asset in f5query_wasm.js f5query_wasm_bg.wasm; do
     if "$check"; then
         if ! cmp -s "$out/$asset" "$vendor/$asset"; then
-            printf 'Stale report asset %s; rerun %s and commit the regenerated file.\n' "$asset" "$0" >&2
+            printf 'Stale report asset %s; rerun %s, publish the pair and update the release pins.\n' "$asset" "$0" >&2
             status=1
         fi
     else
-        cp "$out/$asset" "$vendor/$asset"
+        cp "$out/$asset" "$dist/$asset"
     fi
 done
 exit "$status"
