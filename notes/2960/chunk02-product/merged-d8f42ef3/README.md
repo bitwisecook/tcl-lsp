@@ -1,0 +1,7 @@
+# C10 verified on merged rust
+
+PR #3075 merged at `d8f42ef360ebf7ad21a0b610b485fb35a543c12b`. The isolated worktree built `tcl-cli` and `tcl-lsp-server` from an empty Cargo target. Each product probe required a fresh binary; CLI reports include suppression state, and LSP reports are settled. [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49929897376) · [Exact review](https://github.com/bitwisecook/tcl-lsp/pull/3075#issuecomment-7788992573) · [Clean build](build.log) · [Binary hashes](binary-hashes.txt)
+
+The exact a0/a3 reference runs matched all ten outcomes on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Both products agree on all ten case/profile pairs with zero suppressed W210. The complete list in a0 is clear. The shortened list in a3 leaves `msg` unset and reports the actual `$msg` read at CLI 18:12 and zero-based LSP 17:11. [Native table](native/results.tsv) · [Paired product table](product/results.tsv)
+
+The two minimal duplicate-formal controls also agree across five profiles. The first name is bound and the second-name read warns in CLI and LSP. The corrected legacy a3 fixture reports one unsuppressed W210 at 12:12 on every profile; the two-name fixture is clear. The pinned shells match all twenty supplemental duplicate-formal and legacy cases. [Paired duplicate-formal receipts](duplicate-formal/) · [Legacy CLI report](legacy-control.json) · [Supplemental native table](native-supplemental/results.tsv)

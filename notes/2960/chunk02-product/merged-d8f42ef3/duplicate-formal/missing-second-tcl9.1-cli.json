@@ -1,0 +1,56 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl",
+    "mtime": "2026-12-16T23:37:21Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/registry_axes.rs",
+    "newest_source_mtime": "2026-12-16T23:31:57Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.1",
+      "command": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/chunk02-merged-2960-d8f42ef3.V1oU38/duplicate-formal/fixtures/missing-second/missing-second.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-merged-2960-d8f42ef3.V1oU38/duplicate-formal/fixtures/missing-second/missing-second.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/chunk02-merged-2960-d8f42ef3.V1oU38/duplicate-formal/fixtures/missing-second/missing-second.tcl",
+      "dialect": "tcl9.1",
+      "line1": 6,
+      "col1": 12,
+      "line0": 5,
+      "col0": 11,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'second' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/chunk02-merged-2960-d8f42ef3.V1oU38/duplicate-formal/fixtures/missing-second/missing-second.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

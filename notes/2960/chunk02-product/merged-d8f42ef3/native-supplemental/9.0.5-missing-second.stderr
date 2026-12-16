@@ -1,0 +1,9 @@
+can't read "second": no such variable
+    while executing
+"return $second"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+    invoked from within
+"puts [p]"
+    (file "/workspace/tcl-lsp-chunk02-audit/notes/2960/chunk02-product/candidate-e44f76bc/minimal-fixtures/missing-second.tcl" line 8)

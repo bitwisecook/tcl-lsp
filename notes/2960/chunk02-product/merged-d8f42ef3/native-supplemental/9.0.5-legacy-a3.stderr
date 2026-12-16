@@ -1,0 +1,9 @@
+can't read "msg": no such variable
+    while executing
+"return $msg"
+    (procedure "infoErrorProc" line 6)
+    invoked from within
+"infoErrorProc "a\nb""
+    invoked from within
+"puts [infoErrorProc "a\nb"]"
+    (file "/workspace/tcl-lsp-chunk02-audit/notes/2960/chunk02-product/legacy-ci-control/legacy-a3.tcl" line 14)

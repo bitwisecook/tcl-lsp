@@ -1,0 +1,23 @@
+{
+  "head": "d8f42ef360ebf7ad21a0b610b485fb35a543c12b",
+  "binaries": [
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl",
+      "mtime": "2026-12-16T23:37:21Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/registry_axes.rs",
+      "newest_source_mtime": "2026-12-16T23:31:57Z"
+    },
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T23:37:21Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/registry_axes.rs",
+      "newest_source_mtime": "2026-12-16T23:31:57Z"
+    }
+  ],
+  "fixtures": {
+    "a0": "3b9a8578aa80a6dfe722736c14ee114e26db48317159682d49a9197e184c2008",
+    "a3": "d36da0e574ba4d706c74b0cf1dfda5935e2f1755156689d6ff21863beb8937f9"
+  }
+}

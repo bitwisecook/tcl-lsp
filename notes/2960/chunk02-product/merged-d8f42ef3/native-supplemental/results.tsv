@@ -1,0 +1,21 @@
+patchlevel	fixture	exit status	stdout	stderr first line
+8.4.20	bound-first.tcl	0	'1\n'	∅
+8.4.20	missing-second.tcl	1	''	can't read "second": no such variable
+8.4.20	legacy-a0.tcl	0	'\n\n'	∅
+8.4.20	legacy-a3.tcl	1	''	can't read "msg": no such variable
+8.5.19	bound-first.tcl	0	'1\n'	∅
+8.5.19	missing-second.tcl	1	''	can't read "second": no such variable
+8.5.19	legacy-a0.tcl	0	'\n\n'	∅
+8.5.19	legacy-a3.tcl	1	''	can't read "msg": no such variable
+8.6.18	bound-first.tcl	0	'1\n'	∅
+8.6.18	missing-second.tcl	1	''	can't read "second": no such variable
+8.6.18	legacy-a0.tcl	0	'\n\n'	∅
+8.6.18	legacy-a3.tcl	1	''	can't read "msg": no such variable
+9.0.5	bound-first.tcl	0	'1\n'	∅
+9.0.5	missing-second.tcl	1	''	can't read "second": no such variable
+9.0.5	legacy-a0.tcl	0	'\n\n'	∅
+9.0.5	legacy-a3.tcl	1	''	can't read "msg": no such variable
+9.1.0	bound-first.tcl	0	'1\n'	∅
+9.1.0	missing-second.tcl	1	''	can't read "second": no such variable
+9.1.0	legacy-a0.tcl	0	'\n\n'	∅
+9.1.0	legacy-a3.tcl	1	''	can't read "msg": no such variable

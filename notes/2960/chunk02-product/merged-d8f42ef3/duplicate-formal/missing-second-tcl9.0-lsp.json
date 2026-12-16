@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T23:37:21Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/registry_axes.rs",
+    "newest_source_mtime": "2026-12-16T23:31:57Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-merged-2960-d8f42ef3.V1oU38/duplicate-formal/fixtures/missing-second",
+  "file": "missing-second.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "missing-second.tcl",
+        "line0": 5,
+        "col0": 11,
+        "end_line0": 5,
+        "end_col0": 18,
+        "text": "$second",
+        "line1": 6,
+        "col1": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'second' is read before it is set"
+      }
+    ]
+  }
+}
