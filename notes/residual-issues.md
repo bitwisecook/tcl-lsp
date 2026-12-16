@@ -131,7 +131,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2546](https://github.com/bitwisecook/tcl-lsp/issues/2546) | P20 |
 | [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658) | C3 |
 | [#2823](https://github.com/bitwisecook/tcl-lsp/issues/2823) | C178 |
-| [#2911](https://github.com/bitwisecook/tcl-lsp/issues/2911) | C186, C223, C225, C227, C229 |
+| [#2911](https://github.com/bitwisecook/tcl-lsp/issues/2911) | C223, C225 (C186, C227 and C229 verified complete via #2927) |
 
 ## Earlier fixes recorded in the audit
 
