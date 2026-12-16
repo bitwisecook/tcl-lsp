@@ -14,6 +14,9 @@ Both local gates passed at `56f563db8`, including all 30 smoke tests. The standa
 
 [PR #3049](https://github.com/bitwisecook/tcl-lsp/pull/3049) targets `rust` from `1087e1f89`, which merges `32922c361`. Both local gates passed again on that exact head, with 30 smoke tests. The targeted registry, iRule-test, TclVM, regex and shared command Rust suites passed 1,662 tests.
 
+
+The first CI run failed a registry invariant that used Tcl 9.0 as its inventory of builtins. The test now checks all supported releases and retains the backing requirement for release-appropriate core builtins such as Tcl 8 `case`. The updated registry suite passed all 43 tests. Both local gates also passed at `27b3e1bb0fe8b40d1db9ad848a725f90daf40067`, including all 30 smokes. The two issue-report tests that differ under Cloud root discovery passed in GitHub CI. [First CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/49817609797) [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49828031139)
+
 ## Commands
 
 From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.
