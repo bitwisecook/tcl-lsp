@@ -385,11 +385,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T12:52Z
+- Last check-in: 2026-12-16T12:54Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: C86 / #2593 (starting, issue-report path redaction)
-- Branches & PRs: `codex/2.2.8-15-2593` (planned)
-- Touching:
+- Branches & PRs: `codex/2.2.8-15-2593` (WIP regression `cee940395`; red run provisioning dependencies)
+- Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86)
 - Merged & replayed:
 - Questions:
 - Answers:
