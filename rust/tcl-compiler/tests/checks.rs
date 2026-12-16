@@ -2834,6 +2834,29 @@ mod undescribed_script_word_bindings_no_false_w210 {
         }
     }
 
+    #[test]
+    fn tcltest_keeps_initial_loop_entry_and_opaque_caller_scripts() {
+        for (body, expected) in [
+            ("while {1} {set found 1; break}; list $found", 0),
+            ("while {0} {set found 1}; list $found", 1),
+            ("while {1} {break; set found 1}; list $found", 1),
+            ("for {} {1} {} {set found 1; break}; list $found", 0),
+            ("eval {set found} 1; list $found", 0),
+            ("list $found; eval {set found} 1", 1),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test path {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+            assert!(
+                warnings.iter().all(|(m, _, _)| m.contains("found")),
+                "{src}: {warnings:?}"
+            );
+        }
+    }
+
     /// The control: a name the word never binds is still a read of this
     /// frame, because an unknown command may `uplevel` the script.
     #[test]
