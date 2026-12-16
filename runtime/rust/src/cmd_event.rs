@@ -28,7 +28,7 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 
@@ -59,8 +59,8 @@ fn err(interp: &mut Interp, m: &[u8]) -> Code {
 const AFTER_SUBCOMMANDS: &[&[u8]] = &[b"cancel", b"idle", b"info"];
 
 /// `after ms ?script ...?` / `after idle ?script ...?` / `after cancel id|script`
-/// / `after info ?id?`. With a bare `after ms` (no script) it processes events
-/// until `ms` has elapsed (a delay). Multiple script args are concatenated as a
+/// / `after info ?id?`. A bare `after ms` sleeps without processing events.
+/// Multiple script args are concatenated as a
 /// command prefix (C joins them with spaces).
 fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
@@ -316,31 +316,17 @@ fn run_event(
     });
 }
 
-/// Bare `after ms`: block, servicing events, until `ms` has elapsed.
 fn delay(interp: &mut Interp, ms: u64) -> Code {
-    let end = deadline_after(ms);
-    while Instant::now() < end {
-        if interp.ready_event_queue().is_empty() {
-            let remaining = end.saturating_duration_since(Instant::now());
-            std::thread::sleep(remaining.min(Duration::from_millis(50)));
-        } else if process_one(interp) == Code::Error {
-            return Code::Error;
+    match event::wait(Duration::from_millis(ms)) {
+        Ok(()) => {
+            interp.set_result_bytes(b"");
+            Code::Ok
         }
+        Err(error) => interp.report_cmd_error(error),
     }
-    interp.set_result_bytes(b"");
-    Code::Ok
 }
 
 // helpers
-
-/// The instant `ms` milliseconds from now; a delay past what the clock can
-/// represent saturates instead of overflowing the clock.
-fn deadline_after(ms: u64) -> Instant {
-    let now = Instant::now();
-    now.checked_add(Duration::from_millis(ms))
-        .or_else(|| now.checked_add(Duration::from_secs(u64::from(u32::MAX))))
-        .unwrap_or(now)
-}
 
 fn join_args(args: &[*mut TclObj]) -> Vec<u8> {
     let mut out = Vec::new();

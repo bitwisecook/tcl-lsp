@@ -36,7 +36,7 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 use tcl_runtime_api::{Code, Completion};
@@ -124,7 +124,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             };
             let ms = u64::try_from(ms).unwrap_or(0);
             if args.len() == 1 {
-                // Bare delay: block, servicing events, until `ms` elapses.
+                // Bare delay: sleep without processing events.
                 return delay(vm, ms);
             }
             let script = join_args(&args[1..]);
@@ -253,18 +253,11 @@ fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
     None
 }
 
-/// Bare `after ms`: block, servicing events, until `ms` has elapsed.
 fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
-    let end = Instant::now() + Duration::from_millis(ms);
-    while Instant::now() < end {
-        if vm.events.is_empty() {
-            let remaining = end.saturating_duration_since(Instant::now());
-            std::thread::sleep(remaining.min(Duration::from_millis(50)));
-        } else {
-            process_one(vm);
-        }
+    match event::wait(Duration::from_millis(ms)) {
+        Ok(()) => ok(Value::empty()),
+        Err(error) => vm.cmd_error(error),
     }
-    ok(Value::empty())
 }
 
 fn run_event(
