@@ -11902,6 +11902,29 @@ fn analyse_no_w123_for_user_proc() {
 }
 
 #[test]
+fn w123_fires_between_a_deletion_and_a_later_recreation_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `first`, `1`, `revived`: the caught call
+    // runs after the deletion and before the procedure is recreated.
+    let src = "proc helper {} {return first}\nputs [helper]\nrename helper {}\n\
+               puts [catch {helper}]\nproc helper {} {return revived}\nputs [helper]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl");
+    let lines: Vec<u32> = r
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| d.span.start())
+        .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        vec![3],
+        "only the deleted interval is unknown: {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
 fn analyse_no_w123_for_qualified_command_name() {
     // Qualified names (``a::b``) skip W123 — defer to
     // per-namespace logic.
