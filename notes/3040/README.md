@@ -31,3 +31,5 @@ The expanded control at `f1b2993f3` pins the five compiled dict mutations and di
 Fresh products built from `1af5c7886` agree with C Tcl on all ten comparisons of the expanded ensemble and mutation-arity control. The TclVM collections suite passes all 69 tests, including the two original failures. The full suites and release gates are pending on the updated candidate. [Fresh comparisons](chunk-10/dict-mutator-arity-green.json)
 
 At `1af5c7886`, the full `tcl-cmd-core` and TclVM suites passed 2,001 tests and doctests across 73 targets with zero ignored, including both WASM coroutine executions and the full pinned shell harness. The standalone owner suite is running. [Test results](owner-vm-1af5c7886.txt)
+
+The full standalone suite found two library-test failures on `1af5c7886`. The new dict ensemble reported correct backing but lacked intrinsic guard attestation, and the backing test still expected `::tcl::dict::get` to be absent. The fail-first rollback and retargeting control is pushed at `db313c942` on `5fef6418a`.
