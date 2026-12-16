@@ -5751,29 +5751,19 @@ impl Analyser {
 
     fn factory_path_is_unshadowed(&self, factory: &str, namespace: &str, at: u32) -> bool {
         let body = self.result.innermost_definition_body_span(at);
-        let local = crate::naming::qualify(namespace, factory);
-        let local_instance =
-            || super::indirection::live_instance_at_slot(&self.result, &local, at, body);
+        let resolves_to_factory = |entries: &[String]| {
+            crate::naming::command_resolution_candidates(namespace, entries, factory)
+                .iter()
+                .find_map(|name| self.factory_candidate_matches(name, factory, at, body))
+                .unwrap_or(true)
+        };
         if factory.starts_with("::") {
-            return !local_instance();
+            return resolves_to_factory(&[]);
         }
         self.result
             .namespace_path_history
             .possible_paths(namespace, at, body)
-            .all(|path| {
-                path.is_some_and(|entries| {
-                    if entries.is_empty() {
-                        !local_instance()
-                    } else {
-                        crate::naming::command_resolution_candidates(namespace, entries, factory)
-                            .iter()
-                            .find_map(|name| {
-                                self.factory_candidate_matches(name, factory, at, body)
-                            })
-                            .unwrap_or(true)
-                    }
-                })
-            })
+            .all(|path| path.is_some_and(resolves_to_factory))
     }
 
     /// Classify an occupied path candidate against the original factory spec.
@@ -5793,11 +5783,12 @@ impl Analyser {
         if matches!(&verdict, HeadVerdict::Builtin(target) if target == name)
             || matches!(verdict, HeadVerdict::Unknown)
         {
-            let class_live = self.result.all_classes.get(name).is_some_and(|class| {
-                let defined_at = class.name_span.start();
-                super::indirection::in_effect(&self.result, defined_at, at)
-                    && self.fact_live_for_call(name, defined_at, at)
-            });
+            let class_live = super::indirection::class_command_declaration(&self.result, name)
+                .is_some_and(|class| {
+                    let defined_at = class.name_span.start();
+                    super::indirection::in_effect_within(defined_at, at, body)
+                        && self.fact_live_for_call(name, defined_at, at)
+                });
             let binding_live = super::indirection::binding_offset_at(&self.result, name, at)
                 .is_some_and(|bound_at| self.fact_live_for_call(name, bound_at, at));
             if class_live || binding_live || self.live_proc_binding(name, at) {

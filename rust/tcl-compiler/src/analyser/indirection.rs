@@ -335,6 +335,17 @@ pub(super) fn live_instance_at_slot(
     )
 }
 
+/// A declaration that installs the class command in this slot.
+pub(super) fn class_command_declaration<'a>(
+    result: &'a AnalysisResult,
+    name: &str,
+) -> Option<&'a super::types::ClassDef> {
+    result
+        .all_classes
+        .get(name)
+        .filter(|class| !class.via_define && !class.name_span.is_empty())
+}
+
 fn receiver_slot<'a>(
     result: &'a AnalysisResult,
     name: &str,
@@ -362,10 +373,7 @@ fn receiver_slot<'a>(
     let proc = result
         .proc_def_in_effect_at(name, offset)
         .map(|def| (def.name_span.start(), Known(OtherCommand)));
-    let class = result
-        .all_classes
-        .get(name)
-        .filter(|class| !class.via_define && !class.name_span.is_empty());
+    let class = class_command_declaration(result, name);
     let class_declaration =
         class.map(|class| (class.name_span.start(), Known(Class(&class.qualified_name))));
     let indirection = binding_offset_at(result, name, offset).map(|at| (at, Indirect));
