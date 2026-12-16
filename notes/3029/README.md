@@ -32,3 +32,7 @@ tclsh9.0 "$fixture"
 "$CARGO_TARGET_DIR/debug/tclvm" --tcl-version 9.0 "$fixture"
 "$CARGO_TARGET_DIR/debug/examples/run_script" --quiet --tcl-version 9.0 "$fixture"
 ```
+
+## Synced release gates
+
+`make rust-check` and `make prep-pr` passed on `d01313a67` with `rust` at `32922c361`. All 30 smoke tests passed. Full touched suites and the refreshed product probe are underway.

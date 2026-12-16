@@ -36,3 +36,11 @@ tclsh9.0 "$fixture"
 ## PR candidate
 
 [PR #3050](https://github.com/bitwisecook/tcl-lsp/pull/3050) targets `rust` from `ba89ac272`. Both release gates passed on that synced head. The fresh TclVM and standalone builds repeated all 24 applicable comparisons and preserved the four legacy refusals. The fresh Tcl 9.0 diagnostic probe returned zero diagnostics and one suppressed optimiser entry. The full touched suites passed before syncing the two BIG-IP-only upstream changes, with 2,002 shared-command and TclVM tests and 1,037 standalone tests, including the WASM coroutine tests. CI and review are pending.
+
+## Review replay
+
+[Review](https://github.com/bitwisecook/tcl-lsp/pull/3050#discussion_r4947450468) found a one-shot cancellation escaping the handler of an existing invocation error. On the first PR head, both products report `canceled` when a parent alias cancels the child and then raises `original`. The Tcl 8.6.18, 9.0.5 and 9.1.0 oracles continue through the catch with `1 original` and `PARENT ORIGINAL`. The shared regression also checks Tcl return and custom completion codes.
+
+The `e1270367c` products consume the one-shot signal for the existing exception. The separate unwind control covers catch stores, skipped handler bodies, and `try`'s `-during` chain received by the parent. Both fresh products match Tcl's stdout, stderr and status in all 20 new comparisons on the five pinned releases. Both products also repeat the 24 original exact comparisons and the four legacy option refusals. [Exceptional completions](review/interp_cancel_completion.tcl) [Unwind options](review/interp_cancel_unwind_options.tcl) [Raw replay](review/results.json)
+
+The [review reply](https://github.com/bitwisecook/tcl-lsp/pull/3050#discussion_r4947887148) records the follow-up and the thread is resolved. Exact-head local gates and CI are pending.
