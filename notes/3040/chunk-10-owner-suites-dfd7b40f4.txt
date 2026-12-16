@@ -1,0 +1,5 @@
+workspace: 3775 passed, 0 failed, 0 ignored across 98 targets
+test vm_coroutines_run_on_wasm32 ... ok
+test vm_wasm_crate_runs_coroutines_via_abi ... ok
+test result: ok. 283 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.80s
+standalone: 1038 passed, 0 failed, 0 ignored across 30 targets

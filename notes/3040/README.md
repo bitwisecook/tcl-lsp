@@ -39,3 +39,5 @@ At `dfd7b40f4` the standalone guard validates the live shipped map and the ident
 The synced dict candidate `dfd7b40f4` passed its exact `make rust-check` with zero backing disagreements among 393 core commands. Prep-pr is at the smoke compilation phase. [Rust gate](chunk-10-rust-check-dfd7b40f4.txt)
 
 All 30 prep-pr smoke tests passed on `dfd7b40f4`. The refreshed shared-command, TclVM, registry, xtask and standalone owner suites are running on the same head before the final pinned products and fresh CLI probe. [Smoke result](chunk-10-prep-pr-dfd7b40f4.txt)
+
+The full owner suites on `dfd7b40f4` passed 3,775 workspace tests across 98 targets and 1,038 standalone tests across 30 targets. They include the 283 xtask tests, both WASM coroutine executions, the pinned Tcl shell harnesses and the canonical dict target guard. [Owner suite results](chunk-10-owner-suites-dfd7b40f4.txt)
