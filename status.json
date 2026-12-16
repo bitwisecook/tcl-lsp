@@ -2122,7 +2122,7 @@
   },
   "3000": {
     "status": "investigating",
-    "note": "Tracks C36, C56, C57, C66, C67, C165. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C36, C56, C57, C66, C67, C165. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 collected a fresh baseline from both runtimes at 32922c361 against seven C Tcl builds. See [the fixture and transcripts](notes/3000/chunk-12/README.md). C36, C56, C57, C66 and C165 still have representation differences. The warmed ASCII C67 control agrees; the exact length-cache path remains to verify."
   },
   "3001": {
     "status": "investigating",
