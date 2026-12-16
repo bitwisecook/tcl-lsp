@@ -89,5 +89,6 @@ rust/bigip-report-gen/python/deploy/report-pyz.yml
 .github/workflows/github-pages.yml
 .github/workflows/report-pyz.yml
 rust/bigip-conf-tree-rs.rev
+rust/bigip-archive-rs.rev
 scripts/dev/sync-bigip-control-rs.sh
 rust/bigip-control-rs.rev

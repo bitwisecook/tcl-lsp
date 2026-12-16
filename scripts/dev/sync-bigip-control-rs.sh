@@ -64,4 +64,5 @@ fetch_pinned_dependency() (
 )
 
 fetch_pinned_dependency bigip-conf-tree-rs
+fetch_pinned_dependency bigip-archive-rs
 fetch_pinned_dependency bigip-control-rs

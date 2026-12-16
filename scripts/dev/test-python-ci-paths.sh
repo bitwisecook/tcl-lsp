@@ -59,7 +59,11 @@ for package in $local_packages; do
             directory=rust/bigip-report-gen/rust
             package_root=rust/bigip-report-gen
             ;;
-        bigip-archive|bigip-conf-tree|bigip-object)
+        bigip-archive|bigip-archive-input)
+            directory=rust/.deps/bigip-archive-rs/crates/$package
+            package_root=$directory
+            ;;
+        bigip-conf-tree|bigip-object)
             directory=rust/.deps/bigip-conf-tree-rs/crates/$package
             package_root=$directory
             ;;

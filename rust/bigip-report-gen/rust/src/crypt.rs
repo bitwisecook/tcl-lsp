@@ -33,7 +33,7 @@
 //! |---|---|---|
 //! | `$6$` | SHA-512-crypt | [`sha_crypt`] (`RustCrypto`) |
 //! | `$5$` | SHA-256-crypt | [`sha_crypt`] (`RustCrypto`) |
-//! | `$1$` | MD5-crypt (FreeBSD/glibc) | implemented below, on the plain MD5 digest |
+//! | `$1$` | MD5-crypt (FreeBSD/glibc) | [`pwhash`] |
 //!
 //! `$6$`/`$5$` are what a current BIG-IP (TMOS 11+, glibc `libcrypt`) stores
 //! for `auth user … encrypted-password` and for `/etc/shadow` entries in a
@@ -59,7 +59,6 @@
 //! passphrases), never the local-account login hash, so it never appears in
 //! `encrypted-password` and is out of scope here.
 
-use md5::{Digest, Md5};
 use sha_crypt::password_hash;
 use sha_crypt::{PasswordVerifier, ShaCrypt};
 
@@ -97,7 +96,7 @@ pub fn verify(stored: &str, candidate: &str) -> Verdict {
     }
 
     if let Some(rest) = stored.strip_prefix("$1$") {
-        return match md5_crypt_verify(rest, candidate) {
+        return match md5_crypt_verify(stored, rest, candidate) {
             Some(true) => Verdict::Match,
             Some(false) => Verdict::NoMatch,
             None => Verdict::Unsupported,
@@ -119,120 +118,20 @@ pub fn verify(stored: &str, candidate: &str) -> Verdict {
     Verdict::Unsupported
 }
 
-/// Split a `$1$salt` remainder (after the `$1$` prefix has been stripped)
-/// into `(salt, has_trailing_hash)`. The salt is at most 8 characters, up to
-/// the next `$` (or end of string).
-fn split_md5_salt(rest: &str) -> (&str, bool) {
-    match rest.split_once('$') {
-        Some((salt, _)) => (&salt[..salt.len().min(8)], true),
-        None => (&rest[..rest.len().min(8)], false),
-    }
-}
-
-/// Verify `candidate` against a `$1$salt$hash` MD5-crypt string (with the
-/// `$1$` prefix already stripped). Returns `None` when `rest` doesn't carry a
-/// trailing `$hash` field (malformed — fail closed).
-fn md5_crypt_verify(rest: &str, candidate: &str) -> Option<bool> {
-    let (salt, has_hash) = split_md5_salt(rest);
-    if !has_hash {
+/// Validate the legacy wire format before asking `pwhash` to compare it.
+fn md5_crypt_verify(stored: &str, rest: &str, candidate: &str) -> Option<bool> {
+    let (salt, checksum) = rest.split_once('$')?;
+    let valid_character =
+        |character: u8| character.is_ascii_alphanumeric() || matches!(character, b'.' | b'/');
+    if salt.len() > pwhash::md5_crypt::MAX_SALT_LEN
+        || !salt.bytes().all(valid_character)
+        || checksum.len() != 22
+        || !checksum.bytes().all(valid_character)
+        || !matches!(checksum.as_bytes().last(), Some(b'.' | b'/' | b'0' | b'1'))
+    {
         return None;
     }
-    let computed = md5_crypt(candidate.as_bytes(), salt.as_bytes());
-    let stored_hash = rest.split_once('$').map(|(_, h)| h)?;
-    // Plain, non-secret-length string comparison: the *inputs* being compared
-    // (a derived hash and a stored hash) are not the secret being protected
-    // (the password) — this mirrors `sha_crypt`'s own non-constant-time
-    // dev-dependency-free path for the `$5$`/`$6$` MCF string compare and the
-    // module doc's "no timing hardening needed for a local, offline batch
-    // compare" scope note.
-    Some(computed == stored_hash)
-}
-
-/// The `crypt(3)`/FreeBSD/glibc MD5-crypt algorithm (RFC-less but
-/// long-standing de facto standard, `$1$` scheme), computing only the final
-/// hash field (the caller already has the salt).
-///
-/// This is the well-known Poul-Henning Kamp algorithm shipped by FreeBSD and
-/// glibc since the 1990s; there is no maintained pure-Rust crate for it (see
-/// the module doc), so it is implemented here directly on the plain MD5
-/// digest and validated in tests against real `crypt(3)` output (`python3
-/// -c 'import crypt; crypt.crypt(...)'` on glibc).
-fn md5_crypt(password: &[u8], salt: &[u8]) -> String {
-    const MAGIC: &[u8] = b"$1$";
-
-    let mut ctx = Md5::new();
-    ctx.update(password);
-    ctx.update(MAGIC);
-    ctx.update(salt);
-
-    let mut ctx1 = Md5::new();
-    ctx1.update(password);
-    ctx1.update(salt);
-    ctx1.update(password);
-    let mut alt: [u8; 16] = ctx1.finalize().into();
-
-    let mut remaining = password.len();
-    while remaining > 0 {
-        let take = remaining.min(16);
-        ctx.update(&alt[..take]);
-        remaining -= take;
-    }
-
-    let mut i = password.len();
-    while i != 0 {
-        if i & 1 != 0 {
-            ctx.update([0u8]);
-        } else {
-            ctx.update(&password[..1]);
-        }
-        i >>= 1;
-    }
-    alt = ctx.finalize().into();
-
-    for i in 0..1000 {
-        let mut c = Md5::new();
-        if i & 1 != 0 {
-            c.update(password);
-        } else {
-            c.update(alt);
-        }
-        if i % 3 != 0 {
-            c.update(salt);
-        }
-        if i % 7 != 0 {
-            c.update(password);
-        }
-        if i & 1 != 0 {
-            c.update(alt);
-        } else {
-            c.update(password);
-        }
-        alt = c.finalize().into();
-    }
-
-    // The final permutation + custom base64 ("itoa64") encoding, in the
-    // fixed byte-triple order the reference implementation uses.
-    let mut out = String::with_capacity(22);
-    let groups: [(usize, usize, usize); 5] =
-        [(0, 6, 12), (1, 7, 13), (2, 8, 14), (3, 9, 15), (4, 10, 5)];
-    for (a, b, c) in groups {
-        let v = (u32::from(alt[a]) << 16) | (u32::from(alt[b]) << 8) | u32::from(alt[c]);
-        to64(v, 4, &mut out);
-    }
-    to64(u32::from(alt[11]), 2, &mut out);
-    out
-}
-
-/// The MD5-crypt "itoa64" alphabet — not standard base64.
-const ITOA64: &[u8] = b"./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-
-/// Append `count` `itoa64` characters (least-significant 6 bits first) of
-/// `value` to `out`.
-fn to64(mut value: u32, count: usize, out: &mut String) {
-    for _ in 0..count {
-        out.push(ITOA64[(value & 0x3f) as usize] as char);
-        value >>= 6;
-    }
+    Some(pwhash::md5_crypt::verify(candidate, stored))
 }
 
 #[cfg(test)]
@@ -244,10 +143,25 @@ mod tests {
 
     #[test]
     fn md5_crypt_matches_glibc() {
-        assert_eq!(md5_crypt(b"default", b"abcdefgh"), "9aR4aM1iehMtluq/alSdu0");
-        assert_eq!(md5_crypt(b"admin", b"saltsalt"), "Y3BMhxQHmg7scgLILa56u1");
-        assert_eq!(md5_crypt(b"", b"abcdefgh"), "M55TzYaaccxVGbptZWaxX/");
-        assert_eq!(md5_crypt(b"default", b""), "cVmNS3JBcYsfcdsZnqCys0");
+        for (hash, password) in [
+            ("$1$abcdefgh$9aR4aM1iehMtluq/alSdu0", "default"),
+            ("$1$saltsalt$Y3BMhxQHmg7scgLILa56u1", "admin"),
+            ("$1$abcdefgh$M55TzYaaccxVGbptZWaxX/", ""),
+            ("$1$$cVmNS3JBcYsfcdsZnqCys0", "default"),
+        ] {
+            assert_eq!(verify(hash, password), Verdict::Match);
+        }
+    }
+
+    #[test]
+    fn malformed_md5_crypt_salt_and_checksum_are_unsupported() {
+        for hash in [
+            "$1$abcdefgé$9aR4aM1iehMtluq/alSdu0",
+            "$1$abcdefgh$short",
+            "$1$abcdefgh$9aR4aM1iehMtluq/alSduA",
+        ] {
+            assert_eq!(verify(hash, "default"), Verdict::Unsupported);
+        }
     }
 
     #[test]

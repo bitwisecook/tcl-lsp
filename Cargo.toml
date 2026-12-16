@@ -95,6 +95,7 @@ members = [
 ]
 exclude = [
     "rust/.deps/bigip-conf-tree-rs",
+    "rust/.deps/bigip-archive-rs",
     "rust/.deps/bigip-control-rs",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
