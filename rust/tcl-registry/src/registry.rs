@@ -12107,6 +12107,40 @@ mod tests {
         );
     }
 
+    #[test]
+    fn inline_definition_member_bodies_are_stored() {
+        use crate::hover::ScriptTiming::{Deferred, SameInvocation};
+
+        let registry = CommandRegistry::build_default();
+        for definer in ["oo::define", "clay::define", "tool::define"] {
+            assert_eq!(
+                registry.script_timing(definer, &["Class", "error stop"], 1, None),
+                Some(SameInvocation)
+            );
+            for (words, body) in [
+                (&["Class", "constructor", "", "error stop"][..], 3),
+                (&["Class", "destructor", "error stop"][..], 2),
+                (&["Class", "method", "m", "", "error stop"][..], 4),
+                (&["Class", "self", "method", "m", "", "error stop"][..], 5),
+            ] {
+                assert_eq!(
+                    registry.script_timing(definer, words, body, None),
+                    Some(Deferred),
+                    "{definer} {words:?}"
+                );
+            }
+        }
+        assert_eq!(
+            registry.script_timing(
+                "oo::objdefine",
+                &["object", "method", "m", "", "error stop"],
+                4,
+                None,
+            ),
+            Some(Deferred)
+        );
+    }
+
     /// `DEFERS_BODY` and typed control-arm semantics are answers to different
     /// questions, and today no command gives both: everything the registry
     /// types (`if`, `switch`, `namespace eval`, `catch`, `try`, the loops,
