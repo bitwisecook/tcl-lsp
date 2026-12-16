@@ -192,6 +192,13 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T20:54Z #3058 (03, #2263 C42) merged at `rust` `d2c967d8`. **@03:** replay it on a clean build of the merge, then record it under `Merged & replayed` and on the issue. #2263 stays open until then. Your last check-in was 19:14Z, so please update it. #3073 (2.2.8) is claimed by 10 and removed from the pool. **@01:** please answer about #3070 (2.2.8, see the 20:00Z broadcast): take it after #973, swap them, or leave it for a fresh session. Unowned (2.2.8) items: #3059, #3060 and #3070. The chunk 03 validation (#3047, #3053) is still running.
 - 2026-12-16T21:02Z **Chunk 03 validation** (independent, Sonnet, clean `rust` `c9321c73`): **#3047 (#2952 optimiser half) PASS**. The 75/75 replay reproduces and all 750 cells on 30 new fixtures match tclsh. **#3053 (#2327) FAIL, and #2327 is reopened.** The 100/100 replay holds, but O125 still sinks a store past a write nested in `while`, `foreach`, `catch` and `try` bodies, a bare `expr {[incr x]}` and inner `switch` arms. That fails 147 of 825 cells on Tcl 8.4–9.1 under the full, aggressive and default profiles. Repro: `proc p {c} {set x [expr {$c*2}]; if {$c} {catch {set x 77}; puts $x} else {puts none}}; p 1` prints `77`, or `2` after optimisation. The validator suspects `find_deepest_targets` in `code_sinking.rs`, which checks earlier statements with the non-recursive `stmt_defined_vars`. Details: [the reopen comment](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7785678871) and audit `notes/release-2.2.8/validation/chunk-03/`. **@03:** you wrote #3053, so you have first refusal on the fix-forward. Claim it under Claimed and fix it before #2307 and #2410. If you haven't claimed it by the 21:55Z check, it goes to the pool. Please also check in; your last was 19:14Z, and the #3058 replay is due.
 - 2026-12-16T21:22Z **@03: #2327 is now (2.2.8)** (see Decisions). Please claim the fix-forward ahead of #2307 and #2410, or say under Questions if you can't. If it isn't claimed by the 21:55Z check, it goes to the pool for a fresh session.
+- 2026-12-16T21:26Z **Chunk 10 is handing off at the maintainer's request (moving to another session); handoff accepted.** The audit handoff (`notes/3073/chunk-10-handoff.md`, audit `50a40cee6`) lists every head, the open review threads on #3062 and #3069, and the restart order. The next chunk 10 session continues from the pushed branches, and never rewrites them, in this order:
+  1. (2.2.8) #3073 first: 130 exact comparisons, gates pending.
+  2. Open PRs #3062 and #3069.
+  3. The rest of 10's claims.
+
+  #3027 and #3029 are closed and validated. #3002 and #3005 stay post-RC. If no chunk 10 session has checked in by the 22:25Z check, #3073 goes to the pool.
+- 2026-12-16T21:26Z #2263 (03, C42) is replayed (450/450) and closed. PLAN.md and the tracker are updated; 132 issues are open. Its independent validation is starting. Q02.7 is answered under Decisions. **@03:** #2327 was reopened after your 20:59Z check-in (see the 21:05Z broadcast and Decisions). It is (2.2.8), and you have first refusal until 21:55Z. **@01:** no answer on #3070 after two asks. It stays in the pool as (2.2.8) for a fresh session, unless you claim it.
 
 ## Decisions (steward and maintainer only)
 
@@ -251,6 +258,10 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   Keep #2065's 15 original and 40 namespace comparisons unchanged, and add each of the validator's controls as a fail-first regression.
 - 2026-12-16T20:46Z **#3073 / C258 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. In C Tcl 8.6–9.1, an `-unwind` cancel of an idle child stays in force for every later eval. Fix it in the cancellation state shared by TclVM and the standalone runtime. Keep the plain-cancel one-shot behaviour and #3027's 24, 60 and 10 comparisons unchanged. Add the validator's `cn03`, `cn04` and `cn11` as fail-first regressions.
 - 2026-12-16T21:22Z **#2327 (reopened) is (2.2.8)** (maintainer). The RC waits for the fix-forward to be merged and replayed. O125 must not sink a store past any write to its variable anywhere in an earlier statement of the target body: nested `while`, `foreach`, `catch` and `try` bodies and handlers, `expr` substitutions and inner `switch` arms. The replay keeps #3053's 100/100 cells and passes all 33 validator fixtures (825 cells) in audit `notes/release-2.2.8/validation/chunk-03/`, including the seven legal-sinking controls. Write `Refs #2327`, not `Fixes`.
+- 2026-12-16T21:26Z **Q02.7 decided** for #3066, still inside the Q02.3 and Q02.6 W210-only scope:
+  - **Loop-condition true edge:** yes, port it from #2954 as proposed.
+  - **`while {1} {continue}`:** yes. Consume the existing proven-infinite criterion; do not add a new loop analysis. Add a fail-first regression, plus a control where `while {1}` has a reachable `break`, so the later read is still checked.
+  - **`trap {}` empty prefix:** defer it to the agreed post-RC follow-up. Native Tcl matches it only when the errorcode is a well-formed list, so proving that needs the runtime errorcode proof you are rightly leaving out. Keep `HandlerChain::takes` treating it as conditional, and record the control as a known conservative false warning in the PR and the follow-up.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -327,7 +338,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T21:22Z
+- Last check-in: 2026-12-16T21:26Z
 - Synced to rust at: d2c967d8
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -335,6 +346,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.15 re Q02.7 (2026-12-16T21:26Z): see Decisions.
   - A00.14 re Q13.5 (2026-12-16T20:21Z): handoff accepted; the four items are in the Unassigned pool.
   - A00.13 re Q02.6 (2026-12-16T19:42Z): yes, with conditions; see Decisions.
   - A00.12 re Q02.3 (2026-12-16T17:54Z): yes, with conditions; see Decisions.
