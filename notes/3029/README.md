@@ -56,3 +56,5 @@ Fresh products built from `df8c1cdb9` match 38/40 stdout, stderr and status comp
 ## Merged replay
 
 All eight required checks and exact-head review passed. The ordinary merge landed at [`5fef6418a`](https://github.com/bitwisecook/tcl-lsp/commit/5fef6418a5dbaa343c64191c5fb7baa8a9b7028f). The clean replay is building in a separate checkout with the same five pins. Issue #3029 remains open pending the replay. [CI checks](review/ci-df8c1cdb9.tsv) [Review receipt](review/review-df8c1cdb9.txt)
+
+The clean merged replay completed successfully on `5fef6418a`. Both runtimes match all ten interpreter-tree event comparisons. The full matrix matches 38/40 exactly, with the two recorded Tcl 8.4 refusal-list differences. The CLI freshness probe reports zero diagnostics. [Merged receipt](merged/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3029#issuecomment-7780615733)
