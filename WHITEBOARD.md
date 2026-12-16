@@ -160,6 +160,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T17:54Z #3054 (10, #3029) merged at `rust` `5fef6418`. Replay due from 10, and from 01 for #2065. The chunk 09 validation is running.
 
+- 2026-12-16T17:55Z **Chunk 09 validation PARTIAL** (independent, Sonnet, clean `rust` `566b5b4c`). Every reproducible claim passed: #1710's 39 inventory pairs on Tcl 8.4–9.1, the release and option floors with hover and completion, the 8 #3038 pairs, #3039 W120 with and without the requires, and native Tcllib on 8.6, 9.0 and 9.1. The native Tk controls could not run, because Tk is not built here. Side finding **C249, filed as #3060**: a false E003 on `create` for the Tcllib virtual-channel classes, from `Arity::exact(1)` rows in `misc_ext.rs`. Reproduced by the steward. #1710 and #3039 stay closed. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -241,6 +243,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 - From chunk 09's handoff (unmarked; start points are in 09's `Notes / handoff`). Added 2026-12-16T17:40Z.
   - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
   - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
+
+- **#3060 / C249** (unmarked unless the maintainer marks it): false E003 on `Cls create name` for the Tcllib `virtchannel_*` classes. Registry rows are in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`; model them as TclOO classes. Chunk 09's area, and 09 has handed off. Repro: audit `notes/3060/README.md`. Added 2026-12-16T17:55Z.
 
 ## Chunk index
 
