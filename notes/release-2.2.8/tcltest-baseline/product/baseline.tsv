@@ -1,0 +1,21 @@
+case	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+2117-imported	∅	∅	∅
+2117-qualified	∅	∅	∅
+2117-imported-early	∅	∅	∅
+2117-qualified-early	∅	∅	∅
+2117-missing	missing 4:1	∅	missing 3:0
+2912-exact	absent 3:1	∅	absent 2:0
+2912-proc	missing 1:20	∅	missing 0:19
+2913-exact	∅	∅	∅
+2913-first-removed	absent 3:1	∅	absent 2:0
+2915-exact	∅	∅	∅
+2915-imported	absent 3:1	∅	absent 2:0
+2959-order-imported	∅	∅	∅
+2959-order-qualified	∅	∅	∅
+2959-nested-setup-imported	∅	∅	∅
+2959-nested-setup-qualified	∅	∅	∅
+2286-t9	∅	∅	∅
+2286-m0	∅	∅	∅
+2286-m1	missing 3:1	∅	missing 2:0
+2286-q0	∅	∅	∅
+2286-v8	∅	∅	∅

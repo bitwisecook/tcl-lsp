@@ -1,0 +1,21 @@
+case	path	sha256	expected_read_1based
+2117-imported	notes/2117/fresh-check/imported/repro.test	6dc677a5308588a668194337abdcd3a8799e04a50159aee0a57c6385b1ce64bd	∅
+2117-qualified	notes/2117/fresh-check/qualified/repro.test	6c288b3fc903cd520b0d684c1d85f166856dfed4138abeb840a11fdee2788358	∅
+2117-imported-early	notes/2117/fresh-check/imported-early/repro.test	7f23c176f1518d713749fc708eccb95a5f0debfbc570cdd916819cd240191deb	err 8:23
+2117-qualified-early	notes/2117/fresh-check/qualified-early/repro.test	1da681fa3440ce758fa621a1f5d2640406d71b4611974adf1b458cf75970004e	err 8:23
+2117-missing	notes/2117/fresh-check/missing/repro.test	3c90e6c983236c9c04c8a17076d042f51d21dadc463ae2fa09c36826ceadf496	missing 9:53
+2912-exact	notes/release-2.2.8/tcltest-baseline/repros/2912/exact/repro.test	56b1f5691af3e920ed194b5dfdf487e6dd90f0a77aa8c9bda4d1c9fc78c80aad	absent 6:13
+2912-proc	notes/release-2.2.8/tcltest-baseline/repros/2912/proc/repro.tcl	d64300440e7c5757be22df8e7e9d537eb9801f1dac2688576851b6321e69557a	missing 1:20
+2913-exact	notes/release-2.2.8/tcltest-baseline/repros/2913/exact/repro.test	9df384ff6b2b06c11771e444ba9d1864b700c5e11a1cf28a1f6952fdecfef4b4	absent 4:30
+2913-first-removed	notes/release-2.2.8/tcltest-baseline/repros/2913/first-removed/repro.test	b2f251177e1143a7aa78952cae12300942a52c95967b139d776848971c578daa	absent 3:30
+2915-exact	notes/release-2.2.8/tcltest-baseline/repros/2915/exact/repro.test	c54c17230c9f7b2d489d0bb762442315c2297c9f7886ac3ec9f3b7b44c0deb34	absent 2:44
+2915-imported	notes/release-2.2.8/tcltest-baseline/repros/2915/imported/repro.test	33d9ec18f0499c14a5292214a6665812142851aa18235bce81786cffdaa2314e	absent 3:33
+2959-order-imported	notes/2117/ordered-body/order-controls.test	656f544a5d599b687604109ff734e351ff87e734d04f7cddad88b851e175a472	sameBefore 5:10, skipped 14:10
+2959-order-qualified	notes/release-2.2.8/tcltest-baseline/native/order-controls-qualified.test	0675008fae516c491d692387b3600d59655c9dcc249e92dd9e42adacfa99479a	sameBefore 4:10, skipped 13:10
+2959-nested-setup-imported	notes/release-2.2.8/tcltest-baseline/native/nested-setup-controls.test	770362ab66c519a79ae5b63f342b39b5b469455646e5d3ecc422a0162ee38d82	cleanupOnly 15:10
+2959-nested-setup-qualified	notes/release-2.2.8/tcltest-baseline/native/nested-setup-controls-qualified.test	28702bccfcf8066f81012fb17122c42194ad117bc758328b2e3dafabf6ea1927	cleanupOnly 14:10
+2286-t9	notes/2286/group6/t9.tcl	df3100b07062a38e698e69fa7ad44f222ed9cfcf6bab4d818f22628800175b09	∅
+2286-m0	notes/2286/group6/m0.tcl	3d960761a6db81e4f3575a8a1c91d5e2dbed703369f897652f1dc89b03c02d0c	∅
+2286-m1	notes/2286/group6/m1.tcl	c1a12927b23c257cf6447ed9f76e42e2a188976591f160c14bd76032551bb5df	missing 6:44
+2286-q0	notes/2286/group6/q0.tcl	b541ba74dee632e5fb7707b053923f52207a10a984e9c99160b455b10eefc849	∅
+2286-v8	notes/2286/group6/v8.tcl	9c93cba3cd5b47f35086d6cf4743b1f8ad0030d8c7bd8780e07a795282de93f1	∅
