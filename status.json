@@ -1964,8 +1964,8 @@
     "note": "Tracks C16, C9, C15. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2960": {
-    "status": "reproduced",
-    "note": "Tracks C10. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Tracks C10. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16: verified on clean merged rust d8f42ef360ebf7ad21a0b610b485fb35a543c12b (PR #3075). All ten original a0/a3 native Tcl 8.4.20 through 9.1.0 runs and all ten fresh CLI/settled LSP pairs matched. Only a3 warns at the actual $msg read (CLI 18:12, zero-based LSP 17:11), with zero suppressed W210. Ten paired duplicate-formal checks, five corrected legacy CLI checks and twenty supplemental native checks passed. See notes/2960/chunk02-product/merged-d8f42ef3/README.md and [the issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2960#issuecomment-7789484576)."
   },
   "2961": {
     "status": "performance test",
