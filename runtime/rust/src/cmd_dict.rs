@@ -155,8 +155,11 @@ fn dict_usage_prefix(interp: &Interp, command: *mut TclObj) -> Vec<u8> {
         return obj_bytes(command);
     };
     let mut usage = Vec::new();
-    for word in rewrite.source.iter().take(rewrite.removed) {
-        crate::list::append_list_element(&mut usage, word, false);
+    for (index, word) in rewrite.source.iter().take(rewrite.removed).enumerate() {
+        if index != 0 {
+            usage.push(b' ');
+        }
+        crate::list::append_list_element(&mut usage, word, index == 0);
     }
     usage
 }

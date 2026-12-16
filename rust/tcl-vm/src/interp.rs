@@ -5184,6 +5184,7 @@ impl Vm {
                                 let name = prefix[0].to_str();
                                 let key = name.trim_start_matches("::");
                                 matches!(self.commands.get(key), Some(Command::Builtin(_)))
+                                    && !self.is_host_builtin(key)
                                     && self.builtin_identity_for_key(key).is_some_and(|identity| {
                                         identity.trim_start_matches("::") == key
                                     })
@@ -5865,7 +5866,9 @@ impl Vm {
             let rest = &argv[layout.arguments..];
             let mut subs: Vec<String> = match &e.subcommands {
                 Some(list) => list.clone(),
-                None if e.map.is_empty() => self.exported_command_tails(e.namespace),
+                None if token.shipped_name().is_none() || e.map.is_empty() => {
+                    self.exported_command_tails(e.namespace)
+                }
                 None => Vec::new(),
             };
             for (key, _) in &e.map {

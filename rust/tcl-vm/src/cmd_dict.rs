@@ -59,7 +59,7 @@ pub(crate) fn register(vm: &mut Vm) {
     member("::tcl::dict::with", |vm, a| member_op(vm, "with", a));
 
     let namespace = vm
-        .namespace_token_for_written("::tcl::dict::size")
+        .namespace_token_for_written("::tcl::dict")
         .expect("the dict member commands opened their namespace");
     let def = EnsembleDef {
         namespace,
@@ -317,10 +317,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         "set" => {
             // dict set dictVarName key ?key ...? value
             let [varname, keys @ .., value] = rest else {
-                return err("wrong # args: should be \"dict set dictVarName key ?key ...? value\"");
+                return dict_wrong_args(invoked, "dictVarName key ?key ...? value");
             };
             if keys.is_empty() {
-                return err("wrong # args: should be \"dict set dictVarName key ?key ...? value\"");
+                return dict_wrong_args(invoked, "dictVarName key ?key ...? value");
             }
             let name = varname.to_str();
             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
@@ -335,10 +335,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "unset" => {
             let [varname, keys @ ..] = rest else {
-                return err("wrong # args: should be \"dict unset dictVarName key ?key ...?\"");
+                return dict_wrong_args(invoked, "dictVarName key ?key ...?");
             };
             if keys.is_empty() {
-                return err("wrong # args: should be \"dict unset dictVarName key ?key ...?\"");
+                return dict_wrong_args(invoked, "dictVarName key ?key ...?");
             }
             let name = varname.to_str();
             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
@@ -353,7 +353,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "incr" => {
             let [varname, key, amt @ ..] = rest else {
-                return err("wrong # args: should be \"dict incr dictVarName key ?increment?\"");
+                return dict_wrong_args(invoked, "dictVarName key ?increment?");
             };
             // The same tower addition `incr` uses (`value_ops::int_add`): a sum
             // past `i64` promotes to `i128` and past that to an
@@ -366,7 +366,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "append" => {
             let [varname, key, strs @ ..] = rest else {
-                return err("wrong # args: should be \"dict append dictVarName key ?value ...?\"");
+                return dict_wrong_args(invoked, "dictVarName key ?value ...?");
             };
             dict_update(vm, varname, key, |old| {
                 let mut s = old.map_or_default(|v| v.to_str().to_string());
@@ -378,7 +378,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "lappend" => {
             let [varname, key, vals @ ..] = rest else {
-                return err("wrong # args: should be \"dict lappend dictVarName key ?value ...?\"");
+                return dict_wrong_args(invoked, "dictVarName key ?value ...?");
             };
             dict_update(vm, varname, key, |old| {
                 let mut items = match old {
@@ -392,13 +392,17 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
                 Ok(Value::list(items))
             })
         }
-        "for" => cmd_dict_for(vm, rest),
-        "map" => cmd_dict_map(vm, rest),
-        "update" => cmd_dict_update(vm, rest),
-        "filter" => cmd_dict_filter(vm, rest),
-        "with" => cmd_dict_with(vm, rest),
+        "for" => cmd_dict_for(vm, rest, invoked),
+        "map" => cmd_dict_map(vm, rest, invoked),
+        "update" => cmd_dict_update(vm, rest, invoked),
+        "filter" => cmd_dict_filter(vm, rest, invoked),
+        "with" => cmd_dict_with(vm, rest, invoked),
         _ => unreachable!("registered dict implementation {sub}"),
     }
+}
+
+fn dict_wrong_args(invoked: &str, suffix: &str) -> Completion<Value> {
+    err(format!("wrong # args: should be \"{invoked} {suffix}\""))
 }
 
 /// `dict for {keyVar valueVar} dictionary body`.
@@ -410,12 +414,12 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
 /// happens even when the body raises (matching C), after which the body's
 /// completion (its result on success, else the error/break/continue/return) is
 /// returned.
-fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let Some((dictvar, tail)) = rest.split_first() else {
-        return err("wrong # args: should be \"dict with dictVarName ?key ...? script\"");
+        return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
     let Some((body, keys)) = tail.split_last() else {
-        return err("wrong # args: should be \"dict with dictVarName ?key ...? script\"");
+        return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
     let varname = dictvar.to_str().to_string();
     let Some(root_dict) = vm.get_var(&varname) else {
@@ -483,10 +487,10 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     }
 }
 
-fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_for(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
-        return err("wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"");
+        return dict_wrong_args(invoked, "{keyVar valueVar} dictionary script");
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -541,12 +545,10 @@ fn each_body_error(
 /// each iteration's body result into a new dictionary keyed by the (possibly
 /// body-modified) `keyVar`. `continue` drops the pair, `break` stops, and an
 /// error/`return` propagates.
-fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
-        return err(
-            "wrong # args: should be \"dict map {keyVarName valueVarName} dictionary script\"",
-        );
+        return dict_wrong_args(invoked, "{keyVarName valueVarName} dictionary script");
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -605,17 +607,16 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// dictionary (an unset variable removes its key). The write-back re-reads the
 /// dict variable (the body may have changed it) and runs even when the body
 /// raises, after which the body's completion is returned.
-fn cmd_dict_update(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    const USAGE: &str =
-        "wrong # args: should be \"dict update dictVarName key varName ?key varName ...? script\"";
+fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    const ARGUMENTS: &str = "dictVarName key varName ?key varName ...? script";
     let [dictvar, pairs_and_body @ ..] = rest else {
-        return err(USAGE);
+        return dict_wrong_args(invoked, ARGUMENTS);
     };
     let Some((body, kv)) = pairs_and_body.split_last() else {
-        return err(USAGE);
+        return dict_wrong_args(invoked, ARGUMENTS);
     };
     if kv.is_empty() || !kv.len().is_multiple_of(2) {
-        return err(USAGE);
+        return dict_wrong_args(invoked, ARGUMENTS);
     }
     let dname = dictvar.to_str().to_string();
     let cur = vm.get_var(&dname).unwrap_or_else(Value::empty);
@@ -682,11 +683,9 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `tcl_cmd_core::dict` core, which returns `None` only for `script`). Keeps each
 /// pair whose body result is true; the body's completion code drives the loop
 /// (OK ⇒ keep iff true; CONTINUE ⇒ skip; BREAK ⇒ stop; else ⇒ propagate).
-fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let [dict, _script, vars, body] = rest else {
-        return err(
-            "wrong # args: should be \"dict filter dictionary script {keyVarName valueVarName} filterScript\"",
-        );
+        return dict_wrong_args(invoked, "dictionary script {keyVarName valueVarName} filterScript");
     };
     let ps = match pairs(vm, dict) {
         Ok(p) => p,
