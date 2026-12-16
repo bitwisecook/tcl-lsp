@@ -57,7 +57,7 @@ const SELECT_FORMS: &[SubCommandForm] = &[SubCommandForm {
     ..SubCommandForm::DEFAULT
 }];
 
-static SUBCOMMANDS: [SubCommand; 30] = [
+static SUBCOMMANDS: [SubCommand; 33] = [
     SubCommand {
         name: "addtag",
         arity: Arity::at_least(2),
@@ -166,6 +166,26 @@ static SUBCOMMANDS: [SubCommand; 30] = [
         ..SubCommand::DEFAULT
     },
     SubCommand {
+        name: "image",
+        arity: Arity::new(1, 3),
+        detail: "Copy the canvas into a photo image with optional subsampling and zoom.",
+        synopsis: "pathName image imagename ?subsample? ?zoom?",
+        lifecycle: Lifecycle::introduced_in("9.0"),
+        mutator: true,
+        side_effects: super::common::TTK_WIDGET_READS_WRITES,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "imove",
+        arity: Arity::exact(4),
+        detail: "Move the indexed point of each matching canvas item to the given coordinates.",
+        synopsis: "pathName imove tagOrId index x y",
+        lifecycle: Lifecycle::introduced_in("8.6"),
+        mutator: true,
+        side_effects: super::common::TTK_WIDGET_READS_WRITES,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
         name: "index",
         arity: Arity::exact(2),
         detail: "Return the numerical index within an item corresponding to the given index.",
@@ -235,6 +255,16 @@ static SUBCOMMANDS: [SubCommand; 30] = [
         arity: Arity::exact(4),
         detail: "Replace the characters between first and last in a text or line item with the given string.",
         synopsis: "pathName rchars tagOrId first last string",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "rotate",
+        arity: Arity::exact(4),
+        detail: "Rotate matching canvas items about a point by the given angle in degrees.",
+        synopsis: "pathName rotate tagOrId x y angle",
+        lifecycle: Lifecycle::introduced_in("9.0"),
+        mutator: true,
+        side_effects: super::common::TTK_WIDGET_READS_WRITES,
         ..SubCommand::DEFAULT
     },
     SubCommand {

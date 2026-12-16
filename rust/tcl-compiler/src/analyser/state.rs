@@ -141,6 +141,16 @@ pub(super) struct ObjdefineAbortCandidate {
     pub prior_state_conditional: bool,
 }
 
+/// Whether a child lookup is guaranteed to succeed at an ordered deletion target.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum InterpPresence {
+    #[default]
+    Unproven,
+    /// A reached creation established the path, and no subsequent deletion
+    /// could have removed it.
+    Proven,
+}
+
 /// The recorded state of one child interpreter:
 /// safe flag plus the explicit hide / expose deltas layered over the
 /// registry's [`tcl_registry::Traits::SAFE_INTERP_HIDDEN`] base set.
@@ -166,6 +176,7 @@ pub(super) struct InterpState {
     /// a procedure or method body runs only when called, so a load-time
     /// `interp eval` cannot count on it (W140).
     pub load_time: bool,
+    pub presence: InterpPresence,
     /// The path `interp eval` names this interpreter by. The map holds the
     /// state under the command that handles it, which `rename c d` moves to
     /// `d` while the path stays `c`: tclsh 8.4.20 to 9.1.0 then run `d eval`
@@ -297,6 +308,46 @@ pub(crate) enum ReceiverKind {
     Either,
 }
 
+/// Whether the enclosing source path will execute interpreter operations.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum InterpreterExecution {
+    #[default]
+    Definite,
+    /// This step runs, but its completion can stop the enclosing protected script.
+    Protected,
+    Possible,
+    Skipped,
+}
+
+impl InterpreterExecution {
+    pub(super) const fn within(self, parent: Self) -> Self {
+        match (self, parent) {
+            (Self::Skipped, _) | (_, Self::Skipped) => Self::Skipped,
+            (Self::Possible, _) | (_, Self::Possible) => Self::Possible,
+            (Self::Protected, _) | (_, Self::Protected) => Self::Protected,
+            (Self::Definite, Self::Definite) => Self::Definite,
+        }
+    }
+
+    pub(super) const fn after_predecessor(self) -> Self {
+        match self {
+            Self::Protected => Self::Possible,
+            _ => self,
+        }
+    }
+
+    pub(super) const fn is_definite(self) -> bool {
+        matches!(self, Self::Definite | Self::Protected)
+    }
+}
+
+/// A conditional or deferred creation that may supply a later eval.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct PossibleInterpCreation {
+    pub(super) offset: u32,
+    pub(super) load_deletion_epoch: u32,
+}
+
 /// One `interp eval` into a literal child the walk had not seen created.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingInterpEval {
@@ -306,6 +357,11 @@ pub struct PendingInterpEval {
     pub path: String,
     /// Span of the path word.
     pub span: Span,
+    /// Position reached after substituting the arguments, before the eval
+    /// executes its script.
+    pub evaluated_arguments_at: u32,
+    /// Definite load-time deletions for this path before the eval executes.
+    pub load_deletion_epoch: u32,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
@@ -1002,11 +1058,15 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
-    /// Named children created inside a procedure or method body: key →
-    /// offsets of the creating commands. The body runs only when called.
-    pub(super) possible_interp_creates: HashMap<String, Vec<u32>>,
+    /// Creations of each named child in a procedure, method or conditional
+    /// script, with their positions in the load-time deletion history.
+    pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
+    /// Definite load-time deletions retire earlier possible creations for
+    /// subsequent evals of the same path.
+    pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
+    pub(super) interpreter_execution: InterpreterExecution,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1893,7 +1953,9 @@ impl Analyser {
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             possible_interp_creates: HashMap::new(),
+            interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
+            interpreter_execution: InterpreterExecution::Definite,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -3754,8 +3816,10 @@ impl Analyser {
         self.event_capture_revoked = false;
         self.registry = None;
         self.possible_interp_creates.clear();
+        self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
+        self.interpreter_execution = InterpreterExecution::Definite;
         self.context = None;
         self.environment = None;
         self.command_trust = None;

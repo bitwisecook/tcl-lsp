@@ -1886,7 +1886,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_expr(&args[0]);
             }
             Some((InlineCodegenHookId::Incr, _)) if (1..=2).contains(&args.len()) => {
-                self.emit_inline_incr(args);
+                self.emit_inline_incr(args, sites.get(1).copied().flatten());
             }
             Some((InlineCodegenHookId::InfoExists, _)) if args.len() == 2 => {
                 self.emit_inline_info_exists(args);
@@ -1977,9 +1977,11 @@ impl CodegenCtx<'_> {
 
     // Private inline helpers for emit_inline_cmd_subst.
 
-    fn emit_inline_incr(&mut self, args: &[(String, bool)]) {
-        let var_name = &args[0].0;
-        if self.compiles_locals() && !is_qualified(var_name) {
+    fn emit_inline_incr(&mut self, args: &[(String, bool)], name_site: Option<Span>) {
+        let (var_name, braced) = &args[0];
+        let name_needs_evaluation =
+            !*braced && (tcl_syntax::naming::is_dynamic_word(var_name) || var_name.contains('\\'));
+        if self.compiles_locals() && !name_needs_evaluation && !is_qualified(var_name) {
             let slot = bytecode_imm(self.lvt.intern(var_name));
             if args.len() == 1 {
                 self.emit_comment(
@@ -2020,7 +2022,9 @@ impl CodegenCtx<'_> {
                 }
             }
         } else {
-            self.push_lit(var_name);
+            // A computed name may select a scalar or an array element. The
+            // stack opcode resolves the cell from the evaluated word.
+            self.emit_cmd_subst_arg_at(var_name, *braced, name_site);
             if args.len() == 1 {
                 self.emit(Op::INCR_STK_IMM, vec![Operand::Imm(1)]);
             } else {
@@ -2319,7 +2323,9 @@ impl CodegenCtx<'_> {
                     self.emit(Op::STR_RANGE, vec![]);
                 }
             }
-            "equal" if sargs.len() == 2 => {
+            // STR_EQ is also used for expressions and exact patterns. Legacy
+            // string equal needs the command's character-unit comparison.
+            "equal" if sargs.len() == 2 && self.vm_release() >= tcl_dialect::TclVersion::V9_0 => {
                 self.emit_inline_string_2arg_op(prev_inline, sargs, Op::STR_EQ);
             }
             "compare" if sargs.len() == 2 => {
