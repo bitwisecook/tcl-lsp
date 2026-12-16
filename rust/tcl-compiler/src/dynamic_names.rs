@@ -825,6 +825,12 @@ fn scan_command(
         return;
     };
     let destroys = spec.traits.contains(Traits::DESTROYS_VARIABLE);
+    // `incr $n` / `dict lappend $n k v` fold the selected cell's current value
+    // into the one they store, so a computed target is a read of any name too.
+    let reads_before_write = commands
+        .registry
+        .call_traits(command, &arg_strs)
+        .contains(Traits::READS_BEFORE_WRITE);
     // A brace-quoted word is Tcl's literal spelling for a name that contains
     // `$` or `[`: `set {$n} v` creates a variable *called* `$n`, unrelated to
     // `n` (tclsh 9.0.4 / 8.6.14: `set {$n} v; info exists {$n}` → 1 while
@@ -850,6 +856,7 @@ fn scan_command(
                 barrier.destroys = true;
             } else {
                 barrier.writes = true;
+                barrier.reads |= reads_before_write;
             }
         }
     }
@@ -1169,6 +1176,19 @@ mod tests {
         assert!(b.reads, "`[set $n]` is a dynamic read");
         assert!(!b.writes);
         assert!(!b.destroys);
+    }
+
+    #[test]
+    fn dynamic_read_modify_write_sets_the_write_and_read_flags() {
+        for src in [
+            "proc f {n} { incr $n; return ok }\n",
+            "proc f {n} { return [lappend ${n}(k) v] }\n",
+            "proc f {n} { dict incr $n k; return ok }\n",
+            "proc f {n} { dict set $n k v; return ok }\n",
+        ] {
+            let b = barrier_for(src);
+            assert!(b.writes && b.reads && !b.destroys, "{src}: {b:?}");
+        }
     }
 
     #[test]
