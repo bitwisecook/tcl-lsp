@@ -670,20 +670,16 @@ fn decision_condition_substitution_touches_var(
     // The `if` conditions, or the `switch` subject and unbraced patterns:
     // `switch -- [incr x] {2 {puts $x}}` writes `x` before any arm runs.
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-    let writes = crate::ir_helpers::variable_write_effects_from_commands(
-        embedded.all_commands(),
-        registry,
-    );
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
     // A `VarRead`-role word reads its target without writing it at all
     // (`[info exists x]`, `[array size a]`), so it never appears among the
     // write effects. Sinking past it moves the store after the read:
     // `proc p {} {set x 1; if {[info exists x]} {puts $x}}` prints `1` on
     // tclsh 9.0.4, and the sunk form printed nothing, since the guard then
     // tests a variable the sunk store has not created yet.
-    let reads = crate::ir_helpers::variable_read_effects_from_commands(
-        embedded.all_commands(),
-        registry,
-    );
+    let reads =
+        crate::ir_helpers::variable_read_effects_from_commands(embedded.all_commands(), registry);
     // An unnameable read (`[info exists $p]`) may be of *this* variable,
     // which is enough to block a sink — unlike the condition's effect
     // summary, where the opaque flag would have claimed a write.
