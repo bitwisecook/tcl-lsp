@@ -693,13 +693,12 @@ pub struct CompileProcedure {
     pub binds_variables: bool,
 }
 
-/// Whether [`compile_procedure`] models `version`'s compile procedures: 8.6
-/// alone, the release whose compiled and directly evaluated commands read a
-/// literal index apart, so the one where which commands compile is
-/// observable.
+/// Whether [`compile_procedure`] models `version`'s compiled-local discovery.
+/// Tcl 8.6 needs it for compiled index and exception commands. Tcl 9 also
+/// uses the procedure's locals when compiling a separate script's `catch`.
 #[must_use]
 pub fn compile_procedures_modelled(version: TclVersion) -> bool {
-    version == TclVersion::V8_6
+    version >= TclVersion::V8_6
 }
 
 /// `version`'s compile procedure for `command`, and for an ensemble for its
@@ -716,6 +715,17 @@ pub fn compile_procedure(
         return None;
     }
     let command = command.strip_prefix("::").unwrap_or(command);
+    // These newer compile procedures add variable slots or compile a loop
+    // body into the same unit. The 8.6 procedures below still make the locals
+    // used by catch on Tcl 9.
+    if subcommand.is_none()
+        && ((version >= TclVersion::V9_0 && command == "const")
+            || (version >= TclVersion::V9_1 && matches!(command, "ledit" | "lfilter" | "lpop")))
+    {
+        return Some(CompileProcedure {
+            binds_variables: true,
+        });
+    }
     let (_, subcommands) = COMPILED_8_6.iter().find(|(name, _)| *name == command)?;
     if let Some(subcommands) = subcommands
         && !subcommand.is_some_and(|sub| subcommands.contains(&sub))
