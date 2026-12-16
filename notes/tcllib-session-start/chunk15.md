@@ -6,4 +6,4 @@ The hook on `e0ab8f2b7` reported a failed download by URL and extracted a succes
 
 The hermetic regression failed before the fix. Candidate `d600a9198` on `codex/2.2.8-15-tcllib-hook` passed `make check-session-start`. It reports the final curl exit code and the URL after the retries, rejects the mock archive at checksum verification, completes the following setup step after a download failure, and extracts the valid mock archive after verification.
 
-A real isolated `SESSION_START_STEPS=install_tcllib` run downloaded the official archive, matched the pin, and installed the 86 MiB source tree with no warning or scratch download left. No mirror was required for this run. Full repository gates and merge replay remain pending.
+A real isolated `SESSION_START_STEPS=install_tcllib` run, with only the unused rsync prerequisite probe stubbed, downloaded the official archive, matched the pin, and installed the 86 MiB source tree with no warning or scratch download left. No mirror was required for this run. Full repository gates and merge replay remain pending.
