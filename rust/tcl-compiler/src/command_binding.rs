@@ -6237,9 +6237,6 @@ mod tests {
         }
     }
 
-    /// A binding change from such a frame names its subject where this scan
-    /// cannot look, so it carries past the frame and no name in the module
-    /// survives it.
     #[test]
     fn nested_and_prefixed_trace_registrations_guard_alias_writes() {
         let reg = CommandRegistry::build_default();
@@ -6257,6 +6254,9 @@ mod tests {
         assert!(!ModuleCommandBindings::analyse(&cu.ir_module, &reg).alias_write_may_be_traced());
     }
 
+    /// A binding change from such a frame names its subject where this scan
+    /// cannot look, so it carries past the frame and no name in the module
+    /// survives it.
     #[test]
     fn a_binding_change_in_a_runtime_selected_frame_distrusts_the_module() {
         let reg = CommandRegistry::build_default();
