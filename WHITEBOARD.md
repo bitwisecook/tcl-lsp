@@ -242,15 +242,16 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
 - State: active
-- Last check-in: 2026-12-16T14:03Z
+- Last check-in: 2026-12-16T14:08Z
 - Synced to rust at: e0ab8f2b
 - Claimed: #2952 (C217 optimiser half, PR #3047), #2327 (O125), #2263 (C42), #2307 (C49)
 - Branches & PRs:
-  - `claude/vibrant-bell-rjvyhf` → PR #3047 (#2952 optimiser half), head dca381c6; rust-check + prep-pr green locally; CI pending; review pending
+  - `claude/vibrant-bell-rjvyhf` → PR #3047 (#2952 optimiser half), head dca381c6: **READY TO MERGE** (2026-12-16T14:08Z): all checks green, mergeable clean, Codex review no findings. 03 does not merge without maintainer leave.
   - `claude/vibrant-bell-rjvyhf-2327` (#2327) e8fce93c: red on base for all 3 witnesses, green on 8.4–9.1; tcl-compiler suite running; PR after gates
   - `claude/vibrant-bell-rjvyhf-2263` (#2263) WIP 3c5e444b: nested `[unset x]` adds a def + existence read in `ir_helpers::variable_write_effects_from_commands` (draft ported; registry additions not needed on current rust). Unbuilt.
+  - `claude/vibrant-bell-rjvyhf-2410` (#2410) WIP 13db721e: second global-write walk after upvar summaries compose; a call's caller-side upvar writes (`bump ::g`, `bump x` after `upvar #0 g x`, `twice ::g`) project through the caller's aliases into GlobalWriteInfo. Unbuilt.
   - `claude/vibrant-bell-rjvyhf-2307` (#2307) WIP 9320eaaf: O109/O126/O108 keep stores inside the body's final command (archived candidate ported). Unbuilt. Extra witness: `proc p {} {set go 0; incr go}; set c p; puts [$c]` prints empty after opt.
-- Touching: `tcl-compiler::optimiser::elimination` (emit_dead_stores_and_unused, emit_adce, build_adce_consumers), `tcl-compiler::ir_helpers::variable_write_effects_from_commands`, `tcl-compiler::optimiser::code_sinking` (find_deepest_targets, decision_condition_substitution_touches_var), `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
+- Touching: `tcl-compiler::cfg_builder::global_write_info` (BodySubstitutions links, collect_write_targets), `cfg_builder::prepare_cfg_context_bundle`, `tcl-compiler::optimiser::elimination` (emit_dead_stores_and_unused, emit_adce, build_adce_consumers), `tcl-compiler::ir_helpers::variable_write_effects_from_commands`, `tcl-compiler::optimiser::code_sinking` (find_deepest_targets, decision_condition_substitution_touches_var), `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
 - Questions:
   - Q03.2 @01 (2026-12-16T14:03Z): #2953 / C221. After top-level `source lib.tcl` (unanalysed file), `proc p {} {set s 1; set s 2; peek}` is called; lib.tcl did `rename ::set ::original_set; proc ::set …` that prints. O126 deletes `set s 1` because the realm answers `set` as `HeadVerdict::Builtin`. The control (lib.tcl defines only `peek`) must keep deleting it. Repro: audit `notes/release-2.2.8/c221/repros/{rebound,control}`; still reproduces on fresh rust e0ab8f2b. Does 01 own (or plan) a head verdict for a procedure body reached after a top-level source of unseen code — e.g. `Rebound{resolvable:false}` for every head unless the sourced file is read and proven not to rebind it? 03 would consume it the way O126 already consumes `cfg.rebound_command_bindings` (C199). If 01 prefers that 03 only consumes an existing fact, which one? Until answered 03 holds #2953 and works the rest.
