@@ -558,6 +558,9 @@ pub struct Vm {
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
+    /// The event loop is shared by the interpreter tree. Each callback records
+    /// the interpreter in which it was scheduled.
+    pub(crate) events: crate::cmd_event::EventQueue,
     /// Mutable `encoding system` state shared by the interpreter tree. The
     /// host supplies its initial value; changing it affects only channels
     /// opened afterwards.
@@ -848,6 +851,8 @@ pub(crate) struct ProcedureBodyDispatch {
 /// Deferred control requests handed from builtins to the explicit VM stack.
 #[derive(Default)]
 pub(crate) struct PendingControl {
+    /// Event completions waiting for the background-error idle handler.
+    pub(crate) background_errors: tcl_cmd_core::event::BackgroundErrors<Completion<Value>>,
     /// Body deferred by `eval`/`uplevel`/`apply` to the explicit stack.
     pub(crate) eval: Option<crate::exec::EvalReq>,
     /// Catch body whose completion is absorbed by the catch epilogue.
@@ -1493,7 +1498,6 @@ pub struct InterpState {
     pub(crate) literals: crate::value::LiteralTable,
     /// The event loop's pending timer/idle events (`after`/`vwait`/`update`).
     /// The scheduler half of the coroutine subsystem. See [`crate::cmd_event`].
-    pub(crate) events: crate::cmd_event::EventQueue,
     /// The `thread` package's per-interpreter state — disabled until the
     /// embedder calls [`Vm::enable_threads`]. See [`crate::cmd_thread`].
     pub(crate) thread: crate::cmd_thread::ThreadSystem,
@@ -2274,6 +2278,7 @@ impl Vm {
             }],
             activation_depth: 0,
             standard_channels,
+            events: crate::cmd_event::EventQueue::new(0),
             system_encoding,
             alias_backrefs: Vec::new(),
             precision: 0,
@@ -2471,7 +2476,7 @@ impl InterpState {
             hidden_builtin_identities: HashMap::new(),
             interp_counter: 0,
             debug_frame: false,
-            bgerror_handler: Value::string("::tcl::Bgerror"),
+            bgerror_handler: Value::string(tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX),
             limits: LimitSet::default(),
             commands_run: 0,
             limit_tick: 0,
@@ -2480,7 +2485,6 @@ impl InterpState {
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
             literals: crate::value::LiteralTable::default(),
-            events: crate::cmd_event::EventQueue::new(0),
             thread: crate::cmd_thread::ThreadSystem::default(),
         }
     }
@@ -2569,6 +2573,7 @@ impl Vm {
         if self.interps.get(id.0).is_none_or(|s| s.dying) {
             return;
         }
+        self.events.retain_interpreters(|owner| *owner != id);
         let child_ids: Vec<InterpId> = self
             .st_of(id)
             .map_or_default(|st| st.children.values().copied().collect());
@@ -2627,6 +2632,7 @@ impl Vm {
         debug_assert!(slot.dying && slot.active == 0);
         slot.parked = None;
         self.alias_backrefs.retain(|b| b.source != id);
+        self.events.retain_interpreters(|owner| *owner != id);
     }
 
     /// Resolve an `interp` path from the current interpreter: `""`/`{}` names
@@ -4640,35 +4646,20 @@ impl Vm {
 
     /// `interp bgerror ?cmdPrefix?` on this interp — get/set the background-error
     /// handler.
-    pub(crate) fn bgerror_apply(&mut self, args: &[Value]) -> Value {
+    pub(crate) fn bgerror_apply(&mut self, args: &[Value]) -> Completion<Value> {
         if let [prefix] = args {
+            if prefix.as_list().map_or(true, |words| words.is_empty()) {
+                return completion_from_cmd_error(tcl_cmd_core::event::invalid_bgerror_prefix(
+                    self.runtime_version(),
+                ));
+            }
             self.bgerror_handler = prefix.clone();
         }
-        self.bgerror_handler.clone()
+        ok(self.bgerror_handler.clone())
     }
 
-    /// The effective background-error handler command prefix for the event loop,
-    /// or `""` when none is callable (so a handler error is not routed through
-    /// the `unknown` fallback). Used by [`crate::cmd_event`].
-    ///
-    /// Prefers the configured `interp bgerror` prefix when its head command
-    /// exists; otherwise falls back to a user-defined `bgerror` proc — C's
-    /// default handler `::tcl::Bgerror` (an init.tcl library proc the VM does not
-    /// load) merely formats the error and dispatches to `bgerror`.
-    pub(crate) fn bgerror_handler_prefix(&self) -> String {
-        let prefix = self.bgerror_handler.to_str();
-        let head = tcl_syntax::list::split_list_lenient(&prefix)
-            .into_iter()
-            .next()
-            .unwrap_or_default()
-            .to_string();
-        if !head.is_empty() && self.lookup_command(&head).is_some() {
-            return prefix.to_string();
-        }
-        if self.lookup_command("bgerror").is_some() {
-            return "bgerror".to_string();
-        }
-        String::new()
+    pub(crate) fn bgerror_handler(&self) -> &Value {
+        &self.bgerror_handler
     }
 
     /// Whether this interp's `time` limit has elapsed. The stored time value is

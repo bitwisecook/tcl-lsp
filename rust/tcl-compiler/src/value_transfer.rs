@@ -6453,6 +6453,12 @@ fn plan_clause_count(
     match arms {
         CaseArms::Words(pairs) => Some(pairs.len()),
         CaseArms::List(list) => {
+            if let Some(elements) = inputs.exact_list_elements(*list) {
+                return elements
+                    .len()
+                    .is_multiple_of(2)
+                    .then_some(elements.len() / 2);
+            }
             let FactView::Exact(value, _) = inputs.operand(*list, FactDomain::ExactValue) else {
                 return None;
             };
@@ -8530,6 +8536,33 @@ pub(crate) fn literal_selection(
     words: &[(&str, WordForm)],
     subject: Option<&str>,
 ) -> Option<LiteralSelection> {
+    literal_selection_over(registry, head, words, subject, None)
+}
+
+/// Select an arm using the already-decoded elements of the list operand.
+pub(crate) fn literal_selection_with_list(
+    registry: &CommandRegistry,
+    head: &str,
+    words: &[(&str, WordForm)],
+    list_index: usize,
+    elements: &[&str],
+) -> Option<LiteralSelection> {
+    literal_selection_over(
+        registry,
+        head,
+        words,
+        None,
+        Some((OperandId(list_index), elements)),
+    )
+}
+
+fn literal_selection_over(
+    registry: &CommandRegistry,
+    head: &str,
+    words: &[(&str, WordForm)],
+    subject: Option<&str>,
+    list: Option<(OperandId, &[&str])>,
+) -> Option<LiteralSelection> {
     let invocation: Vec<InvocationWord<'_>> = words
         .iter()
         .map(|&(text, form)| match form {
@@ -8546,12 +8579,21 @@ pub(crate) fn literal_selection(
     let semantics = resolved.semantics.value.semantics()?;
     let command = resolved.canonical_command;
     let profile = registry.profile();
-    let mut inputs = literal_selection_inputs(command, words, profile);
+    let inputs_for = |words| {
+        let inputs = literal_selection_inputs(command, words, profile);
+        match list {
+            Some((id, elements)) => inputs.with_list_elements(id, elements),
+            None => inputs,
+        }
+    };
+    let proven;
+    let mut inputs = inputs_for(words);
     let mut plan = semantics.structure(&inputs);
     if let (Some(value), PlanAnswer::CaseList { subject: at, .. }) = (subject, &plan) {
-        let mut proven = words.to_vec();
-        *proven.get_mut(at.0)? = (value, WordForm::Bare);
-        inputs = literal_selection_inputs(command, &proven, profile);
+        let mut exact_words = words.to_vec();
+        *exact_words.get_mut(at.0)? = (value, WordForm::Bare);
+        proven = exact_words;
+        inputs = inputs_for(&proven);
         plan = semantics.structure(&inputs);
     }
     let PlanAnswer::CaseList {
@@ -8560,6 +8602,11 @@ pub(crate) fn literal_selection(
     else {
         return None;
     };
+    if let Some((id, _)) = list
+        && arms != CaseArms::List(id)
+    {
+        return None;
+    }
     let clauses = plan_clause_count(
         &inputs,
         &arms,

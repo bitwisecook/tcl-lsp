@@ -907,6 +907,22 @@ pub type NativeProcEntry = unsafe extern "C" fn(
 #[derive(Clone)]
 pub struct Interp(Rc<InterpState>);
 
+pub(crate) struct EventOwner(Weak<InterpState>);
+
+impl PartialEq for EventOwner {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.ptr_eq(&other.0)
+    }
+}
+
+impl EventOwner {
+    fn is_live(&self) -> bool {
+        self.0
+            .upgrade()
+            .is_some_and(|interp| !interp.pending_delete.get())
+    }
+}
+
 #[derive(Clone, Copy)]
 enum ScriptSource<'a> {
     Bytes(&'a [u8]),
@@ -1044,11 +1060,8 @@ pub struct InterpState {
     /// invocable via `interp invokehidden`. A safe interp hides the dangerous
     /// commands here.
     hidden: RefCell<std::collections::BTreeMap<Vec<u8>, CommandBinding>>,
-    /// While this interp runs as a child (`$parent eval`/`$child eval`), a `Weak`
-    /// handle to its parent — for cross-interp aliases that delegate to a parent
-    /// command. `Weak` (not `Rc`) so the parent→child ownership has no cycle;
-    /// upgraded for the call's duration. Set on entry to a child eval
-    /// ([`eval_in_child`]/[`with_child`]) and restored after.
+    /// The creating interpreter, used by cross-interpreter aliases and event
+    /// callbacks. A weak handle avoids a cycle with its child table.
     ///
     /// [`eval_in_child`]: Interp::eval_in_child
     /// [`with_child`]: Interp::with_child
@@ -1166,9 +1179,9 @@ pub struct InterpState {
     bgerror: RefCell<Vec<u8>>,
     /// Queued background errors `(message, options)`, drained by `update` (Tcl
     /// defers them to the event loop rather than firing at the error site).
-    bg_queue: RefCell<Vec<(Vec<u8>, Vec<u8>)>>,
-    /// The event loop's pending timer + idle events (`after`/`vwait`/`update`).
-    events: RefCell<crate::cmd_event::EventQueue>,
+    bg_queue: RefCell<tcl_cmd_core::event::BackgroundErrors<(Vec<u8>, Vec<u8>)>>,
+    /// Pending timer and idle callbacks for the interpreter tree.
+    events: Rc<RefCell<crate::cmd_event::EventQueue>>,
     /// Live coroutines (`coroutine`/`yield`), keyed by command name. Each holds
     /// the coroutine's saved execution context (swapped in/out on resume/yield)
     /// and the handoff channels to its worker thread (`cmd_coro`).
@@ -1477,6 +1490,16 @@ impl Interp {
     /// Restricted and synthetic embedders should prefer this constructor so
     /// no process-host values are ever installed, even transiently.
     pub fn with_host(host: Rc<dyn tcl_platform::Host>) -> Interp {
+        Self::with_host_and_events(
+            host,
+            Rc::new(RefCell::new(crate::cmd_event::EventQueue::new(0))),
+        )
+    }
+
+    fn with_host_and_events(
+        host: Rc<dyn tcl_platform::Host>,
+        events: Rc<RefCell<crate::cmd_event::EventQueue>>,
+    ) -> Interp {
         let result = obj::new_obj();
         let system_encoding = host.system_encoding();
         // SAFETY: `result` is freshly created; the interp takes the owning ref.
@@ -1540,8 +1563,8 @@ impl Interp {
             exit_code: Cell::new(None),
             measure_overhead: Cell::new(0.0),
             bgerror: RefCell::new(Vec::new()),
-            bg_queue: RefCell::new(Vec::new()),
-            events: RefCell::new(crate::cmd_event::EventQueue::new(0)),
+            bg_queue: RefCell::default(),
+            events,
             coros: RefCell::new(std::collections::BTreeMap::new()),
             ensemble_rewrite: RefCell::new(None),
             #[cfg(have_tommath)]
@@ -3291,8 +3314,8 @@ impl Interp {
     /// function or ABI dispatch stands in for.
     ///
     /// The eval loop's outermost-eval rule (`eval_script_mode`, depth 0) is what
-    /// publishes an uncaught error's trace and drains the background-error
-    /// queue. Compiled code that dispatches a command without entering that loop
+    /// publishes an uncaught error's trace. Compiled code that dispatches a
+    /// command without entering that loop
     /// therefore runs at depth 0, and any command that evaluates a body — `catch`
     /// above all — sees the rule fire *inside* its body, resetting the exception
     /// state before it can read `error_code()`. Holding an activation for the
@@ -3317,11 +3340,9 @@ impl Interp {
     /// [`codegen_activation_enter`](Self::codegen_activation_enter), applying the
     /// outermost-eval rule with `code` as the activation's completion.
     ///
-    /// This is the same two-step tail `eval_script_mode` runs after decrementing
-    /// the depth — publish an uncaught error's trace to
-    /// `::errorInfo`/`::errorCode`, then drain the background-error queue — so
-    /// the policy lives in one place and a compiled statement at the true top
-    /// level leaves exactly the error state its interpreted twin would.
+    /// Like `eval_script_mode`, it publishes an uncaught error's trace to
+    /// `::errorInfo` and `::errorCode` after decrementing the depth. The event
+    /// queue delivers background errors at idle.
     pub(crate) fn codegen_activation_leave(&mut self, code: Code) {
         self.eval_depth.set(self.eval_depth.get().saturating_sub(1));
         self.finish_outermost_eval(code);
@@ -6926,7 +6947,14 @@ impl Interp {
 
     /// The `interp bgerror` handler command prefix (empty ⇒ default).
     pub(crate) fn bgerror_handler(&self) -> Vec<u8> {
-        self.bgerror.borrow().clone()
+        let stored = self.bgerror.borrow();
+        if stored.is_empty() {
+            tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX
+                .as_bytes()
+                .to_vec()
+        } else {
+            stored.clone()
+        }
     }
 
     /// Set the `interp bgerror` handler command prefix.
@@ -6938,12 +6966,17 @@ impl Interp {
     /// `interp bgerror` get / set on this interp. With no `prefix` it returns
     /// the current handler; with one it must be a list of length ≥ 1 (set, then
     /// returned). Returns the handler bytes, or the error message.
-    pub(crate) fn bgerror_apply(&self, prefix: Option<*mut TclObj>) -> Result<Vec<u8>, Vec<u8>> {
+    pub(crate) fn bgerror_apply(
+        &self,
+        prefix: Option<*mut TclObj>,
+    ) -> Result<Vec<u8>, tcl_cmd_core::CmdError> {
         match prefix {
             None => Ok(self.bgerror_handler()),
             Some(p) => {
                 if crate::list::list_length(p).unwrap_or(0) < 1 {
-                    return Err(b"cmdPrefix must be list of length >= 1".to_vec());
+                    return Err(tcl_cmd_core::event::invalid_bgerror_prefix(
+                        self.runtime_version(),
+                    ));
                 }
                 let bytes = obj_bytes(p);
                 self.set_bgerror_handler(&bytes);
@@ -6956,9 +6989,18 @@ impl Interp {
     /// etc.) for later processing by `update` — Tcl defers it to the event loop
     /// rather than firing at the error site.
     pub(crate) fn report_bg_error(&mut self, msg: &[u8], options: &[u8]) {
-        self.bg_queue
+        let schedule = self
+            .bg_queue
             .borrow_mut()
             .push((msg.to_vec(), options.to_vec()));
+        if schedule {
+            self.events_mut()
+                .schedule_background_errors(self.event_owner());
+        }
+    }
+
+    pub(crate) fn event_owner(&self) -> EventOwner {
+        EventOwner(Rc::downgrade(&self.0))
     }
 
     /// Mutable access to the event loop's pending-event queue (`after`/`vwait`/
@@ -6966,6 +7008,41 @@ impl Interp {
     /// an event script.
     pub(crate) fn events_mut(&self) -> std::cell::RefMut<'_, crate::cmd_event::EventQueue> {
         self.events.borrow_mut()
+    }
+
+    /// The pump discards callbacks from deleted interpreters before selecting
+    /// an event or deciding how long to wait.
+    pub(crate) fn ready_event_queue(&self) -> std::cell::RefMut<'_, crate::cmd_event::EventQueue> {
+        let mut events = self.events_mut();
+        events.retain_interpreters(EventOwner::is_live);
+        events
+    }
+
+    pub(crate) fn run_event_for(&mut self, owner: EventOwner, f: impl FnOnce(&mut Self)) {
+        let Some(target) = owner.0.upgrade() else {
+            return;
+        };
+        if target.pending_delete.get() {
+            return;
+        }
+        if Rc::ptr_eq(&target, &self.0) {
+            f(self);
+            return;
+        }
+        let parent = target.parent.borrow().upgrade();
+        if let Some(parent) = parent {
+            let mut parent = Interp(parent);
+            let name = parent
+                .children
+                .borrow()
+                .iter()
+                .find_map(|(name, child)| Rc::ptr_eq(&child.0, &target).then(|| name.clone()));
+            if let Some(name) = name {
+                let _ = parent.with_child(&name, f);
+            }
+        } else {
+            f(&mut Interp(target));
+        }
     }
 
     /// Mutable access to the live-coroutine registry (`cmd_coro`). Callers must
@@ -7062,40 +7139,87 @@ impl Interp {
     }
 
     /// Process queued background errors (called by `update`): invoke the
-    /// `interp bgerror` handler as `{*}$handler $msg $options` for each. With no
-    /// handler set they are dropped. The caller's result is preserved.
+    /// `interp bgerror` handler as `{*}$handler $msg $options` for each.
     pub(crate) fn process_bg_errors(&mut self) {
-        // Drain in FIFO order; processing one may queue more.
-        while !self.bg_queue.borrow().is_empty() {
-            let batch: Vec<(Vec<u8>, Vec<u8>)> = std::mem::take(&mut self.bg_queue.borrow_mut());
-            for (msg, options) in batch {
-                let handler = self.bgerror_handler();
-                if handler.is_empty() {
-                    continue;
-                }
-                let saved = self.result_bytes();
-                let hobj = obj::new_string_bytes(&handler);
-                unsafe { obj::incr_ref_count(hobj) };
-                let words = crate::list::list_elements(hobj).unwrap_or_default();
-                let mut argv: Vec<*mut TclObj> = Vec::with_capacity(words.len() + 2);
-                for w in words {
-                    unsafe { obj::incr_ref_count(w) };
-                    argv.push(w);
-                }
-                for s in [&msg, &options] {
-                    let o = obj::new_string_bytes(s);
-                    unsafe { obj::incr_ref_count(o) };
-                    argv.push(o);
-                }
-                if !argv.is_empty() {
-                    let _ = self.dispatch(&argv);
-                }
-                for a in &argv {
-                    unsafe { obj::decr_ref_count(*a) };
-                }
-                unsafe { obj::decr_ref_count(hobj) };
-                self.set_result_bytes(&saved);
+        loop {
+            let report = self.bg_queue.borrow_mut().next_report();
+            let Some((msg, options)) = report else {
+                break;
+            };
+            let result = self.result_bytes();
+            let saved = self.save_trace_completion();
+            let code = self.deliver_bg_error(&msg, &options);
+            self.restore_trace_completion(saved);
+            self.set_result_bytes(&result);
+            if code == Code::Break || self.pending_delete.get() {
+                self.bg_queue.borrow_mut().discard();
+                break;
             }
+        }
+    }
+
+    fn deliver_bg_error(&mut self, message: &[u8], options: &[u8]) -> Code {
+        let handler = self.bgerror_handler();
+        let default = tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX.as_bytes();
+        let legacy = self.runtime_version() == tcl_dialect::TclVersion::V8_4
+            || (handler == default && self.resolve_dispatchable(GLOBAL, default).is_none());
+        let prefix = if legacy {
+            let opts = obj::new_string_bytes(options);
+            let info = crate::dict::dict_get(opts, b"-errorinfo")
+                .ok()
+                .flatten()
+                .map_or_else(|| message.to_vec(), obj_bytes);
+            let code = crate::dict::dict_get(opts, b"-errorcode")
+                .ok()
+                .flatten()
+                .map_or_else(|| b"NONE".to_vec(), obj_bytes);
+            drop_fresh(opts);
+            self.set_global_raw(b"errorInfo", &info);
+            self.set_global_raw(b"errorCode", &code);
+            if self.resolve_dispatchable(GLOBAL, b"bgerror").is_none() {
+                self.report_background_stderr(&info);
+                return Code::Ok;
+            }
+            b"::bgerror".as_slice()
+        } else {
+            handler.as_slice()
+        };
+        let mut words =
+            crate::parse::split_list(prefix).expect("validated background-error prefix");
+        words.push(message.to_vec());
+        if !legacy {
+            words.push(options.to_vec());
+        }
+        let argv: Vec<_> = words
+            .iter()
+            .map(|word| obj::new_string_bytes(word))
+            .collect();
+        let script = crate::list::new_list_obj(&argv);
+        let code = self.eval_uplevel_obj(0, script);
+        drop_fresh(script);
+        if code == Code::Error {
+            let diagnostic = if legacy {
+                let mut diagnostic =
+                    b"bgerror failed to handle background error.\n    Original error: ".to_vec();
+                diagnostic.extend_from_slice(message);
+                diagnostic.extend_from_slice(b"\n    Error in bgerror: ");
+                diagnostic.extend_from_slice(&self.result_bytes());
+                diagnostic
+            } else {
+                let mut diagnostic = b"error in background error handler:\n".to_vec();
+                diagnostic.extend_from_slice(&self.error_info());
+                diagnostic
+            };
+            self.report_background_stderr(&diagnostic);
+        }
+        code
+    }
+
+    fn report_background_stderr(&self, text: &[u8]) {
+        if !self.is_safe() {
+            let host = self.host();
+            host.stdio().write_stderr(text);
+            host.stdio().write_stderr(b"\n");
         }
     }
 
@@ -7972,12 +8096,6 @@ impl Interp {
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
         if code == Code::Error {
             self.publish_error();
-        }
-        // Between top-level commands, drain any queued background errors with the
-        // current handler — the event loop's behaviour, so errors from one
-        // command don't leak into a later command's intercepted handler.
-        if !self.bg_queue.borrow().is_empty() {
-            self.process_bg_errors();
         }
     }
 
@@ -9516,7 +9634,7 @@ impl Interp {
                         self.set_result_bytes(&h);
                         Code::Ok
                     }
-                    Some(Err(m)) => self.error(&m),
+                    Some(Err(error)) => self.report_cmd_error(error),
                     None => self.error(b"could not find interpreter"),
                 }
             }
@@ -9585,7 +9703,8 @@ impl Interp {
             self.interp_counter.set(self.interp_counter.get() + 1);
             n.into_bytes()
         });
-        let mut child = Interp::with_host(self.host());
+        let mut child = Interp::with_host_and_events(self.host(), Rc::clone(&self.events));
+        *child.parent.borrow_mut() = Rc::downgrade(&self.0);
         // A child interpreter is another interpreter of the *same* Tcl build,
         // not a different release — C compiles one library in, so every child
         // reports and behaves as its parent's release. Inherited before the

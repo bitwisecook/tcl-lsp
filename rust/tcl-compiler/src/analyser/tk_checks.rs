@@ -815,7 +815,7 @@ impl Analyser {
         let Some(spec) = registry.get(cmd_name) else {
             return;
         };
-        let known: Vec<&str> = spec.switch_names(None);
+        let known = spec.switch_names_ext(None, true, None);
         let mut findings: Vec<(String, tcl_lexer::Span)> = Vec::new();
         let mut i = 1;
         while i < args.len() {
