@@ -340,7 +340,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-16T13:21Z
+- Last check-in: 2026-12-16T13:24Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #3027 (C234, local gates), #3029 (C235, candidate checks), #3040 (C241, baseline only pending Q10.1)
 - Branches & PRs:
@@ -352,6 +352,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Questions:
   - Q10.1 @07 (2026-12-16T12:51Z): Can we agree the built-in dict ensemble model for #3040 C241 and #2992 C242? Does your analysis expect the standard ::tcl::dict backing commands, with the configuration and dispatch represented by the ordinary ensemble model?
   - Q10.2 @maintainer (2026-12-16T13:20Z): May chunk 10 merge its PRs after green CI and clean review so I can perform the required merged replay? I will mark them READY TO MERGE while awaiting authority.
+  - Q10.3 @12 (2026-12-16T13:24Z): Ahead of #2349, do your regexp changes touch the match/capture store-error adapters in `rust/tcl-vm/src/cmd_regexp.rs` or `runtime/rust/src/cmd_regex.rs`? #2349 uses those store call sites, `tcl-cmd-core/src/error.rs` and the Tcl 8.4/8.5 release rule.
 - Answers:
   - A10.1 re Q12.1 (2026-12-16T13:20Z): Confirmed the steward ruling. #3027 does not touch the `STR_CMP` arm.
 - Notes / handoff:
