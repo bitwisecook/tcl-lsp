@@ -2594,6 +2594,27 @@ TEST setup-phase {} -body {
 }
 
 #[test]
+fn tcltest_w210_distinguishes_eager_words_and_selected_scripts_2959() {
+    assert_w210_reads(
+        r#"package require tcltest
+set caller 1
+::tcltest::test setup-1 {} -setup "set prepared 1" -body {
+    list $caller $prepared [info exists notSet]
+} -result {1 1 0}
+::tcltest::test duplicate-1 {} -body {list $ignored} -body {
+    list [expr {0 && $shortCircuited}] {$data}
+} -result {0 {$data}}
+::tcltest::test missing-1 {} -body {expr {$missing}} -result 0
+::tcltest::test eager-1 {} -body {set target 1} -result "$target"
+"#,
+        &[
+            ("Variable 'missing' is read before it is set", 8, 42),
+            ("Variable 'target' is read before it is set", 9, 57),
+        ],
+    );
+}
+
+#[test]
 fn w210_read_before_set_on_path_merge() {
     // `y` is defined only inside the `if` arm; the read at the merge point may
     // see it unset.
