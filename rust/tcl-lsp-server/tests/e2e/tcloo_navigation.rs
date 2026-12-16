@@ -764,7 +764,9 @@ namespace eval ::ToolProbe {
         "expected the Tool method reference: {references:?}"
     );
     assert!(
-        diagnostics.iter().all(|diagnostic| diagnostic["code"] != "W307"),
+        diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic["code"] != "W307"),
         "expected the Tool instance dispatch to resolve: {diagnostics:?}"
     );
 }
