@@ -31,3 +31,13 @@ Both `make rust-check` and `make prep-pr` exited 0 on `58c16475c` with `rust` me
 The branch then merged `32922c361` (#3046) as `4543c8ac` to satisfy the fresh-base PR requirement. No issue-report path changed upstream. Both pinned report WASM release files passed their new checksum verifier. The local gates are running on the new head.
 
 [PR #3051](https://github.com/bitwisecook/tcl-lsp/pull/3051) is open. Both gates passed on exact head `4543c8ac`. The freshly linked CLI repeated the no-difference and changed-target replay controls with all five pinned Tcl shells. CI and review are pending.
+
+## Merged replay
+
+#3051 merged to `rust` as `44ce712873eabb21d559454fe2946abf51dadd4b`. Both local gates and all eight required CI checks passed at its exact PR head `4543c8ac`. The independent automated review had zero findings and zero inline threads.
+
+A new detached worktree at the merge SHA built both products using `cargo build --locked -p tcl-cli -p tcl-lsp-server` with its own target directory. The CLI identified itself as `2.2.7-174+g44ce7128`. `tcl_probe.py diag --require-fresh --show-suppressed` and `tcl_probe.py lsp diagnostics --require-fresh` verified both binaries. The LSP probe observed the first diagnostic publication.
+
+The fresh report contained the outside index fingerprint in metadata, the unmodified Tcl source, one workspace node and the `external.tcl` target relative to the index. `tcl report --replay` returned exit 0 and `no differences`. Replacing the index mapping with `alternate/external.tcl` returned exit 1 and reported the changed index-relative target. On the original fixture, Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 each printed `loaded`, wrote no stderr and exited 0.
+
+[GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2593#issuecomment-7775300455)
