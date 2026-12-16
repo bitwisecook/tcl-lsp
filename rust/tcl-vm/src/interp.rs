@@ -15902,6 +15902,35 @@ mod family_b_tests {
         assert!(vm.check_command_guard(token, "string"));
     }
 
+    #[test]
+    fn dict_intrinsic_guards_follow_the_live_ensemble_and_its_targets() {
+        use tcl_registry::IntrinsicId;
+
+        for mutation in [
+            "namespace ensemble configure ::dict -map {get ::list}",
+            "rename ::tcl::dict::get ::tcl::dict::original; proc ::tcl::dict::get args {}",
+        ] {
+            let mut vm = Vm::new();
+            let identity = GuardIdentity::registry_intrinsic_with_semantics(
+                IntrinsicId::DictGet.stable_id(),
+                IntrinsicId::DictGet.guard_semantics_key(vm.runtime_version()),
+            );
+            let domains = IntrinsicId::required_guard_domains(identity);
+            let token = vm
+                .prepare_command_guard("dict", identity, domains)
+                .expect("the shipped ensemble implements dict get");
+            assert!(vm.check_command_guard(token, "dict"));
+
+            eval_value(&mut vm, mutation);
+            assert!(!vm.check_command_guard(token, "dict"), "{mutation}");
+            assert_eq!(
+                vm.prepare_command_guard("dict", identity, domains),
+                Err(GuardError::IdentityUnavailable),
+                "{mutation}",
+            );
+        }
+    }
+
     /// The sweep reads the generation the VM is pinned to and nothing an
     /// overlay installed: a pack's command is not a runtime implementation, and
     /// only the runtime may attest.
