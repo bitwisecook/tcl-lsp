@@ -717,15 +717,21 @@ fn projection(
         let call = registry
             .resolve_structured_invocation(words, registry.own_surface_query())
             .resolved()?;
-        let writes_frame = registry
+        let frame_script = registry
             .frame_effect(call.canonical_command)
-            .is_some_and(|effect| {
+            .and_then(|effect| {
                 let args: Vec<_> = values
                     .iter()
                     .map(|word| word.literal().unwrap_or_default())
                     .collect();
-                effect.current_frame_script_start(&args, registry).is_some()
+                effect.current_frame_script_start(&args, registry)
             });
+        if frame_script.is_some_and(|start| values.len() != start + 1) {
+            // The frames owner interprets concatenated script fragments. The
+            // single-source-word projection cannot map those fragments.
+            return None;
+        }
+        let writes_frame = frame_script.is_some();
         has_ordered_write |= writes_frame
             || call.semantics.value.writes_value_word()
             || call.semantics.traits.contains(Traits::READS_BEFORE_WRITE);
@@ -773,6 +779,11 @@ pub(super) fn collect(
             else {
                 continue;
             };
+            if matches!(projection, Projection::Invocation) && !frame.scope_aliases.is_empty() {
+                // A spelling may refer to another cell. The existing verdict
+                // has the link's identity; this projection tracks spellings.
+                continue;
+            }
             let Ok(index) = i32::try_from(index) else {
                 continue;
             };

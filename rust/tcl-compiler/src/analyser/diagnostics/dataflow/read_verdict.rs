@@ -549,17 +549,20 @@ fn unseen_may_supply_entry(
         return false;
     };
     let origin = fu.ssa.binding_version(symbol, read.version);
-    origin == 0
-        || (frame
-            .supp
-            .phi_def
-            .contains_key(&(read.name.to_owned(), origin))
-            && !frame.supp.killed.iter().any(|(name, _)| name == read.name)
-            && !frame
-                .supp
-                .may_defs
-                .keys()
-                .any(|(name, _)| name == read.name))
+    if origin == 0 {
+        return true;
+    }
+    let key = (read.name.to_owned(), origin);
+    let Some(phi) = frame.supp.phi_def.get(&key) else {
+        return false;
+    };
+    phi.incoming.values().all(|version| {
+        let version = fu.ssa.binding_version(symbol, *version);
+        let incoming = (read.name.to_owned(), version);
+        !frame.supp.killed.contains(&incoming)
+            && !frame.supp.may_defs.contains_key(&incoming)
+            && !frame.supp.phi_def.contains_key(&incoming)
+    })
 }
 
 /// W213's verdict on a destroying read: definite on an unbound place, "may
