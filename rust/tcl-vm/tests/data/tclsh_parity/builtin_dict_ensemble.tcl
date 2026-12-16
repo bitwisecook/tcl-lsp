@@ -14,6 +14,11 @@ if {[llength [info commands dict]] == 0} {
     puts [list members [dict keys $saved]]
     puts [list arity [catch {dict siz} message] $message]
     puts [list qualified [catch {::tcl::dict::size} message] $message]
+    foreach command {{dict set d} {dict unset d} {dict incr d} {dict append d} {dict lappend d}
+        {::tcl::dict::set d} {::tcl::dict::unset d}} {
+        set code [catch $command message options]
+        puts [list $command $code $message [dict get $options -errorcode]]
+    }
     proc measured {data} {dict size $data}
     puts [list initial [measured {a 1}]]
     namespace ensemble configure ::dict -map [dict replace $saved \
