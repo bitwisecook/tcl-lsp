@@ -123,7 +123,6 @@
 2290	Another W210 false positive
 2275	tclvm: child interpreter commands lack alias and aliases subcommands
 2269	tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing
-2263	A nested `[unset x]` is recorded as a read but not as a kill, so O102 folds a later `$x` to the value the `unset` destroyed
 2189	tclvm: portable package command validation and discovery differ from Tcl 9
 2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
