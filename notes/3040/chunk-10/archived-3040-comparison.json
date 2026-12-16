@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "tmp/chunk-10/builtin-dict-ensemble.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "",
+        "stderr": "bad option \"ensemble\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace ensemble create -command ::probe::table -map {read ::probe::value}\"\n    (in namespace eval \"::probe\" script line 3)\n    invoked from within\n\"namespace eval ::probe {\n    proc value {key} { return [list supplied $key] }\n    namespace ensemble create -command ::probe::table -map {read ::probe...\"\n    (file \"/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/builtin-dict-ensemble.tcl\" line 1)\n",
+        "status": 1
+      },
+      "TclVM": {
+        "stdout": "",
+        "stderr": "unknown or ambiguous subcommand \"ensemble\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace ensemble create -command ::probe::table -map {read ::probe::value}\"\n    (in namespace eval \"::probe\" script line 3)\n    invoked from within\n\"namespace eval ::probe {\n    proc value {key} { return [list supplied $key] }\n    namespace ensemble create -command ::probe::table -map {read ::probe...\"\n    (file \"/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/builtin-dict-ensemble.tcl\" line 1)\n",
+        "status": 1
+      },
+      "standalone": {
+        "stdout": "",
+        "stderr": "error: bad option \"ensemble\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n",
+        "status": 1
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/builtin-dict-ensemble.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/builtin-dict-ensemble.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/builtin-dict-ensemble.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/builtin-dict-ensemble.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]

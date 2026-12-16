@@ -13,3 +13,11 @@ The same fixture provides a separate diagnostic control for #2992. Fresh CLI and
 Fresh TclVM and standalone builds at `e0ab8f2b7` both reported `builtin 0` and rejected the map on 8.5–9.1. The shared file and stdin regression `e1bd99170` failed in both Rust runtimes for that reason. The steward confirmed the ordinary namespace ensemble with release-filtered registry mappings.
 
 Both complete Tcl shell parity harnesses passed on `7c76ee778` against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The expanded fixture verifies the registry's exact map keys, qualified and abbreviated arity messages, an already executed procedure after changing `-map`, restoration, and restricting the map to explicit `-subcommands`. The existing loop frame controls passed as well. Backing generation, local gates, and merged replay are pending.
+
+## Intrinsic attestation and fresh release gates
+
+The first full TclVM suite exposed missing stock dict intrinsic attestation. The guard regression failed first, then passed with the existing ensemble binding owner checking the live stock configuration and live canonical backing commands. It exercises guarded dispatch after changing the map and restoring it. Both complete runtime parity harnesses passed with this fix.
+
+Both local gates passed on `1e8fb22ed` with `rust` at `df34b7b46`. Prep-pr passed all 30 smoke tests. Command backing reported agreement on all 393 core registry commands. The [fresh expanded runtime control](chunk-10/pinned-3040-comparison.json) matches all ten executions by stdout, stderr and status across Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
+
+The [exact archived control](chunk-10/archived-3040-comparison.json) matches both products on 8.5–9.1. On 8.4, all three binaries return status 1 and empty stdout with the same supported namespace options. The wording and runner error trace differ. The [fresh diagnostic probe](chunk-10/fresh-3040-probe.log) still flags the added subcommand at CLI 11:24. Chunk 07 owns this C242/W001 report under #2992 and confirmed the same ensemble model. [Product hashes](chunk-10/pinned-3040-products.sha256)
