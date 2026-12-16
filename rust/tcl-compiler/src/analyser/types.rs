@@ -1369,7 +1369,7 @@ pub struct ClassDef {
     pub name_span: Span,
     /// Source span of the class body (braces excluded).
     pub body_span: Span,
-    /// Command-head offset of the TclOO creation that established this class.
+    /// Command-head offset of the `TclOO` creation that established this class.
     pub creation_offset: Option<u32>,
     /// Metaclass — one of ``"oo::class"`` / ``"oo::configurable"``
     /// / ``"oo::abstract"`` / ``"oo::singleton"``.  Defaults to
