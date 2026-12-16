@@ -1,0 +1,86 @@
+fixture	dialect	expected_w210	expected_anchor_1based	cli_w210_1based	cli_suppressed_w210_1based	cli_w210_verdict
+different-frame.tcl	tcl8.6	x	1:41	x 1:41	∅	match
+different-frame.tcl	tcl8.4	x	1:41	x 1:41	∅	match
+different-frame.tcl	tcl8.5	x	1:41	x 1:41	∅	match
+different-frame.tcl	tcl9.0	x	1:41	x 1:41	∅	match
+different-frame.tcl	tcl9.1	x	1:41	x 1:41	∅	match
+s0.tcl	tcl8.6	∅	—	∅	∅	match
+s0.tcl	tcl8.4	∅	—	∅	∅	match
+s0.tcl	tcl8.5	∅	—	∅	∅	match
+s0.tcl	tcl9.0	∅	—	∅	∅	match
+s0.tcl	tcl9.1	∅	—	∅	∅	match
+s1.tcl	tcl8.6	∅	—	∅	∅	match
+s1.tcl	tcl8.4	∅	—	∅	∅	match
+s1.tcl	tcl8.5	∅	—	∅	∅	match
+s1.tcl	tcl9.0	∅	—	∅	∅	match
+s1.tcl	tcl9.1	∅	—	∅	∅	match
+s2.tcl	tcl8.6	∅	—	∅	∅	match
+s2.tcl	tcl8.4	∅	—	∅	∅	match
+s2.tcl	tcl8.5	∅	—	∅	∅	match
+s2.tcl	tcl9.0	∅	—	∅	∅	match
+s2.tcl	tcl9.1	∅	—	∅	∅	match
+s3.tcl	tcl8.6	∅	—	∅	∅	match
+s3.tcl	tcl8.4	∅	—	∅	∅	match
+s3.tcl	tcl8.5	∅	—	∅	∅	match
+s3.tcl	tcl9.0	∅	—	∅	∅	match
+s3.tcl	tcl9.1	∅	—	∅	∅	match
+scalar-read-first.tcl	tcl8.6	x	1:18	x 1:18	∅	match
+scalar-read-first.tcl	tcl8.4	x	1:18	x 1:18	∅	match
+scalar-read-first.tcl	tcl8.5	x	1:18	x 1:18	∅	match
+scalar-read-first.tcl	tcl9.0	x	1:18	x 1:18	∅	match
+scalar-read-first.tcl	tcl9.1	x	1:18	x 1:18	∅	match
+unrelated-scalar.tcl	tcl8.6	x	1:35	x 1:35	∅	match
+unrelated-scalar.tcl	tcl8.4	x	1:35	x 1:35	∅	match
+unrelated-scalar.tcl	tcl8.5	x	1:35	x 1:35	∅	match
+unrelated-scalar.tcl	tcl9.0	x	1:35	x 1:35	∅	match
+unrelated-scalar.tcl	tcl9.1	x	1:35	x 1:35	∅	match
+x0.tcl	tcl8.6	∅	—	∅	∅	match
+x0.tcl	tcl8.4	∅	—	∅	∅	match
+x0.tcl	tcl8.5	∅	—	∅	∅	match
+x0.tcl	tcl9.0	∅	—	∅	∅	match
+x0.tcl	tcl9.1	∅	—	∅	∅	match
+x1.tcl	tcl8.6	∅	—	∅	∅	match
+x1.tcl	tcl8.4	∅	—	∅	∅	match
+x1.tcl	tcl8.5	∅	—	∅	∅	match
+x1.tcl	tcl9.0	∅	—	∅	∅	match
+x1.tcl	tcl9.1	∅	—	∅	∅	match
+x2.tcl	tcl8.6	∅	—	∅	∅	match
+x2.tcl	tcl8.4	∅	—	∅	∅	match
+x2.tcl	tcl8.5	∅	—	∅	∅	match
+x2.tcl	tcl9.0	∅	—	∅	∅	match
+x2.tcl	tcl9.1	∅	—	∅	∅	match
+x3.tcl	tcl8.6	∅	—	∅	∅	match
+x3.tcl	tcl8.4	a(j)	3:17	a(j) 3:17	∅	match
+x3.tcl	tcl8.5	∅	—	∅	∅	match
+x3.tcl	tcl9.0	∅	—	∅	∅	match
+x3.tcl	tcl9.1	∅	—	∅	∅	match
+x4.tcl	tcl8.6	a(j)	3:11	a(j) 3:11	∅	match
+x4.tcl	tcl8.4	a(j)	3:11	a(j) 3:11	∅	match
+x4.tcl	tcl8.5	a(j)	3:11	a(j) 3:11	∅	match
+x4.tcl	tcl9.0	a(j)	3:11	a(j) 3:11	∅	match
+x4.tcl	tcl9.1	a(j)	3:11	a(j) 3:11	∅	match
+x5.tcl	tcl8.6	∅	—	∅	∅	match
+x5.tcl	tcl8.4	∅	—	∅	∅	match
+x5.tcl	tcl8.5	∅	—	∅	∅	match
+x5.tcl	tcl9.0	∅	—	∅	∅	match
+x5.tcl	tcl9.1	∅	—	∅	∅	match
+x6.tcl	tcl8.6	∅	—	∅	∅	match
+x6.tcl	tcl8.4	∅	—	∅	∅	match
+x6.tcl	tcl8.5	∅	—	∅	∅	match
+x6.tcl	tcl9.0	∅	—	∅	∅	match
+x6.tcl	tcl9.1	∅	—	∅	∅	match
+x7.tcl	tcl8.6	∅	—	∅	∅	match
+x7.tcl	tcl8.4	∅	—	∅	∅	match
+x7.tcl	tcl8.5	∅	—	∅	∅	match
+x7.tcl	tcl9.0	∅	—	∅	∅	match
+x7.tcl	tcl9.1	∅	—	∅	∅	match
+x8.tcl	tcl8.6	∅	—	∅	∅	match
+x8.tcl	tcl8.4	∅	—	∅	∅	match
+x8.tcl	tcl8.5	∅	—	∅	∅	match
+x8.tcl	tcl9.0	∅	—	∅	∅	match
+x8.tcl	tcl9.1	∅	—	∅	∅	match
+x9.tcl	tcl8.6	∅	—	∅	∅	match
+x9.tcl	tcl8.4	∅	—	∅	∅	match
+x9.tcl	tcl8.5	∅	—	∅	∅	match
+x9.tcl	tcl9.0	∅	—	∅	∅	match
+x9.tcl	tcl9.1	∅	—	∅	∅	match

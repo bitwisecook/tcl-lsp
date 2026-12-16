@@ -25,3 +25,8 @@ A fresh CLI replay at `61b16a98` matched the native verdict in all
 30 fixture and profile combinations, with zero suppressed warnings.
 The two guarded and mutated frame controls still distinguish the
 actual evaluation order. [Five-profile CLI results](product/results.tsv)
+
+The complete C213 CLI matrix was rerun on the same revision. All 85
+verdicts and expected source anchors match, with zero suppressed W210.
+The batched probes validate the original fixture hashes and require
+fresh product binaries. [C213 matrix](c213/results.tsv)
