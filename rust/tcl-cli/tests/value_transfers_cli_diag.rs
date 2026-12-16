@@ -28,6 +28,59 @@ mod program_four;
 use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 
+fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
+    diagnostics_at(source, profile, &["W210"])
+        .into_iter()
+        .filter_map(|(line, column, code)| (code == "W210").then_some((line, column)))
+        .collect()
+}
+
+#[test]
+fn w210_uses_the_resolved_command_for_name_roles_2954() {
+    let rebound = "proc incr {args} {puts side; return 0}\nincr z\n";
+    assert!(w210_positions(rebound, "tcl8.4").is_empty());
+    assert_eq!(w210_positions("incr z\n", "tcl8.4"), [(1, 1)]);
+    assert!(w210_positions("incr z\n", "tcl8.5").is_empty());
+    assert_eq!(
+        w210_positions(&rebound.replace("incr z", "incr z $amount"), "tcl8.4"),
+        [(2, 8)],
+    );
+}
+
+#[test]
+fn w210_ignores_the_library_role_for_a_namespace_local_parray_2954() {
+    let local = "rename unknown _unknown\n\
+                 proc unknown {args} {uplevel 1 {set x 99}; return}\n\
+                 namespace eval box {\n    proc parray {name} {puts local}\n    \
+                 proc p {} {set x 1; parray a; return $x}\n}\nputs [box::p]\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert!(w210_positions(local, &dialect).is_empty(), "{dialect}");
+    }
+}
+
+#[test]
+fn w210_checks_the_read_at_its_place_in_substitution_order_2954() {
+    let cases: &[(&str, &[(u64, u64)])] = &[
+        ("puts \"[eval {set x 1}] $x\"", &[]),
+        ("puts \"[uplevel 0 {set x 1}] $x\"", &[]),
+        ("puts \"$x [eval {set x 1}]\"", &[(2, 11)]),
+        ("puts \"[uplevel #0 {set x 1}] $x\"", &[(2, 34)]),
+        ("set a(k) 1; puts \"$a(j) [set a(j) 1]\"", &[(2, 23)]),
+    ];
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        let actual: Vec<_> = cases
+            .iter()
+            .map(|(body, _)| {
+                w210_positions(&format!("proc p {{}} {{\n    {body}\n}}\np\n"), &dialect)
+            })
+            .collect();
+        let expected: Vec<_> = cases.iter().map(|(_, expected)| *expected).collect();
+        assert_eq!(actual, expected, "{dialect}");
+    }
+}
+
 /// The route tally, read from `tcl explore --show sccp`: two fused
 /// `expr` statements are two expression entries, one nesting a
 /// direct-routed `string length`, so `direct 1 · expression 2 ·
