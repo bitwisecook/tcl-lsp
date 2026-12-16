@@ -1746,6 +1746,9 @@ fn rebase_method(m: &mut super::types::MethodDef, d: u32) {
 fn rebase_class(c: &mut super::types::ClassDef, d: u32) {
     c.name_span = shift(c.name_span, d);
     c.body_span = shift(c.body_span, d);
+    if let Some(offset) = &mut c.creation_offset {
+        *offset += d;
+    }
     for m in c.methods.values_mut().chain(c.class_methods.values_mut()) {
         rebase_method(m, d);
     }

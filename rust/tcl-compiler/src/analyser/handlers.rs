@@ -460,6 +460,7 @@ fn join_parameterised_class_observations(
         joined.metaclass.clone_from(&other.metaclass);
         joined.metaclass_provenance = MetaclassProvenance::Observed;
     }
+    joined.creation_offset = joined.creation_offset.or(other.creation_offset);
     if joined.superclasses.is_empty() {
         joined.superclasses.clone_from(&other.superclasses);
     }
@@ -9561,6 +9562,7 @@ impl Analyser {
             qualified_name: qualified.clone(),
             name_span,
             body_span,
+            creation_offset: Some(cmd_tok.span.start()),
             metaclass: cmd_name.to_string(),
             metaclass_provenance: MetaclassProvenance::Observed,
             doc,

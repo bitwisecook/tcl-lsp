@@ -352,10 +352,11 @@ fn receiver_slot<'a>(
     let class = result
         .all_classes
         .get(name)
-        .filter(|class| !class.via_define && !class.name_span.is_empty())
-        .map(|class| (class.name_span.start(), Known(Class(&class.qualified_name))));
+        .filter(|class| !class.via_define && !class.name_span.is_empty());
+    let class_declaration =
+        class.map(|class| (class.name_span.start(), Known(Class(&class.qualified_name))));
     let indirection = binding_offset_at(result, name, offset).map(|at| (at, Indirect));
-    let declaration = [proc, class, indirection]
+    let declaration = [proc, class_declaration, indirection]
         .into_iter()
         .flatten()
         .filter(|&(at, _)| live(at))
@@ -369,6 +370,13 @@ fn receiver_slot<'a>(
     if let Some((at, declaration)) = declaration {
         return Some(creation.map_or(declaration, |binding| {
             let created = binding.creation_offset;
+            // A metaclass creates one command with both a class definition
+            // and an instance binding that supplies the metaclass's methods.
+            if matches!(declaration, Known(Class(_)))
+                && class.is_some_and(|class| class.creation_offset == Some(created))
+            {
+                return Known(Instance(&binding.class_q));
+            }
             let creation_body = result.innermost_definition_body_span(created);
             if surely_in_effect_within(
                 at,

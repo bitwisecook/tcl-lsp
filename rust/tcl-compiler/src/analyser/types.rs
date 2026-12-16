@@ -1369,6 +1369,8 @@ pub struct ClassDef {
     pub name_span: Span,
     /// Source span of the class body (braces excluded).
     pub body_span: Span,
+    /// Command-head offset of the TclOO creation that established this class.
+    pub creation_offset: Option<u32>,
     /// Metaclass — one of ``"oo::class"`` / ``"oo::configurable"``
     /// / ``"oo::abstract"`` / ``"oo::singleton"``.  Defaults to
     /// ``"oo::class"``.
@@ -1748,6 +1750,7 @@ impl ClassDef {
             qualified_name: _,
             name_span: _,
             body_span: _,
+            creation_offset: _,
             metaclass: _,
             metaclass_provenance: _,
             superclasses: _,
@@ -1952,6 +1955,7 @@ impl Default for ClassDef {
             qualified_name: String::new(),
             name_span: zero,
             body_span: zero,
+            creation_offset: None,
             metaclass: "oo::class".to_string(),
             metaclass_provenance: MetaclassProvenance::StandIn,
             superclasses: Vec::new(),
