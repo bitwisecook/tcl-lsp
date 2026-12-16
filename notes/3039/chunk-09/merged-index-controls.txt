@@ -1,0 +1,20 @@
+8.4.20 tcl::chan::core 1 {} {wrong # args: should be "package vsatisfies version1 version2"}
+8.4.20 tcl::chan::events 1 {} {wrong # args: should be "package vsatisfies version1 version2"}
+8.4.20 tcl::transform::core 1 {} {wrong # args: should be "package vsatisfies version1 version2"}
+8.4.20 fileutil::magic::filetype 1 {} {wrong # args: should be "package vsatisfies version1 version2"}
+8.5.19 tcl::chan::core 0 1.1 {}
+8.5.19 tcl::chan::events 0 1.1 {}
+8.5.19 tcl::transform::core 0 {} {}
+8.5.19 fileutil::magic::filetype 0 {} {}
+8.6.18 tcl::chan::core 0 1.1 {}
+8.6.18 tcl::chan::events 0 1.1 {}
+8.6.18 tcl::transform::core 0 1.1 {}
+8.6.18 fileutil::magic::filetype 0 2.0.2 {}
+9.0.5 tcl::chan::core 0 1.1 {}
+9.0.5 tcl::chan::events 0 1.1 {}
+9.0.5 tcl::transform::core 0 1.1 {}
+9.0.5 fileutil::magic::filetype 0 2.0.2 {}
+9.1.0 tcl::chan::core 0 1.1 {}
+9.1.0 tcl::chan::events 0 1.1 {}
+9.1.0 tcl::transform::core 0 1.1 {}
+9.1.0 fileutil::magic::filetype 0 2.0.2 {}

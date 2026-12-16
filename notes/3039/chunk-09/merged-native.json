@@ -1,0 +1,290 @@
+[
+  {
+    "tcl": "8.6.16",
+    "case": "actual-providers",
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.16",
+    "case": "channel-factory-control",
+    "stdout": "::tcl::chan::core ::tcl::chan::events ::tcl::transform::core\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.16",
+    "case": "missing-providers",
+    "stdout": "",
+    "stderr": "::tcl::chan::core does not refer to an object\n    while executing\n\"::oo::Obj6::my Set ::tcl::chan::core\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 [list [namespace which my] Set $args]\"\n    (class \"::oo::Slot\" method \"-set\" line 2)\n    invoked from within\n\"::oo::Obj6::my --default-operation ::tcl::chan::core\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 [list [namespace which my] $def {*}$args]\"\n    (class \"::oo::Slot\" method \"unknown\" line 6)\n    invoked from within\n\"superclass ::tcl::chan::core\"\n    (in definition script for class \"::ChannelBase\" line 1)\n    invoked from within\n\"oo::class create ChannelBase {superclass ::tcl::chan::core}\"\n    (file \"notes/3039/missing-providers.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.16",
+    "case": "tcl::chan",
+    "stdout": "",
+    "stderr": "can't find package tcl::chan\n    while executing\n\"package require tcl::chan\"\n    (file \"controls/tcl-chan.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.16",
+    "case": "tcl::transform",
+    "stdout": "",
+    "stderr": "can't find package tcl::transform\n    while executing\n\"package require tcl::transform\"\n    (file \"controls/tcl-transform.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.16",
+    "case": "fileutil::magic",
+    "stdout": "",
+    "stderr": "can't find package fileutil::magic\n    while executing\n\"package require fileutil::magic\"\n    (file \"controls/fileutil-magic.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "actual-providers",
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "channel-factory-control",
+    "stdout": "::tcl::chan::core ::tcl::chan::events ::tcl::transform::core\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "missing-providers",
+    "stdout": "",
+    "stderr": "::tcl::chan::core does not refer to an object\n    while executing\n\"::oo::Obj6::my Set ::tcl::chan::core\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 [list [namespace which my] Set $args]\"\n    (class \"::oo::Slot\" method \"-set\" line 2)\n    invoked from within\n\"::oo::Obj6::my --default-operation ::tcl::chan::core\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 [list [namespace which my] $def {*}$args]\"\n    (class \"::oo::Slot\" method \"unknown\" line 6)\n    invoked from within\n\"superclass ::tcl::chan::core\"\n    (in definition script for class \"::ChannelBase\" line 1)\n    invoked from within\n\"oo::class create ChannelBase {superclass ::tcl::chan::core}\"\n    (file \"notes/3039/missing-providers.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "tcl::chan",
+    "stdout": "",
+    "stderr": "can't find package tcl::chan\n    while executing\n\"package require tcl::chan\"\n    (file \"controls/tcl-chan.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "tcl::transform",
+    "stdout": "",
+    "stderr": "can't find package tcl::transform\n    while executing\n\"package require tcl::transform\"\n    (file \"controls/tcl-transform.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "8.6.18",
+    "case": "fileutil::magic",
+    "stdout": "",
+    "stderr": "can't find package fileutil::magic\n    while executing\n\"package require fileutil::magic\"\n    (file \"controls/fileutil-magic.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.4",
+    "case": "actual-providers",
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.4",
+    "case": "channel-factory-control",
+    "stdout": "::tcl::chan::core ::tcl::chan::events ::tcl::transform::core\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.4",
+    "case": "missing-providers",
+    "stdout": "",
+    "stderr": "::tcl::chan::core does not refer to an object\n    while executing\n\"superclass ::tcl::chan::core\"\n    (in definition script for class \"::ChannelBase\" line 1)\n    invoked from within\n\"oo::class create ChannelBase {superclass ::tcl::chan::core}\"\n    (file \"notes/3039/missing-providers.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.4",
+    "case": "tcl::chan",
+    "stdout": "",
+    "stderr": "can't find package tcl::chan\n    while executing\n\"package require tcl::chan\"\n    (file \"controls/tcl-chan.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.4",
+    "case": "tcl::transform",
+    "stdout": "",
+    "stderr": "can't find package tcl::transform\n    while executing\n\"package require tcl::transform\"\n    (file \"controls/tcl-transform.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.4",
+    "case": "fileutil::magic",
+    "stdout": "",
+    "stderr": "can't find package fileutil::magic\n    while executing\n\"package require fileutil::magic\"\n    (file \"controls/fileutil-magic.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "actual-providers",
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "channel-factory-control",
+    "stdout": "::tcl::chan::core ::tcl::chan::events ::tcl::transform::core\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "missing-providers",
+    "stdout": "",
+    "stderr": "::tcl::chan::core does not refer to an object\n    while executing\n\"superclass ::tcl::chan::core\"\n    (in definition script for class \"::ChannelBase\" line 1)\n    invoked from within\n\"oo::class create ChannelBase {superclass ::tcl::chan::core}\"\n    (file \"notes/3039/missing-providers.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "tcl::chan",
+    "stdout": "",
+    "stderr": "can't find package tcl::chan\n    while executing\n\"package require tcl::chan\"\n    (file \"controls/tcl-chan.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "tcl::transform",
+    "stdout": "",
+    "stderr": "can't find package tcl::transform\n    while executing\n\"package require tcl::transform\"\n    (file \"controls/tcl-transform.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "case": "fileutil::magic",
+    "stdout": "",
+    "stderr": "can't find package fileutil::magic\n    while executing\n\"package require fileutil::magic\"\n    (file \"controls/fileutil-magic.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1b0",
+    "case": "actual-providers",
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.1b0",
+    "case": "channel-factory-control",
+    "stdout": "::tcl::chan::core ::tcl::chan::events ::tcl::transform::core\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.1b0",
+    "case": "missing-providers",
+    "stdout": "",
+    "stderr": "::tcl::chan::core does not refer to an object\n    while executing\n\"superclass ::tcl::chan::core\"\n    (in definition script for class \"::ChannelBase\" line 1)\n    invoked from within\n\"oo::class create ChannelBase {superclass ::tcl::chan::core}\"\n    (file \"notes/3039/missing-providers.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1b0",
+    "case": "tcl::chan",
+    "stdout": "",
+    "stderr": "can't find package tcl::chan\n    while executing\n\"package require tcl::chan\"\n    (file \"controls/tcl-chan.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1b0",
+    "case": "tcl::transform",
+    "stdout": "",
+    "stderr": "can't find package tcl::transform\n    while executing\n\"package require tcl::transform\"\n    (file \"controls/tcl-transform.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1b0",
+    "case": "fileutil::magic",
+    "stdout": "",
+    "stderr": "can't find package fileutil::magic\n    while executing\n\"package require fileutil::magic\"\n    (file \"controls/fileutil-magic.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "actual-providers",
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "channel-factory-control",
+    "stdout": "::tcl::chan::core ::tcl::chan::events ::tcl::transform::core\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "missing-providers",
+    "stdout": "",
+    "stderr": "::tcl::chan::core does not refer to an object\n    while executing\n\"superclass ::tcl::chan::core\"\n    (in definition script for class \"::ChannelBase\" line 1)\n    invoked from within\n\"oo::class create ChannelBase {superclass ::tcl::chan::core}\"\n    (file \"notes/3039/missing-providers.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "tcl::chan",
+    "stdout": "",
+    "stderr": "can't find package tcl::chan\n    while executing\n\"package require tcl::chan\"\n    (file \"controls/tcl-chan.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "tcl::transform",
+    "stdout": "",
+    "stderr": "can't find package tcl::transform\n    while executing\n\"package require tcl::transform\"\n    (file \"controls/tcl-transform.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "case": "fileutil::magic",
+    "stdout": "",
+    "stderr": "can't find package fileutil::magic\n    while executing\n\"package require fileutil::magic\"\n    (file \"controls/fileutil-magic.tcl\" line 1)\n",
+    "exit": 1,
+    "passed": true
+  }
+]

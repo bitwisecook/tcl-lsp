@@ -1,0 +1,191 @@
+[
+  {
+    "profile": "tcl8.6",
+    "case": "actual-providers",
+    "cli": [],
+    "lsp": [],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "missing-providers",
+    "cli": [
+      {
+        "line0": 0,
+        "col0": 41,
+        "message": "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+      },
+      {
+        "line0": 1,
+        "col0": 43,
+        "message": "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+      },
+      {
+        "line0": 2,
+        "col0": 43,
+        "message": "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+      },
+      {
+        "line0": 3,
+        "col0": 13,
+        "message": "\"fileutil::magic::filetype\" requires `package require fileutil::magic::filetype`"
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 41,
+        "message": "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+      },
+      {
+        "line0": 1,
+        "col0": 43,
+        "message": "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+      },
+      {
+        "line0": 2,
+        "col0": 43,
+        "message": "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+      },
+      {
+        "line0": 3,
+        "col0": 13,
+        "message": "\"fileutil::magic::filetype\" requires `package require fileutil::magic::filetype`"
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "channel-factory-control",
+    "cli": [],
+    "lsp": [],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "actual-providers",
+    "cli": [],
+    "lsp": [],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "missing-providers",
+    "cli": [
+      {
+        "line0": 0,
+        "col0": 41,
+        "message": "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+      },
+      {
+        "line0": 1,
+        "col0": 43,
+        "message": "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+      },
+      {
+        "line0": 2,
+        "col0": 43,
+        "message": "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+      },
+      {
+        "line0": 3,
+        "col0": 13,
+        "message": "\"fileutil::magic::filetype\" requires `package require fileutil::magic::filetype`"
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 41,
+        "message": "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+      },
+      {
+        "line0": 1,
+        "col0": 43,
+        "message": "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+      },
+      {
+        "line0": 2,
+        "col0": 43,
+        "message": "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+      },
+      {
+        "line0": 3,
+        "col0": 13,
+        "message": "\"fileutil::magic::filetype\" requires `package require fileutil::magic::filetype`"
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "channel-factory-control",
+    "cli": [],
+    "lsp": [],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "actual-providers",
+    "cli": [],
+    "lsp": [],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "missing-providers",
+    "cli": [
+      {
+        "line0": 0,
+        "col0": 41,
+        "message": "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+      },
+      {
+        "line0": 1,
+        "col0": 43,
+        "message": "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+      },
+      {
+        "line0": 2,
+        "col0": 43,
+        "message": "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+      },
+      {
+        "line0": 3,
+        "col0": 13,
+        "message": "\"fileutil::magic::filetype\" requires `package require fileutil::magic::filetype`"
+      }
+    ],
+    "lsp": [
+      {
+        "line0": 0,
+        "col0": 41,
+        "message": "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+      },
+      {
+        "line0": 1,
+        "col0": 43,
+        "message": "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+      },
+      {
+        "line0": 2,
+        "col0": 43,
+        "message": "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+      },
+      {
+        "line0": 3,
+        "col0": 13,
+        "message": "\"fileutil::magic::filetype\" requires `package require fileutil::magic::filetype`"
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "channel-factory-control",
+    "cli": [],
+    "lsp": [],
+    "passed": true
+  }
+]
