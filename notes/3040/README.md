@@ -37,3 +37,5 @@ The full standalone suite found two library-test failures on `1af5c7886`. The ne
 At `dfd7b40f4` the standalone guard validates the live shipped map and the identity of each builtin target. The new guard, 787 standalone library tests, and the complete five-pin standalone shell parity harness pass. The backing assertion now checks the registered `::tcl::dict::get` handler. [Fail-first run](chunk-10/dict-attestation-red-db313c942.log) [Test results](chunk-10/standalone-guard-tests.txt)
 
 The synced dict candidate `dfd7b40f4` passed its exact `make rust-check` with zero backing disagreements among 393 core commands. Prep-pr is at the smoke compilation phase. [Rust gate](chunk-10-rust-check-dfd7b40f4.txt)
+
+All 30 prep-pr smoke tests passed on `dfd7b40f4`. The refreshed shared-command, TclVM, registry, xtask and standalone owner suites are running on the same head before the final pinned products and fresh CLI probe. [Smoke result](chunk-10-prep-pr-dfd7b40f4.txt)
