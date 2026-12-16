@@ -849,7 +849,10 @@ fn apply_ensemble_option(
 ) -> Result<(), tcl_cmd_core::CmdError> {
     use tcl_cmd_core::ensemble::SharedOption;
     match opt {
-        SharedOption::Subcommands => cfg.subcommands = Some(split_option_list(val)?),
+        SharedOption::Subcommands => {
+            let subcommands = split_option_list(val)?;
+            cfg.subcommands = (!subcommands.is_empty()).then_some(subcommands);
+        }
         SharedOption::Map => {
             // An empty `-map` clears it (C: a zero-length dict ⇒ no map).
             let m = parse_map(val, map_ns)?;
