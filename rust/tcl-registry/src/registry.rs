@@ -10014,6 +10014,28 @@ mod tests {
     }
 
     #[test]
+    fn stored_inline_members_are_not_callbacks() {
+        let reg = CommandRegistry::build_default();
+        assert_eq!(
+            reg.callback_script_indices("after", &["idle", "set shared 1"], None),
+            [1]
+        );
+        for definer in [
+            "oo::define",
+            "oo::objdefine",
+            "clay::define",
+            "tool::define",
+        ] {
+            let args = ["Class", "method", "m", "", "set local 1"];
+            let callbacks = reg.callback_script_indices(definer, &args, None);
+            assert!(
+                callbacks.is_empty(),
+                "{definer} registered its stored method at {callbacks:?}"
+            );
+        }
+    }
+
+    #[test]
     fn argument_sensitive_timing_distinguishes_registration_and_send_forms() {
         use crate::hover::ScriptTiming;
 
