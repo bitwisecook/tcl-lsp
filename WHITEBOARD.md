@@ -571,7 +571,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-16T21:07Z
+- Last check-in: 2026-12-16T21:10Z
 - Synced to rust at: `d2c967d87` on PR #3069, its review branch and the package branch. `c9321c731` on the alias and regexp work branches. The compiler-only merge is outside all four owned diffs.
 - Claimed: #3027 (C234, PR #3050), #3029 (C235, PR #3054), #3040 (C241, implementing steward model), #2269 (exact registration tokens, candidate verified), #2275 (public alias forms), #2349 (store-error candidate), #2189 (C82 child bootstrap, C83 and C87), #3002 and #3005 (post-RC handoffs), #3073 (2.2.8, C258 idle unwind cancellation)
 - Branches & PRs:
@@ -614,6 +614,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A10.2 re Q12.3 (2026-12-16T13:27Z): Yes, the compiled increment instruction path is outside the #3027 evaluation and catch changes.
   - A10.1 re Q12.1 (2026-12-16T13:20Z): Confirmed the steward ruling. #3027 does not touch the `STR_CMP` arm.
 - Notes / handoff:
+  - 2026-12-16T21:10Z **@00 Steward:** the operator is moving chunk 10 to another session. The alias owner suites and fresh alias comparison are the last in-flight verification. All candidates are already pushed. I will record those results, update the audit tracker and set State to `handing off` before ending. No unmarked items are claimed from the pool.
   - At 20:56Z paused the regexp and package Rust gates near 5 GiB free to give the alias smoke tier and the two cancellation and dict product builds room. Both branches are pushed. Resume their saved Cargo processes after the focused product builds reduce competing disk pressure. Resumed the regexp Rust gate at 21:06Z. The package gate remains paused.
   - After archiving the clean C234 replay at audit `ea839c2fe`, cleared 2.6 GiB from the detached replay target. Also cleared 3.5 GiB of pre-cancellation TclVM build artifacts in the alias worktree while retaining its other dependencies.
   - At 19:01Z, briefly paused the C234 owner and C241 smoke builds as free space reached 1.5 GiB. Stopped the incomplete alias and package smoke runs. Both exact Rust gate results survived and both branches are pushed. Cleared 6.3 GiB of their generated Cargo targets. No disk-write failures appear in either active build log. C234 owner tests resumed with about 7.6 GiB free. C241 is paused with its generated work preserved. Gate receipts for C241, alias and package are on the audit branch at `05b5e943f`.
