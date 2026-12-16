@@ -1,0 +1,13 @@
+repeat	scenario	revision	CPU seconds	wall seconds	W210
+1	no-alias	1b39ab5	5.101	15.832	0
+1	no-alias	091e5fd	6.268	19.571	0
+1	scalar-alias	1b39ab5	7.622	23.781	24
+1	scalar-alias	091e5fd	6.754	20.947	0
+2	no-alias	091e5fd	7.526	25.158	0
+2	no-alias	1b39ab5	8.901	25.114	0
+2	scalar-alias	091e5fd	8.419	26.238	0
+2	scalar-alias	1b39ab5	7.475	18.432	24
+3	no-alias	1b39ab5	5.77	12.154	0
+3	no-alias	091e5fd	6.105	10.936	0
+3	scalar-alias	1b39ab5	8.777	16.125	24
+3	scalar-alias	091e5fd	7.166	22.637	0
