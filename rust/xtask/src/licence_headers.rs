@@ -66,8 +66,6 @@ const EXEMPT_SEGMENTS: &[&str] = &[
 const THIRD_PARTY: &[&str] = &[
     // The Eclipse Layout Kernel, bundled for the report's diagrams.
     "rust/bigip-report-gen/assets/elk.bundled.js",
-    // wasm-bindgen's JavaScript glue for the f5query module.
-    "rust/bigip-report-gen/assets/f5query_wasm.js",
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -303,7 +301,6 @@ mod tests {
         assert!(is_exempt("rust/tcl-dialect/tests/data/oracle.tcl"));
         assert!(is_exempt("editors/vscode/testFixture/a.tcl"));
         assert!(is_exempt("grammars/tree-sitter-apl/src/parser.c"));
-        assert!(is_exempt("rust/bigip-report-gen/assets/f5query_wasm.js"));
         assert!(!is_exempt("grammars/tree-sitter-apl/grammar.js"));
         assert!(!is_exempt("rust/tcl-registry/src/event_facts/generated.rs"));
     }
