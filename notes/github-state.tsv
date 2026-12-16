@@ -48,7 +48,7 @@ issue	github_state	state_reason	labels	audit_status
 2170	closed	completed	bug,runtime,tclvm	verified complete
 2172	closed	completed	bug,runtime,tclvm	verified complete
 2173	closed	completed	bug,runtime,tclvm	verified complete
-2177	open	reopened	bug,runtime,tclvm	deferred
+2177	closed	completed	bug,runtime,tclvm	verified complete
 2179	closed	completed	bug,compiler	verified complete
 2181	closed	completed	bug,lsp,spectcl	verified complete
 2183	closed	completed	bug,compiler,tclvm	verified complete
@@ -546,5 +546,5 @@ issue	github_state	state_reason	labels	audit_status
 3026	open			reproduced
 3027	open			reproduced
 3029	open			reproduced
-3039	open		bug	reproduced
+3039	closed	completed	bug	verified complete
 3040	open		bug	reproduced

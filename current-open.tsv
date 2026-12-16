@@ -1,5 +1,4 @@
 3040	TclVM cannot configure the built-in dict ensemble
-3039	Use the actual Tcllib package providers for channel classes and filetype
 3029	Match Tcl background-error delivery for default and custom handlers
 3027	Implement interp cancel in TclVM and the standalone runtime
 3026	Implement Tcl array search subcommands in both runtimes
@@ -123,7 +122,6 @@
 2269	tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing
 2263	A nested `[unset x]` is recorded as a read but not as a kill, so O102 folds a later `$x` to the value the `unset` destroyed
 2189	tclvm: portable package command validation and discovery differ from Tcl 9
-2177	`StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars
 2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
 2065	Command identity realm misses namespace-local shadows

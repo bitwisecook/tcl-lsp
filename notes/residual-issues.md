@@ -74,7 +74,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) | C233, C236 | Implement Tcl array search and statistics subcommands in both runtimes |
 | [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) | C234 | Implement interp cancel in TclVM and the standalone runtime |
 | [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) | C235 | Match Tcl background-error delivery for default and custom handlers |
-| [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) | [Tcllib package providers](3039/README.md) | Resolve channel classes and filetype against the packages that provide them |
+| [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) | [Tcllib package providers](3039/README.md) | Verified complete and closed: #3055 merged at `df34b7b46` |
 | [#3040](https://github.com/bitwisecook/tcl-lsp/issues/3040) | C241 | Support configuration of the built-in dict ensemble in TclVM |
 
 ## Performance and tooling
@@ -121,7 +121,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 | GitHub | Tracker entries |
 | --- | --- |
-| [#2177](https://github.com/bitwisecook/tcl-lsp/issues/2177) | C22, C58, C63, C64 |
+| [#2177](https://github.com/bitwisecook/tcl-lsp/issues/2177) | C22, C58, C63, C64 (verified complete and closed via #3049) |
 | [#2189](https://github.com/bitwisecook/tcl-lsp/issues/2189) | C82, C83, C87 |
 | [#2263](https://github.com/bitwisecook/tcl-lsp/issues/2263) | C42 |
 | [#2290](https://github.com/bitwisecook/tcl-lsp/issues/2290) | C5 |
