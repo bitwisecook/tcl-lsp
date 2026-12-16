@@ -689,6 +689,7 @@ Every command, subcommand, and declaring form, resolved through the value-transf
 | `md5crypt::aprcrypt` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `md5crypt::md5crypt` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `memory info` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `no-route:declared` | none (declared) | — | no | — | — | — |
+| `menu id` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | none | — | — | no | — | pure, no route | — |
 | `mime::field_decode` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `mime::getContentType` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:declared` | none (declared) | — | no | — | — | — |
 | `mime::getTransferEncoding` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:declared` | none (declared) | — | no | — | — | — |
@@ -1160,25 +1161,25 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2620 |
-| cadence-eda-tcl | 1120 |
-| expect | 2439 |
-| f5-iapps | 946 |
+| bpf | 2626 |
+| cadence-eda-tcl | 1126 |
+| expect | 2445 |
+| f5-iapps | 952 |
 | f5-irules | 1047 |
-| f5-tmsh | 927 |
-| intel-quartus-eda-tcl | 2491 |
-| mentor-eda-tcl | 2736 |
-| microchip-libero-eda-tcl | 2672 |
-| spectcl | 2713 |
-| sslictcl | 2658 |
-| synopsys-eda-tcl | 2641 |
-| tcl8.4 | 897 |
-| tcl8.5 | 2266 |
-| tcl8.6 | 2425 |
-| tcl9.0 | 2596 |
-| tcl9.1 | 2610 |
-| tk | 2640 |
-| xilinx-eda-tcl | 3204 |
+| f5-tmsh | 933 |
+| intel-quartus-eda-tcl | 2497 |
+| mentor-eda-tcl | 2742 |
+| microchip-libero-eda-tcl | 2678 |
+| spectcl | 2719 |
+| sslictcl | 2664 |
+| synopsys-eda-tcl | 2647 |
+| tcl8.4 | 903 |
+| tcl8.5 | 2272 |
+| tcl8.6 | 2431 |
+| tcl9.0 | 2602 |
+| tcl9.1 | 2616 |
+| tk | 2646 |
+| xilinx-eda-tcl | 3210 |
 
 ## Hand-written command knowledge outside the registry
 
