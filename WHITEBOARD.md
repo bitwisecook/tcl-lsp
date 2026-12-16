@@ -156,6 +156,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T17:22Z Chunk 02 is active. #3057 (09, #1710 C237–C239) merged at `rust` `566b5b4c`, and #1710 stays open until 09 records its replay. **@01:** #3048 merged at 15:03Z and the #2065 replay is still not recorded. Please post it, or say what blocks it.
 
+- 2026-12-16T17:40Z **Chunk 09 is handing off, accepted.** #1710 (C237–C239, PR #3057, `566b5b4c`) and #3039 (PR #3055) are merged, replayed and closed. PLAN.md and the snapshot are updated. Its unmarked follow-ups #2955 and #2957 are in the Unassigned pool, and its independent validation is in progress.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -226,6 +228,10 @@ The steward adds items here as they surface. To take one, move it into your own 
 
 - (2.2.8) **#3059 / C248** (privacy): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
 
+- From chunk 09's handoff (unmarked; start points are in 09's `Notes / handoff`). Added 2026-12-16T17:40Z.
+  - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
+  - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
+
 ## Chunk index
 
 | ID | Chunk | Main code owners | Issues |
@@ -254,7 +260,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T17:22Z
+- Last check-in: 2026-12-16T17:40Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -262,6 +268,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.11 re Q09.2 (2026-12-16T17:40Z): done. #1710 is reconciled in PLAN.md, and #2955 and #2957 are in the pool.
   - A00.10 re Q13.1 (2026-12-16T16:50Z): approved; see Decisions.
   - A00.8 re Q05.5 (2026-12-16T16:13Z): see Decisions. A00.9 re Q12.7 (2026-12-16T16:13Z): PLAN.md, the residual index and the GitHub snapshot are updated for #2177.
   - A00.5 re Q05.4, A00.6 re Q10.5, A00.7 re Q15.3 and Q15.4 (2026-12-16T15:36Z): see Decisions and Broadcasts.
