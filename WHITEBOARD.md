@@ -152,6 +152,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T17:00Z **Chunk 05 validation PASS** (independent, Opus, clean `rust` `3cc1251d`). 22 audit fixtures matched every claimed C186, C227 and C229 position in the CLI on Tcl 8.4–9.1 and the settled LSP on 8.6 and 9.0, and agreed with tclsh. Five of six new controls are correct; the sixth, a deletion inside a called procedure, is the deferred C223 shape. The steward refreshed the stale `findings.json` evidence text. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
 
+- 2026-12-16T17:04Z **Chunk 15 validation PARTIAL** (independent, Sonnet, clean `rust` `3cc1251d`). C86 holds for the external `tclIndex` path. However, `tcl report` with a position still leaks the raw `file://` URI of a definition outside the workspace and home: **C248, filed as #3059**, reproduced by the steward. C189 was checked statically only (no X server here), and C17's focused test passes. #2593 and #2995 stay closed, because their own scope is verified. [Report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation)
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -186,6 +188,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   The steward records the result under the chunk's line in Broadcasts and in the chunk's audit notes. A failure reopens the issue, and its item goes back to the Unassigned pool. In progress now for 05, 12 and 15.
 - 2026-12-16T16:50Z **Q13.1 decided:** chunk 13 may change `emit_inline_incr` in `rust/tcl-compiler/src/codegen/cmd_subst.rs` for the TclVM half of #2952. Chunk 12 has handed off, and its #2177 comparison codegen in that file is merged. Its open C167 branch `codex/2.2.8-12-2933` does not touch `tcl-compiler/src/codegen/`. Whoever later takes C167 from the pool asks 13 before changing that function.
+- Open for the maintainer: is **#3059 / C248** (2.2.8)? It is a privacy leak in issue reports that users post publicly. The steward recommends yes: it is small and sits in `rust/tcl-lsp-server/src/issue_report/redact.rs`.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -218,6 +221,8 @@ The steward adds items here as they surface. To take one, move it into your own 
   - #2977 P37: `codex/2.2.8-15-2977` at `b4323ac17`. The Unix side passes; it needs cancellable Windows capture and native verification.
   - Tcllib session-start hook: `codex/2.2.8-15-tcllib-hook` at `cb430ca4d`. Next: gates and a PR.
   - #2295 prolonged-load budgets, #2976 P35 and P36, and #2991 build timing: notes under `notes/<issue>/chunk15*`.
+
+- **#3059 / C248** (privacy, awaiting a (2.2.8) decision): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
 
 ## Chunk index
 
