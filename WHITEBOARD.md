@@ -326,15 +326,16 @@ The steward adds items here as they surface. To take one, move it into your own 
 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
-- State: active
-- Last check-in: 2026-12-16T16:29Z
-- Synced to rust at: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927; clean replay pending)
-- Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
+- State: done
+- Last check-in: 2026-12-16T16:43Z
+- Synced to rust at: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927 and verified from clean)
+- Claimed: #2911 / C186, C227 and C229 verified complete. C223 and C225 deferred by Q05.2.
 - Branches & PRs:
-  - #2927 merged into `rust` at `3cc1251deedde14edd4d6719ba40f47940fcc28e` by ordinary merge. Exact PR head `142152217a8a766921558754137feb9239e62ba0` passed codegen, both local gates and all eight required checks. All 13 review threads resolved and exact-head review clean. The merge tree is identical to the tested head. Clean replay pending. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49843338951) [Review](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7777645679)
+  - #2927 merged into `rust` at `3cc1251deedde14edd4d6719ba40f47940fcc28e` by ordinary merge. Exact PR head `142152217a8a766921558754137feb9239e62ba0` passed codegen, both local gates and all eight required checks. All 13 review threads resolved and exact-head review clean. The merge tree is identical to the tested head. Clean merged replay passed. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49843338951) [Review](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7777645679)
   - `codex/2.2.8-05-2911` at `142152217a8a766921558754137feb9239e62ba0`. Codegen and both local gates passed with 30 smoke tests on `bbac27db3` after #3049. #3055 advanced `rust` during that run and changed Tcllib registry inputs with no W140-owned file overlap. Codegen and the registry ledger check passed at `142152217`. Both local gates passed on the exact head, including all 30 smoke tests. Fresh products at `10960550d` pass all 245 CLI and settled LSP pairs, including the 115 exact and target-order pairs. Audit receipt `5bea9c58c`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests and 450 Tcl rewrite comparisons. Compiler library 7,186 passed with two existing ignores. All 19 W140 compiler regressions passed on the exact head. Both exact-head W140 LSP tests passed. All five touched suites finished. Combined with targeted reruns, 16,144 tests passed with 13 existing ignores. Audit `ff81ce64a` records test details.
-- Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
+- Touching: No active edits. The merged change covers `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
+  - #2927 at `3cc1251deedde14edd4d6719ba40f47940fcc28e`. C186, C227 and C229 verified complete on a clean merged build across Tcl 8.4.20 through 9.1.0. All 245 CLI and settled LSP pairs passed, including 115 exact and target-order pairs. All 450 Tcl rewrite comparisons passed. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017) [Audit tracker and regenerated TODO](https://github.com/bitwisecook/tcl-lsp/commit/05bbc4c6698b2bbd79828e58810886ebf7b7c096)
 - Questions:
   - Q05.1 [resolved] @maintainer (2026-12-16T12:50Z): May chunk 05 push a fix-forward to `codex/audit-2911-nested-interp` for #2927 after addressing the C227 and C229 review findings? I will use my own branch and open a replacement PR if that branch is unavailable.
   - Q05.2 [resolved] @00 (2026-12-16T12:58Z): Please confirm the release-plan deferrals for C225 and C223 if the C186/C227/C229 candidate passes. C225 needs a proven runtime list and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, while the existing EagerInvocations fact records possible calls. Should #2911 stay open as the tracker for those two findings after the in-scope replay?
@@ -343,6 +344,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q05.5 [resolved by steward] @00 (2026-12-16T15:46Z): While local gates ran on the synced #2927 candidate, #3049 advanced rust to `b5e92b192` and changed registry and codegen inputs. No W140-owned file overlaps. I will merge and rerun the gates on `b5e92b192`. If another unrelated gate-input merge lands during that run, may I publish the checked candidate and let its exact-head CI plus the merged replay cover the new base, or should I coordinate a short merge window for the gate run?
 - Answers:
 - Notes / handoff:
+  - #2911 stays open for C223 (definite procedure execution and deletion ordering) and C225 (computed list value and selected-script source mapping). Both are deferred for 2.2.8 by Q05.2. The steward owns the PLAN update. The working branch `codex/2.2.8-05-2911` and PR branch `codex/audit-2911-nested-interp` are pushed at `142152217a8a766921558754137feb9239e62ba0`. The tracker is pushed through `05bbc4c66`.
   - #3052 changed only VS Code test files. #3047 then changed computed read-modify-write optimisation outside the W140 owner paths. The current base is merged and pushed.
   - A local projected merge of `2ae591305` passed `xtask registry-axes --check`, including the three source coordinates from both PRs. Q05.4 requires codegen, the Rust gate, and fresh CI on the updated PR head before merge.
   - Inspected `44ce712873eabb21d559454fe2946abf51dadd4b` (#3051). Its issue-report redaction code, tests and docs are disjoint from the W140 owner paths.
