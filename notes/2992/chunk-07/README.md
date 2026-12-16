@@ -77,3 +77,7 @@ restrict the map. A query leaves the restriction in effect, and a definite
 empty list restores map-based lookup. Review branch `d5f131090` includes the
 disjoint optimiser merge from `e48bf4fc3` and is running focused and local
 gate validation before the PR update.
+
+All five focused integration tests passed on `d5f131090`. Fresh settled
+LSP probes reported W001 exactly on zero-based lines 6, 8 and 12 on all
+four Tcl profiles. [Green product receipts](review/explicit-subcommands-green/)
