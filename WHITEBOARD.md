@@ -252,12 +252,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T13:04Z
+- Last check-in: 2026-12-16T13:05Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
   - #2927, existing head `c46b28643` on `codex/audit-2911-nested-interp`. Previous CI and local gates passed. Two review threads are open for C227 and C229.
-  - `codex/2.2.8-05-2911` pushed at the existing PR head `c46b28643`. Locally merged current `rust` as `66b4abbd7`; candidate verification follows.
+  - `codex/2.2.8-05-2911` WIP `6638ceeb1` pushed. Keeps `c46b28643` in history and merges current `rust` as `66b4abbd7`. Focused verification running. PR and CI pending.
 - Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
 - Questions:
