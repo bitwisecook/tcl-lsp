@@ -405,10 +405,10 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 07 Ensembles
 - Owner: Codex Cloud / GPT-6 / 6b22ba52-df4c-83eb-b247-838d0a05907c
 - State: active
-- Last check-in: 2026-12-16T17:29Z
-- Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e` (W140 merge inspected, merged as `67cfa08ef`).
+- Last check-in: 2026-12-16T17:31Z
+- Synced to rust at: `566b5b4cfe50db76477145484420812affc4a0ad` (#3057 merged as `9be775c2d`; the generated registry ledger is the sole shared file).
 - Claimed: #2992 C242 (2.2.8, local gates); C6 (fresh rename verification of merged #2811 passed); C202, C203, C209 and C210 (residual replay for handoff).
-- Branches & PRs: `codex/2.2.8-07-2992` at pushed `0111372c9` with the registry ledger and ratchet. Regression `2ceee5059` failed at the valid call as expected. Both new LSP tests and both Tk controls passed. Fresh `4b891f7ad` CLI and settled LSP pass four C242 profiles. Rust gate passed across the candidate and ledger update. Exact-head prep-pr passed all 30 smoke tests; Rust's remaining workspace checks are running. #3057 landed as `566b5b4cf`; only the generated registry ledger overlaps. The PR will include the synced head and the combined regenerated ledger.
+- Branches & PRs: `codex/2.2.8-07-2992` at pushed `9be775c2d`. Regression `2ceee5059` failed at the valid call as expected. Both new LSP tests and both Tk controls passed. Fresh `4b891f7ad` CLI and settled LSP pass four C242 profiles. Both local gates passed on `0111372c9` including all 30 smoke tests. Codegen and both local gates are running on the refreshed head before PR.
 - Touching: load-time ensemble map evidence in `rust/tcl-compiler/src/analyser/{commands,handlers,state,snapshot}.rs`, W001 in `diagnostics/validity.rs`, the dictionary operand projection in `rust/tcl-registry/src/resolved_invocation.rs`, #2992 end-to-end coverage, owning docs and the registry-axes ledger/ratchet (A09.1).
 - Merged & replayed:
 - Questions:
