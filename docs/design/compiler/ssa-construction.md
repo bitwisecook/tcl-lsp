@@ -227,7 +227,7 @@ per-function summary, `DynamicNameBarrier`, carried on `FunctionUnit`:
 |---|---|---|
 | `writes` | a `VarWrite`-role argument whose name substitutes (`set $v 1`, `array set $a {…}`, `global $n`) | "`x` was never defined in this function" |
 | `destroys` | the same, on a `DESTROYS_VARIABLE` command (`unset $n`) | "this parameter certainly exists" |
-| `reads` | a `VarRead`-role argument whose name substitutes (`[set $v]`, `parray $a`), or a `PERFORMS_SUBSTITUTION` command over a non-braced template (`subst $tmpl`) | "this store is never read" |
+| `reads` | a `VarRead`-role argument whose name substitutes (`[set $v]`, `parray $a`), a `VarWrite`-role argument whose name substitutes on a call whose traits include `READS_BEFORE_WRITE` (`incr $n`, `dict lappend $d k v`), or a `PERFORMS_SUBSTITUTION` command over a non-braced template (`subst $tmpl`) | "this store is never read" |
 
 Several points of design matter:
 
