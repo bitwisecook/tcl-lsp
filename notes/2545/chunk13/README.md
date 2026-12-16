@@ -34,3 +34,9 @@ python3 ../../3009/chunk13/replay.py 2545 /path/to/tclvm --reference /path/to/re
 ```
 
 This adds all five expansion-order controls to the 25 original direct comparisons. All 30 matched on `5894798c6`.
+
+[PR #3065](https://github.com/bitwisecook/tcl-lsp/pull/3065) is open at
+`bf70d57c6897a8f19f344dfbd6de5f26a1d9fbde`, synced to `rust` `e48bf4fc3`.
+`make rust-check` passed at `5894798c6`. `make prep-pr` passed at
+`bf70d57c6` with all 30 smoke tests. Review, exact-head CI and clean merged
+replay are pending.
