@@ -2226,8 +2226,8 @@
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
-    "status": "reproduced",
-    "note": "Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. Queued for engine parity. [Repro](notes/2936/controls/array-search-members.tcl) C236 covers the missing array statistics member on fresh rust fb95256f8. All eight reference runs and successful array controls are in the [existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430)."
+    "status": "fixing",
+    "note": "Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. Queued for engine parity. [Repro](notes/2936/controls/array-search-members.tcl) C236 covers the missing array statistics member on fresh rust fb95256f8. All eight reference runs and successful array controls are in the [existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430). Chunk 11 repeated both failures in fresh TclVM and standalone builds at e48bf4fc3 across Tcl 8.4.20–9.1.0. The fail-first shared parity fixture is pushed on codex/2.2.8-11-3026 at b26ca70. [Baseline receipt](notes/3026/README.md)"
   },
   "3027": {
     "status": "fixing",
