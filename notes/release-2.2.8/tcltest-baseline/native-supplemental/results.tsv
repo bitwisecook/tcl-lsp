@@ -1,0 +1,6 @@
+patchlevel	raw_exit_status	reported_test_errors	raw_final_error	verbose_passes	verified
+8.4.20	1	missing-1=missing,quoted-1=quotedOperand,array-1=arrayKey	"can't read ""target"": no such variable"	setup-1,duplicate-1	True
+8.5.19	1	missing-1=missing,quoted-1=quotedOperand,array-1=arrayKey	"can't read ""target"": no such variable"	setup-1,duplicate-1	True
+8.6.18	1	missing-1=missing,quoted-1=quotedOperand,array-1=arrayKey	"can't read ""target"": no such variable"	setup-1,duplicate-1	True
+9.0.5	1	missing-1=missing,quoted-1=quotedOperand,array-1=arrayKey	"can't read ""target"": no such variable"	setup-1,duplicate-1	True
+9.1.0	1	missing-1=missing,quoted-1=quotedOperand,array-1=arrayKey	"can't read ""target"": no such variable"	setup-1,duplicate-1	True
