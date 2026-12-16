@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**411 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 325 findings.
+**411 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 330 findings.
 
 0 issues have no individual review yet. 102 issues assigned here were open at the latest GitHub check.
 
@@ -365,6 +365,11 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C261 Both runtimes drop queued background reports after the handler deletes its interp; C prints "attempt to call eval in deleted interpreter". [Issue #3074](https://github.com/bitwisecook/tcl-lsp/issues/3074). stderr only, low severity; fixture bg06. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)
 - [reproduced] C262 TclVM child command lacks the `bgerror` subcommand. [Issue #3074](https://github.com/bitwisecook/tcl-lsp/issues/3074). `interp create c; c bgerror` is refused as a bad option. Predates #3054; related to #2275. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)
 - [reproduced] C263 Non-error completion codes from `after` scripts are not reported in either runtime. [Issue #3074](https://github.com/bitwisecook/tcl-lsp/issues/3074). `after 0 {break}; update`: C reports `invoked "break" outside of a loop`. Predates #3054. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)
+- [reproduced] C264 A failed array element lookup does not end active array searches in either runtime. [Issue #3076](https://github.com/bitwisecook/tcl-lsp/issues/3076). `array set a {x 1}; set s [array startsearch a]; catch {set a(nope)}; array nextelement a $s`: C `couldn't find search "s-1-a"`, both runtimes `x`. Same for `info exists a(nope)`, and a failed `incr` on 8.4. New surface since #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
+- [reproduced] C265 `array names`/`array get` return sorted order where C returns hash order. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). `foreach k {zeta alpha mid beta q} {set a($k) 1}; array names a`: C `beta zeta q mid alpha`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
+- [reproduced] C266 Tcl 8.4 `array` bad-option wording; standalone errorCode NONE. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). `array bogus a` on 8.4: C `bad option "bogus": must be …`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
+- [reproduced] C267 TclVM on 9.x omits `default` from the `array` subcommand list. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). The error message for `array bogus a`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
+- [reproduced] C268 Unset trace name1 via `eval {unset d(x)}` on 9.x is `d(x)`; C passes `d`. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). The compiled form matches. Possibly the #3013 family. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
 
 ## Added since the initial inventory (146)
 

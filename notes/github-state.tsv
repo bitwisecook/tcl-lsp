@@ -554,3 +554,5 @@ issue	github_state	state_reason	labels	audit_status
 3071	open		bug,runtime,tclvm	reproduced
 3073	open		bug,runtime,tclvm	reproduced
 3074	open		bug,runtime,tclvm	reproduced
+3076	open		bug,runtime,tclvm	reproduced
+3077	open		bug,runtime,tclvm	reproduced

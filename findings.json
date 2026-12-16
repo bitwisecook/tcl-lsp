@@ -2275,5 +2275,40 @@
     "status": "reproduced",
     "title": "Non-error completion codes from `after` scripts are not reported in either runtime",
     "evidence": "`after 0 {break}; update`: C reports `invoked \"break\" outside of a loop`. Predates #3054. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  {
+    "key": "C264",
+    "github_issue": 3076,
+    "status": "reproduced",
+    "title": "A failed array element lookup does not end active array searches in either runtime",
+    "evidence": "`array set a {x 1}; set s [array startsearch a]; catch {set a(nope)}; array nextelement a $s`: C `couldn't find search \"s-1-a\"`, both runtimes `x`. Same for `info exists a(nope)`, and a failed `incr` on 8.4. New surface since #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  {
+    "key": "C265",
+    "github_issue": 3077,
+    "status": "reproduced",
+    "title": "`array names`/`array get` return sorted order where C returns hash order",
+    "evidence": "`foreach k {zeta alpha mid beta q} {set a($k) 1}; array names a`: C `beta zeta q mid alpha`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  {
+    "key": "C266",
+    "github_issue": 3077,
+    "status": "reproduced",
+    "title": "Tcl 8.4 `array` bad-option wording; standalone errorCode NONE",
+    "evidence": "`array bogus a` on 8.4: C `bad option \"bogus\": must be …`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  {
+    "key": "C267",
+    "github_issue": 3077,
+    "status": "reproduced",
+    "title": "TclVM on 9.x omits `default` from the `array` subcommand list",
+    "evidence": "The error message for `array bogus a`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  {
+    "key": "C268",
+    "github_issue": 3077,
+    "status": "reproduced",
+    "title": "Unset trace name1 via `eval {unset d(x)}` on 9.x is `d(x)`; C passes `d`",
+    "evidence": "The compiled form matches. Possibly the #3013 family. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
   }
 ]

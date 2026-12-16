@@ -2283,5 +2283,15 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent chunk 10 validation of #3054 on `rust` `c9321c73`. C259–C263. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  "3076": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent chunk 11 validation of #3068 on `rust` `d457b2d0`. C264. Unmarked for 2.2.8. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  "3077": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent chunk 11 validation; all predate #3068. C265–C268. Unmarked. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
   }
 }
