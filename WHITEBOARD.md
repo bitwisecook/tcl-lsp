@@ -358,13 +358,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
-- Touching:
+- Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
+- State: active
+- Last check-in: 2026-12-16T13:09Z
+- Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
+- Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, starting).
+- Branches & PRs: `codex/2.2.8-12-2177` from current `origin/rust`; PR pending reproduction.
+- Touching: #2177: `rust/tcl-cmd-core/src/{regex,string,case}.rs`, `rust/tcl-regex/src/cmd_core.rs`, `rust/tcl-vm/src/{cmd_regexp,cmd_string}.rs` and `runtime/rust/src/{cmd_regex,cmd_string}.rs`. Will record dispatch and regression modules as the paths are confirmed.
 - Merged & replayed:
 - Questions:
 - Answers:
