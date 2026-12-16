@@ -15915,7 +15915,7 @@ mod family_b_tests {
                 IntrinsicId::DictGet.stable_id(),
                 IntrinsicId::DictGet.guard_semantics_key(vm.runtime_version()),
             );
-            let domains = IntrinsicId::required_guard_domains(identity);
+            let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
             let token = vm
                 .prepare_command_guard("dict", identity, domains)
                 .expect("the shipped ensemble implements dict get");
