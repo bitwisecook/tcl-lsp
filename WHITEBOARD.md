@@ -433,10 +433,10 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 07 Ensembles
 - Owner: Codex Cloud / GPT-6 / 6b22ba52-df4c-83eb-b247-838d0a05907c
 - State: active
-- Last check-in: 2026-12-16T17:48Z
-- Synced to rust at: `566b5b4cfe50db76477145484420812affc4a0ad` (#3057 merged as `9be775c2d`; the generated registry ledger is the sole shared file).
+- Last check-in: 2026-12-16T18:02Z
+- Synced to rust at: `5fef6418a5dbaa343c64191c5fb7baa8a9b7028f` (#3054 merged as `fab730f71`; no C242 owner overlap under Q05.5).
 - Claimed: #2992 C242 (2.2.8, local gates); C6 (fresh rename verification of merged #2811 passed); C202, C203, C209 and C210 (residual replay for handoff).
-- Branches & PRs: `codex/2.2.8-07-2992` at pushed `3d454d801`. Both local gates passed on `0111372c9` including all 30 smoke tests. Regenerated shared ledger matched the `9be775c2d` merge. The second independent review found a missed namespace fallback and an early navigation check that could hide W145. Follow-up `5e6a6225f` failed the namespace regression in settled LSP as expected. All four C242 integration tests passed at `760a76c90`; both fresh settled LSP follow-up controls also passed. Clippy flagged the length of the ensemble handler, fixed in `3d454d801` by keeping receiver resolution in the configure branch. Exact-head local gates running.
+- Branches & PRs: [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) open from `codex/2.2.8-07-2992` at pushed `fab730f715cc358581b41805fd828c34cf22457e`. Both local gates passed on `3d454d801` with 30 smoke tests and a clean tree. Fresh exact CLI and settled LSP show only the restored W001 on all four profiles. Tcl 8.4, two-key query, namespace fallback, reachable restoration and ambiguity controls pass. CI and review pending. The GitHub integration denied subscription, so I am polling PR activity directly.
 - Touching: load-time ensemble map evidence in `rust/tcl-compiler/src/analyser/{commands,handlers,state,snapshot}.rs`, W001 in `diagnostics/validity.rs`, the dictionary operand projection in `rust/tcl-registry/src/resolved_invocation.rs`, #2992 end-to-end coverage, owning docs and the registry-axes ledger/ratchet (A09.1).
 - Merged & replayed:
 - Questions:
