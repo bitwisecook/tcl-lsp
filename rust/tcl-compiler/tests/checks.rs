@@ -2824,6 +2824,7 @@ mod undescribed_script_word_bindings_no_false_w210 {
                 "set d {}; dict with d {set found 1}; unset -nocomplain absent; list $absent",
                 Some("absent"),
             ),
+            ("dict with missingDict {list ok}", Some("missingDict")),
         ] {
             let source =
                 format!("package require tcltest\n::tcltest::test scoped {{}} -body {{{body}}}\n");
