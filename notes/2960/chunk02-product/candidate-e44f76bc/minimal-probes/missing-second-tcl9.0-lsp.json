@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2960/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T22:15:42Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/report.html.j2",
+    "newest_source_mtime": "2026-12-16T22:10:50Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-2960-e44f76bc-product.bve3C6/duplicate-minimal/fixtures/missing-second",
+  "file": "missing-second.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "missing-second.tcl",
+        "line0": 5,
+        "col0": 11,
+        "end_line0": 5,
+        "end_col0": 18,
+        "text": "$second",
+        "line1": 6,
+        "col1": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'second' is read before it is set"
+      }
+    ]
+  }
+}
