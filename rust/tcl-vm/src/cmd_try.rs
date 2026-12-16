@@ -75,6 +75,7 @@ struct TryPlan {
     /// where the command (`TryPostBody`) binds those of the clause whose
     /// script runs.
     compiled: bool,
+    evaluates_word: bool,
 }
 
 /// Which phase of a `try` an explicit-stack activation is running, and the
@@ -100,6 +101,12 @@ pub(crate) struct TryState {
     plan: Rc<TryPlan>,
     phase: TryPhase,
     pub(crate) fatal_tail: Option<FatalTail>,
+}
+
+impl TryState {
+    pub(crate) fn is_inlined(&self) -> bool {
+        self.plan.compiled && (!self.plan.evaluates_word || !matches!(self.phase, TryPhase::Body))
+    }
 }
 
 /// One phase of a `try` deferred to the explicit stack: the phase's compiled
@@ -298,7 +305,7 @@ fn parse_clauses(rest: &[Value]) -> Result<(Vec<Handler>, Option<Value>), Comple
 /// `Vm::unwind` fold.
 fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     const USAGE: &str = "wrong # args: should be \"try body ?handler ...? ?finally script?\"";
-    let compiled = vm.pending.release_compiled.take().is_some();
+    let compiled = vm.pending.release_compiled.take();
     let Some((body, rest)) = args.split_first() else {
         return err(USAGE);
     };
@@ -309,7 +316,8 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let plan = Rc::new(TryPlan {
         handlers,
         finally,
-        compiled,
+        compiled: compiled.is_some(),
+        evaluates_word: compiled.is_some_and(|compiled| compiled.script_word.is_some()),
     });
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     match vm.prepare_script_commands_as(&body.to_str(), evaluation) {
@@ -356,6 +364,9 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `finally`), or the whole construct's final completion. Called from
 /// `Vm::unwind` when a `try_ctx`-tagged frame completes.
 pub(crate) fn advance_try(vm: &mut Vm, state: TryState, c: Completion<Value>) -> TryOutcome {
+    if state.plan.compiled && !c.code.is_ok() && vm.cancellation_is_unwinding() {
+        return TryOutcome::Deliver(c);
+    }
     let TryState {
         plan,
         phase,
