@@ -680,7 +680,7 @@ fn caller_list_formal<'a>(
     let [item] = iterator.vars.as_slice() else {
         return None;
     };
-    if bindings.has_execution_trace()
+    if bindings.alias_write_may_be_traced()
         || params.contains(item)
         || !is_var_name(item)
         || item.contains(':')
@@ -690,7 +690,7 @@ fn caller_list_formal<'a>(
     }
     let [
         _,
-        _,
+        vars,
         WordExpr::Variable { source, .. },
         WordExpr::BracedLiteral { .. },
     ] = tokens.words()

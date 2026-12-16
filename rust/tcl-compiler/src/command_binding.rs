@@ -222,6 +222,7 @@ struct NamespaceResolutionProjection {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // Mirrors independent monotone observation axes.
 struct NonBindingObservationStamp {
+    alias_trace_possible: bool,
     opaque_domain: bool,
     opaque_binding_mutation: bool,
     opaque_except_computed_heads: bool,
@@ -336,6 +337,9 @@ pub struct ModuleCommandBindings {
     /// command-binding resolution. This is historical rather than final-state
     /// data: restoring a path/import later cannot make an earlier fold sound.
     namespace_resolution: NamespaceResolutionProjection,
+    /// A variable access or execution trace can invalidate a normally
+    /// completing write through a caller-frame alias.
+    alias_trace_possible: bool,
     /// Qualified procedure names for which this analysis owns a retained or
     /// source-recovered body. A `Define(Procedure)` transition may publish a
     /// precise user-command target only when the invocation that produced it
@@ -387,6 +391,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
             && self.namespace_resolution == other.namespace_resolution
+            && self.alias_trace_possible == other.alias_trace_possible
             && self.procedure_bodies == other.procedure_bodies
             && self.rebound_names == other.rebound_names
             && self.proc_rebound_names == other.proc_rebound_names
@@ -641,6 +646,7 @@ impl ModuleCommandBindings {
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
             && self.namespace_resolution == other.namespace_resolution
+            && self.alias_trace_possible == other.alias_trace_possible
             && (Arc::ptr_eq(&self.procedure_bodies, &other.procedure_bodies)
                 || self.procedure_bodies == other.procedure_bodies)
             && self.rebound_names == other.rebound_names
@@ -652,6 +658,7 @@ impl ModuleCommandBindings {
 
     fn non_binding_observation_stamp(&self) -> NonBindingObservationStamp {
         NonBindingObservationStamp {
+            alias_trace_possible: self.alias_trace_possible,
             opaque_domain: self.opaque_domain,
             opaque_binding_mutation: self.opaque_binding_mutation,
             opaque_except_computed_heads: self.opaque_except_computed_heads,
@@ -684,6 +691,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.dynamic_proc_binding.hash(state);
         self.unnameable_rebinding_subject.hash(state);
         self.namespace_resolution.hash(state);
+        self.alias_trace_possible.hash(state);
         self.procedure_bodies.hash(state);
         self.rebound_names.hash(state);
         self.proc_rebound_names.hash(state);
@@ -1021,6 +1029,8 @@ impl ModuleCommandBindings {
         let baseline = Arc::new(BindingBaseline::for_module(registry, module));
         let state = Self {
             existing_namespaces: baseline.interpreter_namespaces(),
+            alias_trace_possible: module.has_dynamic_variable_trace
+                || !module.traced_variables.is_empty(),
             baseline,
             opaque_domain: opaque_binding_mutation,
             opaque_binding_mutation,
@@ -1477,6 +1487,11 @@ impl ModuleCommandBindings {
 
     pub(crate) fn has_execution_trace(&self) -> bool {
         self.baseline.execution_trace == AssignmentTrace::Possible
+    }
+
+    /// Whether this module can run Tcl callbacks during an alias write.
+    pub(crate) fn alias_write_may_be_traced(&self) -> bool {
+        self.alias_trace_possible || self.has_execution_trace()
     }
 
     /// The commands the analysed document declares as plain calls, which
@@ -2082,6 +2097,10 @@ impl ModuleCommandBindings {
             changed = true;
         }
         changed |= self.namespace_resolution.join(&other.namespace_resolution);
+        if other.alias_trace_possible && !self.alias_trace_possible {
+            self.alias_trace_possible = true;
+            changed = true;
+        }
         if !Arc::ptr_eq(&self.procedure_bodies, &other.procedure_bodies)
             && self.procedure_bodies != other.procedure_bodies
         {
@@ -3449,6 +3468,21 @@ fn apply_declared_binding_transitions(
             if from.literal().is_none_or(|from| bindings.may_be_unbound(from, namespace)))
     });
     for fact in transitions.facts() {
+        use tcl_registry::{TraceTarget, TraceTransition};
+
+        bindings.alias_trace_possible |= match &fact.transition {
+            StateTransition::Trace(TraceTransition::Add {
+                target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
+                ..
+            }) => true,
+            StateTransition::Widen(widening) => widening.domains.iter().any(|domain| {
+                matches!(
+                    domain,
+                    StateTransitionDomain::VariableTraces | StateTransitionDomain::ExecutionTraces
+                )
+            }),
+            _ => false,
+        };
         if let StateTransition::Namespace(transition) = &fact.transition {
             bindings.namespace_resolution.record(transition, namespace);
             if !(creation_may_fail && matches!(transition, NamespaceTransition::Ensure { .. })) {
@@ -6206,6 +6240,23 @@ mod tests {
     /// A binding change from such a frame names its subject where this scan
     /// cannot look, so it carries past the frame and no name in the module
     /// survives it.
+    #[test]
+    fn nested_and_prefixed_trace_registrations_guard_alias_writes() {
+        let reg = CommandRegistry::build_default();
+        for src in [
+            "set ignored [trace add variable x write callback]",
+            "set ignored [trace add execution set leave callback]",
+            "interp alias {} addtrace {} trace add variable\naddtrace x write callback",
+            "interp alias {} addtrace {} trace add execution\naddtrace set leave callback",
+        ] {
+            let cu = CompilationUnit::build_for(src, &reg, false);
+            let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
+            assert!(bindings.alias_write_may_be_traced(), "{src}");
+        }
+        let cu = CompilationUnit::build_for("set x 1", &reg, false);
+        assert!(!ModuleCommandBindings::analyse(&cu.ir_module, &reg).alias_write_may_be_traced());
+    }
+
     #[test]
     fn a_binding_change_in_a_runtime_selected_frame_distrusts_the_module() {
         let reg = CommandRegistry::build_default();
