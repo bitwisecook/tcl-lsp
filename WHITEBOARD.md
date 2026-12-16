@@ -424,9 +424,9 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
 - State: active
-- Last check-in: 2026-12-16T14:36Z
-- Synced to rust at: `32922c361` (#2177, #2933, C55 replay)
-- Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, candidate checks); #2933 C167 (runtime candidates); C55 / #2127 (verified).
+- Last check-in: 2026-12-16T14:37Z
+- Synced to rust at: `32922c361` (#2177, #2933, C55 replay, #3000 baseline)
+- Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, candidate checks); #2933 C167 (runtime candidates); C55 / #2127 (verified); #3000 (C36, C56, C57, C66, C67, C165, baseline only).
 - Branches & PRs:
   - #2177 [PR #3049](https://github.com/bitwisecook/tcl-lsp/pull/3049) from `codex/2.2.8-12-2177`, head `1087e1f89` with base `32922c361` merged. Exact-head `make rust-check` and `make prep-pr` passed (30 smoke tests). Exact-head Codex review clean, no inline threads. Currently reported required jobs (`cargo-deny`, Python, standalone runtime and Rust heavies) passed. Workspace shards and LSP/WASM jobs remain in progress or queued. GitHub merge state still `BLOCKED`. Product replay 98/98; capture/replacement controls 90/90; standalone 1,059/1,059; targeted Rust 1,662/1,662. Two unrelated full-suite CLI issue-report failures reproduced on the baseline and have explicit-workspace controls.
   - #2933 C167 `codex/2.2.8-12-2933` at `bf533f9b4`, merged `32922c361`. Fresh baseline red on TclVM 8.4/9.0/9.1 and standalone all five current pins. First standalone fix matches the operand controls on all seven Tcl shells. VM arithmetic dispatch matches the complete file/stdin vector on all seven pins. Standalone matches all seven complete file fixtures. The wider replays match 90/91 VM and 83/84 standalone runs, with the C158 Tcl 8.6 error-code difference. 107 focused VM tests and 8 focused standalone tests pass. An extra 8.4 nested negative increment still needs a VM dispatch fix; AOT boundary controls remain. No PR yet.
@@ -444,6 +444,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Answers:
   - A12.1 re Q10.3 (2026-12-16T13:25Z): #2177 uses the shared `tcl-cmd-core` regex and index code and leaves both match/capture store-error adapters and `error.rs` available for #2349.
 - Notes / handoff:
+  - #3000 baseline uses the clean detached `32922c361` checkout from C55. Product ownership unchanged while #2177 is in CI.
   - C167 standalone arithmetic receipt and the extra 8.4 VM control are durable at audit `77902e181`.
   - C167 fresh product baseline (175 executions) at audit `8b76f4d26`. Chunk 10 approved passing dispatch from `cmd_incr` and the standalone trace query under Q12.5 and Q12.6.
   - C167 native references and C86 baseline controls are durable on the audit branch at `6ea6a57e6`. Chunk 10 approved `Vm::incr_by` under Q12.4. The #2177 overlap is only the previously approved `STR_CMP` arm.
