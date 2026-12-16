@@ -206,6 +206,9 @@ impl Analyser {
         if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
             return Verdict::Silent;
         }
+        if self.rebound_name_read(fu, read) {
+            return Verdict::Silent;
+        }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
             return Verdict::Silent;
         };
@@ -254,6 +257,35 @@ impl Analyser {
             return Verdict::Silent;
         }
         fact().map_or(Verdict::Silent, Verdict::ReadBeforeSet)
+    }
+
+    /// The registry's by-name role belongs to the command the head reaches.
+    /// A substitution in the written argv still runs when the head is rebound.
+    fn rebound_name_read(&self, fu: &FunctionUnit, read: &Read<'_>) -> bool {
+        if read.class != UseClass::Name {
+            return false;
+        }
+        let Some(statement) = read.statement else {
+            return false;
+        };
+        if fu.cfg.rebound_command_bindings.contains(&statement.span()) {
+            return true;
+        }
+        let Statement::Call { command, .. } = statement else {
+            return false;
+        };
+        if self
+            .head_identities
+            .verdict_at(command, read.span.start())
+            .trusted()
+            || super::destroys_variable(self.registry.as_deref(), command)
+        {
+            return false;
+        }
+        // A named read from an eager nested command shares this SSA site.
+        // Keep it when the invocation includes code the direct role cannot
+        // account for.
+        !self.substitutes_a_command(read.span)
     }
 
     /// The facts of the read's `(name, version)`, or `None` where its
