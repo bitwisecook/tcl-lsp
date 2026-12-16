@@ -1667,6 +1667,7 @@ struct CommandIdentityIndex {
     generations: HashMap<String, u64>,
     next_generation: u64,
     handles: RefCell<CmdArena>,
+    alias_tokens: tcl_cmd_core::alias::AliasTokens<Rc<Vec<Value>>>,
     /// Under a release that keeps the commands running bytecode compiled, what
     /// each change to a key the release may compile found there, so that an
     /// invocation the release compiled into a unit entered before the change
@@ -4214,6 +4215,17 @@ impl Vm {
         Some(command)
     }
 
+    /// Describe a registration in its source interpreter.
+    pub(crate) fn interp_alias_describe(&self, src_path: &str, token: &str) -> Completion<Value> {
+        match self.resolve_interp_path(src_path) {
+            Ok(src) => ok(self
+                .st_of(src)
+                .and_then(|state| state.command_identity.alias_tokens.get(token.as_bytes()))
+                .map_or_else(Value::empty, |(_, words)| Value::list((**words).clone()))),
+            Err(completion) => completion,
+        }
+    }
+
     /// `interp alias srcPath srcCmd targetPath target…` — route the alias by
     /// its two `interp` paths (`{}` = this interp, else a path reachable from
     /// it), install it in the SOURCE interp's table, and refuse a loop the way
@@ -4248,28 +4260,54 @@ impl Vm {
         };
         // Tcl_CreateObjCommand binds bare alias names globally and resolves
         // qualified names from the source interpreter's active namespace.
-        let src_key = self.in_interp(src, |vm| {
+        self.in_interp(src, |vm| {
             let slot = vm.command_slot_for_written_name(src_cmd, WrittenCommandBinding::Alias);
             let src_key = vm.register_command_in_slot(slot, cmd);
             if src != target {
                 vm.note_alias_backref(&src_key, target);
             }
-            src_key
-        });
-        if self.alias_chain_loops(src, &src_key) {
-            let tail = self
-                .st_of(src)
-                .and_then(|state| state.command_identity.slot_by_key.get(&src_key))
-                .map_or_else(String::new, |slot| slot.simple.clone());
-            self.in_interp(src, |vm| {
+            if vm.alias_chain_loops(src, &src_key) {
+                let tail = vm
+                    .command_identity
+                    .slot_by_key
+                    .get(&src_key)
+                    .map_or_else(String::new, |slot| slot.simple.clone());
                 vm.remove_command_exact(&src_key);
                 vm.drop_alias_backref(&src_key);
-            });
-            return err(format!(
-                "cannot define or rename alias \"{tail}\": would create a loop"
-            ));
-        }
-        ok(Value::string(src_cmd))
+                return err(format!(
+                    "cannot define or rename alias \"{tail}\": would create a loop"
+                ));
+            }
+            let key = CommandSidecarKey::visible(&src_key);
+            let Some(token) = vm.command_token_identity(&key) else {
+                return ok(Value::string(src_cmd));
+            };
+            let written = src_cmd.as_bytes();
+            if vm.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+                while let Some((old, _)) = vm.command_identity.alias_tokens.get(written) {
+                    if let Some(old) = vm.command_token_at_generation(old) {
+                        vm.retire_command_lifecycle_key(&old.key);
+                    } else {
+                        vm.command_identity.alias_tokens.retire(old);
+                    }
+                }
+            }
+
+            // Registration and retiring an older alias can run delete
+            // callbacks. Describe only this exact, still-live implementation.
+            if let Some(live) = vm.command_token_at_generation(token.generation)
+                && let Some(Command::Alias(bound) | Command::CrossAlias { words: bound, .. }) =
+                    vm.command_at_sidecar_key(&live.key)
+                && Rc::ptr_eq(bound, &words)
+            {
+                let token =
+                    vm.command_identity
+                        .alias_tokens
+                        .record(written, token.generation, words);
+                return ok(Value::string(String::from_utf8_lossy(&token).into_owned()));
+            }
+            ok(Value::string(src_cmd))
+        })
     }
 
     /// C's `TclPreventAliasLoop` (8.6 `tclInterp.c`), on the just-installed
@@ -7968,6 +8006,9 @@ impl Vm {
         command: &Command,
         replacing: bool,
     ) {
+        if matches!(command, Command::Alias(_) | Command::CrossAlias { .. }) {
+            self.command_identity.alias_tokens.retire(source.generation);
+        }
         crate::cmd_coro::on_command_deleted(self, &source.key);
         // TclOO state belongs to the command token, so every true command
         // retirement — explicit deletion, namespace teardown, interpreter

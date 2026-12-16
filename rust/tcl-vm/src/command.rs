@@ -1128,6 +1128,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "create" => interp_create_cmd(vm, rest),
         // interp alias srcPath srcCmd targetPath targetCmd ?arg ...?
         "alias" => match rest {
+            [src_path, token] => vm.interp_alias_describe(&src_path.to_str(), &token.to_str()),
             [src_path, src_cmd, target_path, target @ ..] if !target.is_empty() => {
                 // Routing (same-interp / parent→child / child→parent), the
                 // written-name → key qualification, and C's

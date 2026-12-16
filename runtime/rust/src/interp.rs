@@ -2577,60 +2577,112 @@ impl Interp {
         name: &[u8],
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
-    ) -> Result<(), Vec<u8>> {
-        let simple = tcl_syntax::naming::written_command_tail(name).to_vec();
-        let ns = self.namespaces.borrow_mut().command_home_ns(GLOBAL, name);
-        self.bind_command_replacement(
-            ns,
-            &simple,
-            Command::Alias {
-                target,
-                prefix,
-                identity: Rc::new(()),
-            },
-        );
-        let mut namespaces = self.namespaces.borrow_mut();
-        if namespaces.alias_chain_loops(ns, &simple) {
-            namespaces.unbind_in(ns, &simple);
-            return Err(simple);
-        }
-        Ok(())
+    ) -> Result<Vec<u8>, Vec<u8>> {
+        self.install_alias_binding(name, target, prefix, false)
     }
 
-    /// Install a cross-interp alias in child `child`: `name` (in the child)
-    /// delegates to `target ?prefix...?` run in this (the parent) interp.
-    /// Returns whether the child exists.
+    fn install_alias_binding(
+        &mut self,
+        name: &[u8],
+        target: Vec<u8>,
+        prefix: Vec<Vec<u8>>,
+        in_parent: bool,
+    ) -> Result<Vec<u8>, Vec<u8>> {
+        let command = if in_parent {
+            Command::ParentAlias {
+                target: target.clone(),
+                prefix: prefix.clone(),
+                identity: Rc::new(()),
+            }
+        } else {
+            Command::Alias {
+                target: target.clone(),
+                prefix: prefix.clone(),
+                identity: Rc::new(()),
+            }
+        };
+        let simple = tcl_syntax::naming::written_command_tail(name).to_vec();
+        let origin = if tcl_cmd_core::namespace::qualifiers(name).is_empty() {
+            GLOBAL
+        } else {
+            self.current_ns.get()
+        };
+        let ns = self.namespaces.borrow_mut().command_home_ns(origin, name);
+        self.bind_command_replacement(ns, &simple, command);
+        let generation = {
+            let mut namespaces = self.namespaces.borrow_mut();
+            if !in_parent && namespaces.alias_chain_loops(ns, &simple) {
+                namespaces.unbind_in(ns, &simple);
+                return Err(simple);
+            }
+            namespaces
+                .command_generation(ns, &simple)
+                .expect("the alias command was just bound")
+        };
+
+        if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+            while let Some(old) = self.alias_generation(name) {
+                self.retire_alias_generation(old);
+            }
+        }
+        let mut namespaces = self.namespaces.borrow_mut();
+        if namespaces.command_generation(ns, &simple) == Some(generation) {
+            return Ok(namespaces
+                .alias_tokens
+                .record(name, generation, (target, prefix)));
+        }
+        Ok(name.to_vec())
+    }
+
+    /// Bind an alias in an immediate child whose target is in this interpreter.
     pub(crate) fn install_parent_alias(
         &mut self,
         child: &[u8],
         name: &[u8],
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
-    ) -> bool {
+    ) -> Option<Vec<u8>> {
         self.with_child(child, |c| {
-            c.ns_register(
-                name,
-                Command::ParentAlias {
-                    target,
-                    prefix,
-                    identity: Rc::new(()),
-                },
-            );
+            c.install_alias_binding(name, target, prefix, true).ok()
         })
-        .is_some()
+        .flatten()
     }
 
-    /// The `(target, prefix)` of the alias bound to `name` (the query form), or
-    /// `None` if `name` resolves to something that isn't an alias.
-    pub(crate) fn alias_info(&self, name: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
-        match self
-            .namespaces
+    /// Look up the exact registration token in this interpreter.
+    pub(crate) fn alias_info(&self, token: &[u8]) -> Option<crate::namespace::AliasPrefix> {
+        self.namespaces
             .borrow()
-            .resolve(self.current_ns.get(), name)
-        {
-            Some(Command::Alias { target, prefix, .. }) => Some((target, prefix)),
-            _ => None,
+            .alias_tokens
+            .get(token)
+            .map(|(_, prefix)| prefix.clone())
+    }
+
+    pub(crate) fn alias_generation(&self, token: &[u8]) -> Option<u64> {
+        self.namespaces
+            .borrow()
+            .alias_tokens
+            .get(token)
+            .map(|(generation, _)| generation)
+    }
+
+    pub(crate) fn retire_alias_generation(&mut self, generation: u64) {
+        if let Some((fqn, _)) = self.raw_command_location_by_generation(generation) {
+            self.fire_delete_traces_of_token(&fqn, Some(generation));
         }
+        let visible = self
+            .namespaces
+            .borrow_mut()
+            .retire_alias_generation(generation);
+        if !visible {
+            let hidden = self.hidden.borrow().iter().find_map(|(name, binding)| {
+                (binding.generation == generation).then(|| name.clone())
+            });
+            if let Some(hidden) = hidden {
+                self.hidden.borrow_mut().remove(&hidden);
+            }
+            self.namespaces.borrow_mut().alias_tokens.retire(generation);
+        }
+        self.remove_imports_for_deleted_origins([generation], &[]);
     }
 
     /// The interp-path (from `self`) to the target interpreter of the alias
@@ -9423,8 +9475,10 @@ impl Interp {
                 let alias = obj_bytes(argv[2]);
                 let target = obj_bytes(argv[3]);
                 let prefix: Vec<Vec<u8>> = argv[4..].iter().map(|&a| obj_bytes(a)).collect();
-                self.install_parent_alias(name, &alias, target, prefix);
-                self.set_result(obj::new_string_bytes(&alias));
+                let Some(token) = self.install_parent_alias(name, &alias, target, prefix) else {
+                    return self.error(b"could not find interpreter");
+                };
+                self.set_result_bytes(&token);
                 Code::Ok
             }
             // `$child recursionlimit ?newlimit?` — the path-less child form.

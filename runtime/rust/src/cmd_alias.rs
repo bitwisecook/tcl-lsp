@@ -832,6 +832,27 @@ fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let src = obj_bytes(argv[2]);
     let name = obj_bytes(argv[3]);
 
+    if argv.len() == 4 {
+        let path = interp_path(argv[2]);
+        return match interp.with_child_path(&path, |child| child.alias_info(&name)) {
+            Some(Some((target, prefix))) => {
+                set_alias_list(interp, &target, &prefix);
+                Code::Ok
+            }
+            Some(None) => {
+                interp.set_result_bytes(b"");
+                Code::Ok
+            }
+            None => {
+                let mut m = b"could not find interpreter \"".to_vec();
+                m.extend_from_slice(&src);
+                m.push(b'"');
+                let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", &src]);
+                interp.error_with_code(&m, &code)
+            }
+        };
+    }
+
     // alias in a child interp, delegating to the parent (this interp)
     if !src.is_empty() {
         if !interp.child_exists(&src) {
@@ -839,9 +860,6 @@ fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             m.extend_from_slice(&src);
             m.push(b'"');
             return interp.set_error(&m);
-        }
-        if argv.len() == 4 {
-            return interp.set_error(b"querying a child alias is not yet supported");
         }
         if !obj_bytes(argv[4]).is_empty() {
             // Only a `{}` target path (the parent) is supported.
@@ -854,26 +872,11 @@ fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         let target = obj_bytes(argv[5]);
         let prefix: Vec<Vec<u8>> = argv[6..].iter().map(|&a| obj_bytes(a)).collect();
-        interp.install_parent_alias(&src, &name, target, prefix);
-        interp.set_result(obj::new_string_bytes(&name));
+        let token = interp
+            .install_parent_alias(&src, &name, target, prefix)
+            .expect("the child was resolved before installation");
+        interp.set_result_bytes(&token);
         return Code::Ok;
-    }
-
-    // alias in the current interp (single-interp)
-    // Query: `interp alias {} aliasName`.
-    if argv.len() == 4 {
-        return match interp.alias_info(&name) {
-            Some((target, prefix)) => {
-                set_alias_list(interp, &target, &prefix);
-                Code::Ok
-            }
-            None => {
-                let mut m = b"alias \"".to_vec();
-                m.extend_from_slice(&name);
-                m.extend_from_slice(b"\" not found");
-                interp.set_error(&m)
-            }
-        };
     }
 
     if !obj_bytes(argv[4]).is_empty() {
@@ -891,8 +894,8 @@ fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let target = obj_bytes(argv[5]);
     let prefix: Vec<Vec<u8>> = argv[6..].iter().map(|&a| obj_bytes(a)).collect();
     match interp.install_alias(&name, target, prefix) {
-        Ok(()) => {
-            interp.set_result(obj::new_string_bytes(&name));
+        Ok(token) => {
+            interp.set_result_bytes(&token);
             Code::Ok
         }
         Err(simple) => alias_loop_error(interp, &simple),

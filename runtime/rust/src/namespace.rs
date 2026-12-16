@@ -36,6 +36,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use tcl_cmd_core::alias::AliasTokens;
 use tcl_cmd_core::namespace::TclStringHashOrder;
 use tcl_core_types::OoId;
 use tcl_syntax::naming::{ends_with_separator, qualifier_segments as split_qualifier};
@@ -290,6 +291,7 @@ impl Namespace {
 /// The namespace tree + the command resolver.
 pub struct Namespaces {
     arena: Vec<Namespace>,
+    pub(crate) alias_tokens: AliasTokens<AliasPrefix>,
     /// Call frames currently running in each arena slot (C's
     /// `Namespace.activationCount`). `Tcl_PushCallFrame` counts every frame —
     /// proc, `apply`, TclOO method, `namespace eval`/`inscope` — and
@@ -324,6 +326,8 @@ pub struct Namespaces {
     pub(crate) ns_var_global_fallback: bool,
 }
 
+pub(crate) type AliasPrefix = (Vec<u8>, Vec<Vec<u8>>);
+
 impl Default for Namespaces {
     fn default() -> Self {
         Self::new()
@@ -352,13 +356,19 @@ impl Namespaces {
         fqn
     }
 
+    fn retire_bound(&mut self, ns: NsId, name: &[u8]) -> Option<Command> {
+        let binding = self.arena[ns].commands.remove_binding(name)?;
+        self.alias_tokens.retire(binding.generation);
+        Some(binding.command)
+    }
+
     /// Install one real command binding. Replacement deletes the displaced
     /// command token; the installed ensemble token acquires this binding's FQN.
     fn insert_bound(&mut self, ns: NsId, simple: Vec<u8>, command: Command) {
         // C redefines a command by deleting the old hash entry and creating a
         // new one, so the name moves to its bucket head
         // (`TclCreateObjCommandInNs`).
-        if let Some(displaced) = self.arena[ns].commands.remove(&simple) {
+        if let Some(displaced) = self.retire_bound(ns, &simple) {
             Self::mark_command_deleted(&displaced);
         }
         if let Command::Ensemble(token) = &command {
@@ -372,7 +382,7 @@ impl Namespaces {
     /// rename moves retain the generation because they move Tcl's `Command *`;
     /// only a new definition goes through [`Self::insert_bound`].
     fn insert_moved_binding(&mut self, ns: NsId, simple: Vec<u8>, binding: CommandBinding) {
-        if let Some(displaced) = self.arena[ns].commands.remove(&simple) {
+        if let Some(displaced) = self.retire_bound(ns, &simple) {
             Self::mark_command_deleted(&displaced);
         }
         if let Command::Ensemble(token) = &binding.command {
@@ -391,6 +401,7 @@ impl Namespaces {
             arena: vec![Namespace::new(Vec::new(), None)],
             activations: vec![0],
             next_command_generation: 0,
+            alias_tokens: AliasTokens::default(),
             dead: BTreeSet::new(),
             deferred: BTreeSet::new(),
             dying_children: BTreeMap::new(),
@@ -485,7 +496,7 @@ impl Namespaces {
     /// Remove the binding at `(ns, name)`, returning it — the rollback for a
     /// refused alias definition.
     pub(crate) fn unbind_in(&mut self, ns: NsId, name: &[u8]) -> Option<Command> {
-        self.arena[ns].commands.remove(name)
+        self.retire_bound(ns, name)
     }
 
     /// The single command resolver, `resolve(currentNs, name)` (A2). Returns a
@@ -543,13 +554,10 @@ impl Namespaces {
     /// `delete` retires the same binding `resolve` would have hit.
     pub fn delete(&mut self, current: NsId, name: &[u8]) -> bool {
         match self.home_of(current, name) {
-            Some((ns, simple)) => self.arena[ns]
-                .commands
-                .remove(&simple)
-                .is_some_and(|command| {
-                    Self::mark_command_deleted(&command);
-                    true
-                }),
+            Some((ns, simple)) => self.retire_bound(ns, &simple).is_some_and(|command| {
+                Self::mark_command_deleted(&command);
+                true
+            }),
             None => false,
         }
     }
@@ -885,33 +893,13 @@ impl Namespaces {
         }
     }
 
-    /// Every alias command's fully-qualified name across the tree (`interp
-    /// aliases`). Global aliases keep their simple name (aliases are registered
-    /// interpreter-wide); namespaced ones are qualified.
+    /// Live alias-registration tokens in Tcl's hash order.
     #[must_use]
     pub fn alias_names(&self) -> Vec<Vec<u8>> {
-        let mut found: Vec<(NsId, Vec<u8>)> = Vec::new();
-        for (id, ns) in self.arena.iter().enumerate() {
-            for (key, cmd) in ns.commands.iter() {
-                // Both single-interp aliases and cross-interp (child→parent)
-                // aliases are reported by `interp aliases` / `$child aliases`.
-                if matches!(cmd, Command::Alias { .. } | Command::ParentAlias { .. }) {
-                    found.push((id, key.clone()));
-                }
-            }
-        }
-        found
+        self.alias_tokens
+            .tokens()
             .into_iter()
-            .map(|(id, key)| {
-                if id == GLOBAL {
-                    key
-                } else {
-                    let mut q = self.qualified_name(id);
-                    q.extend_from_slice(b"::");
-                    q.extend_from_slice(&key);
-                    q
-                }
-            })
+            .map(<[u8]>::to_vec)
             .collect()
     }
 
@@ -1311,15 +1299,28 @@ impl Namespaces {
         self.arena[ns].commands.generation(&simple)
     }
 
+    /// Locate an exact command token in a visible or retained table.
+    pub(crate) fn command_slot_at_generation(&self, generation: u64) -> Option<(NsId, &[u8])> {
+        self.arena.iter().enumerate().find_map(|(ns, node)| {
+            node.commands.entries.iter().find_map(|(name, binding)| {
+                (binding.generation == generation).then_some((ns, name.as_slice()))
+            })
+        })
+    }
+
     /// Resolve an interpreter-unique command generation in any visible or
     /// retained namespace table, including its current Tcl-facing location.
     pub(crate) fn command_by_generation(&self, generation: u64) -> Option<(Vec<u8>, Command)> {
-        self.arena.iter().enumerate().find_map(|(ns, node)| {
-            node.commands.entries.iter().find_map(|(name, binding)| {
-                (binding.generation == generation)
-                    .then(|| (self.command_fqn(ns, name), binding.command.clone()))
-            })
-        })
+        let (ns, name) = self.command_slot_at_generation(generation)?;
+        Some((self.command_fqn(ns, name), self.command_in(ns, name)?))
+    }
+
+    pub(crate) fn retire_alias_generation(&mut self, generation: u64) -> bool {
+        let Some((ns, name)) = self.command_slot_at_generation(generation) else {
+            return false;
+        };
+        let name = name.to_vec();
+        self.retire_bound(ns, &name).is_some()
     }
 
     /// Every command generation currently resident in a visible or retained
@@ -1654,8 +1655,9 @@ impl Namespaces {
             let n = &mut self.arena[id];
             n.children.clear();
             n.child_order.clear();
-            for command in n.commands.values() {
-                Self::mark_command_deleted(command);
+            for binding in n.commands.entries.values() {
+                self.alias_tokens.retire(binding.generation);
+                Self::mark_command_deleted(&binding.command);
             }
             n.commands.clear();
             n.path.clear();
@@ -1687,8 +1689,9 @@ impl Namespaces {
         let n = &mut self.arena[ns];
         n.children.clear();
         n.child_order.clear();
-        for command in n.commands.values() {
-            Self::mark_command_deleted(command);
+        for binding in n.commands.entries.values() {
+            self.alias_tokens.retire(binding.generation);
+            Self::mark_command_deleted(&binding.command);
         }
         n.commands.clear();
         // Keep namespace metadata alive through delete callbacks. The node is
@@ -1723,7 +1726,7 @@ impl Namespaces {
     /// Remove the simple-named command `name` directly from `ns` (no resolution
     /// walk); returns whether it existed. For `namespace forget`.
     pub fn remove_in(&mut self, ns: NsId, name: &[u8]) -> bool {
-        self.arena[ns].commands.remove(name).is_some()
+        self.retire_bound(ns, name).is_some()
     }
 
     // helpers
