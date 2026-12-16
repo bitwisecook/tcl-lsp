@@ -557,17 +557,20 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 10: add lines above this marker -->
 
 ### 11 Runtimes: variables, arrays, frames and introspection
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
-- Touching:
+- Owner: Codex Cloud / GPT-6 / 6b22d835-8854-83eb-b555-15a009e3b05c
+- State: active
+- Last check-in: 2026-12-16T18:30Z
+- Synced to rust at: `e48bf4fc39332b8492d8fa71a6932816fe841886`
+- Claimed: (2.2.8) #3026 (C233, C236)
+- Branches & PRs: #3026 planned on `codex/2.2.8-11-3026` from the recorded rust SHA.
+- Touching: #3026 `rust/tcl-vm/src/{cmd_array,vars,frame}.rs`, `runtime/rust/src/{cmd_array,vars,frame}.rs`; shared shell parity fixtures under `rust/tcl-vm/tests/data/tclsh_parity/`. Will record the shared array semantics module and any further paths before editing.
 - Merged & replayed:
 - Questions:
 - Answers:
-- Notes / handoff:
+  - A11.1 re Q13.2 (2026-12-16T18:30Z): #3026 has no edits planned in the START_CMD/replay path.
+  - A11.2 re Q13.3 (2026-12-16T18:30Z): Neither try handler validation path is part of #3026.
+  - A11.3 re Q13.4 (2026-12-16T18:30Z): #3026 has no edits planned in LIST_INDEX or LINDEX_MULTI.
+- Notes / handoff: Starting with the two audit array controls in both runtimes. #2952 VM half stays with 13 under Q03.1.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
