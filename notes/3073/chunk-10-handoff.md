@@ -30,4 +30,4 @@ The operator is restarting this chunk in another session. Product branches below
 
 The local gates passed on exact head `a90ab30d1`. [Rust gate](../2269/handoff/rust-check-a90ab30d1.txt) [Prep-pr](../2269/handoff/prep-pr-a90ab30d1.txt) [PR body draft](../2269/handoff/pr-body-draft.md)
 
-The full owner suites and fresh product matrix are the last in-flight step. The stop leaves CI and review to the successor.
+The TclVM and command-core owner suite passed all 2,004 tests across 73 targets, including both WASM coroutine runs. The standalone suite and fresh product matrix are the last in-flight step. [Workspace suite](../2269/handoff/owner-workspace-a90ab30d1.txt) The stop leaves CI and review to the successor.
