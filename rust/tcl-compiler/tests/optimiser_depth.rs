@@ -223,13 +223,14 @@ fn elimination_trace_variable_suppresses_dead_store() {
     assert!(!opt_fires(traced84, TCL, "O126"));
     assert!(!opt_fires(traced84, TCL, "O109"));
 
-    // Control: identical body without the trace → both stores are flagged unused
-    // (O126 ×2), proving the trace is what suppresses them.
+    // Control: identical body without the trace → the first store is flagged
+    // unused (O126), proving the trace is what suppresses it. The second is
+    // the final command, whose result `f` returns (#2307).
     let control = "proc ::f {} {\n    set c 1\n    set c 2\n}";
     assert_eq!(
         opt_count(control, TCL, "O126"),
-        2,
-        "control must fire O126 on both unused stores"
+        1,
+        "control must fire O126 on the unused store before the final command"
     );
 }
 
@@ -243,8 +244,9 @@ fn elimination_namespace_upvar_and_variable_alias_suppress() {
         "namespace-upvar local must not be O126"
     );
     assert_eq!(optimised(nsupvar, TCL), nsupvar);
-    // Control: the same `set local 5` without the alias is unused (O126).
-    let nsupvar_control = "proc ::f {} {\n    set local 5\n}";
+    // Control: the same `set local 5` without the alias is unused (O126). A
+    // final `return` keeps it out of the result `f` returns (#2307).
+    let nsupvar_control = "proc ::f {} {\n    set local 5\n    return\n}";
     assert!(
         opt_fires(nsupvar_control, TCL, "O126"),
         "control without alias must fire O126"
