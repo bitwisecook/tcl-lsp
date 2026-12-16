@@ -73,3 +73,39 @@ puts [list [catch {dict alpha sample}] [catch {dict beta sample}]]
         .collect();
     assert_eq!(unknown, [2, 8, 8], "{diag:?}");
 }
+
+#[test]
+fn review_c242_configure_uses_the_visible_builtin() {
+    let source = r"proc ::value {key} { return $key }
+set saved [namespace ensemble configure ::dict -map]
+namespace eval ::probe { namespace ensemble configure dict -map [dict replace $::saved alpha ::value] }
+dict alpha sample
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+namespace eval ::probe { namespace ensemble configure dict -map $::saved }
+catch {dict alpha sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [6], "{diag:?}");
+}
+
+#[test]
+fn review_c242_deferred_map_does_not_hide_ambiguous_subcommand() {
+    let source = r"proc ::value {key} { return $key }
+proc setup {} { namespace ensemble configure ::dict -map {i ::value} }
+catch {dict i sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let ambiguous: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W145"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(ambiguous, [2], "{diag:?}");
+}
