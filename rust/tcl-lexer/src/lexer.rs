@@ -376,6 +376,15 @@ impl LexerConfig {
     /// 8.5.19 and seven to 8.6.18 (#2431).
     #[must_use]
     pub fn read_escapes<'t>(&self, text: &'t str) -> Option<Cow<'t, str>> {
+        let (value, agrees) = self.read_escapes_with_agreement(text);
+        agrees.then_some(value)
+    }
+
+    /// The configured grammar's decoded text and whether all target grammars
+    /// agree on it. Positioned editor walks can retain the configured value
+    /// while withholding a proof when the targets differ.
+    #[must_use]
+    pub fn read_escapes_with_agreement<'t>(&self, text: &'t str) -> (Cow<'t, str>, bool) {
         let value = crate::backslash_subst_in(text, self.escapes);
         let apart = matches!(value, Cow::Owned(_))
             && self
@@ -383,7 +392,7 @@ impl LexerConfig {
                 .escape_grammars()
                 .filter(|&escapes| escapes != self.escapes)
                 .any(|escapes| crate::backslash_subst_in(text, escapes) != value);
-        (!apart).then_some(value)
+        (value, !apart)
     }
 
     /// This config reading source as `profile`'s target does

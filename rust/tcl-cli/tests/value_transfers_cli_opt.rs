@@ -169,11 +169,20 @@ fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
     let bump = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
     let twice = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n";
     let programs = [
-        ("set g 1\nproc c {} {bump ::g; return $::g}\nputs [c]\nputs $g\n", "2\n2\n"),
+        (
+            "set g 1\nproc c {} {bump ::g; return $::g}\nputs [c]\nputs $g\n",
+            "2\n2\n",
+        ),
         ("set g 1\nproc c {} {bump ::g}\nc\nputs $g\n", "2\n"),
-        ("set g 1\nproc c {} {upvar #0 g x; bump x}\nc\nputs $g\n", "2\n"),
+        (
+            "set g 1\nproc c {} {upvar #0 g x; bump x}\nc\nputs $g\n",
+            "2\n",
+        ),
         ("set g 1\nproc c {} {twice ::g}\nc\nputs $g\n", "3\n"),
-        ("set g 1\nproc c {} {set r [bump ::g]; return $r}\nc\nputs $g\n", "2\n"),
+        (
+            "set g 1\nproc c {} {set r [bump ::g]; return $r}\nc\nputs $g\n",
+            "2\n",
+        ),
         ("set g 1\nproc c {} {global g; bump g}\nc\nputs $g\n", "2\n"),
         ("set g 1\nbump ::g\nputs $g\n", "2\n"),
     ];
@@ -187,6 +196,214 @@ fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
             );
             let optimised = rewrite_behaves_alike(&source, series, &tclsh);
             assert!(optimised.contains("set g 1"), "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
+/// `(name, program, prefix run first, printed, store that keeps its place)`;
+/// `None` where the store must still sink.
+const SINK_CASES: [(&str, &str, &str, &str, Option<&str>); 11] = [
+    (
+        "write in the target arm",
+        "set a 1\nswitch -glob -- $argv x { } default {\n    set a 2\n    \
+         if {$a == 1} {puts one} else {puts two}\n}\n",
+        "",
+        "two\n",
+        Some("set a 1\nswitch"),
+    ),
+    (
+        "write in a nested arm",
+        "proc p {c d} {\n    set v2 0\n    if {!$c} {\n        puts a\n    } else {\n        \
+         set v2 2\n        if {$d} {\n            incr v2\n            puts $v2\n        }\n    \
+         }\n}\nforeach c {0 1} {foreach d {0 1} {p $c $d}}\n",
+        "",
+        "a\na\n3\n",
+        Some("set v2 0\n    if {!$c}"),
+    ),
+    (
+        "write in the switch subject",
+        "proc p {} {set x 1; switch -- [incr x] {2 {return \"two $x\"} default \
+         {return other}}}\nputs [p]\n",
+        "",
+        "two 2\n",
+        Some("set x 1; switch"),
+    ),
+    (
+        "write in a glob switch subject at the top level",
+        "set x 1\nswitch -glob -- [incr x] {2 {puts \"two $x\"} default {puts other}}\n",
+        "",
+        "two 2\n",
+        Some("set x 1\nswitch"),
+    ),
+    (
+        "unseen command",
+        "set a 1; if {[gets stdin] eq \"x\"} { } else { foo; puts $a }\n",
+        "proc foo {} {set ::a 2}\n",
+        "2\n",
+        Some("set a 1; if"),
+    ),
+    (
+        "computed command",
+        "set cmd foo; set a 1; if {[gets stdin] eq \"x\"} { } else { $cmd; puts $a }\n",
+        "proc foo {} {set ::a 2}\n",
+        "2\n",
+        Some("set a 1; if"),
+    ),
+    (
+        "exact switch",
+        "set a 1\nswitch -exact -- $argv x {} default {\n    foo\n    puts $a\n}\n",
+        "proc foo {} {set ::a 2}\n",
+        "2\n",
+        Some("set a 1\nswitch"),
+    ),
+    (
+        "upvar callee",
+        "proc change {} {upvar 1 a alias; set alias 2}\nproc run {c} {\n    set a 1\n    \
+         if {$c eq \"x\"} {} else {\n        change\n        puts $a\n    }\n}\nrun [gets stdin]\n",
+        "",
+        "2\n",
+        Some("set a 1\n    if"),
+    ),
+    (
+        "safe if",
+        "set a 1\nif {$argv eq \"x\"} {puts $a} else {\n    set sibling 2\n    puts $sibling\n}\n",
+        "set argv x\n",
+        "1\n",
+        None,
+    ),
+    (
+        "safe glob switch",
+        "set a 1\nswitch -glob -- $argv x {puts $a} default {puts no}\n",
+        "set argv x\n",
+        "1\n",
+        None,
+    ),
+    (
+        "safe nested arm",
+        "proc p {c d} {\n    set v 0\n    if {$c} {\n        if {$d} {puts $v}\n    }\n}\n\
+         p 1 1\n",
+        "",
+        "0\n",
+        None,
+    ),
+];
+
+/// #2327: O125 never moves a store past a write of its variable — a write in
+/// the target arm before the read, in a nested arm, in the `switch` subject,
+/// or by code the module cannot see — so that store keeps its place, and
+/// still sinks a store whose only reader is one arm.
+#[test]
+fn sinking_never_moves_a_store_past_a_write() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, prefix, expected, kept) in SINK_CASES {
+            let rewritten = opt_under(source, series);
+            let expected = Some((true, expected.to_owned()));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{prefix}{source}")),
+                expected,
+                "tclsh{series} {name}: original"
+            );
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{prefix}{}", statements_of(&rewritten))),
+                expected,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+            match kept {
+                Some(store) => assert!(
+                    statements_of(&rewritten).contains(store),
+                    "tclsh{series} {name}:\n{rewritten}"
+                ),
+                None => assert!(
+                    rewritten.contains("# O125"),
+                    "tclsh{series} {name}:\n{rewritten}"
+                ),
+            }
+        }
+    }
+}
+
+/// #2952: a read-modify-write whose variable or array name is computed reads
+/// whatever cell the name selects, so every earlier store stays. A computed
+/// whole-value write reads nothing, and an unused store before it still goes.
+#[test]
+fn computed_name_read_modify_write_keeps_earlier_stores() {
+    let programs = [
+        (
+            "8.4",
+            "proc p {n} { set a(x) 1; puts [incr $n] }\np a(x)\n",
+            "2\n",
+            Some("set a(x) 1"),
+        ),
+        (
+            "8.4",
+            "proc p {k} { set a(x) 1; set name a; puts [incr ${name}($k)] }\np x\n",
+            "2\n",
+            Some("set a(x) 1"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v 1; incr $n; puts done }\np v\n",
+            "done\n",
+            Some("set v 1"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v a; puts [lappend $n b] }\np v\n",
+            "a b\n",
+            Some("set v a"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v a; puts [append $n b] }\np v\n",
+            "ab\n",
+            Some("set v a"),
+        ),
+        (
+            "8.5",
+            "proc p {n} { set d {k 1}; puts [dict incr $n k] }\np d\n",
+            "k 2\n",
+            Some("set d {k 1}"),
+        ),
+        (
+            "8.5",
+            "proc p {n} { set d {k 1}; puts [dict set $n j 2] }\np d\n",
+            "k 1 j 2\n",
+            Some("set d {k 1}"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set u 1; set $n 2; puts done }\np v\n",
+            "done\n",
+            None,
+        ),
+    ];
+    for (first, source, printed, kept) in programs {
+        for (series, tclsh) in tclshs_from(first) {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "tclsh{series}: {source}\n{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                printed.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            match kept {
+                Some(store) => assert!(optimised.contains(store), "{series}:\n{optimised}"),
+                None => assert!(!optimised.contains("set u 1"), "{series}:\n{optimised}"),
+            }
+
+            let warnings = diagnostics_at(source, &format!("tcl{series}"), &[]);
+            assert_eq!(
+                warnings.iter().any(|(_, _, code)| code == "W211"),
+                kept.is_none(),
+                "{series}: {source}\n{warnings:?}",
+            );
         }
     }
 }

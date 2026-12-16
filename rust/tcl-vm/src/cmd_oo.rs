@@ -2279,7 +2279,10 @@ pub(crate) fn oo_command_exposed(vm: &mut Vm, object: OoId, new_key: String) {
 /// [`Vm::remove_command_exact`]; [`teardown`] reaches that same exact-key seam.
 pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     vm.oo.command_keys.remove(&object);
-    let _ = oo_destroy(vm, object);
+    let completion = oo_destroy(vm, object);
+    if completion.code == Code::Error {
+        crate::cmd_event::queue_bg_error(vm, completion, None);
+    }
 }
 
 /// Run the `TclOO` lifecycle for a command implementation being replaced in
@@ -2289,8 +2292,7 @@ pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
 /// the registration owner; cascaded objects retain their keys and are deleted
 /// normally.
 pub(crate) fn oo_command_replaced(vm: &mut Vm, object: OoId) {
-    vm.oo.command_keys.remove(&object);
-    let _ = oo_destroy(vm, object);
+    oo_command_deleted(vm, object);
 }
 
 // oo::define / oo::objdefine and the definition-body commands.
