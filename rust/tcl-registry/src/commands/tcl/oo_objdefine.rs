@@ -176,7 +176,7 @@ const OO_OBJDEFINE_SUBCOMMAND_VALUES: &[ArgValue] = &[
     },
 ];
 
-use super::oo_define::oo_definer_arg_roles;
+use super::oo_define::{inline_definition_script_timing, oo_definer_arg_roles};
 use tcl_dialect::model::SpecSurface;
 
 pub fn spec() -> CommandSpec {
@@ -193,6 +193,7 @@ pub fn spec() -> CommandSpec {
         // `oo::define`; share the resolver.
         arg_role_resolver: Some(oo_definer_arg_roles),
         arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
+        script_timing_resolver: Some(inline_definition_script_timing),
         return_type: Some(TclType::String),
         // Same structural-body rule as `oo::define` — bodies
         // run in a per-object definition context, not the caller's
