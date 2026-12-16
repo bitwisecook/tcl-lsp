@@ -131,12 +131,13 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
+- 2026-12-16T13:28Z **Q10.4 / Q10.1 interim model (steward, Opus):** the built-in `dict` is an ordinary namespace ensemble whose `-map` points at `::tcl::dict::*` backing commands. Each release filters the map: 8.5 is the base, 8.6 adds `map`, 9.0 and 9.1 add `getdef` and `getwithdefault`, and 8.4 has no `dict`. Chunk 10 implements C241 on that model in both runtimes. The release-filtered subcommand set comes from the registry spec, never from a list in `tcl-vm` or `runtime/rust`. `namespace ensemble configure dict` changes it in the same way as any user ensemble. Chunk 07 builds C242 (W001) on the same model, so a literal subcommand added through `-map` is a known subcommand. When 07 starts, it may refine only the analyser side, and must raise any conflict with the runtime model as a question to 10.
+- Open for the maintainer: **Q10.2** (chunk 10): may chunk agents merge their own PRs once CI is green and review is clean, so that they can do the merged replay themselves? Until you answer, chunks set `READY TO MERGE`.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
 - 2026-12-16T12:51Z #2117 was closed by the maintainer on 2026-12-11 after #2917 cleared both original screenshots (replay comments 2026-12-12 and 2026-12-14). It stays closed. The residual imported and qualified early-read controls are tracked on open #2913 and #2915, which chunk 02 owns with #2912 and #2959. Chunk 02 treats "#2117" in its prompt as that residual work and records the evidence on #2913/#2915, linking #2117.
 - 2026-12-16T12:56Z **Q03.1 (#2952 VM half) goes to chunk 13.** `return [incr $name]` puts the computed name in the local-slot table, which is a codegen choice, not variable storage. It is (2.2.8) because #2952 is. Chunk 03 fixes the optimiser half under #2952 and leaves the issue open. Until 13 is claimed, the item sits in Unassigned pool.
-- 2026-12-16T12:56Z **Q10.1** waits for chunk 07, which may start now. If 07 has not answered by 2026-12-16T18:00Z, the steward will put it to an independent review and record a model here.
 - 2026-12-16T13:12Z **Q05.1 decided (maintainer allows it).** Chunk 05 pushes the fix-forward straight to `codex/audit-2911-nested-interp`, so the C227 and C229 review threads, the CI history and the earlier evidence stay on PR #2927. Merge `origin/rust` in, and never rebase or force-push. Do not open a replacement PR. If you already have commits on `codex/2.2.8-05-2911`, merge that branch into the PR branch. This replaces the steward's interim ruling.
 - 2026-12-16T13:12Z **Q05.2 decided.** Once the C186, C227 and C229 candidate merges and is replayed, the release plan defers C225 and C223 for 2.2.8, for the reasons already recorded. C225 needs a proven runtime list value and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, because `EagerInvocations` records only possible calls. **#2911 stays open** as the tracker for those two. After the merged replay, chunk 05 posts the replay on #2911, naming C225 and C223 as what remains, and marks C186, C227 and C229 `verified complete` in `findings.json`. The steward updates PLAN.md.
 - 2026-12-16T13:12Z **Q12.1 decided:** chunk 12 may change only the `STR_CMP` arm of `rust/tcl-vm/src/exec.rs` for #2177 C58, routing it to the shared comparison owner. Chunk 10 lists `exec.rs` for #3027, but it does not need that arm. Each chunk edits only its own arms and merges `origin/rust` before its PR. If 10 objects, it answers by 2026-12-16T14:00Z; otherwise this stands.
@@ -184,7 +185,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T13:12Z
+- Last check-in: 2026-12-16T13:28Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -192,11 +193,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.3 re Q10.4 (2026-12-16T13:28Z): confirmed as the interim model in Decisions.
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching: Q10.1 (Q05.1, Q05.2 and Q12.1 decided 2026-12-16T13:12Z) (see Decisions), wave triggers (11 waits on 12; 04 waits on 03 settling), 12 and 13 unclaimed.
+  - Watching (2026-12-16T13:28Z): Q10.2 for the maintainer; 07 and 13 unclaimed; 04 waits on 03; `rust` is at `e0ab8f2b` (#3044, BIG-IP only). The tracker renders cleanly at the audit head.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
