@@ -5,24 +5,20 @@ Each prompt below stands alone. Paste one into a fresh agent session, on any har
 ## 00 Steward: whiteboard, tracker, GitHub reconciliation and RC replay
 
 ````text
-You are the steward, chunk 00, for the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Chunks 01–17 are worked in parallel by other agents, possibly on different harnesses and models. They share none of your tools or memory. The whiteboard, GitHub issues and PRs, and the audit tracker are the only shared state, and you keep the whiteboard and the tracker coherent.
+You are the steward, chunk 00, of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work chunks 01–17 in parallel and share none of your tools or memory. The whiteboard, GitHub issues and PRs, and the audit tracker are the only shared state. You keep the whiteboard and tracker coherent.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding, and you enforce it.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. You enforce its Protocol section.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `README.md`, `CONTINUE.md`, `notes/release-2.2.8/PLAN.md`, `notes/residual-issues.md`, `TODO.md` and `current-open.tsv`.
-4. Claim section `### 00` on the board: `Owner` (harness / model / session id), `State: active` and `Synced to rust at`. Push the board.
+4. Claim `### 00` on the board and push it.
 
-Authority: the maintainer authorises you to:
-- push to `coord/whiteboard` and `codex/audit-checkpoint-166b8926`
-- comment on, label and close issues whose post-merge replay is recorded
-- open or update GitHub issues found during reconciliation
+You may push to `coord/whiteboard` and `codex/audit-checkpoint-166b8926`. You may comment on, label and close issues whose post-merge replay is recorded, and open issues found during reconciliation. Never push to `rust`, and never force-push the board.
 
-Rules while working
-- You alone (with the maintainer) edit the part of the board above `## Chunks`: Broadcasts, Decisions, the Not-in-any-chunk list, Unassigned pool and the chunk index. Everywhere else, edit only your own section. Never force-push `coord/whiteboard`.
-- Read the board at least every 30 minutes and answer anything addressed to `@00` or `@all`.
-- Push WIP commits at least once an hour and before you stop. Anything unpushed is lost when the session ends. Never push to `rust`.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Only you and the maintainer edit the board above `## Chunks`: Broadcasts, Decisions, the not-in-any-chunk list, the Unassigned pool and the index. Below it, edit only your own section.
+- Read the board at least every 30 minutes, and answer anything addressed to `@00` or `@all`.
+- Push at least once an hour and before you stop. Before you stop, also set `State` and write a handoff.
 
 Scope
 1. Board hygiene:
@@ -60,47 +56,29 @@ Done when the RC replay is posted, every chunk section is `done` or has an agree
 ## 01 Command identity, realm and class definitions
 
 ````text
-You are the agent for chunk 01 (Command identity, realm and class definitions) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 01 (Command identity, realm and class definitions) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 01` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 01` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 01.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q01.n @target`, and give answers there as `A01.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 01. Ask as `Q01.n @target` and answer as `A01.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Context
 - The codex audit session made the candidates for #2065 (`008cf8eb0`, on top of `9986a693a`, with the fresh replay and gates still running), #1956 (`da521072f`) and #1655 (focused regression at `b8534832a`). They existed only in its local worktree when the board was made.
@@ -129,47 +107,29 @@ Done when every item is verified complete on merged `rust`, or deferred with the
 ## 02 W210 existence and tcltest scripts
 
 ````text
-You are the agent for chunk 02 (W210 existence and tcltest scripts) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 02 (W210 existence and tcltest scripts) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 02` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 02` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 02.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q02.n @target`, and give answers there as `A02.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 02. Ask as `Q02.n @target` and answer as `A02.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. (2.2.8) #2117: external report from torbenmu. Do it with #2913, #2915, #2912 and #2959 (C9, C15, C16). It needs ordered, source-mapped reads and bindings for registry-selected tcltest scripts:
@@ -200,47 +160,29 @@ Done when the (2.2.8) items are verified complete on merged `rust`, or deferred 
 ## 03 Optimiser stores, liveness and forwarding
 
 ````text
-You are the agent for chunk 03 (Optimiser stores, liveness and forwarding) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 03 (Optimiser stores, liveness and forwarding) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 03` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 03` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 03.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q03.n @target`, and give answers there as `A03.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 03. Ask as `Q03.n @target` and answer as `A03.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order). Each is a `tcl opt` miscompile, so compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
 1. (2.2.8) #2952 (C217): a read-modify-write that selects the variable or array name at runtime loses the earlier store. The TclVM value path also uses the written name as a local slot in a computed `return [incr …]`. Split it by owner: the VM half goes to chunk 11 or 13, so post the question. Evidence: `notes/2822/follow-up/README.md`.
@@ -263,47 +205,29 @@ Done when the (2.2.8) items are verified complete on merged `rust`, or deferred 
 ## 04 Optimiser constant folding and release-aware values
 
 ````text
-You are the agent for chunk 04 (Optimiser constant folding and release-aware values) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 04 (Optimiser constant folding and release-aware values) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 04` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 04` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 04.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q04.n @target`, and give answers there as `A04.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 04. Ask as `Q04.n @target` and answer as `A04.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. (2.2.8) #2933 C231: O100 and O103 forward an increment result from a different dispatch path. It reproduces on Tcl 8.4, 9.0 and 9.1, and the registry candidate declines when the possible stores disagree. Evidence: `notes/2933/README.md`.
@@ -326,47 +250,29 @@ Done when C231 is verified complete on merged `rust` and the rest are done or ha
 ## 05 W140 child interpreters
 
 ````text
-You are the agent for chunk 05 (W140 child interpreters) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 05 (W140 child interpreters) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 05` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 05` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 05.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q05.n @target`, and give answers there as `A05.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 05. Ask as `Q05.n @target` and answer as `A05.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. (2.2.8) PR #2927 (#2911 and C186, branch `codex/audit-2911-nested-interp`):
@@ -388,47 +294,29 @@ Done when #2911 is verified complete on merged `rust` and closed, or the remaini
 ## 06 TclOO navigation and properties
 
 ````text
-You are the agent for chunk 06 (TclOO navigation and properties) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 06 (TclOO navigation and properties) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 06` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 06` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 06.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q06.n @target`, and give answers there as `A06.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 06. Ask as `Q06.n @target` and answer as `A06.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. (2.2.8) #2994 C240: a TclOO instance reached only through the namespace path draws W123. Hover and completion already resolve the method, and the qualified control stays clear. See `notes/2994/README.md`.
@@ -441,7 +329,7 @@ Boundaries
 - You own the shared TclOO receiver and object-method resolver.
 - Class-system knowledge stays as registry data (`DefinitionBodyGrammar`, `MemberEffect`), never as keyword matches.
 - Namespace-path and command resolution belong to chunk 01, so ask before you change them.
-- Chunk 17 later does the performance work in the same resolver (#2966, #2967). Post `quiet: TclOO resolver` in your section when you are done there.
+- Chunk 17 later does the performance work in the same resolver and property checks (#2965, #2966, #2967). Post `quiet: TclOO resolver` in your section when you are done there.
 
 Done when C240 is verified complete on merged `rust` and the rest are done or handed off.
 ````
@@ -449,47 +337,29 @@ Done when C240 is verified complete on merged `rust` and the rest are done or ha
 ## 07 Ensembles
 
 ````text
-You are the agent for chunk 07 (Ensembles) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 07 (Ensembles) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 07` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 07` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 07.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q07.n @target`, and give answers there as `A07.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 07. Ask as `Q07.n @target` and answer as `A07.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. (2.2.8) #2992 C242: a subcommand added to the built-in `dict` ensemble map still draws W001. All seven pins run the call and restore dispatch. See `notes/3040/README.md`.
@@ -509,47 +379,29 @@ Done when C242 is verified complete on merged `rust` and #2992 is done or handed
 ## 08 Editor: completion, rename and settling
 
 ````text
-You are the agent for chunk 08 (Editor: completion, rename and settling) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 08 (Editor: completion, rename and settling) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 08` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 08` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 08.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q08.n @target`, and give answers there as `A08.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 08. Ask as `Q08.n @target` and answer as `A08.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. #3019 (C93, C99): preserve subcommand completion in nested executable positions and array-index substitutions. Keep all four #2733 contexts and both screenshot positions passing. See `notes/release-2.2.8/2733/README.md`.
@@ -573,47 +425,29 @@ Done when each issue is verified complete on merged `rust` or handed off.
 ## 09 Registry, Tk, packs and SpecTcl
 
 ````text
-You are the agent for chunk 09 (Registry, Tk, packs and SpecTcl) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 09 (Registry, Tk, packs and SpecTcl) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 09` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 09` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 09.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q09.n @target`, and give answers there as `A09.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 09. Ask as `Q09.n @target` and answer as `A09.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. (2.2.8) #1710: PR #3038 merged at `rust` `7a6e1cc00`, and its fresh merged replay is still due. Do it first: 8 CLI and settled LSP pairs, plus the pinned Tcl and Tk controls in `notes/1710/README.md`. Record it on the issue. Then fix by release:
@@ -638,47 +472,29 @@ Done when #1710 and #3039 are verified complete on merged `rust` and the rest ar
 ## 10 Runtimes: interp, namespace and package
 
 ````text
-You are the agent for chunk 10 (Runtimes: interp, namespace and package) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 10 (Runtimes: interp, namespace and package) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 10` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 10` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 10.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q10.n @target`, and give answers there as `A10.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 10. Ask as `Q10.n @target` and answer as `A10.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
@@ -706,47 +522,29 @@ Done when the (2.2.8) items are verified complete on merged `rust`, or deferred 
 ## 11 Runtimes: variables, arrays, frames and introspection
 
 ````text
-You are the agent for chunk 11 (Runtimes: variables, arrays, frames and introspection) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 11 (Runtimes: variables, arrays, frames and introspection) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 11` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 11` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 11.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q11.n @target`, and give answers there as `A11.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 11. Ask as `Q11.n @target` and answer as `A11.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
@@ -772,47 +570,29 @@ Done when #3026 is verified complete on merged `rust` and the rest are done or h
 ## 12 Runtimes: values, strings, numbers, encoding and regex
 
 ````text
-You are the agent for chunk 12 (Runtimes: values, strings, numbers, encoding and regex) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 12 (Runtimes: values, strings, numbers, encoding and regex) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 12` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 12` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 12.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q12.n @target`, and give answers there as `A12.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 12. Ask as `Q12.n @target` and answer as `A12.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`), with `tcl-cmd-core` and `tcl-regex`. Compare against all pinned C Tcl releases.
 
@@ -838,47 +618,29 @@ Done when #2177 is verified complete on merged `rust`, or deferred with the stew
 ## 13 Bytecode and codegen parity
 
 ````text
-You are the agent for chunk 13 (Bytecode and codegen parity) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 13 (Bytecode and codegen parity) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 13` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 13` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 13.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q13.n @target`, and give answers there as `A13.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 13. Ask as `Q13.n @target` and answer as `A13.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Use the `bytecode-compare` skill against the pinned tclsh disassembly for 8.4–9.1.
 
@@ -906,47 +668,29 @@ Done when each item is verified complete on merged `rust` or handed off.
 ## 14 Parser consumers and small diagnostics
 
 ````text
-You are the agent for chunk 14 (Parser consumers and small diagnostics) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 14 (Parser consumers and small diagnostics) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 14` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 14` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 14.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q14.n @target`, and give answers there as `A14.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 14. Ask as `Q14.n @target` and answer as `A14.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order)
 1. #2996 (C23, C135, C136, C176): keep bare and braced variable scanning consistent across parser consumers through the shared `tcl-syntax` name scanner:
@@ -975,47 +719,29 @@ Done when each item is verified complete on merged `rust` or handed off.
 ## 15 Test infrastructure and tooling
 
 ````text
-You are the agent for chunk 15 (Test infrastructure and tooling) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 15 (Test infrastructure and tooling) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 15` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 15` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 15.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q15.n @target`, and give answers there as `A15.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 15. Ask as `Q15.n @target` and answer as `A15.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Scope (in order). This chunk helps every other chunk, so post each landed fix under your `Merged & replayed`, and ask the steward to broadcast the ones that change how others test.
 1. C86 (#2593): external autoload index paths can bypass issue-report path redaction. Treat it as privacy and fix it first.
@@ -1040,47 +766,29 @@ Done when C86 and #2995 are verified complete on merged `rust` and the rest are 
 ## 16 Performance: runtimes and tooling
 
 ````text
-You are the agent for chunk 16 (Performance: runtimes and tooling) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 16 (Performance: runtimes and tooling) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 16` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 16` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 16.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q16.n @target`, and give answers there as `A16.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 16. Ask as `Q16.n @target` and answer as `A16.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Measure first. For each issue:
 - Record a reproducible benchmark on fresh `rust`: paired, alternating runs pinned to one CPU, with medians and ranges, as in P10.
@@ -1106,50 +814,32 @@ Boundaries
 Done when each issue has a recorded measurement, and is either fixed and verified on merged `rust` or marked performance ok or deferred with the numbers.
 ````
 
-## 17 Performance: analyser and LSP (gated)
+## 17 Performance: analyser and LSP, gated
 
 ````text
-You are the agent for chunk 17 (Performance: analyser and LSP (gated)) of the tcl-lsp 2.2.8 backlog in the GitHub repo bitwisecook/tcl-lsp. Other agents work the other chunks at the same time, possibly on different harnesses and models. They share none of your tools or memory. You coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
+You are the agent for chunk 17 (Performance: analyser and LSP, gated) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
-2. Read `WHITEBOARD.md` on `origin/coord/whiteboard` from start to end. Its Protocol section is binding.
-3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' entries in `TODO.md`. Before you start each issue, also read `notes/<issue>/` and any `patches/<issue>`.
-4. Claim section `### 17` on the board: `Owner` (harness / model / session id), `State: active`, `Synced to rust at` and your branch. Push the board before you write any code. If the section is already claimed and has a check-in from the last 6 hours, stop and tell your operator.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
+4. Claim `### 17` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
 
-Authority: the maintainer authorises you to:
-- push to your own work branches
-- push to `coord/whiteboard`, in your own section only
-- push to `codex/audit-checkpoint-166b8926`, for your receipts and your issues' JSON entries
-- open PRs into `rust` for your chunk's issues
-- post evidence comments on those issues and PRs
+You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
-Rules while working
-- Sync with `rust` every time you start an issue or area:
-  - Start a new branch from a freshly fetched `origin/rust`. If the branch is already pushed, merge `origin/rust` into it instead. Never rewrite pushed history.
-  - Read what landed in your paths since your last sync.
-  - Check the `Touching` lines in the other sections.
-  - Record the new SHA in your section.
-- Push WIP commits to your own branch:
-  - at least once an hour
-  - after every passing step
-  - before long builds, test suites or replays
-  - before you stop
-
-  Anything unpushed is lost when the session ends. Never push to `rust` or to another agent's branch.
-- Re-read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer every question addressed to 17.
-- Keep your section current: claimed issues, every branch, PR numbers, CI and review state, merge SHAs, post-merge replays and the `Touching` list. Edit only your own section. Ask questions there as `Q17.n @target`, and give answers there as `A17.n re Q..`.
-- Evidence and the PR flow follow `AGENTS.md` and `CONTINUE.md`:
-  - Reproduce on fresh binaries with `tcl_probe.py --require-fresh`. Add `--show-suppressed` for diagnostics.
-  - Test against the pinned Tcl 8.4.20–9.1.0 from `make ensure-tcl-deps`.
-  - Write the regression first and watch it fail.
-  - Fix the smallest shared owner, and keep command knowledge in the registry.
-  - Run `make rust-check` and `make prep-pr` before you open a PR and before every push to a branch with an open PR.
-  - Open one PR per issue or per shared owner into `rust`.
-  - Merge only when CI is green, review is clean and you are allowed to merge. Otherwise mark the PR READY TO MERGE in your section.
-  - After the merge, replay from a clean build of it. Record the replay on the issue, in the tracker (`status.json` or `findings.json`, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
-- Items marked (2.2.8) are in the release plan, so do them first. Unmarked items are post-RC backlog. If the steward broadcasts an RC merge freeze, hold the merges of unmarked items.
-- Before you end a session, push everything, set `State` and write a handoff in your section.
+Rules
+- Sync with `rust` whenever you start an issue or area. Branch from a fresh `origin/rust`, or merge it into a branch you have already pushed. Read what landed in your paths, check the other sections' `Touching` lists, and record the SHA.
+- Push WIP to your branch at least once an hour, after each passing step, before long builds or replays, and before you stop. Anything unpushed is lost when the session ends.
+- Read the board when you start an issue, before each PR, after each merge and at least once an hour. Answer questions addressed to 17. Ask as `Q17.n @target` and answer as `A17.n re Q..`, both in your own section, which is the only one you edit.
+- Record each branch, PR, CI and review state, merge SHA, replay and `Touching` entry in your section as it happens.
+- Evidence and PRs follow `AGENTS.md` and `CONTINUE.md`:
+  - fresh binaries with `tcl_probe.py --require-fresh`, and the pinned Tcl 8.4–9.1
+  - regression first, fix in the smallest shared owner
+  - `make rust-check` and `make prep-pr` before a PR
+  - one PR per issue or owner
+- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
+- Before you stop, push everything, set `State`, and write a handoff in your section.
 
 This chunk is gated. Correctness chunks are changing the same code, so:
 - Phase 1 starts now and is measurement only.
@@ -1166,9 +856,8 @@ Phase 2: fix in the shared owner and reuse existing facts. Every change needs a 
 Issues and the owners to wait for
 - Chunks 01 and 02: #2961 (P1, P5, P10, P14: multi-file CLI diagnostics), #2963 (P6, P18), #2962 (P4, P17) and #2975 (P34, P60).
 - Chunks 03 and 04: #2969 (P16, P23, P24, P27: minifier compaction), #2970 (P19: O122), #2979 (P39, C59), #2989 (P63) and #2988 (P62, BPF). Also taint: #2243 (P31, shadowed builtins rebuilt per function) and P2 (sink checks revisit word structure per tainted variable; file an issue for P2 if a search finds none).
-- Chunk 06: #2966 (P12, P68) and #2967 (P13), both TclOO. Chunk 07: #2964 (P7, ensembles).
+- Chunk 06: #2966 (P12, P68) and #2967 (P13), both TclOO, and #2965 (P9, property sets). Chunk 07: #2964 (P7, ensembles).
 - Chunk 08: #2982 (P47, P48, P54) and #2986 (P55, P56, P59), both completion. Also #2968 (P15, P52, code actions), #2971 (P25), #2981 (P46) and #2987 (P61).
-- Chunk 09: #2965 (P9, property sets).
 - Chunk 13: #2950 (P29, P30, strict parse during command-at-a-time compilation).
 - Steward decides: #2972 (P28, P40), #2985 (P53), #2543 (memory growth, P3 pack caches), #2546 (P20, pack reload churn), #2456 (4 s `tcl diag`), and C175 (#2940, thread workers hold no pack facts).
 

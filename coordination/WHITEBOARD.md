@@ -145,7 +145,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 | 14 | Parser consumers and small diagnostics | `tcl-syntax` names, iRules, W230/T100/W105 | #2996 #3010 C154 C155 C2 C140 C180 |
 | 15 | Test infrastructure and tooling | test harnesses, xtask, CI scripts | #2995 #3015 #2976 #2977 #2295 #2991, C139/C191, C170, C86 |
 | 16 | Performance: runtimes and tooling | runtime hot paths | #2948 #2949 #2951 #2973 #2974 #2980 #2983 #2978 |
-| 17 | Performance: analyser and LSP (gated) | analyser, LSP | #2961–#2972, #2975, #2979, #2981, #2982, #2985–#2989, #2950, #2243, #2543, #2546, #2456, P2 |
+| 17 | Performance: analyser and LSP, gated | analyser, LSP | #2961–#2972, #2975, #2979, #2981, #2982, #2985–#2989, #2950, #2243, #2543, #2546, #2456, P2 |
 
 ## Chunks
 
@@ -387,7 +387,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Notes / handoff:
 <!-- end 16: add lines above this marker -->
 
-### 17 Performance: analyser and LSP (gated)
+### 17 Performance: analyser and LSP, gated
 - Owner: unclaimed
 - State: unclaimed
 - Last check-in:
