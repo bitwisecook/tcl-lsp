@@ -339,7 +339,7 @@ impl Reads<'_> {
     }
 
     fn script_word(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
-        if let Some((text, start)) = source_script_word(word) {
+        if let Some((text, start)) = source_literal_word(word) {
             self.script(text, base + start, flow, depth + 1);
         } else {
             self.unknown_script(flow);
@@ -381,10 +381,9 @@ impl Reads<'_> {
         use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
         use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
 
-        let WordExpr::BracedLiteral { text, source } = word else {
+        let Some((text, base)) = source_literal_word(word) else {
             return Condition::default();
         };
-        let base = source.span.start() + 1;
         let expr = crate::parse_expr_for_profile(text, self.registry.profile());
         let policy = FoldPolicy::from_registry(self.registry);
         let config = self.analyser.lexer_config();
@@ -878,7 +877,7 @@ impl Reads<'_> {
     }
 
     fn is_direct_continuation(&self, word: &WordExpr) -> bool {
-        let Some((text, start)) = source_script_word(word) else {
+        let Some((text, start)) = source_literal_word(word) else {
             return false;
         };
         let config = self.analyser.lexer_config();
@@ -1222,7 +1221,7 @@ fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
         .collect()
 }
 
-fn source_script_word(word: &WordExpr) -> Option<(&str, u32)> {
+fn source_literal_word(word: &WordExpr) -> Option<(&str, u32)> {
     use crate::ir::Provenance;
     match word {
         WordExpr::BracedLiteral { text, source } if source.provenance == Provenance::Source => {
