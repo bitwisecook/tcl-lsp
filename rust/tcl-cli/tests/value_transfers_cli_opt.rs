@@ -162,18 +162,18 @@ fn computed_key_updates_observe_stores_and_can_create_arrays() {
 
 /// #2327: O125 never moves a store past a write of its variable — a write in
 /// the target arm before the read, in a nested arm, in the `switch` subject,
-/// or by code the module cannot see — and still sinks a store whose only
-/// reader is one arm.
+/// or by code the module cannot see — so that store keeps its place, and
+/// still sinks a store whose only reader is one arm.
 #[test]
 fn sinking_never_moves_a_store_past_a_write() {
-    let cases: [(&str, &str, &str, &str, bool); 11] = [
+    let cases: [(&str, &str, &str, &str, Option<&str>); 11] = [
         (
             "write in the target arm",
             "set a 1\nswitch -glob -- $argv x { } default {\n    set a 2\n    \
              if {$a == 1} {puts one} else {puts two}\n}\n",
             "",
             "two\n",
-            false,
+            Some("set a 1\nswitch"),
         ),
         (
             "write in a nested arm",
@@ -182,7 +182,7 @@ fn sinking_never_moves_a_store_past_a_write() {
              }\n}\nforeach c {0 1} {foreach d {0 1} {p $c $d}}\n",
             "",
             "a\na\n3\n",
-            false,
+            Some("set v2 0\n    if {!$c}"),
         ),
         (
             "write in the switch subject",
@@ -190,35 +190,35 @@ fn sinking_never_moves_a_store_past_a_write() {
              {return other}}}\nputs [p]\n",
             "",
             "two 2\n",
-            false,
+            Some("set x 1; switch"),
         ),
         (
             "write in a glob switch subject at the top level",
             "set x 1\nswitch -glob -- [incr x] {2 {puts \"two $x\"} default {puts other}}\n",
             "",
             "two 2\n",
-            false,
+            Some("set x 1\nswitch"),
         ),
         (
             "unseen command",
             "set a 1; if {[gets stdin] eq \"x\"} { } else { foo; puts $a }\n",
             "proc foo {} {set ::a 2}\n",
             "2\n",
-            false,
+            Some("set a 1; if"),
         ),
         (
             "computed command",
             "set cmd foo; set a 1; if {[gets stdin] eq \"x\"} { } else { $cmd; puts $a }\n",
             "proc foo {} {set ::a 2}\n",
             "2\n",
-            false,
+            Some("set a 1; if"),
         ),
         (
             "exact switch",
             "set a 1\nswitch -exact -- $argv x {} default {\n    foo\n    puts $a\n}\n",
             "proc foo {} {set ::a 2}\n",
             "2\n",
-            false,
+            Some("set a 1\nswitch"),
         ),
         (
             "upvar callee",
@@ -226,21 +226,21 @@ fn sinking_never_moves_a_store_past_a_write() {
              if {$c eq \"x\"} {} else {\n        change\n        puts $a\n    }\n}\nrun [gets stdin]\n",
             "",
             "2\n",
-            false,
+            Some("set a 1\n    if"),
         ),
         (
             "safe if",
             "set a 1\nif {$argv eq \"x\"} {puts $a} else {\n    set sibling 2\n    puts $sibling\n}\n",
             "set argv x\n",
             "1\n",
-            true,
+            None,
         ),
         (
             "safe glob switch",
             "set a 1\nswitch -glob -- $argv x {puts $a} default {puts no}\n",
             "set argv x\n",
             "1\n",
-            true,
+            None,
         ),
         (
             "safe nested arm",
@@ -248,11 +248,11 @@ fn sinking_never_moves_a_store_past_a_write() {
              p 1 1\n",
             "",
             "0\n",
-            true,
+            None,
         ),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
-        for (name, source, prefix, expected, sinks) in cases {
+        for (name, source, prefix, expected, kept) in cases {
             let rewritten = opt_under(source, series);
             let expected = Some((true, expected.to_owned()));
             assert_eq!(
@@ -265,11 +265,16 @@ fn sinking_never_moves_a_store_past_a_write() {
                 expected,
                 "tclsh{series} {name}:\n{rewritten}"
             );
-            assert_eq!(
-                rewritten.contains("# O125"),
-                sinks,
-                "tclsh{series} {name}:\n{rewritten}"
-            );
+            match kept {
+                Some(store) => assert!(
+                    statements_of(&rewritten).contains(store),
+                    "tclsh{series} {name}:\n{rewritten}"
+                ),
+                None => assert!(
+                    rewritten.contains("# O125"),
+                    "tclsh{series} {name}:\n{rewritten}"
+                ),
+            }
         }
     }
 }
