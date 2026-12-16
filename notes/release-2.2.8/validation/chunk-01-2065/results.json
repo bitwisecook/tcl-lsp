@@ -1,0 +1,5495 @@
+{
+ "build": {
+  "tcl": {
+   "path": "/home/user/rc/target/debug/tcl",
+   "mtime_utc": "2026-12-16T19:45:01Z",
+   "mtime_epoch": 1797450301.2200222
+  },
+  "tcl-lsp-server": {
+   "path": "/home/user/rc/target/debug/tcl-lsp-server",
+   "mtime_utc": "2026-12-16T19:43:37Z",
+   "mtime_epoch": 1797450217.3640194
+  },
+  "tcl --version": "tcl 2.2.7-284+g8fd3a919",
+  "git_head": "8fd3a91910e491555a81da4e7985c765c16b0ff7",
+  "contains_2ae59130": true,
+  "newest_rc_source": "/home/user/rc/rust/tcl-vm/src/interp.rs",
+  "newest_rc_source_epoch": 1797450139.3440166,
+  "binaries_newer_than_rc_sources": true,
+  "git_status_clean": true
+ },
+ "pins": {
+  "8.4": "8.4.20",
+  "8.5": "8.5.19",
+  "8.6": "8.6.18",
+  "9.0": "9.0.5",
+  "9.1": "9.1.0"
+ },
+ "native": {
+  "bare-alias-lifetime-control": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  },
+  "bare-alias-namespace-control": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  },
+  "bare-shadow-control": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  "original-shadows": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  "qualified-binary-shadow": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  "qualified-binding-lifetime": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  },
+  "qualified-command-move-control": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  },
+  "qualified-global-shadow": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  },
+  "qualified-implicit-parent-control": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  "qualified-shadow": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  "relative-qualified-control": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   }
+  },
+  "own-alias-in-ns-qualified-target": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "helper\nhelper\nhelper\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "helper\nhelper\nhelper\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "helper\nhelper\nhelper\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "helper\nhelper\nhelper\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "helper\nhelper\nhelper\n",
+    "stderr": ""
+   }
+  },
+  "own-import-force-global": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "imported\nimported\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "imported\nimported\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "imported\nimported\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "imported\nimported\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "imported\nimported\n",
+    "stderr": ""
+   }
+  },
+  "own-import-shadow": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "imported\n1\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "imported\n1\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "imported\n0\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "imported\n0\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "imported\n0\n0\n",
+    "stderr": ""
+   }
+  },
+  "own-namespace-delete": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  "own-nested-ns-qualified": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n1\nlocal\nlocal\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n1\nlocal\nlocal\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n0\nlocal\nlocal\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n0\nlocal\nlocal\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n0\nlocal\nlocal\n",
+    "stderr": ""
+   }
+  },
+  "own-qualified-in-own-ns": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\nlocal\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\nlocal\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\nlocal\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\nlocal\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\nlocal\n",
+    "stderr": ""
+   }
+  },
+  "own-relative-qualified-call": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\nlocal\nlocal\n0\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\nlocal\nlocal\n0\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\nlocal\nlocal\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\nlocal\nlocal\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\nlocal\nlocal\n0\n",
+    "stderr": ""
+   }
+  },
+  "own-rename-qualified": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\nlocal\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\nlocal\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\nlocal\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\nlocal\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\nlocal\n",
+    "stderr": ""
+   }
+  }
+ },
+ "replay": [
+  {
+   "case": "qualified-shadow",
+   "profile": "tcl8.4",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    25
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    25
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "profile": "tcl8.5",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    25
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    25
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "profile": "tcl8.6",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    25
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    25
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "profile": "tcl9.0",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    25
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    25
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "profile": "tcl9.1",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    25
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    25
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "profile": "tcl8.4",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    1,
+    9
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    1,
+    9
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "profile": "tcl8.5",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    1,
+    9
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    1,
+    9
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "profile": "tcl8.6",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    1,
+    9
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    1,
+    9
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "profile": "tcl9.0",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    1,
+    9
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    1,
+    9
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "profile": "tcl9.1",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    1,
+    9
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    1,
+    9
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "profile": "tcl8.4",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W138",
+     4,
+     22
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W138",
+     4,
+     22
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    11
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    11
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "profile": "tcl8.5",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W138",
+     4,
+     22
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W138",
+     4,
+     22
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    11
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    11
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "profile": "tcl8.6",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    11
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    11
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "profile": "tcl9.0",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    11
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    11
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "profile": "tcl9.1",
+   "set": "original",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     4,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true,
+   "hover": "same",
+   "hover_position_line0_col0": [
+    2,
+    11
+   ],
+   "hover_observed": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "definition": "same",
+   "definition_position_line0_col0": [
+    2,
+    11
+   ],
+   "definition_observed": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     1,
+     9
+    ],
+    [
+     "W302",
+     10,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [],
+   "lsp": "same",
+   "lsp_diags": [],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [],
+   "lsp": "same",
+   "lsp_diags": [],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [],
+   "lsp": "same",
+   "lsp_diags": [],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [],
+   "lsp": "same",
+   "lsp_diags": [],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [],
+   "lsp": "same",
+   "lsp_diags": [],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "original-shadows",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "original-shadows",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "original-shadows",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "original-shadows",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "original-shadows",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     0,
+     24
+    ],
+    [
+     "W113",
+     3,
+     24
+    ],
+    [
+     "W113",
+     6,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W202",
+     3,
+     29
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W202",
+     3,
+     29
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     5,
+     5
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-command-move-control",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W123",
+     7,
+     17
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "cli_eq_lsp": false,
+   "recorded_cli_eq_lsp": false
+  },
+  {
+   "case": "qualified-command-move-control",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W123",
+     7,
+     17
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "cli_eq_lsp": false,
+   "recorded_cli_eq_lsp": false
+  },
+  {
+   "case": "qualified-command-move-control",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W123",
+     7,
+     17
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "cli_eq_lsp": false,
+   "recorded_cli_eq_lsp": false
+  },
+  {
+   "case": "qualified-command-move-control",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W123",
+     7,
+     17
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "cli_eq_lsp": false,
+   "recorded_cli_eq_lsp": false
+  },
+  {
+   "case": "qualified-command-move-control",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W123",
+     7,
+     17
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W113",
+     9,
+     5
+    ],
+    [
+     "W302",
+     7,
+     10
+    ]
+   ],
+   "cli_eq_lsp": false,
+   "recorded_cli_eq_lsp": false
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W138",
+     3,
+     22
+    ],
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "relative-qualified-control",
+   "profile": "tcl8.4",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W002",
+     3,
+     17
+    ],
+    [
+     "W002",
+     5,
+     13
+    ],
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W002",
+     3,
+     17
+    ],
+    [
+     "W002",
+     5,
+     13
+    ],
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "relative-qualified-control",
+   "profile": "tcl8.5",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "relative-qualified-control",
+   "profile": "tcl8.6",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "relative-qualified-control",
+   "profile": "tcl9.0",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  },
+  {
+   "case": "relative-qualified-control",
+   "profile": "tcl9.1",
+   "set": "namespace-control",
+   "cli": "same",
+   "cli_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "lsp": "same",
+   "lsp_diags": [
+    [
+     "W302",
+     3,
+     10
+    ],
+    [
+     "W302",
+     5,
+     6
+    ]
+   ],
+   "cli_eq_lsp": true,
+   "recorded_cli_eq_lsp": true
+  }
+ ],
+ "native_vs_recorded": [
+  {
+   "case": "qualified-shadow",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-shadow",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-global-shadow",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-shadow-control",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-lifetime-control",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "bare-alias-namespace-control",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "original-shadows",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "original-shadows",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "original-shadows",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "original-shadows",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "original-shadows",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binary-shadow",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-binding-lifetime",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-command-move-control",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-command-move-control",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-command-move-control",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-command-move-control",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-command-move-control",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "qualified-implicit-parent-control",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "relative-qualified-control",
+   "tclsh": "8.4.20",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n1\n1\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n1\n1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "relative-qualified-control",
+   "tclsh": "8.5.19",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "relative-qualified-control",
+   "tclsh": "8.6.18",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "relative-qualified-control",
+   "tclsh": "9.0.5",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "relative-qualified-control",
+   "tclsh": "9.1.0",
+   "same_as_recorded": true,
+   "observed": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "recorded": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   }
+  }
+ ],
+ "readme_alias_hover_checks": [
+  {
+   "profile": "tcl8.4",
+   "local_call_hover": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "local_call_definition": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-alias-lifetime-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   },
+   "global_call_hover": {
+    "status": "OK",
+    "contents": "**Alias** \u2192 `::list`",
+    "range": null
+   },
+   "pos_local": {
+    "line0": 3,
+    "col0": 11,
+    "needle": "format",
+    "nth": 3,
+    "offset": 1,
+    "occurrences": 7,
+    "word": "format"
+   },
+   "pos_global": {
+    "line0": 5,
+    "col0": 7,
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "occurrences": 1,
+    "word": "format"
+   }
+  },
+  {
+   "profile": "tcl8.5",
+   "local_call_hover": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "local_call_definition": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-alias-lifetime-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   },
+   "global_call_hover": {
+    "status": "OK",
+    "contents": "**Alias** \u2192 `::list`",
+    "range": null
+   },
+   "pos_local": {
+    "line0": 3,
+    "col0": 11,
+    "needle": "format",
+    "nth": 3,
+    "offset": 1,
+    "occurrences": 7,
+    "word": "format"
+   },
+   "pos_global": {
+    "line0": 5,
+    "col0": 7,
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "occurrences": 1,
+    "word": "format"
+   }
+  },
+  {
+   "profile": "tcl8.6",
+   "local_call_hover": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "local_call_definition": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-alias-lifetime-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   },
+   "global_call_hover": {
+    "status": "OK",
+    "contents": "**Alias** \u2192 `::list`",
+    "range": null
+   },
+   "pos_local": {
+    "line0": 3,
+    "col0": 11,
+    "needle": "format",
+    "nth": 3,
+    "offset": 1,
+    "occurrences": 7,
+    "word": "format"
+   },
+   "pos_global": {
+    "line0": 5,
+    "col0": 7,
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "occurrences": 1,
+    "word": "format"
+   }
+  },
+  {
+   "profile": "tcl9.0",
+   "local_call_hover": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "local_call_definition": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-alias-lifetime-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   },
+   "global_call_hover": {
+    "status": "OK",
+    "contents": "**Alias** \u2192 `::list`",
+    "range": null
+   },
+   "pos_local": {
+    "line0": 3,
+    "col0": 11,
+    "needle": "format",
+    "nth": 3,
+    "offset": 1,
+    "occurrences": 7,
+    "word": "format"
+   },
+   "pos_global": {
+    "line0": 5,
+    "col0": 7,
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "occurrences": 1,
+    "word": "format"
+   }
+  },
+  {
+   "profile": "tcl9.1",
+   "local_call_hover": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   },
+   "local_call_definition": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-alias-lifetime-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   },
+   "global_call_hover": {
+    "status": "OK",
+    "contents": "**Alias** \u2192 `::list`",
+    "range": null
+   },
+   "pos_local": {
+    "line0": 3,
+    "col0": 11,
+    "needle": "format",
+    "nth": 3,
+    "offset": 1,
+    "occurrences": 7,
+    "word": "format"
+   },
+   "pos_global": {
+    "line0": 5,
+    "col0": 7,
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "occurrences": 1,
+    "word": "format"
+   }
+  }
+ ],
+ "own_controls": {
+  "rows": [
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [],
+    "lsp_W138_line0": [],
+    "lsp_all": [],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [],
+    "lsp_W138_line0": [],
+    "lsp_all": [],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [],
+    "lsp_W138_line0": [],
+    "lsp_all": [],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [],
+    "lsp_W138_line0": [],
+    "lsp_all": [],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [],
+    "lsp_W138_line0": [],
+    "lsp_all": [],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [
+     5,
+     6
+    ],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      5,
+      13
+     ],
+     [
+      "W138",
+      6,
+      31
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [
+     5,
+     6
+    ],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      5,
+      13
+     ],
+     [
+      "W138",
+      6,
+      31
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [
+     5,
+     6
+    ],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      5,
+      13
+     ],
+     [
+      "W138",
+      6,
+      31
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [
+     5,
+     6
+    ],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      5,
+      13
+     ],
+     [
+      "W138",
+      6,
+      31
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [
+     8,
+     9
+    ],
+    "cli_W138_line0": [
+     6,
+     8,
+     9
+    ],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      6,
+      17
+     ],
+     [
+      "W138",
+      8,
+      20
+     ],
+     [
+      "W138",
+      9,
+      38
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [
+     6,
+     8,
+     9
+    ],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      6,
+      17
+     ],
+     [
+      "W138",
+      8,
+      20
+     ],
+     [
+      "W138",
+      9,
+      38
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [
+     8,
+     9
+    ],
+    "cli_W138_line0": [
+     6,
+     8,
+     9
+    ],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      6,
+      17
+     ],
+     [
+      "W138",
+      8,
+      20
+     ],
+     [
+      "W138",
+      9,
+      38
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [
+     6,
+     8,
+     9
+    ],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W138",
+      6,
+      17
+     ],
+     [
+      "W138",
+      8,
+      20
+     ],
+     [
+      "W138",
+      9,
+      38
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_cli": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W113",
+      1,
+      9
+     ],
+     [
+      "W302",
+      8,
+      6
+     ],
+     [
+      "W302",
+      9,
+      24
+     ]
+    ],
+    "other_diags_lsp": [
+     [
+      "W113",
+      1,
+      9
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [
+     4
+    ],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [
+     4
+    ],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [
+     3,
+     4
+    ],
+    "cli_W138_line0": [
+     3,
+     4
+    ],
+    "cli_all": [
+     [
+      "W138",
+      3,
+      22
+     ],
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [
+     3,
+     4
+    ],
+    "lsp_all": [
+     [
+      "W138",
+      3,
+      22
+     ],
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [
+     3,
+     4
+    ],
+    "cli_W138_line0": [
+     3,
+     4
+    ],
+    "cli_all": [
+     [
+      "W138",
+      3,
+      22
+     ],
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [
+     3,
+     4
+    ],
+    "lsp_all": [
+     [
+      "W138",
+      3,
+      22
+     ],
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      3,
+      6
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [
+     4
+    ],
+    "cli_W138_line0": [
+     4
+    ],
+    "cli_all": [
+     [
+      "W138",
+      4,
+      20
+     ],
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "lsp_W138_line0": [
+     4
+    ],
+    "lsp_all": [
+     [
+      "W138",
+      4,
+      20
+     ],
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [
+     4
+    ],
+    "cli_W138_line0": [
+     4
+    ],
+    "cli_all": [
+     [
+      "W138",
+      4,
+      20
+     ],
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "lsp_W138_line0": [
+     4
+    ],
+    "lsp_all": [
+     [
+      "W138",
+      4,
+      20
+     ],
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      6
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-relative-qualified-call",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-relative-qualified-call",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-relative-qualified-call",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-relative-qualified-call",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-relative-qualified-call",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      5,
+      28
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl8.4",
+    "expected_W138_line0": [
+     4
+    ],
+    "cli_W138_line0": [
+     4
+    ],
+    "cli_all": [
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [
+     4
+    ],
+    "lsp_all": [
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl8.5",
+    "expected_W138_line0": [
+     4
+    ],
+    "cli_W138_line0": [
+     4
+    ],
+    "cli_all": [
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [
+     4
+    ],
+    "lsp_all": [
+     [
+      "W138",
+      4,
+      38
+     ],
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl8.6",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl9.0",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl9.1",
+    "expected_W138_line0": [],
+    "cli_W138_line0": [],
+    "cli_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "lsp_W138_line0": [],
+    "lsp_all": [
+     [
+      "W302",
+      4,
+      24
+     ]
+    ],
+    "cli_eq_lsp": true
+   }
+  ],
+  "nav": [
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl8.4",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::a::b::format",
+    "hover": "```tcl\nproc ::a::b::format {args} {...}\n```",
+    "position_line0_col0": [
+     2,
+     28
+    ],
+    "definition": [
+     {
+      "file": "own-nested-ns-qualified.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 19,
+      "text": "::a::b::format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-nested-ns-qualified",
+    "profile": "tcl9.1",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::a::b::format",
+    "hover": "```tcl\nproc ::a::b::format {args} {...}\n```",
+    "position_line0_col0": [
+     2,
+     28
+    ],
+    "definition": [
+     {
+      "file": "own-nested-ns-qualified.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 19,
+      "text": "::a::b::format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl8.4",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::format",
+    "hover": "```tcl\nproc ::n::format {args} {...}\n```",
+    "position_line0_col0": [
+     2,
+     25
+    ],
+    "definition": [
+     {
+      "file": "own-rename-qualified.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl9.1",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::format",
+    "hover": "```tcl\nproc ::n::format {args} {...}\n```",
+    "position_line0_col0": [
+     2,
+     25
+    ],
+    "definition": [
+     {
+      "file": "own-rename-qualified.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl8.4",
+    "needle": "fmt2 %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "fmt2",
+    "hover": "```tcl\nproc ::n::format {args} {...}\n```",
+    "position_line0_col0": [
+     5,
+     25
+    ],
+    "definition": [
+     {
+      "file": "own-rename-qualified.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ],
+    "hover_has_expected": false
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl9.1",
+    "needle": "fmt2 %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "fmt2",
+    "hover": "```tcl\nproc ::n::format {args} {...}\n```",
+    "position_line0_col0": [
+     5,
+     25
+    ],
+    "definition": [
+     {
+      "file": "own-rename-qualified.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ],
+    "hover_has_expected": false
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl8.4",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::format",
+    "hover": "```tcl\nproc ::n::format {args} {...}\n```",
+    "position_line0_col0": [
+     2,
+     11
+    ],
+    "definition": [
+     {
+      "file": "own-qualified-in-own-ns.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 20,
+      "text": "::n::format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-qualified-in-own-ns",
+    "profile": "tcl9.1",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::format",
+    "hover": "```tcl\nproc ::n::format {args} {...}\n```",
+    "position_line0_col0": [
+     2,
+     11
+    ],
+    "definition": [
+     {
+      "file": "own-qualified-in-own-ns.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 20,
+      "text": "::n::format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.4",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "format",
+    "hover": "```tcl\nproc ::lib::format {args} {...}\n```",
+    "position_line0_col0": [
+     6,
+     11
+    ],
+    "definition": [
+     {
+      "file": "own-import-shadow.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl9.1",
+    "needle": "format %b 5",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "format",
+    "hover": "```tcl\nproc ::lib::format {args} {...}\n```",
+    "position_line0_col0": [
+     6,
+     11
+    ],
+    "definition": [
+     {
+      "file": "own-import-shadow.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl8.4",
+    "needle": "format %b 1",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::helper",
+    "hover": "**Alias** \u2192 `::n::helper`",
+    "position_line0_col0": [
+     3,
+     11
+    ],
+    "definition": [
+     {
+      "file": "own-alias-in-ns-qualified-target.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "helper"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl9.1",
+    "needle": "format %b 1",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::helper",
+    "hover": "**Alias** \u2192 `::n::helper`",
+    "position_line0_col0": [
+     3,
+     11
+    ],
+    "definition": [
+     {
+      "file": "own-alias-in-ns-qualified-target.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "helper"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl8.4",
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::helper",
+    "hover": "**Alias** \u2192 `::n::helper`",
+    "position_line0_col0": [
+     5,
+     7
+    ],
+    "definition": [
+     {
+      "file": "own-alias-in-ns-qualified-target.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "helper"
+     }
+    ],
+    "hover_has_expected": true
+   },
+   {
+    "case": "own-alias-in-ns-qualified-target",
+    "profile": "tcl9.1",
+    "needle": "format %b 2",
+    "nth": 1,
+    "offset": 1,
+    "expect_hover_contains": "::n::helper",
+    "hover": "**Alias** \u2192 `::n::helper`",
+    "position_line0_col0": [
+     5,
+     7
+    ],
+    "definition": [
+     {
+      "file": "own-alias-in-ns-qualified-target.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "helper"
+     }
+    ],
+    "hover_has_expected": true
+   }
+  ],
+  "findings": [
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.4",
+    "side": "cli",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 5 (1-based line 6): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.4",
+    "side": "cli",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): namespace eval m {puts [format %b 6]}"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.4",
+    "side": "lsp",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 5 (1-based line 6): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.4",
+    "side": "lsp",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): namespace eval m {puts [format %b 6]}"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.5",
+    "side": "cli",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 5 (1-based line 6): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.5",
+    "side": "cli",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): namespace eval m {puts [format %b 6]}"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.5",
+    "side": "lsp",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 5 (1-based line 6): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-force-global",
+    "profile": "tcl8.5",
+    "side": "lsp",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): namespace eval m {puts [format %b 6]}"
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.4",
+    "side": "cli",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.4",
+    "side": "lsp",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.5",
+    "side": "cli",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): puts [format %b 5]"
+   },
+   {
+    "case": "own-import-shadow",
+    "profile": "tcl8.5",
+    "side": "lsp",
+    "kind": "FALSE_POSITIVE W138",
+    "detail": "line0 6 (1-based line 7): puts [format %b 5]"
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.4",
+    "side": "cli",
+    "kind": "FALSE_NEGATIVE W138",
+    "detail": "line0 4 (1-based line 5): namespace eval n {puts [catch {format %b 5}]} ;# BUILTIN"
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.4",
+    "side": "lsp",
+    "kind": "FALSE_NEGATIVE W138",
+    "detail": "line0 4 (1-based line 5): namespace eval n {puts [catch {format %b 5}]} ;# BUILTIN"
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.5",
+    "side": "cli",
+    "kind": "FALSE_NEGATIVE W138",
+    "detail": "line0 4 (1-based line 5): namespace eval n {puts [catch {format %b 5}]} ;# BUILTIN"
+   },
+   {
+    "case": "own-namespace-delete",
+    "profile": "tcl8.5",
+    "side": "lsp",
+    "kind": "FALSE_NEGATIVE W138",
+    "detail": "line0 4 (1-based line 5): namespace eval n {puts [catch {format %b 5}]} ;# BUILTIN"
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl8.4",
+    "side": "hover",
+    "kind": "HOVER_UNEXPECTED",
+    "detail": "at 'fmt2 %b 5' LSP line0:col0=[5, 25]; hover='```tcl\\nproc ::n::format {args} {...}\\n```'; expected to contain 'fmt2'"
+   },
+   {
+    "case": "own-rename-qualified",
+    "profile": "tcl9.1",
+    "side": "hover",
+    "kind": "HOVER_UNEXPECTED",
+    "detail": "at 'fmt2 %b 5' LSP line0:col0=[5, 25]; hover='```tcl\\nproc ::n::format {args} {...}\\n```'; expected to contain 'fmt2'"
+   }
+  ]
+ },
+ "counts": {
+  "original_comparisons": 15,
+  "original_cli_same": 15,
+  "original_lsp_same": 15,
+  "original_hover_same": 15,
+  "original_definition_same": 15,
+  "namespace_controls": 40,
+  "namespace_cli_same": 40,
+  "namespace_lsp_same": 40,
+  "cli_eq_lsp_pairs_ok": 50,
+  "cli_eq_lsp_pairs_total": 55,
+  "native_runs": 95,
+  "native_runs_exit0_empty_stderr": 95,
+  "native_vs_recorded_same": 55,
+  "native_vs_recorded_total": 55,
+  "own_controls": 8,
+  "own_control_profile_runs": 40,
+  "own_findings": 18,
+  "mismatches_vs_recorded_or_readme": 0
+ },
+ "mismatches": []
+}
