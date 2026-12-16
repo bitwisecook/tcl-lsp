@@ -230,15 +230,18 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 04: add lines above this marker -->
 
 ### 05 W140 child interpreters
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
+- State: active
+- Last check-in: 2026-12-16T12:50Z
+- Synced to rust at: 7bd3ca6637ac8ff9a12e07d1a235d69788f58203
+- Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
-- Touching:
+  - #2927, existing head `c46b28643` on `codex/audit-2911-nested-interp`. Previous CI and local gates passed. Two review threads are open for C227 and C229.
+  - `codex/2.2.8-05-2911` planned for the fix and a replacement PR if needed.
+- Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles.
 - Merged & replayed:
 - Questions:
+  - Q05.1 @maintainer (2026-12-16T12:50Z): May chunk 05 push a fix-forward to `codex/audit-2911-nested-interp` for #2927 after addressing the C227 and C229 review findings? I will use my own branch and open a replacement PR if that branch is unavailable.
 - Answers:
 - Notes / handoff:
 <!-- end 05: add lines above this marker -->
