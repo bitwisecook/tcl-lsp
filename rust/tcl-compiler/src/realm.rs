@@ -1904,6 +1904,39 @@ namespace forget test\ntest post\n";
         assert_eq!(map.verdict_at("::n::format", after), HeadVerdict::Unknown);
     }
 
+    #[test]
+    fn bare_interp_alias_changes_the_global_command_slot() {
+        let src = "namespace eval n {\n\
+                       proc format args {return local}\n\
+                       interp alias {} format {} ::list\n\
+                       format %b 1\n\
+                   }\n\
+                   format %b 2\n\
+                   namespace eval n {\n\
+                       interp alias {} format {}\n\
+                       format %b 3\n\
+                   }\n\
+                   format %b 4\n";
+        let map = map_for(src);
+        assert_eq!(
+            resolved_at(&map, src, "format %b 1"),
+            RealmBinding::Rebound,
+            "the local procedure still owns calls in its namespace"
+        );
+        assert_eq!(
+            resolved_at(&map, src, "format %b 2"),
+            RealmBinding::Command("list"),
+            "the alias occupies the global slot"
+        );
+        assert_eq!(
+            resolved_at(&map, src, "format %b 3"),
+            RealmBinding::Rebound,
+            "deleting the global alias leaves the local procedure"
+        );
+        let after = u32::try_from(src.find("format %b 4").unwrap()).unwrap();
+        assert_eq!(map.verdict_at("format", after), HeadVerdict::Unknown);
+    }
+
     /// The shadow is keyed by namespace, not by body: a later block re-opening
     /// the same namespace sees it, a nested one does not.
     #[test]
