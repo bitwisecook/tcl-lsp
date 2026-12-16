@@ -357,10 +357,11 @@ impl Reads<'_> {
             .as_ref()
             .is_none_or(|facts| facts.opaque || facts.dispatch_uncertain);
         let bracket = predicate_bracket_offset(&expr);
+        let analyser = self.analyser;
         let trusted = |head: &str| {
             !dispatch_uncertain
                 && matches!(
-                    self.analyser.head_identities.verdict_at(
+                    analyser.head_identities.verdict_at(
                         head,
                         base + bracket.map_or(0, |start| start + 1),
                     ),
