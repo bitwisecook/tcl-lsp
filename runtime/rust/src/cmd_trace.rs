@@ -690,18 +690,18 @@ fn var_trace_apply(
         // spelling's `trace info` reports it. The element is invisible in the
         // spelling, so it comes from the resolution.
         let linked_elem = interp.trace_identity(&base).link_elem;
-        let elem = spelled_elem.or_else(|| linked_elem.clone());
+        if spelled_elem.is_some() && linked_elem.is_some() {
+            return trace_var_error(interp, &name, VarError::IsScalar);
+        }
+        let elem = spelled_elem.or(linked_elem);
         // Tracing an array element vivifies the array as an (undefined) array, so
         // a later read of a missing element reports "no such element in array"
         // rather than "no such variable", and whole-array semantics apply
         // (trace-1.4/1.8/5.x). Tracing an element of an existing *scalar* errors.
-        // An alias already names a live element cell, so there is nothing to
-        // create — and vivifying `e` as a scalar or an array would both be
-        // wrong.
-        let vivify = if linked_elem.is_some() {
-            Ok(())
-        } else if elem.is_some() {
-            interp.ensure_array(&base)
+        // Adding through an alias retains the same physical entry as tracing
+        // the explicit element spelling.
+        let vivify = if let Some(key) = elem.as_deref() {
+            interp.ensure_traced_array_element(&base, key)
         } else {
             interp.ensure_trace_variable(&base)
         };
@@ -756,7 +756,17 @@ fn var_trace_apply(
                     && t.command == command
             });
         if let Some(i) = pos {
-            interp.traces.borrow_mut().traces.remove(i);
+            let last_element_trace = {
+                let mut table = interp.traces.borrow_mut();
+                table.traces.remove(i);
+                q_elem.is_some()
+                    && !table.traces.iter().any(|trace| {
+                        trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
+                    })
+            };
+            if last_element_trace {
+                interp.discard_traced_array_element(&name);
+            }
             interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
         }
     }
