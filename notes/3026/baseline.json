@@ -1,0 +1,242 @@
+[
+  {
+    "release": "8.4",
+    "fixture": "array-search-members.tcl",
+    "engine": "native",
+    "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.4",
+    "fixture": "array-search-members.tcl",
+    "engine": "TclVM",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be exists, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.4",
+    "fixture": "array-search-members.tcl",
+    "engine": "standalone",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be exists, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.4",
+    "fixture": "array-statistics.tcl",
+    "engine": "native",
+    "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.4",
+    "fixture": "array-statistics.tcl",
+    "engine": "TclVM",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be exists, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.4",
+    "fixture": "array-statistics.tcl",
+    "engine": "standalone",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be exists, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.5",
+    "fixture": "array-search-members.tcl",
+    "engine": "native",
+    "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.5",
+    "fixture": "array-search-members.tcl",
+    "engine": "TclVM",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be exists, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.5",
+    "fixture": "array-search-members.tcl",
+    "engine": "standalone",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be exists, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.5",
+    "fixture": "array-statistics.tcl",
+    "engine": "native",
+    "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.5",
+    "fixture": "array-statistics.tcl",
+    "engine": "TclVM",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be exists, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.5",
+    "fixture": "array-statistics.tcl",
+    "engine": "standalone",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be exists, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.6",
+    "fixture": "array-search-members.tcl",
+    "engine": "native",
+    "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.6",
+    "fixture": "array-search-members.tcl",
+    "engine": "TclVM",
+    "stdout": "array 1 {first second}\nstart 1 {invalid command name \"::tcl::array::startsearch\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.6",
+    "fixture": "array-search-members.tcl",
+    "engine": "standalone",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be exists, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.6",
+    "fixture": "array-statistics.tcl",
+    "engine": "native",
+    "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.6",
+    "fixture": "array-statistics.tcl",
+    "engine": "TclVM",
+    "stdout": "statistics 1 {invalid command name \"::tcl::array::statistics\"}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "8.6",
+    "fixture": "array-statistics.tcl",
+    "engine": "standalone",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be exists, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.0",
+    "fixture": "array-search-members.tcl",
+    "engine": "native",
+    "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.0",
+    "fixture": "array-search-members.tcl",
+    "engine": "TclVM",
+    "stdout": "array 1 {first second}\nstart 1 {invalid command name \"::tcl::array::startsearch\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.0",
+    "fixture": "array-search-members.tcl",
+    "engine": "standalone",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be default, exists, for, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.0",
+    "fixture": "array-statistics.tcl",
+    "engine": "native",
+    "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.0",
+    "fixture": "array-statistics.tcl",
+    "engine": "TclVM",
+    "stdout": "statistics 1 {invalid command name \"::tcl::array::statistics\"}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.0",
+    "fixture": "array-statistics.tcl",
+    "engine": "standalone",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be default, exists, for, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.1",
+    "fixture": "array-search-members.tcl",
+    "engine": "native",
+    "stdout": "array 1 {first second}\nstart 0 1\nscanned {first second} 0\nfinish 0 {}\nretired 1 {couldn't find search \"s-1-values\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.1",
+    "fixture": "array-search-members.tcl",
+    "engine": "TclVM",
+    "stdout": "array 1 {first second}\nstart 1 {invalid command name \"::tcl::array::startsearch\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.1",
+    "fixture": "array-search-members.tcl",
+    "engine": "standalone",
+    "stdout": "array 1 {first second}\nstart 1 {unknown or ambiguous subcommand \"startsearch\": must be default, exists, for, get, names, set, size, or unset}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.1",
+    "fixture": "array-statistics.tcl",
+    "engine": "native",
+    "stdout": "statistics 0 {2 entries in table, 4 buckets}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.1",
+    "fixture": "array-statistics.tcl",
+    "engine": "TclVM",
+    "stdout": "statistics 1 {invalid command name \"::tcl::array::statistics\"}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "release": "9.1",
+    "fixture": "array-statistics.tcl",
+    "engine": "standalone",
+    "stdout": "statistics 1 {unknown or ambiguous subcommand \"statistics\": must be default, exists, for, get, names, set, size, or unset}\narray 1 2 {first second}\n",
+    "stderr": "",
+    "status": 0
+  }
+]
