@@ -299,10 +299,12 @@ the map leaves the evidence in force. A later assignment that can execute
 expires it, so a saved map restoration falls back to the release-specific
 registry signature. A bare receiver can reach the global builtin through
 normal namespace command lookup. An explicit subcommand list can restrict
-access to mapped keys. When a reachable assignment may impose that
-restriction, W001 stops using the added keys until a definite empty list
-restores map-based dispatch. Expanded options can expire the existing
-keys even when the new map contents cannot be proven from the source.
+access to mapped keys, and leading parameters can shift the subcommand away
+from the first argument. W001 uses the added keys when neither condition
+applies. The configure walk resolves option prefixes through Tcl's shared
+ensemble option table. Empty expansions contribute no words, so expanding
+an empty list in a query leaves the recorded keys in force. An opaque
+expansion can expire the keys and change the dispatch options.
 
 ### 3.5 Nested definitions and body namespaces
 

@@ -1599,7 +1599,7 @@ impl Analyser {
             && self
                 .load_time_ensemble_key(cmd_name, cmd_tok.span.start(), scope_path)
                 .and_then(|key| self.load_time_ensemble_maps.get(&key))
-                .is_some_and(|map| !map.possibly_restricted && map.added_keys.contains(first_arg))
+                .is_some_and(|map| map.allows_map_evidence() && map.added_keys.contains(first_arg))
         {
             return;
         }

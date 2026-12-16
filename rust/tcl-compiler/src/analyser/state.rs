@@ -130,6 +130,14 @@ pub(super) struct LoadTimeEnsembleMap {
     pub added_keys: HashSet<String>,
     /// A reachable assignment may limit dispatch to explicit subcommands.
     pub possibly_restricted: bool,
+    /// A reachable assignment may place parameter words before the subcommand.
+    pub possibly_parameterised: bool,
+}
+
+impl LoadTimeEnsembleMap {
+    pub(super) fn allows_map_evidence(&self) -> bool {
+        !self.possibly_restricted && !self.possibly_parameterised
+    }
 }
 
 /// One W315 candidate from an `oo::objdefine` walk, held
