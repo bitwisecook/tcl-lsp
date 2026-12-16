@@ -23,3 +23,11 @@ The dedicated `f95c03d89` baseline is building fresh CLI, LSP and TclVM products
 The fresh baseline reproduced the missing factory for the full file and the through-create slice. All three Tcl profiles show one class in the slice. The dialect creation call has a definition, and both the computed class factory and its consumer method have zero definitions. All 48 CLI and settled LSP diagnostic comparisons agreed. In the full and sliced native creation controls, all six TclOO pins print `1 value` with exit 0 and empty stderr. Tcl 8.4 and 8.5 stop at the package prerequisite.
 
 The three tests in `91306e0fe` failed at their expected factory assertions. Run `cargo test --locked -p tcl-compiler --test analyser clay_prefix_ -- --nocapture`. The bound ensemble script also exposed a TclVM runtime defect and a separate W001 on its mapped subcommand. [Runtime and diagnostic fixtures](../3040/README.md)
+
+## Bound script controls
+
+In `repros/defaulted-eval.tcl`, prepend `set other 1` or `set ninja {error replaced}` to the helper's `eval $ninja`. The first still prints `1 went`, and the second stops before the factory with `replaced`. Using `upvar 0 ninja alias` and setting `alias` to the error script produces the same error. Supplying `{return done}` to a required script parameter succeeds even when `error unreachable` follows the helper's `eval`. Supplying `{return {done}junk}` reports an extra character after the close brace and never creates the factory.
+
+Replacing the conditional guard in `repros/conditional-return.tcl` with `{[error stop] ne {}}` likewise prevents factory creation. A helper with `if {[info commands $name] ne {}} return` followed by `proc $name $arglist $body` preserves the empty default script and reaches the factory when called with an unused qualified command name, `{}` formals and a `{}` body.
+
+All 56 native comparisons agree across the eight Tcl pins. The six TclOO pins cover the outcomes above, and Tcl 8.4 and 8.5 stop at the TclOO prerequisite. The conditional-return test build is queued after the Tk checks.
