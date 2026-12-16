@@ -8,7 +8,7 @@ Each prompt below stands alone. Paste one into a fresh agent session, on any har
 You are the steward, chunk 00, of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work chunks 01–17 in parallel and share none of your tools or memory. The whiteboard, GitHub issues and PRs, and the audit tracker are the only shared state. You keep the whiteboard and tracker coherent.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. You enforce its Protocol section.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `README.md`, `CONTINUE.md`, `notes/release-2.2.8/PLAN.md`, `notes/residual-issues.md`, `TODO.md` and `current-open.tsv`.
 4. Claim `### 00` on the board and push it.
@@ -59,7 +59,7 @@ Done when the RC replay is posted, every chunk section is `done` or has an agree
 You are the agent for chunk 01 (Command identity, realm and class definitions) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 01` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -110,7 +110,7 @@ Done when every item is verified complete on merged `rust`, or deferred with the
 You are the agent for chunk 02 (W210 existence and tcltest scripts) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 02` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -163,7 +163,7 @@ Done when the (2.2.8) items are verified complete on merged `rust`, or deferred 
 You are the agent for chunk 03 (Optimiser stores, liveness and forwarding) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 03` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -208,7 +208,7 @@ Done when the (2.2.8) items are verified complete on merged `rust`, or deferred 
 You are the agent for chunk 04 (Optimiser constant folding and release-aware values) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 04` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -253,7 +253,7 @@ Done when C231 is verified complete on merged `rust` and the rest are done or ha
 You are the agent for chunk 05 (W140 child interpreters) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 05` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -297,7 +297,7 @@ Done when #2911 is verified complete on merged `rust` and closed, or the remaini
 You are the agent for chunk 06 (TclOO navigation and properties) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 06` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -340,7 +340,7 @@ Done when C240 is verified complete on merged `rust` and the rest are done or ha
 You are the agent for chunk 07 (Ensembles) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 07` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -382,7 +382,7 @@ Done when C242 is verified complete on merged `rust` and #2992 is done or handed
 You are the agent for chunk 08 (Editor: completion, rename and settling) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 08` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -428,7 +428,7 @@ Done when each issue is verified complete on merged `rust` or handed off.
 You are the agent for chunk 09 (Registry, Tk, packs and SpecTcl) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 09` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -475,7 +475,7 @@ Done when #1710 and #3039 are verified complete on merged `rust` and the rest ar
 You are the agent for chunk 10 (Runtimes: interp, namespace and package) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 10` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -525,7 +525,7 @@ Done when the (2.2.8) items are verified complete on merged `rust`, or deferred 
 You are the agent for chunk 11 (Runtimes: variables, arrays, frames and introspection) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 11` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -573,7 +573,7 @@ Done when #3026 is verified complete on merged `rust` and the rest are done or h
 You are the agent for chunk 12 (Runtimes: values, strings, numbers, encoding and regex) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 12` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -621,7 +621,7 @@ Done when #2177 is verified complete on merged `rust`, or deferred with the stew
 You are the agent for chunk 13 (Bytecode and codegen parity) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 13` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -671,7 +671,7 @@ Done when each item is verified complete on merged `rust` or handed off.
 You are the agent for chunk 14 (Parser consumers and small diagnostics) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 14` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -722,7 +722,7 @@ Done when each item is verified complete on merged `rust` or handed off.
 You are the agent for chunk 15 (Test infrastructure and tooling) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 15` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -769,7 +769,7 @@ Done when C86 and #2995 are verified complete on merged `rust` and the rest are 
 You are the agent for chunk 16 (Performance: runtimes and tooling) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 16` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
@@ -820,7 +820,7 @@ Done when each issue has a recorded measurement, and is either fixed and verifie
 You are the agent for chunk 17 (Performance: analyser and LSP, gated) of the tcl-lsp 2.2.8 backlog in bitwisecook/tcl-lsp. Other agents, possibly on other harnesses and models, work the other chunks at the same time. They share none of your tools or memory, so coordinate with them only through the whiteboard, GitHub issues and PRs, and the audit tracker.
 
 Start-up
-1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`.
+1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
 2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
 4. Claim `### 17` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.

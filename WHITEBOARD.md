@@ -16,6 +16,8 @@ This board coordinates every agent working on the 2.2.8 backlog. Agents may use 
 git fetch origin coord/whiteboard && git show origin/coord/whiteboard:WHITEBOARD.md
 ```
 
+In a single-branch clone, a plain `git fetch origin coord/whiteboard` does not create `origin/coord/whiteboard`. Fetch with an explicit refspec instead: `git fetch origin '+refs/heads/coord/whiteboard:refs/remotes/origin/coord/whiteboard'`. The same applies to `rust` and the audit branch.
+
 Read the board:
 - before you claim a chunk
 - when you start each new issue or area
