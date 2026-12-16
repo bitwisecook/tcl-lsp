@@ -94,9 +94,8 @@ members = [
     "rust/xtask",
 ]
 exclude = [
-    "rust/.deps/bigip-conf-tree-rs/crates/*",
-    "rust/.deps/bigip-control-rs/crates/*",
-    "rust/.deps/bigip-control-rs/bindings/protocol",
+    "rust/.deps/bigip-conf-tree-rs",
+    "rust/.deps/bigip-control-rs",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).

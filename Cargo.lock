@@ -384,7 +384,6 @@ dependencies = [
  "sha2 0.11.3",
  "tar",
  "tcl-core-types",
- "temp-env",
  "thiserror 2.0.21",
 ]
 
@@ -407,14 +406,11 @@ dependencies = [
 name = "bigip-control"
 version = "0.1.0"
 dependencies = [
- "bigip-archive",
  "bigip-device",
  "bigip-journal",
  "bigip-model",
  "bigip-orchestrator",
  "bigip-profiler",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -426,7 +422,6 @@ dependencies = [
  "bigip-conf-tree",
  "bigip-model",
  "bigip-profiler",
- "flate2",
  "hex",
  "httpdate",
  "russh",
@@ -434,7 +429,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "tar",
  "thiserror 2.0.21",
  "tokio",
  "ureq",
