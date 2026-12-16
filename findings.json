@@ -334,9 +334,9 @@
   {
     "key": "C26",
     "github_issue": 3009,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Tcl 9.1 CLI disassembly uses narrow operands",
-    "evidence": "Pinned Tcl 9.1.0 uses wide push, append and invoke encodings with 5-byte stride in append-scalar. The matched CLI profile displays narrow encodings and 2-byte strides. The dialect fact already exists and VM disassembly uses it. Investigate how the CLI and corpus harness choose the format."
+    "evidence": "Pinned Tcl 9.1.0 uses wide push, append and invoke encodings with 5-byte stride in append-scalar. The matched CLI profile displays narrow encodings and 2-byte strides. The dialect fact already exists and VM disassembly uses it. Investigate how the CLI and corpus harness choose the format. Rechecked on clean 3cc1251de with ce7d9f45f merged. Live Tcl 9.1 bytecode-compare append-scalar matches all nine instructions including wide append/invoke and byte offsets. The 9.0/9.1 CLI width fixture passes."
   },
   {
     "key": "P25",
@@ -1342,9 +1342,9 @@
   {
     "key": "C131",
     "github_issue": 3009,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "8.6+ procedure bodies keep startCommand markers C's compact pass removes",
-    "evidence": "Found under #2490 (group 3). From 8.6, a body that passes `IsCompactibleCompileEnv` (no invokeStk, evalStk, exprStk, yield, upvar, variable ...) is recompiled without INST_START_CMD. `proc b {x} {set a 1; lappend q [expr {$x*2}]}`: tclsh 8.5.19 `startCommand +16 2` at pc 5 (ours matches after #2490); tclsh 8.6.18-9.1.0 none; ours keeps it. `peephole::strip_unused_start_cmd` implements the compact rule at top level only. Owner: the marker strip pass for procedure bodies, gated on a release fact, with the VM's implicit-boundary replay covering what the markers did. Feeds #2545's exact-match rate."
+    "evidence": "Found under #2490 (group 3). From 8.6, a body that passes `IsCompactibleCompileEnv` (no invokeStk, evalStk, exprStk, yield, upvar, variable ...) is recompiled without INST_START_CMD. `proc b {x} {set a 1; lappend q [expr {$x*2}]}`: tclsh 8.5.19 `startCommand +16 2` at pc 5 (ours matches after #2490); tclsh 8.6.18-9.1.0 none; ours keeps it. `peephole::strip_unused_start_cmd` implements the compact rule at top level only. Owner: the marker strip pass for procedure bodies, gated on a release fact, with the VM's implicit-boundary replay covering what the markers did. Feeds #2545's exact-match rate. Rechecked on clean 3cc1251de after merged #2875 (716d054e8). Compact 8.6–9.1 procedures omit markers and the invoke/noncompact controls retain them. Tcl 8.5 keeps the compact procedure marker."
   },
   {
     "key": "C132",
@@ -1578,9 +1578,9 @@
   {
     "key": "C166",
     "github_issue": 3009,
-    "status": "open",
+    "status": "partly fixed",
     "title": "Top-level replay at a nested startCommand inside foreach ends the loop",
-    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e."
+    "evidence": "Found during #2490. tclvm --tcl-version 9.0 on a script file: `proc r {} {rename expr _o; proc expr args {return R}}; foreach i {1 2} {if {$i == 1} {r}; set y [expr {1+1}]; puts y=$y}; puts done` prints `y=R done`; tclsh 8.5.19/8.6.18/9.0.5 print `y=R y=R done`. Pre-existing on origin/rust bb9e91a8 (the `set` form already carries a nested startCommand). Same script inside a proc, or inside `eval` in a proc, matches tclsh. VM runtime semantics (replay of a nested marker in top-level bytecode), outside group 3. #2490 keeps `puts [expr {...}]` as an invoke at top level so it does not inherit the bug; pinned by tcl-vm release_running_bytecode_e2e. The original foreach and three proc/eval controls all match native Tcl on clean 3cc1251de across five pins. The equivalent top-level inline while still skips its second iteration on TclVM 8.5–9.1. See notes/3009/chunk13 for the replay and continuation owner."
   },
   {
     "key": "C167",

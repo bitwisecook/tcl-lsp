@@ -2157,8 +2157,8 @@
     "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 and C230. [The standalone continuation comparison](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118) reproduces on all five releases. C171 repeats in the original namespace witnesses on a fresh rust 76e4e124c build. [Current outputs](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7714516961)."
   },
   "3009": {
-    "status": "investigating",
-    "note": "Tracks C126, C127, C129, C130, C131, C133, C166, C26. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "partly fixed",
+    "note": "Tracks C126, C127, C129, C130, C131, C133, C166, C26. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 13 clean baseline at 3cc1251de verifies C26 and C131 and the original C166 foreach; the inline while variant still reproduces. C126, C127 and C130 fail their new CLI regressions. C129 and C133 reproduce against pinned Tcl. See [baseline and controls](notes/3009/chunk13/README.md)."
   },
   "3010": {
     "status": "investigating",

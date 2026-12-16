@@ -1,0 +1,40 @@
+# #3009 bytecode and replay baseline
+
+Built clean `rust` `3cc1251deedde14edd4d6719ba40f47940fcc28e` with
+`cargo build --locked -p tcl-cli -p tcl-vm-cli --bin tcl --bin tclvm`.
+The Tcl reference shells came from `make ensure-tcl-deps` at 8.4.20,
+8.5.19, 8.6.18, 9.0.5 and 9.1.0. The 8.4 disassembly uses its
+compile-debug trace. [Native layout and runtime summary](summary.txt)
+
+- C26 passes on merged `rust`. The bytecode-compare skill reports all nine
+  `append-scalar` instructions identical to Tcl 9.1 after normalisation:
+  the procedure starts with `push` at PC 0, `appendScalar` at PC 5 and
+  `done` at PC 10. The top-level `invokeStk` is at PC 20. The existing
+  9.0/9.1 CLI operand-width regression passes. Width layout landed in
+  `ce7d9f45f`.
+- C126 and C127 reproduce. TclVM's 9.1 `while` back edge jumps from PC 17
+  to PC 5; Tcl jumps to PC 11 past the padding. The blank `for` next
+  contributes six extra nops. Native 9.1 keeps comment-only and
+  semicolon-only next clauses' padding.
+- C129 reproduces on all five releases. The product reports the enclosing
+  `return [expr ...]` instead of the nested expression command for both
+  constant and dynamic division by zero.
+- C130 reproduces. Four fresh CLI listings of one six-loop procedure give
+  four different full listings and one listing with standalone label
+  comments removed.
+- C131 passes on merged `rust` for 8.6–9.1. The compact procedure loses
+  every marker while the invoke and noncompact expression controls retain
+  them. Tcl 8.5 still keeps the compact procedure's marker. The compaction
+  owner landed through #2875 at `716d054e8`.
+- C133 reproduces on 8.5–9.1, with stale expression results in value
+  position and repeated output or traces in statement position. The
+  8.4 controls retain the original binding as native Tcl does.
+- C166's original foreach and three procedure/eval controls match 20/20.
+  The same mutation in an inline top-level while still skips the second
+  iteration on 8.5–9.1. The implicit replay continuation scans past the
+  loop condition while looking for the next command. [While witness](c166-top-level-while.tcl)
+  [While replay](c166-while-baseline.txt)
+
+[Product red test](3009-product-regressions-red.log) ·
+[Runtime baseline receipts](3009-runtime-baseline.txt) ·
+[Layout witnesses](layout.tcl)

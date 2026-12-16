@@ -1,0 +1,57 @@
+    Blocking waiting for file lock on build directory
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-core)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-version)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-test-support)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-explorer)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/f5-xc)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-3009/rust/tcl-cli)
+    Finished `test` profile [unoptimized] target(s) in 2m 31s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/c1fb7d22aff58398/out/compile_verbs-c1fb7d22aff58398)
+
+running 10 tests
+test dis_keeps_plain_tcl_free_of_irules_opcodes ... ok
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... ok
+test dis_blanks_an_empty_for_start_one_nop_per_byte ... ok
+test dis_omits_blank_for_next_clauses_on_tcl_nine_one ... FAILED
+test dis_numbers_foreach_labels_reproducibly ... FAILED
+test dis_optimise_folds_constants ... ok
+test dis_lowers_word_operators_for_the_detected_dialect ... ok
+test dis_renders_bytecode_for_inline_source ... ok
+test dis_threads_wide_jumps_past_empty_loop_body_nops ... FAILED
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them has been running for over 60 seconds
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them ... ok
+
+failures:
+
+---- dis_omits_blank_for_next_clauses_on_tcl_nine_one stdout ----
+
+thread 'dis_omits_blank_for_next_clauses_on_tcl_nine_one' (50264) panicked at rust/tcl-cli/tests/compile_verbs.rs:559:13:
+assertion `left == right` failed: tcl9.1 empty: ["(0) nop", "(1) nop", "(2) nop", "(3) nop", "(4) nop", "(5) nop", "(6) jump +17", "(11) nop", "(12) nop", "(13) nop", "(14) nop", "(15) nop", "(16) nop", "(17) nop", "(18) nop", "(19) nop", "(20) nop", "(21) nop", "(22) nop", "(23) loadScalar %v0", "(28) nop", "(29) jumpTrue -18", "(34) push 0", "(39) done"]
+  left: 19
+ right: 13
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- dis_numbers_foreach_labels_reproducibly stdout ----
+
+thread 'dis_numbers_foreach_labels_reproducibly' (50251) panicked at rust/tcl-cli/tests/compile_verbs.rs:577:9:
+label numbering changed between runs
+
+---- dis_threads_wide_jumps_past_empty_loop_body_nops stdout ----
+
+thread 'dis_threads_wide_jumps_past_empty_loop_body_nops' (50350) panicked at rust/tcl-cli/tests/compile_verbs.rs:524:9:
+tcl9.1: ["(0) jump +11", "(5) nop", "(6) nop", "(7) nop", "(8) nop", "(9) nop", "(10) nop", "(11) loadScalar %v0", "(16) nop", "(17) jumpTrue -12", "(22) push 0", "(27) done"]
+
+
+failures:
+    dis_numbers_foreach_labels_reproducibly
+    dis_omits_blank_for_next_clauses_on_tcl_nine_one
+    dis_threads_wide_jumps_past_empty_loop_body_nops
+
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 7 filtered out; finished in 105.17s
+
+error: test failed, to rerun pass `-p tcl-cli --test compile_verbs`

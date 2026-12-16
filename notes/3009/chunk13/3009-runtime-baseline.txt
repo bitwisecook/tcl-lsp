@@ -1,0 +1,212 @@
+r2490 8.4: DIFF
+exit: 0
+stdout: b'5\nb rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    while executing\n"expr {1/0}"\n    (procedure "b" line 1)\n    invoked from within\n"$p"\nd rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    while executing\n"expr {1/0}"\n    (procedure "d" line 1)\n    invoked from within\n"$p"\nf rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    while executing\n"expr {1/0}"\n    (procedure "f" line 1)\n    invoked from within\n"$p"\nk rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    while executing\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"$p"\nm rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    while executing\n"expr {1/0}"\n    (procedure "m" line 1)\n    invoked from within\n"$p"\n6\n4\n3\n2\n'
+stderr: b''
+r2490 8.5: DIFF
+exit: 0
+stdout: b'5\nb rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "b" line 1)\n    invoked from within\n"$p"\nd rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "d" line 1)\n    invoked from within\n"$p"\nf rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "f" line 1)\n    invoked from within\n"$p"\nk rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"$p"\nm rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "m" line 1)\n    invoked from within\n"$p"\n6\n4\n3\nhijack\n'
+stderr: b''
+r2490 8.6: DIFF
+exit: 0
+stdout: b'5\nb rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "b" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL b\nd rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "d" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL d\nf rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "f" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL f\nk rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k\nm rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "m" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL m\n6\n4\n3\nhijack\n'
+stderr: b''
+r2490 9.0: DIFF
+exit: 0
+stdout: b'5\nb rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "b" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL b\nd rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "d" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL d\nf rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "f" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL f\nk rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k\nm rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "m" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL m\n6\n4\n3\nhijack\n'
+stderr: b''
+r2490 9.1: DIFF
+exit: 0
+stdout: b'5\nb rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "b" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL b\nd rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "d" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL d\nf rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "f" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL f\nk rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k\nm rc=1 msg=divide by zero code=ARITH DIVZERO {divide by zero}\ninfo: divide by zero\n    invoked from within\n"expr {1/0}"\n    (procedure "m" line 1)\n    invoked from within\n"$p"\nstack: INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL m\n6\n4\n3\nhijack\n'
+stderr: b''
+c129-return-error 8.4: DIFF
+exit: 0
+stdout: b'k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"k"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n"return [expr {$n/0}]"\n    (procedure "d" line 1)\n    invoked from within\n"d 1"\n'
+stderr: b''
+c129-return-error 8.5: DIFF
+exit: 0
+stdout: b'k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"k"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n"return [expr {$n/0}]"\n    (procedure "d" line 1)\n    invoked from within\n"d 1"\n'
+stderr: b''
+c129-return-error 8.6: DIFF
+exit: 0
+stdout: b'k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"k"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n"return [expr {$n/0}]"\n    (procedure "d" line 1)\n    invoked from within\n"d 1"\n'
+stderr: b''
+c129-return-error 9.0: DIFF
+exit: 0
+stdout: b'k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"k"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n"return [expr {$n/0}]"\n    (procedure "d" line 1)\n    invoked from within\n"d 1"\n'
+stderr: b''
+c129-return-error 9.1: DIFF
+exit: 0
+stdout: b'k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    invoked from within\n"return [expr {1/0}]"\n    (procedure "k" line 1)\n    invoked from within\n"k"\n{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}\ndivide by zero\n    while executing\n"return [expr {$n/0}]"\n    (procedure "d" line 1)\n    invoked from within\n"d 1"\n'
+stderr: b''
+c133-earlier-word-format 8.4: MATCH
+exit: 0
+stdout: b'2\n'
+stderr: b''
+c133-earlier-word-format 8.5: DIFF
+exit: 0
+stdout: b'hijack\n\n'
+stderr: b''
+c133-earlier-word-format 8.6: DIFF
+exit: 0
+stdout: b'hijack\n\n'
+stderr: b''
+c133-earlier-word-format 9.0: DIFF
+exit: 0
+stdout: b'hijack\n\n'
+stderr: b''
+c133-earlier-word-format 9.1: DIFF
+exit: 0
+stdout: b'hijack\n\n'
+stderr: b''
+c133-earlier-word-value 8.4: MATCH
+exit: 0
+stdout: b'{} 2\n'
+stderr: b''
+c133-earlier-word-value 8.5: DIFF
+exit: 0
+stdout: b'{} 2\n'
+stderr: b''
+c133-earlier-word-value 8.6: DIFF
+exit: 0
+stdout: b'{} 2\n'
+stderr: b''
+c133-earlier-word-value 9.0: DIFF
+exit: 0
+stdout: b'{} 2\n'
+stderr: b''
+c133-earlier-word-value 9.1: DIFF
+exit: 0
+stdout: b'{} 2\n'
+stderr: b''
+c133-read-trace-put 8.4: MATCH
+exit: 0
+stdout: b'TRACE\n0 2\n'
+stderr: b''
+c133-read-trace-put 8.5: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0 hijack\n0 {}\n'
+stderr: b''
+c133-read-trace-put 8.6: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0 hijack\n0 {}\n'
+stderr: b''
+c133-read-trace-put 9.0: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0 hijack\n0 {}\n'
+stderr: b''
+c133-read-trace-put 9.1: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0 hijack\n0 {}\n'
+stderr: b''
+c133-read-trace-stringcat 8.6: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0hijack\n0\n'
+stderr: b''
+c133-read-trace-stringcat 9.0: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0hijack\n0\n'
+stderr: b''
+c133-read-trace-stringcat 9.1: DIFF
+exit: 0
+stdout: b'TRACE\nTRACE\n0hijack\n0\n'
+stderr: b''
+c133-read-trace-value 8.4: MATCH
+exit: 0
+stdout: b'TRACE\n0 2\n'
+stderr: b''
+c133-read-trace-value 8.5: DIFF
+exit: 0
+stdout: b'TRACE\n0 2\n'
+stderr: b''
+c133-read-trace-value 8.6: DIFF
+exit: 0
+stdout: b'TRACE\n0 2\n'
+stderr: b''
+c133-read-trace-value 9.0: DIFF
+exit: 0
+stdout: b'TRACE\n0 2\n'
+stderr: b''
+c133-read-trace-value 9.1: DIFF
+exit: 0
+stdout: b'TRACE\n0 2\n'
+stderr: b''
+c166-eval-in-proc 8.4: MATCH
+exit: 0
+stdout: b'y=2\ny=R\ndone\n'
+stderr: b''
+c166-eval-in-proc 8.5: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-in-proc 8.6: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-in-proc 9.0: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-in-proc 9.1: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-top-level 8.4: MATCH
+exit: 0
+stdout: b'y=2\ny=R\ndone\n'
+stderr: b''
+c166-eval-top-level 8.5: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-top-level 8.6: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-top-level 9.0: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-eval-top-level 9.1: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-procedure 8.4: MATCH
+exit: 0
+stdout: b'y=2\ny=2\ndone\n'
+stderr: b''
+c166-procedure 8.5: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-procedure 8.6: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-procedure 9.0: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-procedure 9.1: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-top-level 8.4: MATCH
+exit: 0
+stdout: b'y=2\ny=R\ndone\n'
+stderr: b''
+c166-top-level 8.5: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-top-level 8.6: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-top-level 9.0: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
+c166-top-level 9.1: MATCH
+exit: 0
+stdout: b'y=R\ny=R\ndone\n'
+stderr: b''
