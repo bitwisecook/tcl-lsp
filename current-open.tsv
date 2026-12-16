@@ -119,7 +119,6 @@
 2410	A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)
 2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error
 2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
-2307	O107 with O101 rewrites a `for` whose test folds false into `for {} {0}  {  }`, which no tclsh accepts
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
 2290	Another W210 false positive
 2275	tclvm: child interpreter commands lack alias and aliases subcommands

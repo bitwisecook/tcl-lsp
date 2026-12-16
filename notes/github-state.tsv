@@ -141,7 +141,7 @@ issue	github_state	state_reason	labels	audit_status
 2303	closed	completed	bug,lsp,spectcl	verified complete
 2305	closed	completed	bug,compiler	verified complete
 2306	closed	completed	bug,compiler	verified complete
-2307	open	reopened	bug,compiler	deferred
+2307	closed	completed	bug,compiler	verified complete
 2308	closed	completed	bug,compiler	verified complete
 2309	closed	completed	bug,compiler	verified complete
 2310	closed	completed	bug,tclvm,codegen	verified complete

@@ -132,7 +132,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2189](https://github.com/bitwisecook/tcl-lsp/issues/2189) | C82, C83, C87 |
 | [#2263](https://github.com/bitwisecook/tcl-lsp/issues/2263) | C42 (verified complete and closed via #3058; residual: no W210 after a nested unset of a bound variable) |
 | [#2290](https://github.com/bitwisecook/tcl-lsp/issues/2290) | C5 |
-| [#2307](https://github.com/bitwisecook/tcl-lsp/issues/2307) | C49 |
+| [#2307](https://github.com/bitwisecook/tcl-lsp/issues/2307) | C49 (verified complete and closed via #3072) |
 | [#2543](https://github.com/bitwisecook/tcl-lsp/issues/2543) | P3 |
 | [#2545](https://github.com/bitwisecook/tcl-lsp/issues/2545) | C24, C25, C181, C184, C185 |
 | [#2546](https://github.com/bitwisecook/tcl-lsp/issues/2546) | P20 |
