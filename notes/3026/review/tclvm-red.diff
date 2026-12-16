@@ -1,0 +1,17 @@
+--- native-tcl8.6.18
++++ tclvm-79723bea8
+@@ -66,11 +66,11 @@
+ 1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+ alias 1 {2 entries in table, 4 buckets}
+ oneAlias {2 entries in table, 4 buckets}
+-afterAlias {1 entries in table, 4 buckets}
++afterAlias {2 entries in table, 4 buckets}
+ 1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+ alias 1 {2 entries in table, 4 buckets}
+ oneAlias {2 entries in table, 4 buckets}
+-afterGlobalAlias {1 entries in table, 4 buckets}
+-1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
++afterGlobalAlias {2 entries in table, 4 buckets}
++0 1
+ alias 1 {2 entries in table, 4 buckets}
+ oneAlias {2 entries in table, 4 buckets}

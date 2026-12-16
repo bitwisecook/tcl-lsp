@@ -1,0 +1,26 @@
+--- native-tcl8.6.18
++++ standalone-79723bea8
+@@ -63,14 +63,14 @@
+ retraced {y Y} 1
+ 2 entries in table, 4 buckets
+ {read logArraySearch}
+-1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+-alias 1 {2 entries in table, 4 buckets}
+-oneAlias {2 entries in table, 4 buckets}
++0 1
++alias 1 {1 entries in table, 4 buckets}
++oneAlias {1 entries in table, 4 buckets}
+ afterAlias {1 entries in table, 4 buckets}
+-1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+-alias 1 {2 entries in table, 4 buckets}
+-oneAlias {2 entries in table, 4 buckets}
++0 1
++alias 1 {1 entries in table, 4 buckets}
++oneAlias {1 entries in table, 4 buckets}
+ afterGlobalAlias {1 entries in table, 4 buckets}
+-1 {couldn't find search "s-1-linkedArray"} {TCL LOOKUP ARRAYSEARCH s-1-linkedArray}
+-alias 1 {2 entries in table, 4 buckets}
+-oneAlias {2 entries in table, 4 buckets}
++0 1
++alias 1 {1 entries in table, 4 buckets}
++oneAlias {1 entries in table, 4 buckets}
