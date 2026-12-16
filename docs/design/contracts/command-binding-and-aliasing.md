@@ -265,6 +265,17 @@ nobody can see?).
 | `Unknown` | a relative head in a runtime-selected frame, or a spelling nothing binds (the unknown handler runs) | no | yes |
 | `Computed` | a substituted head that may name any command, `rename` included | no | yes |
 
+The realm keeps one command table per namespace, keyed by the namespace's
+fully-qualified name. A `proc`, `rename` target or alias is recorded in the
+table its name selects: a qualified `proc ::n::format` writes `::n`'s table
+wherever it is declared, a relative `a::b` resolves against the declaring
+namespace, and a `namespace eval` that implicitly creates a parent (`::n` for
+`::n::inner`) opens that parent's table too. An unqualified
+`interp alias {} name …` installs `name` in the global table even inside
+`namespace eval` (`Tcl_CreateObjCommand` in `TclAliasCreate`). An unqualified
+head looks in the current namespace's table before the global one, so a later
+deletion of the local slot restores the global fallback (#2065).
+
 The builtins that depend on a rebound implementation command (the ensemble
 of `proc ::tcl::dict::size`) are a projection's concern, `untrusted_names_for`,
 not the head's own identity.
