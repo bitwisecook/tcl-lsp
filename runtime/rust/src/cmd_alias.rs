@@ -483,7 +483,8 @@ fn not_found_path(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
     let mut m = b"could not find interpreter \"".to_vec();
     m.extend_from_slice(&rendered);
     m.push(b'"');
-    interp.set_error(&m)
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", &rendered]);
+    interp.error_with_code(&m, &code)
 }
 
 /// `interp limit path limitType ?-option value …?` — query/configure the

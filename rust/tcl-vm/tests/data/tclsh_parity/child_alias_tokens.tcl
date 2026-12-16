@@ -28,3 +28,7 @@ t aliases-missing-interpreter {interp aliases missing}
 t child-delete-via-interp {interp alias child fn {} list}
 t child-delete-via-interp {interp alias child fn {}}
 t child-list-after-delete {child aliases}
+catch {child alias missing {}} result
+puts [list alias_code $::errorCode]
+catch {interp aliases missing} result
+puts [list path_code $::errorCode]

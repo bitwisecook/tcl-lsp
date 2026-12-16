@@ -891,10 +891,10 @@ fn package_option_words_resolve_like_tcl_get_index_from_obj() {
 ///   i ev {set x 1}     -> 1    ;  i h / i hi -> ambiguous option "h" / "hi"
 #[test]
 fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
-    const MUST: &str = "must be alias, bgerror, children, create, debug, delete, eval, \
+    const MUST: &str = "must be alias, aliases, bgerror, children, create, debug, delete, eval, \
                         exists, expose, hide, hidden, issafe, invokehidden, limit, \
                         marktrusted, recursionlimit, share, or transfer";
-    const CHILD_MUST: &str = "must be debug, eval, expose, hide, hidden, issafe, \
+    const CHILD_MUST: &str = "must be alias, aliases, debug, eval, expose, hide, hidden, issafe, \
                               invokehidden, limit, marktrusted, or recursionlimit";
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
