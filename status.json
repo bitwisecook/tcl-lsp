@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `da594d8a6` products passed nine Tcllib navigation runs and nine namespace receiver CLI and settled LSP comparisons on Tcl 8.6, 9.0 and 9.1. The Tool navigation and inherited Clay controls passed. The shared registry timing grammar passed all 1,090 library tests. The four definers reported stored inline methods as callbacks. The isolated fail-first test confirms that `f48ac42e7` fixes their classification and preserves after idle registration. The inventory adds six verified rows. Candidate `47d099b8f` passed 72 pinned native controls and is building fresh products before the corpus replay, touched crate suites and local gates. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `47d099b8f` products passed nine Tcllib navigation runs, nine CLI and settled LSP diagnostic comparisons and the Practcl corpus on Tcl 8.6, 9.0 and 9.1. Rename, Code Lens and Call Hierarchy match the cat.tcl and httpd.tcl controls. The shared timing and callback classification regressions passed their focused checks. All 72 pinned native controls, catalogue generation, pack goldens and the callback inventory check passed. The six touched crate suites are running before both local gates. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
