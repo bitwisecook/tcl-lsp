@@ -2132,16 +2132,16 @@
   {
     "key": "C243",
     "github_issue": "2065",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Qualified procedure declarations retain a built-in realm identity",
-    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. Candidate 9caf26245 passes the 15 original CLI and settled LSP pairs. Its implicit parent namespace control still warns at CLI 3:32 and LSP 2:31 and marks the local head as built in across five profiles. All eight Tcl pins call the local replacement and preserve the rooted control. [Repros and commands](notes/2065/README.md). Fresh 9986a693a clears the implicit-parent warning and builtin colour while preserving the rooted warning."
+    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. Candidate 9caf26245 passes the 15 original CLI and settled LSP pairs. Its implicit parent namespace control still warns at CLI 3:32 and LSP 2:31 and marks the local head as built in across five profiles. All eight Tcl pins call the local replacement and preserve the rooted control. [Repros and commands](notes/2065/README.md). Fresh 9986a693a clears the implicit-parent warning and builtin colour while preserving the rooted warning. Fresh 536b4367 on PR #3048 matches the candidate on all 15 original and 40 namespace comparisons. [PR #3048](https://github.com/bitwisecook/tcl-lsp/pull/3048)"
   },
   {
     "key": "C244",
     "github_issue": "2065",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "The realm places an unqualified interpreter alias in the declaration namespace",
-    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 at CLI 5:14 and LSP 4:13 on Tcl 8.4 and 8.5 after a bare alias is created inside namespace eval. Candidate 9caf26245 clears W138 in that fixture. The companion lifetime control still shows global alias hover on the local procedure call across all five profiles. All eight Tcl pins confirm the two command slots and the local procedure after global alias deletion. [Alias fixtures](notes/2065/README.md#c244-global-placement-of-bare-interp-aliases) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7759422288). Fresh 9986a693a shows the local procedure and preserves the global alias hover and the prepended-argument controls."
+    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 at CLI 5:14 and LSP 4:13 on Tcl 8.4 and 8.5 after a bare alias is created inside namespace eval. Candidate 9caf26245 clears W138 in that fixture. The companion lifetime control still shows global alias hover on the local procedure call across all five profiles. All eight Tcl pins confirm the two command slots and the local procedure after global alias deletion. [Alias fixtures](notes/2065/README.md#c244-global-placement-of-bare-interp-aliases) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7759422288). Fresh 9986a693a shows the local procedure and preserves the global alias hover and the prepended-argument controls. Fresh 536b4367 on PR #3048 matches the candidate on all 15 original and 40 namespace comparisons. [PR #3048](https://github.com/bitwisecook/tcl-lsp/pull/3048)"
   },
   {
     "key": "C245",
