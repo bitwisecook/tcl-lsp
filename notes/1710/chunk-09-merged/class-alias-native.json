@@ -1,0 +1,1226 @@
+[
+  {
+    "version": "8.4.20",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-define-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-later-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-moved-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-real-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-class-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-instance-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-path-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-path-qualified",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-path-alias",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-path-renamed-proc",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "factory-path-class",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.4.20",
+    "case": "native-path-order",
+    "stdout": "1 {bad option \"path\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {bad option \"path\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-define-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-later-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-moved-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-real-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-class-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-instance-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-path-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-path-qualified",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-path-alias",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-path-renamed-proc",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "factory-path-class",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.5.19",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-define-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-later-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-moved-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-real-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-class-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-instance-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-path-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-path-qualified",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-path-alias",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-path-renamed-proc",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "factory-path-class",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.16",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-define-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-later-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-moved-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-real-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-class-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-instance-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-path-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-path-qualified",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-path-alias",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-path-renamed-proc",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "factory-path-class",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "8.6.18",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-define-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-later-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-moved-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-real-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-class-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-instance-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-path-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-path-qualified",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-path-alias",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-path-renamed-proc",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "factory-path-class",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.4",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-define-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-later-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-moved-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-real-alias-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-class-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-instance-qualified-control",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-path-shadow",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-path-qualified",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-path-alias",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-path-renamed-proc",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "factory-path-class",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {can't find package Tk 9.1}\n",
+    "passed": true
+  },
+  {
+    "version": "9.0.5",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-define-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-later-control",
+    "stdout": "0 ::app::tk\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 ::app::tk\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-moved-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-qualified-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-real-alias-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-class-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-instance-qualified-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-path-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-path-qualified",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-path-alias",
+    "stdout": "0 1\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 1\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-path-renamed-proc",
+    "stdout": "0 1\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 1\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "factory-path-class",
+    "stdout": "0 1\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 1\n",
+    "passed": true
+  },
+  {
+    "version": "9.1b0",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-alias-control",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-define-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-later-control",
+    "stdout": "0 ::app::tk\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 ::app::tk\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-moved-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-multiline-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-qualified-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-real-alias-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-class-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-instance-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-instance-path-control",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-instance-qualified-control",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-path-shadow",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "1 {invalid command name \"attrs\"}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-path-qualified",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 {}\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-path-alias",
+    "stdout": "0 1\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 1\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-path-renamed-proc",
+    "stdout": "0 1\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 1\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "factory-path-class",
+    "stdout": "0 1\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "0 1\n",
+    "passed": true
+  },
+  {
+    "version": "9.1.0",
+    "case": "native-path-order",
+    "stdout": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "stderr": "",
+    "status": 0,
+    "expected": "bare first qualified root via_proc first\nreset root via_proc root\n0 {}\n",
+    "passed": true
+  }
+]

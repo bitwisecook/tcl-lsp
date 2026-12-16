@@ -1,0 +1,26 @@
+[
+  {
+    "tcl": "9.0.4",
+    "tk": "9.0.4",
+    "stdout": "9.0.4 9.0.4 12 12 snapshot 1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.0.5",
+    "tk": "9.0.5",
+    "stdout": "9.0.5 9.0.5 12 12 snapshot 1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  },
+  {
+    "tcl": "9.1.0",
+    "tk": "9.1.0",
+    "stdout": "9.1.0 9.1.0 12 12 snapshot 1\n",
+    "stderr": "",
+    "exit": 0,
+    "passed": true
+  }
+]

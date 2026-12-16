@@ -1,0 +1,582 @@
+[
+  {
+    "case": "shadow",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/shadow/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "NO_HOVER",
+      "contents": null,
+      "range": null
+    },
+    "completion": false,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "multiline-shadow",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/multiline-shadow/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "NO_HOVER",
+      "contents": null,
+      "range": null
+    },
+    "completion": false,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "qualified-control",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/qualified-control/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "later-control",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/later-control/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "alias-control",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/alias-control/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "NO_HOVER",
+      "contents": null,
+      "range": null
+    },
+    "completion": false,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "real-alias-control",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/real-alias-control/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "define-control",
+    "cli": [
+      [
+        "W302",
+        3,
+        0
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        0
+      ]
+    ],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/define-control/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  },
+  {
+    "case": "moved-control",
+    "cli": [],
+    "lsp": [],
+    "cli_suppressed": [
+      {
+        "file": "/workspace/chunk09-tools/replay-3038/product-workspaces/moved-control/case.tcl",
+        "dialect": "tcl9.1",
+        "line1": null,
+        "col1": null,
+        "line0": null,
+        "col0": null,
+        "severity": null,
+        "code": null,
+        "message": "optimiser not run on this surface",
+        "suppressed": true,
+        "reason": "optimiser-off",
+        "producer": "optimiser",
+        "codes": [
+          "O101",
+          "O102",
+          "O103",
+          "O104",
+          "O107",
+          "O108",
+          "O109",
+          "O110",
+          "O112",
+          "O113",
+          "O114",
+          "O115",
+          "O116",
+          "O117",
+          "O118",
+          "O119",
+          "O120",
+          "O121",
+          "O122",
+          "O123",
+          "O124",
+          "O125",
+          "O126",
+          "O127",
+          "O128",
+          "O129",
+          "O130"
+        ]
+      }
+    ],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true,
+    "cli_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl",
+      "mtime": "2026-12-16T17:33:12Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "lsp_binary": {
+      "path": "/workspace/tcl-lsp-09-3039/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T17:33:13Z",
+      "stale": false,
+      "newest_source": "rust/tcl-syntax/src/list.rs",
+      "newest_source_mtime": "2026-12-16T17:15:32Z"
+    },
+    "passed": true
+  }
+]

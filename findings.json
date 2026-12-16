@@ -2090,23 +2090,23 @@
   {
     "key": "C237",
     "github_issue": "1710",
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Tk canvas method rows omit rotate, imove and image on supported releases",
-    "evidence": "Fresh d774f32c9 CLI and settled LSP report W001 on canvas rotate and offer neither hover nor completion on all five profiles. Tk 9.0.4 and 9.1.0 register rotate in the C widget dispatch table and cover it in canvas-21.1. Tk 8.4–8.6 lack the entry. The move control remains clear with hover and completion on all five profiles. [Repro and source references](notes/1710/README.md#canvas-release-inventory). [Existing Tk issue](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150). A native Tk replay on all eight Tcl pins confirms rotate succeeds on Tk 9.0–9.1 and reports an unknown method on Tk 8.4–8.6. Fresh 49ad99f01 also draws W001 and omits completion for imove and image. Native Tk 8.6–9.1 moves the indexed point, and Tk 9.0–9.1 recognises image and reports its required photo argument. [Additional controls](notes/1710/README.md#additional-widget-methods)."
+    "evidence": "Fresh d774f32c9 CLI and settled LSP report W001 on canvas rotate and offer neither hover nor completion on all five profiles. Tk 9.0.4 and 9.1.0 register rotate in the C widget dispatch table and cover it in canvas-21.1. Tk 8.4–8.6 lack the entry. The move control remains clear with hover and completion on all five profiles. [Repro and source references](notes/1710/README.md#canvas-release-inventory). [Existing Tk issue](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150). A native Tk replay on all eight Tcl pins confirms rotate succeeds on Tk 9.0–9.1 and reports an unknown method on Tk 8.4–8.6. Fresh 49ad99f01 also draws W001 and omits completion for imove and image. Native Tk 8.6–9.1 moves the indexed point, and Tk 9.0–9.1 recognises image and reports its required photo argument. [Additional controls](notes/1710/README.md#additional-widget-methods). The clean merge at `566b5b4c` passes the canvas diagnostic, hover and completion comparisons. Tk 9.0–9.1 expose rotate and image. Tk 8.6–9.1 expose imove. The pinned matrices and positive canvas-to-photo controls pass. [Merged replay](notes/1710/chunk-09-merged/README.md)."
   },
   {
     "key": "C238",
     "github_issue": "1710",
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Classic Tk widget option tables omit frame, panedwindow and radiobutton options",
-    "evidence": "Fresh d774f32c9 CLI and settled LSP report TK1003 on six documented constructor options and omit their option hover and completion. All 15 widget and profile pairs agree. The pinned Tk C tables and manuals document frame backgroundimage and tile on 9.0–9.1, panedwindow proxy options on 8.5–9.1 and radiobutton offrelief on 8.4–9.1. [Repros and commands](notes/1710/README.md#classic-widget-option-inventory) [Existing Tk issue](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150). Native Tk returns the expected cget values on every supported pin and rejects options outside their release support."
+    "evidence": "Fresh d774f32c9 CLI and settled LSP report TK1003 on six documented constructor options and omit their option hover and completion. All 15 widget and profile pairs agree. The pinned Tk C tables and manuals document frame backgroundimage and tile on 9.0–9.1, panedwindow proxy options on 8.5–9.1 and radiobutton offrelief on 8.4–9.1. [Repros and commands](notes/1710/README.md#classic-widget-option-inventory) [Existing Tk issue](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150). Native Tk returns the expected cget values on every supported pin and rejects options outside their release support. The clean merge at `566b5b4c` reports the correct availability for the classic options. It offers hover and completion according to the Tk floor. The native cget controls pass, including frame -bgimg canonicalisation. [Merged replay](notes/1710/chunk-09-merged/README.md)."
   },
   {
     "key": "C239",
     "github_issue": "1710",
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Tk menu id is missing from the 9.0 and 9.1 registry surface",
-    "evidence": "Fresh 49ad99f01 CLI and settled LSP draw W001 and omit menu id completion on all five profiles. Tk 9.0.4 and 9.1.0 return e001 from the first menu entry. Tk 8.4–8.6 reject the method name. [Fixture and native controls](notes/1710/README.md#additional-widget-methods)."
+    "evidence": "Fresh 49ad99f01 CLI and settled LSP draw W001 and omit menu id completion on all five profiles. Tk 9.0.4 and 9.1.0 return e001 from the first menu entry. Tk 8.4–8.6 reject the method name. [Fixture and native controls](notes/1710/README.md#additional-widget-methods). The clean merge at `566b5b4c` resolves menu id on 9.0 and 9.1, with matching CLI and settled LSP diagnostics. The native C Tk controls return e001 on supporting releases and reject the method on earlier releases. [Merged replay](notes/1710/chunk-09-merged/README.md)."
   },
   {
     "key": "C240",
