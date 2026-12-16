@@ -25,8 +25,8 @@ use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnow
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
 use tcl_registry::{
-    ArgRole, ClauseTiming, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords,
-    ResolvedInvocation, Traits,
+    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandRegistry, InterpreterScope,
+    InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
 use super::read_verdict::ReadFrame;
@@ -566,7 +566,11 @@ impl Reads<'_> {
                 self.unknown_command(flow);
             }
         } else if self.try_scripts(&call, args, base, flow, depth).is_none() {
-            self.clauses(&call, args, tokens, flow, depth);
+            let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) else {
+                self.unplanned_invocation(&call, args, base, flow, depth);
+                return;
+            };
+            self.clauses(&call, &plan, args, tokens, flow, depth);
         }
         self.effects(&call, args, base, flow);
     }
@@ -833,17 +837,14 @@ impl Reads<'_> {
     fn clauses(
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
+        plan: &ClausePlan,
         args: &[WordExpr],
         tokens: InvocationTokens<'_>,
         flow: &mut Flow,
         depth: u32,
     ) {
         let base = tokens.base();
-        let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) else {
-            self.unplanned_clause_scripts(call, args, base, flow, depth);
-            return;
-        };
-        let list_loop_runs = self.list_loop_runs(call, &plan);
+        let list_loop_runs = self.list_loop_runs(call, plan);
         let mut alternative = None;
         let mut loop_condition = Condition::default();
         let mut loop_next = None;
@@ -1025,7 +1026,7 @@ impl Reads<'_> {
         .is_some_and(|candidate| candidate.is_lexically_infinite())
     }
 
-    fn unplanned_clause_scripts(
+    fn unplanned_invocation(
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
         args: &[WordExpr],
@@ -1036,12 +1037,12 @@ impl Reads<'_> {
         let args_ref: Vec<_> = (0..args.len())
             .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
             .collect();
-        if let Some(start) = self
+        let frame_script = self
             .registry
             .frame_effect(call.canonical_command)
             .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
-            && let Some(body) = args.get(start..)
-        {
+            .and_then(|start| args.get(start..));
+        if let Some(body) = frame_script {
             match body {
                 [word] => self.script_word(word, base, flow, depth),
                 [] => {}
@@ -1057,6 +1058,32 @@ impl Reads<'_> {
             if let Some(word) = args.get(index) {
                 self.expression(word, base, flow, depth);
             }
+        }
+        self.effects(call, args, base, flow);
+        // An immediate caller body can bind names without exposing a body plan.
+        if frame_script.is_none()
+            && call.semantics.body_kind == BodyKind::Plain
+            && call
+                .semantics
+                .body_interpreter
+                .resolve(call.words.arguments())
+                == InterpreterScope::Current
+            && self
+                .registry
+                .may_have_arg_role(call.canonical_command, ArgRole::Body)
+            && call.arg_roles().is_some_and(|roles| {
+                roles.into_iter().any(|(index, role)| {
+                    role == ArgRole::Body
+                        && self.registry.script_timing(
+                            call.canonical_command,
+                            &args_ref,
+                            index,
+                            self.registry.own_surface_query(),
+                        ) == Some(ScriptTiming::SameInvocation)
+                })
+            })
+        {
+            self.unknown_script(flow);
         }
     }
 

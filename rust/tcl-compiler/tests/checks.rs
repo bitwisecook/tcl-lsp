@@ -2813,6 +2813,34 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_keeps_proven_reads_around_unplanned_caller_bodies() {
+        for (body, expected) in [
+            ("set d {}; dict with d {set found 1}; list $found", None),
+            (
+                "set d {}; list $absent; dict with d {set found 1}",
+                Some("absent"),
+            ),
+            (
+                "set d {}; dict with d {set found 1}; unset -nocomplain absent; list $absent",
+                Some("absent"),
+            ),
+            ("dict with missingDict {list ok}", Some("missingDict")),
+        ] {
+            let source =
+                format!("package require tcltest\n::tcltest::test scoped {{}} -body {{{body}}}\n");
+            let warnings = of_code(&source, D, "W210");
+            assert_eq!(
+                warnings.len(),
+                usize::from(expected.is_some()),
+                "{source}: {warnings:?}"
+            );
+            if let Some(name) = expected {
+                assert!(warnings[0].0.contains(name), "{source}: {warnings:?}");
+            }
+        }
+    }
+
+    #[test]
     fn tcltest_does_not_treat_unresolved_aliases_as_unset() {
         for (body, expected) in [
             ("set ::known 1; upvar #0 ::known linked; list $linked", 0),
