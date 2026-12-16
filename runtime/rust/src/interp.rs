@@ -3531,8 +3531,8 @@ impl Interp {
         self.ensemble_rewrite.borrow().clone()
     }
 
-    /// Run a native ensemble member after it has captured its usage prefix.
-    /// Its callbacks and variable traces start their own rewrites.
+    /// Suspend an outer usage rewrite while executing a trace callback or a
+    /// native member that has already captured its usage prefix.
     pub(crate) fn with_suspended_ensemble_rewrite(
         &mut self,
         run: impl FnOnce(&mut Self) -> Code,
@@ -5704,7 +5704,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 // The callback's result becomes the command's result; abort.
@@ -5784,7 +5784,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 override_code = Some(c);
@@ -9243,7 +9243,7 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
-            let c = self.eval_str(&line);
+            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             if c != Code::Ok {
                 outcome = Some(c);
                 break;
