@@ -327,6 +327,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         evidence: "fumagic/pkgIndex.tcl",
     },
     TcllibModule {
+        package: "fileutil::magic::filetype",
+        trains: &["2.0.2"],
+        core_floor: Some("8.6"),
+        evidence: "fumagic/pkgIndex.tcl",
+    },
+    TcllibModule {
         package: "fileutil::magic::rt",
         trains: &["3.1"],
         core_floor: Some("8.6"),
@@ -1000,6 +1006,18 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         evidence: "virtchannel_base/pkgIndex.tcl",
     },
     TcllibModule {
+        package: "tcl::chan::core",
+        trains: &["1.1"],
+        core_floor: Some("8.5"),
+        evidence: "virtchannel_core/pkgIndex.tcl",
+    },
+    TcllibModule {
+        package: "tcl::chan::events",
+        trains: &["1.1"],
+        core_floor: Some("8.5"),
+        evidence: "virtchannel_core/pkgIndex.tcl",
+    },
+    TcllibModule {
         package: "tcl::chan::facade",
         trains: &["1.0.2"],
         core_floor: Some("8.5"),
@@ -1094,6 +1112,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         trains: &["1.1"],
         core_floor: Some("8.6"),
         evidence: "virtchannel_transform/pkgIndex.tcl",
+    },
+    TcllibModule {
+        package: "tcl::transform::core",
+        trains: &["1.1"],
+        core_floor: Some("8.6"),
+        evidence: "virtchannel_core/pkgIndex.tcl",
     },
     TcllibModule {
         package: "tcl::transform::counter",
@@ -1345,13 +1369,11 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
 /// Each row is `(catalogue name, what the sources actually say)`. Two
 /// kinds live here:
 ///
-/// - **Namespace prefixes.** `tcl::chan`, `tcl::transform`,
-///   `fileutil::magic`, `grammar::me`, `page::util`, `page::util::norm`,
-///   `bench::out` and `pt` are the *common prefix* of a family of real
-///   packages (`tcl::chan::fifo` 1.1, `fileutil::magic::rt` 3.1, …), not
-///   packages themselves. A `package require tcl::chan` fails; the
-///   catalogue nonetheless files those commands under the prefix, so
-///   W120 currently nags for a require that cannot be written.
+/// - **Namespace prefixes.** `grammar::me`, `page::util`,
+///   `page::util::norm`, `bench::out` and `pt` prefix families of real
+///   packages such as `bench::out::text` and `pt::ast`. Tcl has no package
+///   declaration for those prefixes. The catalogue still files some commands
+///   under the prefixes, so W120 can suggest an unavailable package.
 /// - **Documentation identities.** `pt_export_api` and `pt_import_api`
 ///   are doctools *manpage* names for plugin interfaces
 ///   (`pt/pt_to_api.man`, `pt/pt_from_api.man`), never `package provide`d
@@ -1367,10 +1389,6 @@ pub const UNBACKED_PACKAGE_NAMES: &[(&str, &str)] = &[
     (
         "bench::out",
         "prefix of bench::out::csv / bench::out::text 0.1.3",
-    ),
-    (
-        "fileutil::magic",
-        "prefix of fileutil::magic::rt 3.1 and siblings",
     ),
     ("grammar::me", "prefix of grammar::me::tcl 0.2 and siblings"),
     (
@@ -1390,14 +1408,9 @@ pub const UNBACKED_PACKAGE_NAMES: &[(&str, &str)] = &[
         "pt_import_api",
         "a doctools manpage identity (pt/pt_from_api.man)",
     ),
-    ("tcl::chan", "prefix of tcl::chan::fifo 1.1 and siblings"),
     (
         "tcl::combine",
         "a proc in virtchannel_base/randseed.tcl; package is tcl::randomseed",
-    ),
-    (
-        "tcl::transform",
-        "prefix of tcl::transform::hex 1.1 and siblings",
     ),
 ];
 

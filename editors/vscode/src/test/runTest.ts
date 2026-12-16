@@ -18,7 +18,6 @@
 
 import * as path from "path";
 import { runWatchedSuite } from "./runnerWatchdog";
-import { createTestUserDataDir } from "./testUserDataDir";
 
 async function main() {
   const extensionDevelopmentPath = path.resolve(__dirname, "../../");
@@ -37,12 +36,6 @@ async function main() {
     "mocha-heartbeat.json",
   );
 
-  // Kept out of the checkout and short enough for the IPC socket's `sun_path`
-  // budget — see createTestUserDataDir for the arithmetic. It is private to
-  // this run, so no setting a test writes through
-  // `workspace.getConfiguration().update()` can pollute the next one.
-  const userDataDir = createTestUserDataDir();
-
   // The workspace to open during tests
   const testWorkspace = path.resolve(extensionDevelopmentPath, "testFixture");
 
@@ -52,7 +45,6 @@ async function main() {
     launchArgs: [
       testWorkspace,
       "--disable-extensions", // Disable other extensions
-      `--user-data-dir=${userDataDir}`,
     ],
     heartbeatMarker,
     resultMarker,

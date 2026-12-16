@@ -129,6 +129,45 @@ pub fn scan_array_index_observed(
     var_syntax: VarSyntax,
     mut observe: impl FnMut(usize, usize),
 ) -> ArrayIndexScan {
+    scan_array_index_substitutions(
+        source,
+        open_parenthesis,
+        syntax,
+        braced_var,
+        var_syntax,
+        |substitution| {
+            if let ArrayIndexSubstitution::Command { start, end } = substitution {
+                observe(start, end);
+            }
+        },
+    )
+}
+
+/// A substitution evaluated while computing an array index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArrayIndexSubstitution {
+    /// A complete command substitution, with half-open byte offsets including both brackets.
+    Command {
+        /// Offset of the opening bracket.
+        start: usize,
+        /// Offset just after the closing bracket.
+        end: usize,
+    },
+    /// A nested variable read, after any substitutions in its own index.
+    VariableRead,
+}
+
+/// Scan an array index like [`scan_array_index_observed`], also reporting
+/// nested variable reads. The outer array read follows every reported event.
+#[must_use]
+pub fn scan_array_index_substitutions(
+    source: &[u8],
+    open_parenthesis: usize,
+    syntax: ArrayIndexSyntax,
+    braced_var: BracedVarStyle,
+    var_syntax: VarSyntax,
+    mut observe: impl FnMut(ArrayIndexSubstitution),
+) -> ArrayIndexScan {
     if source.get(open_parenthesis) != Some(&b'(') {
         return ArrayIndexScan {
             end: ArrayIndexEnd::Unterminated,
@@ -912,7 +951,7 @@ pub(crate) fn scan_command_substitution(
         VarGrammar::SCRIPT,
         continuation,
     )
-    .run(ghost, &mut |_, _| {})
+    .run(ghost, &mut |_| {})
 }
 
 /// What the scan of a command substitution is inside.
@@ -985,12 +1024,12 @@ impl<'a> NestedScan<'a> {
         }
     }
 
-    /// Walk until the root frame closes. `observe` receives each complete
-    /// command substitution opened outside every other one.
+    /// Walk until the root frame closes, observing substitutions outside
+    /// nested scripts.
     fn run(
         &mut self,
         ghost: &mut dyn FnMut(usize) -> bool,
-        observe: &mut dyn FnMut(usize, usize),
+        observe: &mut dyn FnMut(ArrayIndexSubstitution),
     ) -> SubstitutionEnd {
         let mut asked = None;
         while let Some(&top) = self.stack.last() {
@@ -1013,9 +1052,9 @@ impl<'a> NestedScan<'a> {
             };
             let stepped = match top {
                 Nesting::Script { command_start } => self.script_step(byte, command_start, observe),
-                Nesting::Bare => self.bare_step(byte),
-                Nesting::Quoted => self.delimited_step(byte, b'"'),
-                Nesting::Index => self.delimited_step(byte, b')'),
+                Nesting::Bare => self.bare_step(byte, observe),
+                Nesting::Quoted => self.delimited_step(byte, b'"', observe),
+                Nesting::Index => self.delimited_step(byte, b')', observe),
             };
             if stepped.is_none() {
                 return SubstitutionEnd::Unterminated;
@@ -1042,7 +1081,7 @@ impl<'a> NestedScan<'a> {
         &mut self,
         byte: u8,
         command_start: bool,
-        observe: &mut dyn FnMut(usize, usize),
+        observe: &mut dyn FnMut(ArrayIndexSubstitution),
     ) -> Option<()> {
         if is_word_space(byte) || (command_start && matches!(byte, b'\n' | b';')) {
             self.pos += 1;
@@ -1062,7 +1101,10 @@ impl<'a> NestedScan<'a> {
                 if self.scripts == 0
                     && let Some(open) = self.outer_script.take()
                 {
-                    observe(open, self.pos);
+                    observe(ArrayIndexSubstitution::Command {
+                        start: open,
+                        end: self.pos,
+                    });
                 }
             }
             b'\n' | b';' => {
@@ -1086,7 +1128,11 @@ impl<'a> NestedScan<'a> {
         Some(())
     }
 
-    fn bare_step(&mut self, byte: u8) -> Option<()> {
+    fn bare_step(
+        &mut self,
+        byte: u8,
+        observe: &mut dyn FnMut(ArrayIndexSubstitution),
+    ) -> Option<()> {
         if is_word_space(byte)
             || matches!(byte, b'\n' | b';' | b']')
             || continuation_width(self.bytes, self.pos, self.continuation).is_some()
@@ -1094,22 +1140,34 @@ impl<'a> NestedScan<'a> {
             self.stack.pop();
             return Some(());
         }
-        self.word_char(byte)
+        self.word_char(byte, observe)
     }
 
-    fn delimited_step(&mut self, byte: u8, closer: u8) -> Option<()> {
+    fn delimited_step(
+        &mut self,
+        byte: u8,
+        closer: u8,
+        observe: &mut dyn FnMut(ArrayIndexSubstitution),
+    ) -> Option<()> {
         if byte == closer {
             self.stack.pop();
             self.pos += 1;
+            if closer == b')' && self.scripts == 0 && !self.stack.is_empty() {
+                observe(ArrayIndexSubstitution::VariableRead);
+            }
             return Some(());
         }
-        self.word_char(byte)
+        self.word_char(byte, observe)
     }
 
     /// Step over the unit of a bare or quoted word, or of an array index,
     /// that starts at `self.pos`: an escape, a character, or a substitution,
     /// whose nesting it pushes.
-    fn word_char(&mut self, byte: u8) -> Option<()> {
+    fn word_char(
+        &mut self,
+        byte: u8,
+        observe: &mut dyn FnMut(ArrayIndexSubstitution),
+    ) -> Option<()> {
         match byte {
             b'\\' => self.pos = (self.pos + 2).min(self.bytes.len()),
             b'[' => {
@@ -1122,7 +1180,7 @@ impl<'a> NestedScan<'a> {
                 });
                 self.pos += 1;
             }
-            b'$' => self.variable()?,
+            b'$' => self.variable(observe)?,
             _ => {
                 if self.scripts == 0
                     && self.invalid.is_none()
@@ -1143,7 +1201,7 @@ impl<'a> NestedScan<'a> {
     /// `Tcl_ParseVarName` reads it: a `${…}` name runs to its `}`
     /// ([`braced_var_name_end`]), and a name followed by `(` opens an index,
     /// the empty name included. A `$` that opens no name is itself text.
-    fn variable(&mut self) -> Option<()> {
+    fn variable(&mut self, observe: &mut dyn FnMut(ArrayIndexSubstitution)) -> Option<()> {
         let start = self.pos + 1;
         if self.bytes.get(start) == Some(&b'{') {
             let BracedVarEnd::Closed(close) =
@@ -1152,12 +1210,17 @@ impl<'a> NestedScan<'a> {
                 return None;
             };
             self.pos = close + 1;
+            if self.scripts == 0 {
+                observe(ArrayIndexSubstitution::VariableRead);
+            }
             return Some(());
         }
         self.pos = bare_var_name_end(self.bytes, start, self.grammar.var_syntax);
         if self.bytes.get(self.pos) == Some(&b'(') {
             self.stack.push(Nesting::Index);
             self.pos += 1;
+        } else if self.scripts == 0 && self.pos > start {
+            observe(ArrayIndexSubstitution::VariableRead);
         }
         Some(())
     }

@@ -244,7 +244,6 @@ namespace eval ::itest::cmd {
     cmd_b64decode {toplevel b64decode}
     cmd_b64encode {toplevel b64encode}
     cmd_call {toplevel call}
-    cmd_case {toplevel case}
     cmd_check {toplevel check}
     cmd_client_addr {toplevel client_addr}
     cmd_client_port {toplevel client_port}
@@ -939,4 +938,4 @@ namespace eval ::itest::cmd {
     }
 }
 
-# Total stub actions generated: 902
+# Total stub actions generated: 901

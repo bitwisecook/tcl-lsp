@@ -53,7 +53,7 @@ use crate::signature_scan::types::ParamDef;
 use crate::signature_scan::types::SignatureCommandAlias;
 use crate::value_transfer::{WordForm, literal_selection};
 
-use super::state::Analyser;
+use super::state::{Analyser, InterpPresence};
 use super::types::{
     ClassDef, ClassFactory, DefinedSymbol, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
 };
@@ -136,6 +136,25 @@ pub(super) fn scope_name_for_routine(resolved_name: &str) -> &str {
 /// itself.
 pub(super) fn interp_path_key(path: &str) -> String {
     path.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The analyser's path keys separate simple list elements by a space.
+/// Only use those keys as an existence proof when that spelling
+/// preserves every element of the Tcl list.
+fn interp_path_has_exact_key(path: &str, config: &tcl_lexer::LexerConfig) -> bool {
+    tcl_syntax::word_rules::WordValueRules::from_config(config)
+        .split_list(path)
+        .is_ok_and(|parts| {
+            parts
+                .iter()
+                .map(std::borrow::Cow::as_ref)
+                .eq(path.split_whitespace())
+        })
+}
+
+/// A path with zero list elements selects the current interpreter.
+fn interp_eval_has_child_path(args: &[String]) -> bool {
+    matches!(args, [_, path, _, ..] if !path.bytes().all(tcl_syntax::list::is_list_space))
 }
 
 /// The child an invocation's transitions create: its path (`None` for an
@@ -1064,7 +1083,7 @@ impl Analyser {
                     let body_site = self.scope_path_in_proc_body(scope_path).then_some(site);
                     if let Some(tcl_registry::TransitionSubject::Literal(p)) = path {
                         let key = self.qualified_interp_key(&p);
-                        self.record_interp_creation(key.clone(), safe, body_site);
+                        self.record_interp_creation(key.clone(), safe, body_site, false);
                         self.set_interp_var_binding(name, key, scope_path);
                     } else {
                         // An auto-generated name only this binding can reach:
@@ -3317,13 +3336,7 @@ impl Analyser {
         arg_tokens: &[Token],
         scope_path: &[usize],
     ) -> bool {
-        // `interp eval PATH arg ?arg ...?` — the subcommand word, the path,
-        // and one or more script words (C concatenates them).
-        if args.len() < 3 {
-            return false;
-        }
-        // An empty path runs in the current interpreter — not isolated.
-        if args[1].is_empty() {
+        if !interp_eval_has_child_path(args) {
             return false;
         }
         // The interpreter path is a *list* relative to the current
@@ -3352,12 +3365,18 @@ impl Analyser {
                 .any(|state| state.path == key && (in_body || state.load_time))
             && let Some(tok) = arg_tokens.get(1)
         {
+            let load_deletion_epoch = self.interp_load_deletion_epoch(&key);
             self.deferred_diagnostics
                 .pending_w140
                 .push(super::state::PendingInterpEval {
                     key: key.clone(),
                     path: args[1].clone(),
                     span: tok.span,
+                    evaluated_arguments_at: arg_tokens[1..]
+                        .iter()
+                        .rfind(|word| word.kind != TokenType::Str)
+                        .map_or(tok.span.start(), |word| word.span.end()),
+                    load_deletion_epoch,
                     in_body,
                 });
         }
@@ -3643,11 +3662,13 @@ impl Analyser {
         &mut self,
         transitions: &tcl_registry::StateTransitions,
         body_site: Option<u32>,
+        proven: bool,
     ) {
         match created_interpreter(transitions) {
             Some((Some(tcl_registry::TransitionSubject::Literal(path)), safe)) => {
                 let key = self.qualified_interp_key(&path);
-                self.record_interp_creation(key, safe, body_site);
+                let proven = proven && interp_path_has_exact_key(&path, &self.lexer_config());
+                self.record_interp_creation(key, safe, body_site, proven);
             }
             Some((Some(tcl_registry::TransitionSubject::Unknown { .. }), _)) => {
                 self.dynamic_interp_ops = true;
@@ -3660,51 +3681,138 @@ impl Analyser {
     /// procedure or method body, or at load time when `None`. An interpreter
     /// a load-time creation already made stays load-time when a body
     /// re-creates it.
-    fn record_interp_creation(&mut self, key: String, safe: bool, body_site: Option<u32>) {
+    fn record_interp_creation(
+        &mut self,
+        key: String,
+        safe: bool,
+        body_site: Option<u32>,
+        proven: bool,
+    ) {
+        // A creation inside a computed interpreter may name a child that a
+        // later literal path reaches.
+        self.dynamic_interp_ops |= self
+            .interp_path_stack
+            .last()
+            .is_some_and(|frame| !frame.resolved);
         let load_time = match body_site {
             None => true,
             Some(site) => {
+                let creation = super::state::PossibleInterpCreation {
+                    offset: site,
+                    load_deletion_epoch: self.interp_load_deletion_epoch(&key),
+                };
                 self.possible_interp_creates
                     .entry(key.clone())
                     .or_default()
-                    .push(site);
+                    .push(creation);
                 self.interpreters
                     .get(&key)
                     .is_some_and(|state| state.load_time)
             }
         };
+        let proven_live = self.interp_path_proven_live(&key)
+            || (proven
+                && !key.is_empty()
+                && key
+                    .rsplit_once(' ')
+                    .is_none_or(|(parent, _)| self.interp_path_proven_live(parent)));
         self.created_interp_keys.insert(key.clone());
         self.interpreters.insert(
             key.clone(),
             super::state::InterpState {
                 safe,
                 load_time,
+                presence: if proven_live {
+                    InterpPresence::Proven
+                } else {
+                    InterpPresence::Unproven
+                },
                 path: key,
                 ..Default::default()
             },
         );
     }
 
-    /// Handle `interp delete ?path ...?` — remove the recorded state and
-    /// bump the path's **epoch**, so a later re-creation is a fresh
-    /// domain.
-    ///
-    /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
-    pub fn handle_interp_delete_command(&mut self, args: &[String]) {
-        for word in &args[1..] {
-            if crate::naming::is_dynamic_word(word) {
-                self.dynamic_interp_ops = true;
+    fn interp_path_proven_live(&self, key: &str) -> bool {
+        self.interpreters
+            .values()
+            .any(|state| state.path == key && state.presence == InterpPresence::Proven)
+    }
+
+    /// Retire each registry-resolved deletion target in order. Tcl stops
+    /// before the next target if looking up the current one fails.
+    pub fn handle_interp_delete_command(
+        &mut self,
+        transitions: &tcl_registry::StateTransitions,
+        scope_path: &[usize],
+    ) {
+        use tcl_registry::{InterpreterTransition, StateTransition, TransitionSubject};
+
+        if self.interpreter_execution == super::state::InterpreterExecution::Skipped {
+            return;
+        }
+        let load_time = !self.scope_path_in_proc_body(scope_path);
+        let mut reached = self.interpreter_execution.is_definite();
+        let config = self.lexer_config();
+        for fact in transitions.facts() {
+            let StateTransition::Interpreter(InterpreterTransition::Delete { interpreter }) =
+                &fact.transition
+            else {
                 continue;
+            };
+            let TransitionSubject::Literal(word) = interpreter else {
+                self.dynamic_interp_ops = true;
+                break;
+            };
+            if !interp_path_has_exact_key(word, &config) {
+                self.dynamic_interp_ops = true;
+                break;
+            }
+            if word.bytes().all(tcl_syntax::list::is_list_space) {
+                // Tcl refuses to delete the current interpreter.
+                break;
             }
             let key = self.qualified_interp_key(word);
-            // The path names the interpreter wherever a `rename` moved the
-            // command that handles it (`InterpState::path`).
-            let known = self.interpreters.len();
-            self.interpreters.retain(|_, state| state.path != key);
-            if self.interpreters.len() != known {
-                *self.interp_epochs.entry(key).or_insert(0) += 1;
-            }
+            let succeeds = reached && self.interp_path_proven_live(&key);
+            self.retire_interp_target(&key, reached, load_time);
+            reached = succeeds;
         }
+    }
+
+    fn retire_interp_target(&mut self, key: &str, reached: bool, load_time: bool) {
+        if reached && load_time {
+            *self
+                .interp_load_deletion_epochs
+                .entry(key.to_owned())
+                .or_default() += 1;
+        }
+        let before = self.interpreters.len();
+        self.interpreters.retain(|_, state| {
+            if state.path == key {
+                state.presence = InterpPresence::Unproven;
+                !reached || (!load_time && state.load_time)
+            } else {
+                if state
+                    .path
+                    .strip_prefix(key)
+                    .is_some_and(|suffix| suffix.starts_with(' '))
+                {
+                    // Deleting an ancestor can also remove this interpreter.
+                    state.presence = InterpPresence::Unproven;
+                }
+                true
+            }
+        });
+        if self.interpreters.len() != before {
+            *self.interp_epochs.entry(key.to_owned()).or_default() += 1;
+        }
+    }
+
+    fn interp_load_deletion_epoch(&self, key: &str) -> u32 {
+        self.interp_load_deletion_epochs
+            .get(key)
+            .copied()
+            .unwrap_or(0)
     }
 
     /// Handle `interp hide path cmdName ?hiddenName?` — mark the command
@@ -5071,7 +5179,7 @@ impl Analyser {
         // handler's own contract — see the doc comment above).
         if let Some(body_tok) = arg_tokens.first().copied() {
             self.conditional_depth += 1;
-            self.analyse_body(&args[0], body_tok, scope_path);
+            self.analyse_protected_body(&args[0], body_tok, scope_path);
             self.conditional_depth -= 1;
         }
         // The result-var / options-var positions come from the registry's
@@ -5172,8 +5280,7 @@ impl Analyser {
     ///   there: the same name at the same word, which [`Self::define_var`]
     ///   re-defines idempotently, and the link the alias set is kept.
     /// - [`tcl_registry::Traits::DESTROYS_VARIABLE`] (`unset`): its
-    ///   `VarWrite` role marks a *removal* target (an SSA def that kills the
-    ///   value), not a binding to record.
+    ///   `VarWrite` roles identify the cells whose constant values expire.
     ///
     /// A name [`Self::bind_value_word_assignment`] also binds (`set`'s) is
     /// bound twice for one word: [`Self::define_var`]'s re-definition path is
@@ -5191,12 +5298,11 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         use tcl_registry::arg_role::ArgRole;
-        let Some((Some(roles), appends_from)) =
+        let Some((Some(roles), appends_from, destroys_variables)) =
             self.read_spelled_invocation(cmd_name, args, |call| {
-                let opted_out = call.semantics.traits.intersects(
-                    tcl_registry::Traits::CREATES_SCOPE_ALIAS
-                        | tcl_registry::Traits::DESTROYS_VARIABLE,
-                );
+                let traits = call.semantics.traits;
+                let opted_out = traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS);
+                let destroys_variables = traits.contains(tcl_registry::Traits::DESTROYS_VARIABLE);
                 let appends_from = match call.semantics.var_elements_effect {
                     Some(tcl_registry::VarElementsEffect::AppendsListElements { values_from }) => {
                         Some(call.semantics.argument_offset + usize::from(values_from))
@@ -5206,6 +5312,7 @@ impl Analyser {
                 (
                     (!opted_out).then(|| call.arg_roles()).flatten(),
                     appends_from,
+                    destroys_variables,
                 )
             })
         else {
@@ -5231,6 +5338,31 @@ impl Analyser {
             match role {
                 ArgRole::LoopVarList if !word_substitutes(text, tok) => {
                     self.define_vars_from_list(text, tok, scope_path);
+                }
+                ArgRole::VarWrite if destroys_variables => {
+                    if names_static_variable(text, tok) {
+                        self.clear_const_string(text, scope_path);
+                        if crate::naming::is_qualified(text.as_bytes())
+                            && super::scope::scope_at(&self.result.global_scope, scope_path)
+                                .is_some_and(|scope| {
+                                    matches!(
+                                        scope.kind,
+                                        super::types::ScopeKind::Global
+                                            | super::types::ScopeKind::Namespace
+                                    )
+                                })
+                        {
+                            let namespace = self.command_resolution_namespace(scope_path);
+                            let name = crate::naming::qualify(&namespace, text);
+                            let (holder, local) = crate::naming::key_holder_and_tail(&name);
+                            if holder == namespace {
+                                self.clear_const_string(local, scope_path);
+                            }
+                        }
+                    } else {
+                        self.const_strings.remove(scope_path);
+                        self.nondominating_consts.remove(scope_path);
+                    }
                 }
                 ArgRole::VarWrite if names_static_variable(text, tok) => {
                     self.define_var(text, tok, scope_path, false, None);

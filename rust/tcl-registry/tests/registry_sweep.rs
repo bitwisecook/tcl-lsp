@@ -1392,33 +1392,30 @@ fn alias_of_names_a_shipped_command_of_the_same_family() {
     );
 }
 
-/// The core Tcl commands the runtime must back, as the WASM command-parity
-/// gate (`rust/xtask/src/command_backing.rs`) defines them: the Tcl family's
-/// built-in specs (no `required_package`) available at Tcl 9.0 or later.
-fn is_core_command(spec: &tcl_registry::CommandSpec) -> bool {
-    spec.required_package.is_none()
-        && spec
-            .surface
-            .is_none_or(|rows| tcl_dialect::model::surface_admits_from(rows, Family::Tcl, "9.0"))
-}
-
-/// A command outside the core set claims nothing it does not have: the WASM
-/// command-parity gate asks the runtime about core commands only, so nothing
-/// else would hold a declaration elsewhere to anything. (A core command's
-/// declaration is the gate's to check against what each runtime reports.)
+/// A runtime backing declaration belongs to a built-in present in at least
+/// one supported Tcl release. The WASM command-parity gate checks the Tcl 9.0
+/// core. Tcl 8 commands such as `case` are covered by release parity tests.
 ///
 /// registry-metadata: `runtime_backing` is registry data.
 #[test]
-fn a_spec_outside_the_core_set_declares_no_backing() {
+fn a_spec_outside_all_supported_tcl_cores_declares_no_backing() {
     for spec in &tcl_registry::commands::tcl::tcl_command_specs() {
-        if !is_core_command(spec) {
-            assert!(
-                spec.runtime_backing.is_none(),
-                "{} is not a core command, so its backing must stay `None`, got {:?}",
-                spec.name,
-                spec.runtime_backing
-            );
-        }
+        let is_core = spec.required_package.is_none()
+            && spec.surface.is_none_or(|rows| {
+                tcl_dialect::TclVersion::ALL.into_iter().any(|release| {
+                    tcl_dialect::model::surface_admits_from(
+                        rows,
+                        Family::Tcl,
+                        release.version_string(),
+                    )
+                })
+            });
+        assert!(
+            is_core || spec.runtime_backing.is_none(),
+            "{} declares {:?} outside every supported Tcl core",
+            spec.name,
+            spec.runtime_backing
+        );
     }
 }
 
