@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/regexp_store_errors.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "issue: 1 {couldn't set variable \"m\"} NONE\ncapture-array: 1 {couldn't set variable \"m\"} NONE\nelem-of-scalar: 1 {couldn't set variable \"s(k)\"} NONE\nindices-array: 1 {couldn't set variable \"m\"} NONE\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {couldn't set variable \"tv\"} NONE\nregsub-array: 1 {couldn't set variable \"m\"} NONE\nregsub-elem-scalar: 1 {couldn't set variable \"s(k)\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "issue: 1 {couldn't set variable \"m\"} NONE\ncapture-array: 1 {couldn't set variable \"m\"} NONE\nelem-of-scalar: 1 {couldn't set variable \"s(k)\"} NONE\nindices-array: 1 {couldn't set variable \"m\"} NONE\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {couldn't set variable \"tv\"} NONE\nregsub-array: 1 {couldn't set variable \"m\"} NONE\nregsub-elem-scalar: 1 {couldn't set variable \"s(k)\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "issue: 1 {couldn't set variable \"m\"} NONE\ncapture-array: 1 {couldn't set variable \"m\"} NONE\nelem-of-scalar: 1 {couldn't set variable \"s(k)\"} NONE\nindices-array: 1 {couldn't set variable \"m\"} NONE\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {couldn't set variable \"tv\"} NONE\nregsub-array: 1 {couldn't set variable \"m\"} NONE\nregsub-elem-scalar: 1 {couldn't set variable \"s(k)\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/regexp_store_errors.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "issue: 1 {couldn't set variable \"m\"} NONE\ncapture-array: 1 {couldn't set variable \"m\"} NONE\nelem-of-scalar: 1 {couldn't set variable \"s(k)\"} NONE\nindices-array: 1 {couldn't set variable \"m\"} NONE\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {couldn't set variable \"tv\"} NONE\nregsub-array: 1 {couldn't set variable \"m\"} NONE\nregsub-elem-scalar: 1 {couldn't set variable \"s(k)\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "issue: 1 {couldn't set variable \"m\"} NONE\ncapture-array: 1 {couldn't set variable \"m\"} NONE\nelem-of-scalar: 1 {couldn't set variable \"s(k)\"} NONE\nindices-array: 1 {couldn't set variable \"m\"} NONE\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {couldn't set variable \"tv\"} NONE\nregsub-array: 1 {couldn't set variable \"m\"} NONE\nregsub-elem-scalar: 1 {couldn't set variable \"s(k)\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "issue: 1 {couldn't set variable \"m\"} NONE\ncapture-array: 1 {couldn't set variable \"m\"} NONE\nelem-of-scalar: 1 {couldn't set variable \"s(k)\"} NONE\nindices-array: 1 {couldn't set variable \"m\"} NONE\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {couldn't set variable \"tv\"} NONE\nregsub-array: 1 {couldn't set variable \"m\"} NONE\nregsub-elem-scalar: 1 {couldn't set variable \"s(k)\"} NONE\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/regexp_store_errors.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/regexp_store_errors.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/regexp_store_errors.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "issue: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\ncapture-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nelem-of-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\nindices-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nnomatch-array: 0 0 {}\nmatch-ok: 0 {1 a a} {}\nnomatch-sub: 0 {1 b {} b} {}\ntrace-store: 1 {can't set \"tv\": STOP} {TCL WRITE VARNAME}\nregsub-array: 1 {can't set \"m\": variable is array} {TCL WRITE VARNAME}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array} {TCL LOOKUP VARNAME s}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]
