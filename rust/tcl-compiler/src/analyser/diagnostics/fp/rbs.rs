@@ -1663,6 +1663,24 @@ fn fp_rbs_20_word_unset_is_not_a_definition() {
 }
 
 #[test]
+fn fp_rbs_20_assigned_word_unset_is_not_a_definition() {
+    // An assignment's word: the CFG states its effects on a marker before
+    // it, which names no command of its own. Two substitutions, so the
+    // evaluator's ordered pair, which proves a lone `[unset gone]`, declines
+    // (#3058 review). tclsh 8.4.20 / 8.5.19 / 8.6.18 /
+    // 9.0.5 / 9.1.0 agree:
+    //   proc t {} {set rc [catch {unset gone}][string length x]; puts $rc; puts $gone}
+    //   catch {t} err → prints 1, err → `can't read "gone": no such variable`
+    let src = "proc t {} {set rc [catch {unset gone}][string length x]; puts $rc; puts $gone}\n";
+    assert!(
+        fires(src, D, "W210"),
+        "FP-RBS-20 TN: an assigned word `unset` must not manufacture a def; \
+emitted: {:?}",
+        codes(src, D)
+    );
+}
+
+#[test]
 fn fp_rbs_20_substituted_command_head_harvests_nothing() {
     // TN control: the head word's *content* spelling drops the `$`, so
     // `[$set length foo]` would resolve as the builtin `set` and harvest
