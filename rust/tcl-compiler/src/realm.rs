@@ -315,29 +315,58 @@ impl CommandBindingRealm {
     /// The latest applicable fact's binding for `head` at `at`, if any.
     /// A vacated slot is never returned: it reads as no fact in its table.
     fn fact_at(&self, head: &str, at: u32) -> Option<FactBinding> {
-        let facts = self.facts.get(head)?;
-        let latest = |scope: Option<&str>| {
-            facts
-                .iter()
-                .filter(|f| f.from <= at && self.scope_name(f.scope) == scope)
-                .max_by_key(|f| f.from)
-                .map(|f| f.binding)
-                .filter(|binding| *binding != FactBinding::Vacated)
-        };
-        // C Tcl resolves a bare head in the current namespace's command table
-        // and only then in the global one, so a namespace-local shadow
-        // outranks a global fact whichever came first in the file — and a
-        // namespace's own fact is invisible from anywhere else, including a
-        // namespace nested inside it (tclsh 8.6.18 / 9.0.4: with
-        // `proc format` declared in `::a`, a bare `format` inside
-        // `namespace eval b` nested in `::a` still runs the built-in).
-        let enclosing = self.namespace_at(at);
-        if enclosing.is_some()
-            && let Some(local) = latest(enclosing)
-        {
-            return Some(local);
+        if self.facts.is_empty() {
+            return None;
         }
-        latest(None)
+        let unrooted_qualified =
+            tcl_syntax::naming::is_qualified(head.as_bytes()) && !head.starts_with("::");
+        let facts = self.facts_for_spelling(head);
+        if facts.is_none() && !unrooted_qualified {
+            return None;
+        }
+        let enclosing = self.namespace_at(at);
+        if unrooted_qualified
+            && let Some(namespace) = enclosing.filter(|namespace| *namespace != "::")
+        {
+            let qualified = tcl_syntax::naming::qualify(namespace, head);
+            if let Some(facts) = self.facts.get(&qualified)
+                && let Some(binding) = self.latest_fact(facts, None, at)
+                && binding != FactBinding::Deleted
+            {
+                return Some(binding);
+            }
+        }
+        let facts = facts?;
+        // The current command table wins over the global one. A namespace
+        // nested inside it has a separate table, and does not see its parents.
+        enclosing
+            .and_then(|namespace| self.latest_fact(facts, Some(namespace), at))
+            .or_else(|| self.latest_fact(facts, None, at))
+    }
+
+    fn latest_fact(
+        &self,
+        facts: &[RealmFact],
+        scope: Option<&str>,
+        at: u32,
+    ) -> Option<FactBinding> {
+        facts
+            .iter()
+            .filter(|fact| fact.from <= at && self.scope_name(fact.scope) == scope)
+            .max_by_key(|fact| fact.from)
+            .map(|fact| fact.binding)
+            .filter(|binding| *binding != FactBinding::Vacated)
+    }
+
+    fn facts_for_spelling(&self, head: &str) -> Option<&[RealmFact]> {
+        self.facts
+            .get(head)
+            .or_else(|| {
+                head.contains(":::")
+                    .then(|| tcl_syntax::naming::canonical_written_command(head))
+                    .and_then(|written| self.facts.get(&written))
+            })
+            .map(Vec::as_slice)
     }
 
     /// The fully-qualified name of the namespace a fact's `scope` names.
@@ -436,7 +465,7 @@ impl CommandBindingRealm {
     /// is precisely the answer that must not be assumed.
     #[must_use]
     pub fn resolve_unpositioned<'a>(&'a self, head: &'a str) -> RealmBinding<'a> {
-        let Some(facts) = self.facts.get(head) else {
+        let Some(facts) = self.facts_for_spelling(head) else {
             return RealmBinding::Command(head);
         };
         let Some(first) = facts.first() else {
@@ -489,16 +518,25 @@ impl CommandBindingRealm {
         matches!(self.resolve(head, at), RealmBinding::Command(name) if name != head)
     }
 
-    /// Record `head` → `binding` from byte offset `from`.
-    ///
-    /// The fact takes the scope the *statement* sits in, which is why the
-    /// scan registers a `namespace eval` body ([`Self::open_namespace`])
-    /// before recording anything inside it.
+    /// Record a bare name in both its lexical table and its rooted spelling.
     fn record(&mut self, head: &str, binding: FactBinding, from: u32) {
+        let scope = self
+            .scope_index_at(from)
+            .filter(|&index| self.scope_name(Some(index)) != Some("::"));
+        let namespace = self.scope_name(scope).unwrap_or("::");
+        let qualified = tcl_syntax::naming::qualify(namespace, head);
+        self.record_in_scope(head, binding, from, scope);
+        if scope.is_some() {
+            let relative = qualified.strip_prefix("::").unwrap_or(&qualified);
+            self.record_in_scope(relative, binding, from, None);
+        }
+        self.record_in_scope(&qualified, binding, from, None);
+    }
+
+    fn record_in_scope(&mut self, head: &str, binding: FactBinding, from: u32, scope: Option<u32>) {
         if head.is_empty() {
             return;
         }
-        let scope = self.scope_index_at(from);
         self.facts
             .entry(head.to_owned())
             .or_default()
@@ -509,26 +547,59 @@ impl CommandBindingRealm {
             });
     }
 
-    /// Record a fact under both the written spelling and its explicitly global
-    /// twin, so `myfmt` and `::myfmt` classify alike.
-    fn record_both_spellings(&mut self, name: &str, binding: FactBinding, from: u32) {
-        let bare = name.strip_prefix("::").unwrap_or(name);
-        self.record(bare, binding, from);
-        // Inside a `namespace eval` body the explicitly global spelling is a
-        // *different* command and the local binding says nothing about it —
-        // tclsh 8.6.18 / 9.0.4 run the built-in for `::format` inside a
-        // namespace that declares its own `format` — so only a document-level
-        // fact states both spellings.
-        if self.scope_index_at(from).is_none() {
-            self.record(&format!("::{bare}"), binding, from);
+    /// Record a target in the command table selected by its qualifiers.
+    fn record_both_spellings(
+        &mut self,
+        namespace_indices: &FxHashMap<String, u32>,
+        name: &str,
+        binding: FactBinding,
+        from: u32,
+    ) {
+        if tcl_syntax::naming::is_qualified(name.as_bytes()) {
+            let enclosing = self.namespace_at(from).unwrap_or("::");
+            let qualified = tcl_syntax::naming::qualify(enclosing, name);
+            self.record_qualified_slot(namespace_indices, &qualified, binding, from);
+        } else {
+            self.record(name, binding, from);
         }
+    }
+
+    /// An explicit target names its own command table. Vacating that table's
+    /// local spelling still allows a bare call to consult the global table.
+    fn record_qualified_slot(
+        &mut self,
+        namespace_indices: &FxHashMap<String, u32>,
+        qualified: &str,
+        binding: FactBinding,
+        from: u32,
+    ) {
+        let (namespace, tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
+        if namespace != "::"
+            && let Some(&scope) = namespace_indices.get(namespace)
+        {
+            let local = if binding == FactBinding::Deleted {
+                FactBinding::Vacated
+            } else {
+                binding
+            };
+            self.record_in_scope(tail, local, from, Some(scope));
+        }
+        self.record_in_scope(
+            qualified.strip_prefix("::").unwrap_or(qualified),
+            binding,
+            from,
+            None,
+        );
+        self.record_in_scope(qualified, binding, from, None);
     }
 
     /// Register a `namespace eval` body the scan is about to descend into,
     /// covering `[start, end)` of the source and evaluating in namespace
     /// `name` (fully qualified).
-    fn open_namespace(&mut self, name: String, start: u32, end: u32) {
+    fn open_namespace(&mut self, name: String, start: u32, end: u32) -> Option<u32> {
+        let index = u32::try_from(self.namespaces.len()).ok();
         self.namespaces.push(NamespaceScope { name, start, end });
+        index
     }
 }
 
@@ -852,7 +923,15 @@ fn record_segment_bindings(
                 valid_irules_procedure_declaration(source, seg, registry);
             for transition in transitions.command_bindings() {
                 imports.rebind(namespace, transition, declares_valid_procedure);
-                record_binding_transition(map, transition, at, registry, declares_valid_procedure);
+                record_binding_transition(
+                    map,
+                    &imports.namespace_indices,
+                    namespace,
+                    transition,
+                    at,
+                    registry,
+                    declares_valid_procedure,
+                );
             }
         }
         for transition in transitions.namespace_transitions() {
@@ -922,7 +1001,9 @@ fn descend_into_namespace_body(
     // it govern.
     let start = body.span.start() + u32::from(body.content_offset);
     let end = start + u32::try_from(seg.texts[3].len()).unwrap_or(0);
-    map.open_namespace(name.clone(), start, end);
+    if let Some(index) = map.open_namespace(name.clone(), start, end) {
+        imports.namespace_indices.insert(name.clone(), index);
+    }
     let inner = segment_commands_with_offset_and_config(&seg.texts[3], start, config);
     record_segment_bindings(
         map,
@@ -970,6 +1051,8 @@ pub(crate) fn qualify_namespace(enclosing: &str, word: &str) -> Option<String> {
 /// facts, it does not decode words.
 fn record_binding_transition(
     map: &mut CommandBindingRealm,
+    namespace_indices: &FxHashMap<String, u32>,
+    namespace: &str,
     transition: &CommandBindingTransition,
     at: u32,
     registry: &CommandRegistry,
@@ -978,10 +1061,12 @@ fn record_binding_transition(
     match transition {
         CommandBindingTransition::Define { name, .. } => {
             if declares_valid_procedure {
-                record_proc(map, name, at, registry);
+                record_proc(map, namespace_indices, namespace, name, at, registry);
             }
         }
-        CommandBindingTransition::Move { from, to } => record_move(map, from, to, at, registry),
+        CommandBindingTransition::Move { from, to } => {
+            record_move(map, namespace_indices, from, to, at, registry)
+        }
         CommandBindingTransition::Delete { interpreter, name } => {
             // `rename OLD {}` carries no interpreter; `interp alias {} NAME
             // {}` carries the source path, and only a deletion in *this*
@@ -989,7 +1074,12 @@ fn record_binding_transition(
             if interpreter.as_ref().is_none_or(is_current_interpreter)
                 && let Some(name) = static_subject(name)
             {
-                map.record_both_spellings(name, FactBinding::Deleted, at);
+                if interpreter.is_some() {
+                    let alias = tcl_syntax::naming::qualify(alias_namespace(namespace, name), name);
+                    map.record_qualified_slot(namespace_indices, &alias, FactBinding::Deleted, at);
+                } else {
+                    map.record_both_spellings(namespace_indices, name, FactBinding::Deleted, at);
+                }
             }
         }
         CommandBindingTransition::Alias {
@@ -1000,6 +1090,8 @@ fn record_binding_transition(
             arguments,
         } => record_alias(
             map,
+            namespace_indices,
+            namespace,
             AliasFact {
                 source_interpreter,
                 alias,
@@ -1015,9 +1107,19 @@ fn record_binding_transition(
             // neither half of the move can be named. One whose source is
             // known still vacates that name.
             if let Some(from) = operands.first().and_then(static_subject) {
-                map.record_both_spellings(from, FactBinding::Deleted, at);
+                map.record_both_spellings(namespace_indices, from, FactBinding::Deleted, at);
             }
         }
+    }
+}
+
+/// Tcl installs an unqualified interpreter alias in the global command table.
+/// A relative qualified name is resolved from the creating frame.
+fn alias_namespace<'ns>(namespace: &'ns str, name: &str) -> &'ns str {
+    if tcl_syntax::naming::is_qualified(name.as_bytes()) {
+        namespace
+    } else {
+        "::"
     }
 }
 
@@ -1104,6 +1206,7 @@ fn command_is_available(registry: &CommandRegistry, name: &str) -> bool {
 /// instead, so this arm only ever sees a genuine move.)
 fn record_move(
     map: &mut CommandBindingRealm,
+    namespace_indices: &FxHashMap<String, u32>,
     from: &TransitionSubject,
     to: &TransitionSubject,
     at: u32,
@@ -1121,15 +1224,17 @@ fn record_move(
         // something the registry does not model onto `NEW`, and `NEW` must not
         // then be read under the built-in's grammar.
         match inherited_spec(map, old, at, registry) {
-            Some(key) => map.record_both_spellings(new, FactBinding::Spec(key), at),
+            Some(key) => {
+                map.record_both_spellings(namespace_indices, new, FactBinding::Spec(key), at)
+            }
             None if map.resolve(old, at).is_rebound() => {
-                map.record_both_spellings(new, FactBinding::TakenOver, at);
+                map.record_both_spellings(namespace_indices, new, FactBinding::TakenOver, at);
             }
             None => {}
         }
     }
     // Either way the old name is gone from this point on.
-    map.record_both_spellings(old, FactBinding::Deleted, at);
+    map.record_both_spellings(namespace_indices, old, FactBinding::Deleted, at);
 }
 
 /// The registry name `source` names at offset `at`, folding in any earlier
@@ -1163,6 +1268,8 @@ fn inherited_spec(
 /// realm as a `Delete` fact instead.)
 fn record_alias(
     map: &mut CommandBindingRealm,
+    namespace_indices: &FxHashMap<String, u32>,
+    namespace: &str,
     fact: AliasFact<'_>,
     at: u32,
     registry: &CommandRegistry,
@@ -1175,10 +1282,11 @@ fn record_alias(
     let Some(alias) = static_subject(fact.alias) else {
         return;
     };
+    let alias = tcl_syntax::naming::qualify(alias_namespace(namespace, alias), alias);
     if !is_current_interpreter(fact.target_interpreter) {
         // A foreign *target* path is the one shape worth marking rebound —
         // the alias exists here but runs elsewhere.
-        map.record_both_spellings(alias, FactBinding::TakenOver, at);
+        map.record_qualified_slot(namespace_indices, &alias, FactBinding::TakenOver, at);
         return;
     }
     // A dynamic target (`interp alias {} myEval {} $target`) names nothing
@@ -1199,8 +1307,9 @@ fn record_alias(
         .is_empty()
         .then(|| inherited_spec(map, target, at, registry))
         .flatten();
-    map.record_both_spellings(
-        alias,
+    map.record_qualified_slot(
+        namespace_indices,
+        &alias,
         effective.map_or(FactBinding::TakenOver, FactBinding::Spec),
         at,
     );
@@ -1217,6 +1326,8 @@ fn record_alias(
 /// an absent fact produces.
 fn record_proc(
     map: &mut CommandBindingRealm,
+    namespace_indices: &FxHashMap<String, u32>,
+    enclosing: &str,
     name: &TransitionSubject,
     at: u32,
     registry: &CommandRegistry,
@@ -1224,14 +1335,40 @@ fn record_proc(
     let Some(name) = static_subject(name) else {
         return;
     };
-    if name.contains("::") {
-        // A qualified `proc ::ns::format` defines a *different* command; only
-        // the global-namespace shadow is stated here.
-        return;
+    if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
+        if command_is_available(registry, name) || map.resolves_to_a_command(name, at) {
+            map.record(name, FactBinding::TakenOver, at);
+            return;
+        }
+        if enclosing == "::" {
+            return;
+        }
     }
-    if command_is_available(registry, name) || map.resolves_to_a_command(name, at) {
-        map.record_both_spellings(name, FactBinding::TakenOver, at);
+    let qualified = tcl_syntax::naming::qualify(enclosing, name);
+    let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(&qualified);
+    let catalogue_slot = registry
+        .get(qualified.strip_prefix("::").unwrap_or(&qualified))
+        .is_some();
+    let shadows_fallback = namespace_indices.contains_key(namespace)
+        && namespace != "::"
+        && shadows_catalogue_fallback(registry, namespace, &qualified);
+    if catalogue_slot || shadows_fallback || map.resolves_to_a_command(&qualified, at) {
+        map.record_qualified_slot(namespace_indices, &qualified, FactBinding::TakenOver, at);
     }
+}
+
+/// A relative command can fall through to a global spelling composed of any
+/// suffix after its invoking namespace, for example `tcl::tm::path` in `::n`.
+fn shadows_catalogue_fallback(
+    registry: &CommandRegistry,
+    namespace: &str,
+    qualified: &str,
+) -> bool {
+    std::iter::successors(Some(namespace), |holder| {
+        let (parent, _) = tcl_syntax::naming::key_holder_and_tail(holder);
+        (parent != "::").then_some(parent)
+    })
+    .any(|holder| registry.get(&qualified[holder.len() + 2..]).is_some())
 }
 
 /// The `namespace import` / `namespace forget` evidence one realm scan keeps
@@ -1244,6 +1381,8 @@ struct ImportScan {
     /// `(destination, tail)` → canonical source namespace of each import in
     /// force, the origin evidence `namespace forget` and re-imports need.
     imported: FxHashMap<(String, String), String>,
+    /// The namespace tables opened by this scan, with their realm scope indices.
+    namespace_indices: FxHashMap<String, u32>,
     /// `(namespace, tail)` of every command the document defines itself.
     defined: FxHashSet<(String, String)>,
 }
@@ -1270,8 +1409,15 @@ impl ImportScan {
                 self.occupy(namespace, to);
             }
             CommandBindingTransition::Delete { interpreter, name } => {
-                if interpreter.as_ref().is_none_or(is_current_interpreter) {
-                    self.vacate(namespace, name);
+                if interpreter.as_ref().is_none_or(is_current_interpreter)
+                    && let Some(written) = static_subject(name)
+                {
+                    let destination = if interpreter.is_some() {
+                        alias_namespace(namespace, written)
+                    } else {
+                        namespace
+                    };
+                    self.vacate(destination, name);
                 }
             }
             CommandBindingTransition::Alias {
@@ -1279,8 +1425,10 @@ impl ImportScan {
                 alias,
                 ..
             } => {
-                if is_current_interpreter(source_interpreter) {
-                    self.occupy(namespace, alias);
+                if is_current_interpreter(source_interpreter)
+                    && let Some(written) = static_subject(alias)
+                {
+                    self.occupy(alias_namespace(namespace, written), alias);
                 }
             }
             CommandBindingTransition::Unknown { operands } => {
