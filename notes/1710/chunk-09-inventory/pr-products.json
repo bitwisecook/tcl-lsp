@@ -1,0 +1,1607 @@
+[
+  {
+    "profile": "tcl8.4",
+    "case": "canvas-rotate",
+    "cli": [
+      [
+        "W001",
+        5,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        5,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "rotate",
+        "position": {
+          "line0": 5,
+          "col0": 4,
+          "needle": " rotate",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "move",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " move",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas move`  \nMove each item by the given distance.\n\n`pathName move tagOrId xAmount yAmount`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.4",
+    "case": "canvas-imove",
+    "cli": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "imove",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " imove",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.4",
+    "case": "canvas-image-word",
+    "cli": [
+      [
+        "W001",
+        3,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        3,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "image",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " image",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "**`image`** \u2014 built-in command\n\nCreate and manipulate images.\n\n```tcl\nimage create type ?name? ?option value ...?\n```\n\nSubcommands: create, delete, height, inuse, names, type, types, width\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.4",
+    "case": "menu-id",
+    "cli": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "id",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " id",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.4",
+    "case": "classic-frame-options",
+    "cli": [
+      [
+        "W136",
+        3,
+        9
+      ],
+      [
+        "W136",
+        3,
+        29
+      ]
+    ],
+    "lsp": [
+      [
+        "W136",
+        3,
+        9
+      ],
+      [
+        "W136",
+        3,
+        29
+      ]
+    ],
+    "words": [
+      {
+        "word": "-backgroundimage",
+        "position": {
+          "line0": 3,
+          "col0": 10,
+          "needle": "-backgroundimage",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-backgroundimage`** \u2014 option of `frame`\n\nImage to display in the frame background.\n\nTakes a `image` value.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "-tile",
+        "position": {
+          "line0": 3,
+          "col0": 30,
+          "needle": "-tile",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-tile`** \u2014 option of `frame`\n\nTile the background image to fill the frame.\n\nTakes a `boolean` value.\n\nAccepts any boolean spelling: `true`, `false`, `yes`, `no`, `on`, `off`, `0`, `1`.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.4",
+    "case": "classic-panedwindow-options",
+    "cli": [
+      [
+        "W136",
+        2,
+        15
+      ],
+      [
+        "W136",
+        2,
+        36
+      ],
+      [
+        "W136",
+        2,
+        56
+      ]
+    ],
+    "lsp": [
+      [
+        "W136",
+        2,
+        15
+      ],
+      [
+        "W136",
+        2,
+        36
+      ],
+      [
+        "W136",
+        2,
+        56
+      ]
+    ],
+    "words": [
+      {
+        "word": "-proxybackground",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-proxybackground",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-proxybackground`** \u2014 option of `panedwindow`\n\nBackground colour of the sash proxy.\n\nTakes a `colour` value.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "-proxyborderwidth",
+        "position": {
+          "line0": 2,
+          "col0": 37,
+          "needle": "-proxyborderwidth",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-proxyborderwidth`** \u2014 option of `panedwindow`\n\nWidth of the border around the sash proxy.\n\nTakes a `screenDistance` value.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "-proxyrelief",
+        "position": {
+          "line0": 2,
+          "col0": 57,
+          "needle": "-proxyrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-proxyrelief`** \u2014 option of `panedwindow`\n\nRelief of the sash proxy.\n\nTakes a `relief` value.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.4",
+    "case": "classic-radiobutton-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-offrelief",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-offrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-offrelief`** \u2014 option of `radiobutton`\n\nRelief of a deselected radiobutton drawn without its indicator.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "canvas-rotate",
+    "cli": [
+      [
+        "W001",
+        5,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        5,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "rotate",
+        "position": {
+          "line0": 5,
+          "col0": 4,
+          "needle": " rotate",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "move",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " move",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas move`  \nMove each item by the given distance.\n\n`pathName move tagOrId xAmount yAmount`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "canvas-imove",
+    "cli": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "imove",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " imove",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "canvas-image-word",
+    "cli": [
+      [
+        "W001",
+        3,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        3,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "image",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " image",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "**`image`** \u2014 built-in command\n\nCreate and manipulate images.\n\n```tcl\nimage create type ?name? ?option value ...?\n```\n\nSubcommands: create, delete, height, inuse, names, type, types, width\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "menu-id",
+    "cli": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "id",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " id",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "classic-frame-options",
+    "cli": [
+      [
+        "W136",
+        3,
+        9
+      ],
+      [
+        "W136",
+        3,
+        29
+      ]
+    ],
+    "lsp": [
+      [
+        "W136",
+        3,
+        9
+      ],
+      [
+        "W136",
+        3,
+        29
+      ]
+    ],
+    "words": [
+      {
+        "word": "-backgroundimage",
+        "position": {
+          "line0": 3,
+          "col0": 10,
+          "needle": "-backgroundimage",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-backgroundimage`** \u2014 option of `frame`\n\nImage to display in the frame background.\n\nTakes a `image` value.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "-tile",
+        "position": {
+          "line0": 3,
+          "col0": 30,
+          "needle": "-tile",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-tile`** \u2014 option of `frame`\n\nTile the background image to fill the frame.\n\nTakes a `boolean` value.\n\nAccepts any boolean spelling: `true`, `false`, `yes`, `no`, `on`, `off`, `0`, `1`.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "classic-panedwindow-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-proxybackground",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-proxybackground",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxybackground`** \u2014 option of `panedwindow`\n\nBackground colour of the sash proxy.\n\nTakes a `colour` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyborderwidth",
+        "position": {
+          "line0": 2,
+          "col0": 37,
+          "needle": "-proxyborderwidth",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyborderwidth`** \u2014 option of `panedwindow`\n\nWidth of the border around the sash proxy.\n\nTakes a `screenDistance` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyrelief",
+        "position": {
+          "line0": 2,
+          "col0": 57,
+          "needle": "-proxyrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyrelief`** \u2014 option of `panedwindow`\n\nRelief of the sash proxy.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "classic-radiobutton-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-offrelief",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-offrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-offrelief`** \u2014 option of `radiobutton`\n\nRelief of a deselected radiobutton drawn without its indicator.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.5",
+    "case": "themed-scale-set",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "set",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " set",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `ttk::scale set`  \nSet the scale value.\n\n`pathName set value`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "canvas-rotate",
+    "cli": [
+      [
+        "W001",
+        5,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        5,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "rotate",
+        "position": {
+          "line0": 5,
+          "col0": 4,
+          "needle": " rotate",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "move",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " move",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas move`  \nMove each item by the given distance.\n\n`pathName move tagOrId xAmount yAmount`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "canvas-imove",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "imove",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " imove",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas imove`  \nMove the indexed point of each matching canvas item to the given coordinates.\n\n`pathName imove tagOrId index x y`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "canvas-image-word",
+    "cli": [
+      [
+        "W001",
+        3,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        3,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "image",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " image",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "**`image`** \u2014 built-in command\n\nCreate and manipulate images.\n\n```tcl\nimage create type ?name? ?option value ...?\n```\n\nSubcommands: create, delete, height, inuse, names, type, types, width\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "menu-id",
+    "cli": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "lsp": [
+      [
+        "W001",
+        4,
+        3
+      ]
+    ],
+    "words": [
+      {
+        "word": "id",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " id",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W001",
+        "line_diagnostics": [
+          "W001"
+        ],
+        "hover": "",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "classic-frame-options",
+    "cli": [
+      [
+        "W136",
+        3,
+        9
+      ],
+      [
+        "W136",
+        3,
+        29
+      ]
+    ],
+    "lsp": [
+      [
+        "W136",
+        3,
+        9
+      ],
+      [
+        "W136",
+        3,
+        29
+      ]
+    ],
+    "words": [
+      {
+        "word": "-backgroundimage",
+        "position": {
+          "line0": 3,
+          "col0": 10,
+          "needle": "-backgroundimage",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-backgroundimage`** \u2014 option of `frame`\n\nImage to display in the frame background.\n\nTakes a `image` value.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      },
+      {
+        "word": "-tile",
+        "position": {
+          "line0": 3,
+          "col0": 30,
+          "needle": "-tile",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "W136",
+        "line_diagnostics": [
+          "W136",
+          "W136"
+        ],
+        "hover": "**`-tile`** \u2014 option of `frame`\n\nTile the background image to fill the frame.\n\nTakes a `boolean` value.\n\nAccepts any boolean spelling: `true`, `false`, `yes`, `no`, `on`, `off`, `0`, `1`.\n\n_Not available in the active dialect._\n",
+        "completion": false,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "classic-panedwindow-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-proxybackground",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-proxybackground",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxybackground`** \u2014 option of `panedwindow`\n\nBackground colour of the sash proxy.\n\nTakes a `colour` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyborderwidth",
+        "position": {
+          "line0": 2,
+          "col0": 37,
+          "needle": "-proxyborderwidth",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyborderwidth`** \u2014 option of `panedwindow`\n\nWidth of the border around the sash proxy.\n\nTakes a `screenDistance` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyrelief",
+        "position": {
+          "line0": 2,
+          "col0": 57,
+          "needle": "-proxyrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyrelief`** \u2014 option of `panedwindow`\n\nRelief of the sash proxy.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "classic-radiobutton-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-offrelief",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-offrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-offrelief`** \u2014 option of `radiobutton`\n\nRelief of a deselected radiobutton drawn without its indicator.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl8.6",
+    "case": "themed-scale-set",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "set",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " set",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `ttk::scale set`  \nSet the scale value.\n\n`pathName set value`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "canvas-rotate",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "rotate",
+        "position": {
+          "line0": 5,
+          "col0": 4,
+          "needle": " rotate",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas rotate`  \nRotate matching canvas items about a point by the given angle in degrees.\n\n`pathName rotate tagOrId x y angle`",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "move",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " move",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas move`  \nMove each item by the given distance.\n\n`pathName move tagOrId xAmount yAmount`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "canvas-imove",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "imove",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " imove",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas imove`  \nMove the indexed point of each matching canvas item to the given coordinates.\n\n`pathName imove tagOrId index x y`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "canvas-image-word",
+    "cli": [
+      [
+        "E002",
+        3,
+        0
+      ]
+    ],
+    "lsp": [
+      [
+        "E002",
+        3,
+        0
+      ]
+    ],
+    "words": [
+      {
+        "word": "image",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " image",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "E002",
+        "line_diagnostics": [
+          "E002"
+        ],
+        "hover": "**method** `canvas image`  \nCopy the canvas into a photo image with optional subsampling and zoom.\n\n`pathName image imagename ?subsample? ?zoom?`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "menu-id",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "id",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " id",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `menu id`  \nReturn the identifier for the menu entry at the given index.\n\n`pathName id index`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "classic-frame-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-backgroundimage",
+        "position": {
+          "line0": 3,
+          "col0": 10,
+          "needle": "-backgroundimage",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-backgroundimage`** \u2014 option of `frame`\n\nImage to display in the frame background.\n\nTakes a `image` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-tile",
+        "position": {
+          "line0": 3,
+          "col0": 30,
+          "needle": "-tile",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-tile`** \u2014 option of `frame`\n\nTile the background image to fill the frame.\n\nTakes a `boolean` value.\n\nAccepts any boolean spelling: `true`, `false`, `yes`, `no`, `on`, `off`, `0`, `1`.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "classic-panedwindow-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-proxybackground",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-proxybackground",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxybackground`** \u2014 option of `panedwindow`\n\nBackground colour of the sash proxy.\n\nTakes a `colour` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyborderwidth",
+        "position": {
+          "line0": 2,
+          "col0": 37,
+          "needle": "-proxyborderwidth",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyborderwidth`** \u2014 option of `panedwindow`\n\nWidth of the border around the sash proxy.\n\nTakes a `screenDistance` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyrelief",
+        "position": {
+          "line0": 2,
+          "col0": 57,
+          "needle": "-proxyrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyrelief`** \u2014 option of `panedwindow`\n\nRelief of the sash proxy.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "classic-radiobutton-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-offrelief",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-offrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-offrelief`** \u2014 option of `radiobutton`\n\nRelief of a deselected radiobutton drawn without its indicator.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.0",
+    "case": "themed-scale-set",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "set",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " set",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `ttk::scale set`  \nSet the scale value.\n\n`pathName set value`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "canvas-rotate",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "rotate",
+        "position": {
+          "line0": 5,
+          "col0": 4,
+          "needle": " rotate",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas rotate`  \nRotate matching canvas items about a point by the given angle in degrees.\n\n`pathName rotate tagOrId x y angle`",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "move",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " move",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas move`  \nMove each item by the given distance.\n\n`pathName move tagOrId xAmount yAmount`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "canvas-imove",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "imove",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " imove",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `canvas imove`  \nMove the indexed point of each matching canvas item to the given coordinates.\n\n`pathName imove tagOrId index x y`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "canvas-image-word",
+    "cli": [
+      [
+        "E002",
+        3,
+        0
+      ]
+    ],
+    "lsp": [
+      [
+        "E002",
+        3,
+        0
+      ]
+    ],
+    "words": [
+      {
+        "word": "image",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " image",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": "E002",
+        "line_diagnostics": [
+          "E002"
+        ],
+        "hover": "**method** `canvas image`  \nCopy the canvas into a photo image with optional subsampling and zoom.\n\n`pathName image imagename ?subsample? ?zoom?`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "menu-id",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "id",
+        "position": {
+          "line0": 4,
+          "col0": 4,
+          "needle": " id",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `menu id`  \nReturn the identifier for the menu entry at the given index.\n\n`pathName id index`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "classic-frame-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-backgroundimage",
+        "position": {
+          "line0": 3,
+          "col0": 10,
+          "needle": "-backgroundimage",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-backgroundimage`** \u2014 option of `frame`\n\nImage to display in the frame background.\n\nTakes a `image` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-tile",
+        "position": {
+          "line0": 3,
+          "col0": 30,
+          "needle": "-tile",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-tile`** \u2014 option of `frame`\n\nTile the background image to fill the frame.\n\nTakes a `boolean` value.\n\nAccepts any boolean spelling: `true`, `false`, `yes`, `no`, `on`, `off`, `0`, `1`.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "classic-panedwindow-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-proxybackground",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-proxybackground",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxybackground`** \u2014 option of `panedwindow`\n\nBackground colour of the sash proxy.\n\nTakes a `colour` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyborderwidth",
+        "position": {
+          "line0": 2,
+          "col0": 37,
+          "needle": "-proxyborderwidth",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyborderwidth`** \u2014 option of `panedwindow`\n\nWidth of the border around the sash proxy.\n\nTakes a `screenDistance` value.\n",
+        "completion": true,
+        "passed": true
+      },
+      {
+        "word": "-proxyrelief",
+        "position": {
+          "line0": 2,
+          "col0": 57,
+          "needle": "-proxyrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-proxyrelief`** \u2014 option of `panedwindow`\n\nRelief of the sash proxy.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "classic-radiobutton-options",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "-offrelief",
+        "position": {
+          "line0": 2,
+          "col0": 16,
+          "needle": "-offrelief",
+          "nth": 1,
+          "offset": 1,
+          "occurrences": 2
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**`-offrelief`** \u2014 option of `radiobutton`\n\nRelief of a deselected radiobutton drawn without its indicator.\n\nTakes a `relief` value.\n",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  {
+    "profile": "tcl9.1",
+    "case": "themed-scale-set",
+    "cli": [],
+    "lsp": [],
+    "words": [
+      {
+        "word": "set",
+        "position": {
+          "line0": 3,
+          "col0": 4,
+          "needle": " set",
+          "nth": 1,
+          "offset": 2,
+          "occurrences": 1
+        },
+        "expected_diagnostic": null,
+        "line_diagnostics": [],
+        "hover": "**method** `ttk::scale set`  \nSet the scale value.\n\n`pathName set value`",
+        "completion": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  }
+]
