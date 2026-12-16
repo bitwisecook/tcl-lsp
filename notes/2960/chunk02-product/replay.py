@@ -1,9 +1,11 @@
 import argparse
 import csv
+import hashlib
 import importlib.util
 import json
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -48,17 +50,28 @@ before = [driver.binary_identity(binary) for binary in binaries]
 args.output.mkdir(parents=True, exist_ok=True)
 rows = []
 provenance = {}
+fixture_hashes = {}
 def observe(fixture):
     name, path = fixture
     return driver.observe_case(args, name, path, tcl, server)
-with ThreadPoolExecutor(args.workers) as pool:
-    for fixture, (observed, receipts) in zip(sorted(fixtures), pool.map(observe, sorted(fixtures)), strict=True):
-        for receipt in receipts:
-            if receipt["stale"]:
-                raise ValueError(f"Stale binary for {fixture[0]}")
-            provenance[receipt["path"]] = receipt
-        rows.extend(observed)
-        print(f"{fixture[0]}: {len(observed)}/{len(args.dialect)}", flush=True)
+
+with tempfile.TemporaryDirectory(prefix="chunk02-product-") as directory:
+    staged = []
+    for case, original in sorted(fixtures):
+        fixture = Path(directory) / case / original.name
+        fixture.parent.mkdir(parents=True)
+        content = original.read_bytes()
+        fixture.write_bytes(content)
+        fixture_hashes[case] = hashlib.sha256(content).hexdigest()
+        staged.append((case, fixture))
+    with ThreadPoolExecutor(args.workers) as pool:
+        for fixture, (observed, receipts) in zip(staged, pool.map(observe, staged), strict=True):
+            for receipt in receipts:
+                if receipt["stale"]:
+                    raise ValueError(f"Stale binary for {fixture[0]}")
+                provenance[receipt["path"]] = receipt
+            rows.extend(observed)
+            print(f"{fixture[0]}: {len(observed)}/{len(args.dialect)}", flush=True)
 if before != [driver.binary_identity(binary) for binary in binaries]:
     raise ValueError("A product binary changed during replay")
 if heads != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.worktree, text=True).strip():
@@ -68,5 +81,5 @@ with (args.output / "results.tsv").open("w", newline="") as stream:
     writer.writeheader()
     writer.writerows(rows)
 (args.output / "provenance.json").write_text(json.dumps(
-    {"head": heads, "binaries": list(provenance.values())}, indent=2
+    {"head": heads, "binaries": list(provenance.values()), "fixtures": fixture_hashes}, indent=2
 ) + "\n")
