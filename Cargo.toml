@@ -28,10 +28,7 @@
 #                        diagnostics projection). The native LSP server
 #                        links against this.
 #
-#   rust/tcl-bigip/      The F5 BIG-IP object model + config parser. Value
-#                        types, the generated per-module model structs under
-#                        `src/model/gen/`, and the `parse_bigip_conf` driver
-#                        + dispatch.
+#   rust/tcl-bigip/      BIG-IP analysis over the shared configuration tree.
 #
 #   rust/tcl-lsp-server/ Native LSP server binary built on tower-lsp-server.
 #                        Links tcl-lsp-core / tcl-compiler / tcl-registry.
@@ -97,6 +94,9 @@ members = [
     "rust/xtask",
 ]
 exclude = [
+    "rust/.deps/bigip-conf-tree-rs",
+    "rust/.deps/bigip-archive-rs",
+    "rust/.deps/bigip-control-rs",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
@@ -241,3 +241,14 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.aes]
 opt-level = 3
+
+# Keep the BIG-IP consumers on the workspace Tcl types.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-compiler = { path = "rust/tcl-compiler" }
+tcl-core-types = { path = "rust/tcl-core-types" }
+tcl-dialect = { path = "rust/tcl-dialect" }
+tcl-irules = { path = "rust/tcl-irules" }
+tcl-lexer = { path = "rust/tcl-lexer" }
+tcl-registry = { path = "rust/tcl-registry" }
+tcl-sslictcl = { path = "rust/tcl-sslictcl" }
+tcl-syntax = { path = "rust/tcl-syntax" }

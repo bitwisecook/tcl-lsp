@@ -28,6 +28,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+bigip-conf-tree = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-conf-tree" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
@@ -43,6 +44,8 @@ regex = "1"
 ipnet = "2"
 sha2 = "0.11"
 indexmap = "2"
+pcap-parser = "0.17"
+etherparse = "0.21"
 thiserror = "2"
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]

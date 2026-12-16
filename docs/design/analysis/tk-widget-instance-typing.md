@@ -64,6 +64,13 @@ literal same `SUBCOMMANDS` static its own `CommandSpec::subcommands` uses —
 zero duplication, zero drift risk, and `CommandRegistry::instance_method`
 resolves it with no widget-specific code at all.
 
+Tk 9.1's `tk attribtable tableName` creates a Tcl command in the caller's
+namespace. `SubCommand::creates_instance_at` identifies its name argument,
+and the enclosing `tk` spec supplies the method table through `object_class`.
+The analyser records the qualified command binding, and hover and completion
+resolve it in the namespace at the call site. The registry filters the factory
+and method rows using the Tk release.
+
 ## Machinery this reuses
 
 - `CommandSpec::creates_instance_at: Option<u8>` + `CommandSpec::object_class:

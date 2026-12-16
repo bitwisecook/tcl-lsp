@@ -2272,6 +2272,13 @@ pub const SUBCOMMAND_FIELDS: &[FieldSchema] = &[
         "Operations selected by the word after this subcommand (`info object <op>`), each with its own release window.",
     ),
     f(
+        "creates_instance_at",
+        "Creates an instance at",
+        SUBS,
+        FieldKind::OptIndex,
+        "Index after the subcommand word that names a new command of the enclosing command's object class.",
+    ),
+    f(
         "defines_command_at",
         "Defines command at",
         SUBS,

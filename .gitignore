@@ -132,3 +132,6 @@ editors/vscode/testFixture/.vscode/
 /editors/zed/grammars/
 editors/vscode/testFixture/specPackTortureScratch/
 editors/vscode/testFixture/packExtensionScratch/
+
+# Tagged BIG-IP dependency checkouts.
+/rust/.deps/

@@ -59,6 +59,14 @@ for package in $local_packages; do
             directory=rust/bigip-report-gen/rust
             package_root=rust/bigip-report-gen
             ;;
+        bigip-archive|bigip-archive-input)
+            directory=rust/.deps/bigip-archive-rs/crates/$package
+            package_root=$directory
+            ;;
+        bigip-conf-tree|bigip-object)
+            directory=rust/.deps/bigip-conf-tree-rs/crates/$package
+            package_root=$directory
+            ;;
         unicode-segmentation)
             directory=rust/vendor/unicode-segmentation
             package_root=$directory
@@ -101,6 +109,7 @@ expect_relevant editors/sublime/plugin.py
 expect_relevant typings/sublime.pyi
 expect_relevant Cargo.toml
 expect_relevant rust-toolchain.toml
+expect_relevant rust/bigip-conf-tree-rs.rev
 expect_relevant Makefile
 expect_relevant .github/workflows/ci.yml
 expect_relevant scripts/dev/python-engine-package-paths.txt
@@ -123,7 +132,7 @@ for required in \
     rust/bigip-report-gen/frontend/dist/report.js \
     rust/tcl-bigip-query/src/value.rs \
     rust/tcl-syntax/tests/data/namespace_op_vectors.txt \
-    Cargo.toml Makefile rust-toolchain.toml \
+    Cargo.toml Makefile rust-toolchain.toml rust/bigip-conf-tree-rs.rev \
     scripts/dev/python-engine-package-paths.txt; do
     grep -Fxq "$required" "$listed_file" \
         || fail "native-engine source identity omits $required"

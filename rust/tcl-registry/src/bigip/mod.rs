@@ -30,9 +30,11 @@
 
 use std::collections::HashMap;
 
+mod capability;
 pub mod data;
 mod references;
 
+pub use capability::{CapabilityEvidence, CapabilityKey, DriverDialect, Operation, TargetDialect};
 pub use references::REFERENCE_EDGES;
 
 /// A config-level reference edge of the BIG-IP object graph: property

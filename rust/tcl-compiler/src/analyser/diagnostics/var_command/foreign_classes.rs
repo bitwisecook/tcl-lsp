@@ -149,6 +149,7 @@ fn from_elsewhere(record: &ClassDef) -> ClassDef {
     let mut out = record.clone();
     out.name_span = Span::new(0, 0);
     out.body_span = ELSEWHERE;
+    out.creation_offset = None;
     out.constructors.clear();
     out.destructor = None;
     for md in out

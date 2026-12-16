@@ -1215,9 +1215,10 @@ into the Node.js `ILXServer.addMethod` registration that implements it.",
     ),
     (
         "creates_instance_at",
-        "The argument position that names an object command of this spec's \
-own class — the `Foo` in `oo::class create Foo`. After the call, `Foo` is \
-a known command dispatching this class's methods.",
+        "The argument position that names an object command of the enclosing \
+command's class. Count from zero after the command or subcommand word. \
+`entry .name` binds `.name`, and `tk attribtable attrs` binds `attrs` in the \
+caller's namespace. Each name dispatches through its class's method table.",
     ),
     (
         "defines_command_at",
