@@ -11,3 +11,5 @@ The fresh `e9b19f50e` candidate passed all 39 CLI and settled LSP pairs with the
 `make codegen` completed and the SpecTcl reference test passed. Repacking the 25 checked-in SpecTcl goldens produced no drift. Pre-PR checks are in progress.
 
 `make prep-pr` passed on `535232ef6`, including all 30 smoke tests. The candidate is published on `codex/2.2.8-09-1710` for the remaining local Rust checks.
+
+After syncing `rust` at `32922c361`, `4bafe95b9` passed all 39 fresh inventory pairs and all eight #3038 class and alias pairs. `make prep-pr` passed with 30 smoke tests on that head, which is pushed to `codex/2.2.8-09-1710`.
