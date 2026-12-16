@@ -212,6 +212,12 @@ fn word_substitutes(text: &str, tok: Token) -> bool {
     tok.kind != TokenType::Str && super::diagnostics::helpers::has_substitution(text, &tok)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NamespaceEnsembleOperation {
+    Create,
+    Configure,
+}
+
 /// One literal operand whose character positions still match the source.
 fn literal_ensemble_operand(segment: &SegmentedCommand, index: usize) -> Option<(&str, Token)> {
     let text = segment.args().get(index)?;
@@ -4208,11 +4214,8 @@ impl Analyser {
         // `namespace ensemble configure -map` gap) names an *existing* ensemble
         // command explicitly, resolved like any other command reference.
         // Both can declare a map or an explicit subcommand list.
-        let is_create = operation == "create";
-        let is_configure = operation == "configure";
-        if !is_create && !is_configure {
-            return;
-        }
+        let is_create = operation == NamespaceEnsembleOperation::Create;
+        let is_configure = operation == NamespaceEnsembleOperation::Configure;
         // `namespace ensemble create` names the ensemble after the namespace
         // the command *resolves in*, not the lexically enclosing one: run
         // inside the body of `proc ::tk::foo {} {...}` declared at top level,
@@ -4319,10 +4322,14 @@ impl Analyser {
         }
     }
 
-    fn namespace_ensemble_operation(args: &[String]) -> Option<&'static str> {
+    fn namespace_ensemble_operation(args: &[String]) -> Option<NamespaceEnsembleOperation> {
         let operations = tcl_cmd_core::ensemble::SUBCOMMANDS;
         let index = operations.index_of_str(args.get(1)?).ok()?;
-        operations.names().get(index).copied()
+        match *operations.names().get(index)? {
+            "create" => Some(NamespaceEnsembleOperation::Create),
+            "configure" => Some(NamespaceEnsembleOperation::Configure),
+            _ => None,
+        }
     }
 
     fn namespace_ensemble_option_specs(&self) -> Vec<&'static tcl_registry::hover::OptionSpec> {
@@ -4508,7 +4515,8 @@ impl Analyser {
         use tcl_cmd_core::ensemble::ConfigOption;
 
         if self.interpreter_execution == InterpreterExecution::Skipped
-            || Self::namespace_ensemble_operation(args) != Some("configure")
+            || Self::namespace_ensemble_operation(args)
+                != Some(NamespaceEnsembleOperation::Configure)
             || single_words.get(2) != Some(&true)
             || expanded_words.iter().take(3).any(|&word| word)
             || args.len() != arg_tokens.len()
