@@ -145,3 +145,27 @@ trace add variable retraceArray(x) read retraceElement
 puts [list retraced [array get retraceArray] [array size retraceArray]]
 puts [lindex [split [array statistics retraceArray] "\n"] 0]
 puts [trace info variable retraceArray(x)]
+
+# An element alias retains an undefined hash entry until the last alias dies.
+proc holdArrayElement {search} {
+    upvar 1 linkedArray linkedArray
+    upvar 1 linkedArray(shell) element
+    report {array anymore linkedArray $search}
+    puts [list alias [array size linkedArray] [lindex [split [array statistics linkedArray] "\n"] 0]]
+    upvar 1 linkedArray(shell) another
+    upvar 1 otherElement element
+    puts [list oneAlias [lindex [split [array statistics linkedArray] "\n"] 0]]
+}
+proc searchWithElementAlias {} {
+    array set linkedArray {live 1}
+    holdArrayElement [array startsearch linkedArray]
+    puts [list afterAlias [lindex [split [array statistics linkedArray] "\n"] 0]]
+}
+searchWithElementAlias
+
+array set linkedArray {live 1}
+holdArrayElement [array startsearch linkedArray]
+puts [list afterGlobalAlias [lindex [split [array statistics linkedArray] "\n"] 0]]
+
+# A new alias for the collected key invalidates a second search as well.
+holdArrayElement [array startsearch linkedArray]
