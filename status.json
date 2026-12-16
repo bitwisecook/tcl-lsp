@@ -2166,7 +2166,7 @@
   },
   "3011": {
     "status": "investigating",
-    "note": "Tracks C144, C145. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C144, C145. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 reproduced both standalone Tcl 8 issues on clean `32922c361`. TclVM and standalone Tcl 9 match. [Fresh replay](notes/3011/chunk-12/README.md)."
   },
   "3012": {
     "status": "investigating",
