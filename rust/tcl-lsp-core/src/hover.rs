@@ -4651,6 +4651,36 @@ mod tests {
     }
 
     #[test]
+    fn alias_hover_respects_the_callers_namespace_command_table() {
+        let source = "\
+namespace eval n {
+    proc format args {return local}
+    interp alias {} format {} ::list
+    puts [format %b 1]
+}
+puts [format %b 2]
+namespace eval n {
+    interp alias {} format {}
+    puts [format %b 3]
+}
+puts [catch {format %b 4}]
+";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let local = hover(source, 3, 12, analysis, None).expect("local procedure hover");
+        assert!(local.value.contains("proc ::n::format"), "{}", local.value);
+        let global = hover(source, 5, 8, analysis, None).expect("global alias hover");
+        assert!(
+            global.value.contains("**Alias** → `::list`"),
+            "{}",
+            global.value
+        );
+        let after =
+            hover(source, 8, 12, analysis, None).expect("local procedure after alias delete");
+        assert!(after.value.contains("proc ::n::format"), "{}", after.value);
+    }
+
+    #[test]
     fn hover_uses_effective_registry_identity_after_rename_and_alias() {
         let renamed = "rename format local_format\nlocal_format {%Y}\n";
         let mut a = tcl_compiler::analyser::Analyser::new();
