@@ -159,56 +159,115 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 
     let increment = argv.get(2).copied();
-    let increment_first = interp.runtime_version().incr_reads_increment_first();
+    let version = interp.runtime_version();
+    let classic = version.incr_reads_increment_first();
     if let Err(error) = increment
-        .filter(|_| increment_first)
+        .filter(|_| classic)
         .map(crate::typed_value::wide_int)
         .transpose()
     {
         return incr_operand_error(interp, &error, true);
     }
+    let compiled = (classic || version >= tcl_dialect::TclVersion::V9_0)
+        .then(|| interp.release_compiled_hook(argv))
+        .flatten()
+        .filter(|(hook, _)| *hook == tcl_registry::hooks::InlineCodegenHookId::Incr);
+    let local_immediate = compiled.as_ref().and_then(|(_, literal)| {
+        if version < tcl_dialect::TclVersion::V9_0
+            || !interp.compiles_locals()
+            || !literal[1]
+            || elem.is_some()
+            || is_qualified(&String::from_utf8_lossy(&base))
+        {
+            return None;
+        }
+        let Some(increment) = increment else {
+            return Some(1);
+        };
+        if !literal[2] {
+            return None;
+        }
+        let text = obj_bytes(increment);
+        let reader = tcl_syntax::number::reads::NumberRead::for_release(version);
+        match reader.whole_integer(core::str::from_utf8(&text).ok()?)? {
+            tcl_syntax::number::Number::Int(value) if (-127..=127).contains(&value) => Some(value),
+            _ => None,
+        }
+    });
+    let inline = ((classic && compiled.is_some()) || local_immediate.is_some())
+        && !interp.incr_has_traces(&base, elem.as_deref(), classic);
     let cur = match interp.read_for_incr(&base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
-    if increment_first {
+    let narrow_classic_long = classic
+        && !inline
+        && cur
+            .and_then(crate::typed_value::held_wide)
+            .is_some_and(|value| {
+                tcl_syntax::value::host_long_is_wide() || i32::try_from(value).is_ok()
+            });
+    if classic {
         if let Err(error) = cur.map(crate::typed_value::wide_int).transpose() {
             return incr_operand_error(interp, &error, false);
         }
-    } else {
-        // TclIncrObj checks that both operands are numbers before it refuses
-        // a double. At each step it checks the variable before the increment.
-        let mut double = None;
-        for (operand, is_increment) in cur
-            .map(|obj| (obj, false))
-            .into_iter()
-            .chain(increment.map(|obj| (obj, true)))
-        {
-            if let Err(error) = crate::typed_value::incr_operand(operand) {
-                if crate::typed_value::double(operand).is_err() {
-                    return incr_operand_error(interp, &error, is_increment);
-                }
-                double.get_or_insert((error, is_increment));
-            }
-        }
-        if let Some((error, is_increment)) = double {
-            return incr_operand_error(interp, &error, is_increment);
-        }
+    } else if let Some((error, is_increment)) = incr_refused_operand(cur, increment) {
+        return incr_operand_error(interp, &error, is_increment);
     }
-    let one = crate::obj::new_wide_int_obj(1);
-    let amount = increment.unwrap_or(one);
 
-    let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
-    crate::interp::drop_fresh(one); // the transient `1` (used or not) is no longer needed
-    let sum = match sum {
-        Ok(s) => s, // rc 0
-        Err(e) => return interp.report_cmd_error(e.into()),
+    let direct = local_immediate.filter(|_| inline).and_then(|increment| {
+        let current = crate::typed_value::wide_int(cur?).ok()?;
+        Some((increment, current))
+    });
+    let sum = if let Some((increment, current)) = direct {
+        crate::obj::new_wide_int_obj(current.wrapping_add(increment))
+    } else {
+        let one = crate::obj::new_wide_int_obj(1);
+        let amount = increment.unwrap_or(one);
+        let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
+        crate::interp::drop_fresh(one);
+        match sum {
+            Ok(sum) => sum, // rc 0
+            Err(error) => return interp.report_cmd_error(error.into()),
+        }
+    };
+    let sum = if let Some(wide) = crate::typed_value::held_wide(sum).filter(|_| narrow_classic_long)
+    {
+        crate::interp::drop_fresh(sum);
+        // Tcl 8.4's TclPtrIncrVar stores an existing C long with Tcl_SetIntObj.
+        let narrowed = wide as i32;
+        crate::obj::new_wide_int_obj(i64::from(narrowed))
+    } else {
+        sum
     };
 
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
         Err(e) => crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e),
     }
+}
+
+/// TclIncrObj checks that both operands are numbers before it refuses a
+/// double. At each step it checks the variable before the increment.
+#[cfg(have_tommath)]
+fn incr_refused_operand(
+    current: Option<*mut TclObj>,
+    increment: Option<*mut TclObj>,
+) -> Option<(crate::typed_value::TypedError, bool)> {
+    let mut double = None;
+    for (operand, is_increment) in current
+        .map(|obj| (obj, false))
+        .into_iter()
+        .chain(increment.map(|obj| (obj, true)))
+    {
+        if let Err(error) = crate::typed_value::incr_operand(operand) {
+            if crate::typed_value::double(operand).is_err() {
+                return Some((error, is_increment));
+            }
+            double.get_or_insert((error, is_increment));
+        }
+    }
+    double
 }
 
 #[cfg(have_tommath)]
