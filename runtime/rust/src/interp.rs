@@ -479,6 +479,12 @@ pub(crate) struct ErrorSnapshot {
     code_explicit: bool,
 }
 
+pub(crate) struct ErrorResultSnapshot {
+    result: Vec<u8>,
+    exception: ExceptionState,
+    during: Option<Vec<u8>>,
+}
+
 /// A coroutine's saved execution context: the per-flow interpreter state that
 /// is swapped in while the coroutine runs and swapped back out when it yields
 /// (`cmd_coro` / [`Interp::swap_coro_ctx`]). Shared definitions (namespaces,
@@ -7470,18 +7476,25 @@ impl Interp {
         Some(pairs)
     }
 
-    /// Snapshot the current error/result state (the result bytes + the
-    /// `errorInfo`/`errorCode` accumulator) so a side-effecting cleanup (e.g.
-    /// running a destructor after a failed constructor) can run and then have
-    /// the original error restored.
-    pub(crate) fn error_snapshot(&self) -> (Vec<u8>, ExceptionState) {
-        (self.result_bytes(), self.exc.borrow().clone())
+    /// Capture the error result and exception chain for child evaluation or
+    /// cleanup that must restore the original error.
+    pub(crate) fn error_snapshot(&self) -> ErrorResultSnapshot {
+        ErrorResultSnapshot {
+            result: self.result_bytes(),
+            exception: self.exc.borrow().clone(),
+            during: self.during_opts().map(obj_bytes),
+        }
     }
 
     /// Restore a previously taken [`error_snapshot`](Self::error_snapshot).
-    pub(crate) fn error_restore(&mut self, snap: (Vec<u8>, ExceptionState)) {
-        self.set_result_bytes(&snap.0);
-        *self.exc.borrow_mut() = snap.1;
+    pub(crate) fn error_restore(&mut self, snap: ErrorResultSnapshot) {
+        self.set_result_bytes(&snap.result);
+        *self.exc.borrow_mut() = snap.exception;
+        if let Some(during) = snap.during {
+            self.set_during(new_string(&during));
+        } else {
+            self.clear_during();
+        }
     }
 
     /// The current `errorCode` (for `catch`'s `-errorcode`): the stamped value,
