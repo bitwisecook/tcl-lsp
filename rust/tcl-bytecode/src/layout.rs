@@ -21,24 +21,24 @@
 //! Assigns byte offsets to instructions and resolves symbolic labels
 //! to concrete offsets.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 
-use crate::{Instruction, Op, Operand, OperandEncoding};
+use crate::{Instruction, Op, Operand, OperandEncoding, SourceCommandBoundary};
 
-/// Replace 4-byte jumps with 1-byte jumps when relative offset fits.
+/// Optimise jumps for the release's operand encoding.
 ///
-/// Iterates up to `max_iters` times until no more replacements are
-/// possible (each replacement may change offsets enough to enable
-/// further replacements). A [`OperandEncoding::Wide`] release has no
-/// 1-byte jumps, so its jumps stay as they are.
+/// Narrow jumps shrink when their relative offsets fit. Each replacement
+/// can enable more replacements, up to `max_iters` iterations. Tcl 9.1's
+/// wide jumps instead advance through padding and unconditional jumps.
 pub fn optimise_jumps<S: BuildHasher>(
     instrs: &mut [Instruction],
-    labels: &HashMap<String, usize, S>,
+    labels: &mut HashMap<String, usize, S>,
     max_iters: u32,
     encoding: OperandEncoding,
 ) {
     if encoding == OperandEncoding::Wide {
+        advance_wide_jumps(instrs, labels);
         return;
     }
     let jump4_to_jump1: &[(Op, Op)] = &[
@@ -57,7 +57,7 @@ pub fn optimise_jumps<S: BuildHasher>(
 
         // Build label offset map
         let mut label_offsets: HashMap<&str, i32> = HashMap::new();
-        for (label, &instr_idx) in labels {
+        for (label, &instr_idx) in labels.iter() {
             if instr_idx < instrs.len() {
                 label_offsets.insert(label.as_str(), instrs[instr_idx].offset);
             } else {
@@ -106,6 +106,71 @@ pub fn optimise_jumps<S: BuildHasher>(
         if !changed {
             break;
         }
+    }
+}
+
+fn labelled_target<S: BuildHasher>(
+    instruction: &Instruction,
+    labels: &HashMap<String, usize, S>,
+) -> Option<usize> {
+    let Operand::Label(label) = instruction.operands.first()? else {
+        return None;
+    };
+    labels.get(label).copied()
+}
+
+fn advanced_target<S: BuildHasher>(
+    instrs: &[Instruction],
+    labels: &HashMap<String, usize, S>,
+    origin: usize,
+    mut target: usize,
+) -> Option<usize> {
+    let mut visited_jumps = HashSet::new();
+    loop {
+        let instruction = instrs.get(target)?;
+        if target == origin {
+            return None;
+        }
+        // A bytecode no-op can still reset a result or enter a replay region.
+        if instruction.source_command_boundary != SourceCommandBoundary::None
+            || instruction.completion_option_scope.is_some()
+            || instruction.release_body_entry.is_some()
+        {
+            return Some(target);
+        }
+        match instruction.op {
+            Op::NOP => target += 1,
+            Op::JUMP1 | Op::JUMP4 => {
+                if !visited_jumps.insert(target) {
+                    return None;
+                }
+                target = labelled_target(instruction, labels)?;
+            }
+            _ => return Some(target),
+        }
+    }
+}
+
+fn advance_wide_jumps<S: BuildHasher>(
+    instrs: &mut [Instruction],
+    labels: &mut HashMap<String, usize, S>,
+) {
+    let redirects: Vec<_> = instrs
+        .iter()
+        .enumerate()
+        .filter(|(_, instruction)| instruction.op.is_jump())
+        .filter_map(|(index, instruction)| {
+            let target = labelled_target(instruction, labels)?;
+            let advanced = advanced_target(instrs, labels, index, target)?;
+            (advanced != target).then_some((index, advanced))
+        })
+        .collect();
+    for (index, destination) in redirects {
+        // Other bytecode, including loop exits and START_CMD, can use the
+        // original label as a continuation. Only redirect this jump.
+        let label = format!("advanced_jump_{destination}");
+        labels.insert(label.clone(), destination);
+        instrs[index].operands[0] = Operand::Label(label);
     }
 }
 
@@ -184,7 +249,7 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("L".to_string(), 3usize);
 
-        optimise_jumps(&mut instrs, &labels, 10, OperandEncoding::Narrow);
+        optimise_jumps(&mut instrs, &mut labels, 10, OperandEncoding::Narrow);
         // Relative offset is small enough for jump1
         assert_eq!(instrs[1].op, Op::JUMP_FALSE1);
     }
@@ -199,7 +264,7 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("switch_arm".to_string(), 2usize);
 
-        optimise_jumps(&mut instrs, &labels, 10, OperandEncoding::Narrow);
+        optimise_jumps(&mut instrs, &mut labels, 10, OperandEncoding::Narrow);
         // switch_ labels should NOT be shortened
         assert_eq!(instrs[1].op, Op::JUMP4);
     }
@@ -215,11 +280,49 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("L".to_string(), 3usize);
 
-        optimise_jumps(&mut instrs, &labels, 10, OperandEncoding::Wide);
+        optimise_jumps(&mut instrs, &mut labels, 10, OperandEncoding::Wide);
         let offsets = resolve_layout(&mut instrs, &labels, OperandEncoding::Wide);
         assert_eq!(instrs[1].op, Op::JUMP_FALSE4);
         let pcs: Vec<i32> = instrs.iter().map(|i| i.offset).collect();
         assert_eq!(pcs, [0, 5, 10, 16]);
         assert_eq!(offsets["L"], 16);
+    }
+
+    #[test]
+    fn wide_jump_threading_preserves_shared_labels_and_replay_boundaries() {
+        let instructions = vec![
+            Instruction::new(Op::JUMP_TRUE4, vec![Operand::Label("padding".into())]),
+            Instruction::new(Op::NOP, vec![]),
+            Instruction::new(Op::JUMP4, vec![Operand::Label("end".into())]),
+            Instruction::new(Op::DONE, vec![]),
+        ];
+        let labels = HashMap::from([("padding".into(), 1), ("end".into(), 3)]);
+        for (boundary, destination) in [
+            (SourceCommandBoundary::None, 3),
+            (SourceCommandBoundary::Start, 2),
+        ] {
+            let mut instructions = instructions.clone();
+            let mut labels = labels.clone();
+            instructions[2].source_command_boundary = boundary;
+            optimise_jumps(&mut instructions, &mut labels, 10, OperandEncoding::Wide);
+            assert_eq!(
+                labelled_target(&instructions[0], &labels),
+                Some(destination)
+            );
+            assert_eq!(labels["padding"], 1);
+        }
+    }
+
+    #[test]
+    fn wide_jump_threading_keeps_the_entry_to_a_jump_cycle() {
+        let mut instructions = vec![
+            Instruction::new(Op::JUMP_TRUE4, vec![Operand::Label("padding".into())]),
+            Instruction::new(Op::NOP, vec![]),
+            Instruction::new(Op::JUMP4, vec![Operand::Label("padding".into())]),
+        ];
+        let mut labels = HashMap::from([("padding".into(), 1)]);
+        optimise_jumps(&mut instructions, &mut labels, 10, OperandEncoding::Wide);
+        assert_eq!(labelled_target(&instructions[0], &labels), Some(1));
+        assert_eq!(labelled_target(&instructions[2], &labels), Some(1));
     }
 }
