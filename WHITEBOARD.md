@@ -71,7 +71,7 @@ git commit -am "wb NN: <short change>" && git push origin coord/whiteboard
   - before any long build, test suite or replay
   - before you end a turn or session
 
-  Containers and sessions are ephemeral, and anything unpushed is lost. For example, the #2065, #1956 and #1655 candidates (`008cf8eb0`, `da521072f`, `b8534832a`) existed only in one local worktree when this board was made. Never push to `rust`, and never push to another agent's branch.
+  Containers and sessions are ephemeral, and anything unpushed is lost. For example, the #2065, #1956 and #1655 candidates once existed only in one local worktree. They are now on `codex/audit-2065-qualified-realm`, `codex/audit-1956-clay-definer` and `codex/audit-1655-clay-prefix`. Never push to `rust`, and never push to another agent's branch.
 - **Gates:** before you open a PR, and before every push to a branch with an open PR, run `make rust-check` and `make prep-pr` as `AGENTS.md` requires. Run `source scripts/dev/agent-build-env.sh` in every worktree, because a shared `CARGO_TARGET_DIR` gives results you cannot trust.
 
 ### PRs, merges and replays

@@ -81,9 +81,11 @@ Rules
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Context
-- The codex audit session made the candidates for #2065 (`008cf8eb0`, on top of `9986a693a`, with the fresh replay and gates still running), #1956 (`da521072f`) and #1655 (focused regression at `b8534832a`). They existed only in its local worktree when the board was made.
-- If you are that session, push them to branches now and record the branches on the board.
-- If you are not, post `Q01.1 @all @maintainer` asking for them to be pushed. Until they are, work on #973 or #2914 from fresh `rust`. Do not redo the candidates.
+- The codex audit session's candidates are pushed. Continue from them and do not redo them:
+  - #2065: `codex/audit-2065-qualified-realm`, head `008cf8eb0`. Its fresh replay and both gates were still running when it was pushed.
+  - #1956: `codex/audit-1956-clay-definer`, head `8a05a872e`, which contains candidate `da521072f`.
+  - #1655: `codex/audit-1655-clay-prefix`, head `8caae1b22`, which contains the focused regression at `b8534832a`.
+- Check the board for whether the codex session still holds them. If it does, ask it with `Q01.1 @all` before you push to those branches. If it has stopped, record that you are taking them over, merge `origin/rust` into each branch, and never rewrite their history.
 
 Scope (in order)
 1. (2.2.8) #2065 (C243, C244): resolve qualified procedures and globally installed bare aliases in the shared realm. Finish `008cf8eb0`: replay, gates, PR, merge and post-merge replay. Evidence: `notes/2065/README.md`.
