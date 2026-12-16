@@ -4231,6 +4231,15 @@ pub(crate) fn resolve_called_proc<'a>(
     call_off: u32,
     ctx: CallResolution<'_>,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+    // The analyser proved the name absent at this call: a definition the
+    // document has since deleted or renamed away is not its target (#973).
+    if analysis
+        .unresolved_command_sites
+        .iter()
+        .any(|(span, _)| span.start() <= call_off && call_off <= span.end())
+    {
+        return None;
+    }
     let has_builtin = ctx.registry.is_some_and(|r| r.get(word).is_some());
     // A `namespace import -force` *replaces* a same-named command the
     // importing namespace already holds, so from its own position onward the

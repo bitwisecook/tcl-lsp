@@ -5371,7 +5371,7 @@ impl Analyser {
             self.result
                 .destroyed_commands
                 .insert(deleted.clone(), offset);
-            self.deleted_commands.insert(deleted, offset);
+            self.record_command_deletion(deleted, offset);
             return;
         }
         let Some(tcl_registry::CommandBindingTransition::Alias {
@@ -5728,12 +5728,12 @@ impl Analyser {
             self.result
                 .destroyed_commands
                 .insert(old.clone(), deletion_offset);
-            self.deleted_commands.insert(old, deletion_offset);
+            self.record_command_deletion(old, deletion_offset);
             return false;
         }
         self.renamed_commands.insert(new.clone(), old.clone());
         self.rename_offsets.insert(new.clone(), offset);
-        self.deleted_commands.insert(old.clone(), deletion_offset);
+        self.record_command_deletion(old.clone(), deletion_offset);
         self.result.rename_offsets.insert(new.clone(), offset);
         self.result.renamed_commands.insert(new, old);
         false

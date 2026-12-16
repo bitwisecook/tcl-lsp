@@ -496,19 +496,46 @@ impl Analyser {
         let Some(&del_off) = self.deleted_commands.get(qualified) else {
             return true;
         };
+        if !self.offset_is_inside_definition_body(call_off) {
+            return self.load_level_fact_live_at(qualified, fact_off, call_off);
+        }
         if del_off <= fact_off {
             return true;
         }
         if self.offset_is_inside_definition_body(del_off) {
             return true;
         }
-        if !self.offset_is_inside_definition_body(call_off) {
-            return call_off <= del_off;
-        }
         self.result
             .enclosing_definition_qualified_name(call_off)
             .and_then(|qn| self.reachable_call_offsets.get(qn))
             .is_some_and(|&t| t < del_off)
+    }
+
+    /// [`Self::fact_live_for_call`] for a call at load level: the latest
+    /// unconditional deletion of `qualified` before the call must be
+    /// followed by the establishing fact, itself before the call. A name
+    /// deleted and only re-established after the call is gone at the call
+    /// (tclsh 8.4.20 to 9.1.0: `invalid command name` between a
+    /// `rename NAME {}` and a later `proc NAME`).
+    fn load_level_fact_live_at(&self, qualified: &str, fact_off: u32, call_off: u32) -> bool {
+        let latest_deletion = self
+            .deletion_history
+            .get(qualified)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+            .max();
+        latest_deletion.is_none_or(|deleted_at| deleted_at < fact_off && fact_off < call_off)
+    }
+
+    /// Record a deletion of `qualified` at `at`, keeping its earlier ones.
+    pub(in crate::analyser) fn record_command_deletion(&mut self, qualified: String, at: u32) {
+        self.deletion_history
+            .entry(qualified.clone())
+            .or_default()
+            .push(at);
+        self.deleted_commands.insert(qualified, at);
     }
 
     /// The tail set for a "known command" map whose own fact is still
@@ -913,19 +940,28 @@ impl Analyser {
         qualified_candidates: Option<&[String]>,
     ) -> Option<BindingKnowledge> {
         let mut live: Vec<BindingTarget> = Vec::new();
-        for defs_by_tail in [
-            &known.proc_defs_by_tail,
-            &known.class_defs_by_tail,
-            &known.alias_defs_by_tail,
-            &known.rename_defs_by_tail,
+        for (defs_by_tail, procedures) in [
+            (&known.proc_defs_by_tail, true),
+            (&known.class_defs_by_tail, false),
+            (&known.alias_defs_by_tail, false),
+            (&known.rename_defs_by_tail, false),
         ] {
             let targets = defs_by_tail
                 .get(name)
                 .into_iter()
                 .flatten()
                 .filter(|(qualified, fact_off)| {
+                    // A redefined procedure is established by the
+                    // declaration in effect at the call, not the last one.
+                    let fact_off = if procedures {
+                        self.result
+                            .proc_def_in_effect_at(qualified, call_off)
+                            .map_or(*fact_off, |def| def.name_span.start())
+                    } else {
+                        *fact_off
+                    };
                     qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
-                        && self.fact_live_for_call(qualified, *fact_off, call_off)
+                        && self.fact_live_for_call(qualified, fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -1161,9 +1197,12 @@ impl Analyser {
         // deleted away, with no later re-establishment, must not resolve
         // here either.
         let absolute = format!("::{name}");
-        if self.result.all_procs.get(&absolute).is_some_and(|def| {
-            self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-        }) || self.result.all_classes.get(&absolute).is_some_and(|def| {
+        if self
+            .result
+            .proc_def_in_effect_at(&absolute, range.start())
+            .is_some_and(|def| {
+                self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
+            }) || self.result.all_classes.get(&absolute).is_some_and(|def| {
             !def.via_define
                 && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
         }) {

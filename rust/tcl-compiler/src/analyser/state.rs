@@ -838,6 +838,11 @@ pub struct Analyser {
     /// [`Self::rename_offsets`]), instead of still validating it against
     /// a definition that's no longer callable under that name.
     pub deleted_commands: HashMap<String, u32>,
+    /// Every offset [`Self::deleted_commands`] has held for a name, in
+    /// source order. A name deleted, re-established and deleted again keeps
+    /// both deletions, so a call between the first deletion and the
+    /// re-establishment still sees the name as gone.
+    pub deletion_history: HashMap<String, Vec<u32>>,
     /// Earliest source offset at which this file's own top-level execution
     /// provably *reaches* each qualified name — keyed by
     /// `resolved_qualified_name`. A top-level (not inside any proc/class
@@ -1865,6 +1870,7 @@ impl Analyser {
             alias_offsets: HashMap::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
+            deletion_history: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
             namespace_paths: HashMap::new(),
             namespace_path_writes: HashMap::new(),

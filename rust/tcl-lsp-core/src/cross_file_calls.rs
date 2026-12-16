@@ -73,6 +73,22 @@ pub fn settle_call_against_workspace<'a>(
     exports: &dyn crate::namespace_import::NamespaceExportOracle,
     call_off: u32,
 ) -> Option<&'a str> {
+    settle_call_in(analysis, registry, uri, inv, exports, call_off, |name, has_builtin| {
+        index.workspace_command_exists_for_call(name, has_builtin)
+    })
+}
+
+/// [`settle_call_against_workspace`] over a caller-chosen existence check:
+/// `exists(candidate, has_builtin)` answers whether the index defines it.
+fn settle_call_in<'a>(
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+    inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    exports: &dyn crate::namespace_import::NamespaceExportOracle,
+    call_off: u32,
+    exists: impl Fn(&str, bool) -> bool,
+) -> Option<&'a str> {
     if crate::definition::forced_import_shadows_call(
         analysis,
         crate::definition::CallResolution::document_only().in_program(
@@ -100,7 +116,7 @@ pub fn settle_call_against_workspace<'a>(
             // later renamed or destroyed a definition; consulting
             // `all_procs` / `all_classes` here would resurrect that vacated
             // name only for its own document.
-            index.workspace_command_exists_for_call(cand, has_builtin)
+            exists(cand, has_builtin)
         })
 }
 
@@ -171,14 +187,18 @@ pub fn settle_cross_file_calls(
         if !unresolved.contains(&key) || inv.resolution_candidates.is_empty() {
             continue;
         }
-        let Some(settled) = settle_call_against_workspace(
-            index,
+        // The analyser has already judged this document's own definitions
+        // at the call's position, while the index holds each document's
+        // final command table. A definition this document deletes, or only
+        // recreates after the call, must not answer for it here (#973).
+        let Some(settled) = settle_call_in(
             analysis,
             registry,
             uri,
             inv,
             exports.as_ref(),
             inv.range.start(),
+            |name, has_builtin| index.foreign_command_exists_for_call(name, has_builtin, uri),
         ) else {
             continue;
         };
