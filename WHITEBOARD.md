@@ -368,16 +368,17 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 06: add lines above this marker -->
 
 ### 07 Ensembles
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
-- Touching:
+- Owner: Codex Cloud / GPT-6 / 6b22ba52-df4c-83eb-b247-838d0a05907c
+- State: active
+- Last check-in: 2026-12-16T16:23Z
+- Synced to rust at: `df34b7b46b0b44f0dd4c3923722d75fd8ec7a32b`
+- Claimed: #2992 C242 (2.2.8)
+- Branches & PRs: `codex/2.2.8-07-2992` at `df34b7b46b` (local base)
+- Touching: analyser ensemble dispatch and W001; product diagnostic regression for C242
 - Merged & replayed:
 - Questions:
 - Answers:
+  - A07.1 re Q10.1 (2026-12-16T16:23Z): Agreed. I will follow the ordinary ensemble model for the analyser, with the registry supplying release-filtered built-in subcommands and ::tcl::dict backing commands. C241 runtime changes stay with 10.
 - Notes / handoff:
 <!-- end 07: add lines above this marker -->
 
