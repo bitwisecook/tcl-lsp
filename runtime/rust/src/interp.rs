@@ -4466,12 +4466,17 @@ impl Interp {
         )
     }
 
-    pub(crate) fn ensure_traced_array_element(&self, name: &[u8]) -> Result<(), VarError> {
+    pub(crate) fn ensure_traced_array_element(
+        &self,
+        name: &[u8],
+        key: &[u8],
+    ) -> Result<(), VarError> {
         crate::vars::ensure_traced_array_element(
             &mut self.frames.borrow_mut(),
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
+            key,
         )
     }
 

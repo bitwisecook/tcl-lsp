@@ -870,13 +870,14 @@ pub(crate) fn ensure_traced_array_element(
     ns: &mut Namespaces,
     current_ns: NsId,
     name: &[u8],
+    key: &[u8],
 ) -> Result<(), VarError> {
     let place = match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) => p,
+        Resolved::Place(p) if p.elem.is_none() => p,
+        Resolved::Place(_) => return Err(VarError::IsScalar),
         Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
     };
-    let key = place.elem.ok_or(VarError::IsScalar)?;
-    table_mut(frames, ns, place.home).ensure_traced_element(&place.name, &key)
+    table_mut(frames, ns, place.home).ensure_traced_element(&place.name, key)
 }
 
 pub(crate) fn discard_traced_array_element(
@@ -885,10 +886,11 @@ pub(crate) fn discard_traced_array_element(
     current_ns: NsId,
     name: &[u8],
 ) {
-    let Resolved::Place(place) = resolve(frames, ns, current_ns, name) else {
+    let (base, element) = crate::frame::split_array_ref(name);
+    let Resolved::Place(place) = resolve(frames, ns, current_ns, &base) else {
         return;
     };
-    if let Some(key) = place.elem {
+    if let Some(key) = element.or(place.elem) {
         table_mut(frames, ns, place.home).discard_traced_element(&place.name, &key);
     }
 }

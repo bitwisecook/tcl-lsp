@@ -700,8 +700,8 @@ fn var_trace_apply(
         // wrong.
         let vivify = if linked_elem.is_some() {
             Ok(())
-        } else if elem.is_some() {
-            interp.ensure_traced_array_element(&name)
+        } else if let Some(key) = elem.as_deref() {
+            interp.ensure_traced_array_element(&base, key)
         } else {
             interp.ensure_trace_variable(&base)
         };
