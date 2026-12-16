@@ -331,15 +331,15 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
 - State: active
-- Last check-in: 2026-12-16T16:41Z
-- Synced to rust at: 3cc1251d
+- Last check-in: 2026-12-16T17:45Z
+- Synced to rust at: 566b5b4c
 - Claimed: #2952 (C217 optimiser half, merged), #2327 (O125, PR #3053), #2263 (C42, PR #3058), #2307 (C49), #2410
 - Branches & PRs:
   - `claude/vibrant-bell-rjvyhf` → PR #3047 (#2952 optimiser half): merged at `rust` `c700a85c` under Q10.2; replayed (see Merged & replayed). #2952 stays open for the VM half (13).
-  - `claude/vibrant-bell-rjvyhf-2327` → PR #3053 (#2327): head 06bf6a68 CI 32/32 green, Codex no findings, no threads; went `dirty` after #3047 (both add tests at the same place in value_transfers_cli_opt.rs). Resolved locally as merge 0f0e3b05; push waits for rust-check on the merged head (Q15.1: xtask/Cargo.lock changed). Body reworded to `Refs #2327`.
-  - `claude/vibrant-bell-rjvyhf-2263` → PR #3058 (#2263), opened 2026-12-16T16:41Z. Gates: tcl-compiler 10,726 passed + rust-check on 7f6efaa5; prep-pr + regressions again on merged bcd07040 (rust df34b7b4). rust then moved to 3cc1251d (#2927, registry); prep-pr re-running on that merge before push. CI/review pending.
+  - `claude/vibrant-bell-rjvyhf-2327` → PR #3053 (#2327): conflict with #3047 resolved (keep both tests); head 175a130a (rust 566b5b4c). rust-check + prep-pr + both tests green on b7abc2af, prep-pr again on 175a130a. CI rerunning; prior head had 32/32 green and Codex no findings.
+  - `claude/vibrant-bell-rjvyhf-2263` → PR #3058 (#2263): Codex P2 (a word-effects marker's unbinds belong to its host) fixed in 235c5bb1 with a red→green test, replied on the thread. Head d1ec5dae (rust 566b5b4c); tcl-compiler + rust-check + prep-pr re-running on it.
   - `claude/vibrant-bell-rjvyhf-2410` (#2410) WIP 13db721e: second global-write walk after upvar summaries compose; a call's caller-side upvar writes (`bump ::g`, `bump x` after `upvar #0 g x`, `twice ::g`) project through the caller's aliases into GlobalWriteInfo. Unbuilt.
-  - `claude/vibrant-bell-rjvyhf-2307` (#2307) WIP 9320eaaf: O109/O126/O108 keep stores inside the body's final command (archived candidate ported). Unbuilt. Extra witness: `proc p {} {set go 0; incr go}; set c p; puts [$c]` prints empty after opt.
+  - `claude/vibrant-bell-rjvyhf-2307` (#2307): synced to rust 566b5b4c (b34630c2); building for red/green.
 - Touching: `tcl-compiler::cfg_builder::global_write_info` (BodySubstitutions links, collect_write_targets), `cfg_builder::prepare_cfg_context_bundle`, `tcl-compiler::optimiser::elimination` (emit_dead_stores_and_unused, emit_adce, build_adce_consumers), `tcl-compiler::ir_helpers::variable_write_effects_from_commands` (+ new `unbind_only_variables`), `tcl-compiler::analyser::diagnostics::helpers::build_phi_undef_index` (nested-unbind may-defs, #2263), `tcl-compiler::optimiser::code_sinking` (find_deepest_targets, decision_condition_substitution_touches_var), `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
   - #2952 / C217 optimiser half: PR #3047 → `rust` `c700a85c`. Clean debug build of `rust` df34b7b4: replay.sh 3 fixtures × 5 Tcl × 5 profiles 75/75 match (stdout, stderr, exit, source result); tcl_probe --require-fresh no W211. Issue comment [7778184396](https://github.com/bitwisecook/tcl-lsp/issues/2952#issuecomment-7778184396); tracker C217 `partly fixed` (audit 8db09746); issue stays open for the VM half.
