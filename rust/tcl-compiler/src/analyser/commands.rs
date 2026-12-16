@@ -7207,10 +7207,13 @@ fn collect_array_index_commands(
 ) -> InterpreterExecution {
     use tcl_lexer::{ArrayIndexEnd, ArrayIndexSubstitution};
 
-    let source = walk.sm.text(token.span).as_bytes();
-    if token.content_offset != 1 || !source.contains(&b'[') {
+    let Some(source) = walk.sm.source().get(token.span.as_range()) else {
+        return execution;
+    };
+    if token.content_offset != 1 || !source.contains('[') {
         return execution;
     }
+    let source = source.as_bytes();
     let open = tcl_lexer::bare_var_name_end(source, 1, walk.config.var_syntax);
     let mut substitutions = Vec::new();
     let scan = tcl_lexer::scan_array_index_substitutions(
@@ -7231,7 +7234,7 @@ fn collect_array_index_commands(
         if let ArrayIndexSubstitution::Command { start, end } = substitution {
             let cmd = Token::with_content_offset(
                 TokenType::Cmd,
-                Span::new(offset(start), offset(end)),
+                Span::new(offset(start), offset(end - 1)),
                 1,
             );
             collect_substitution_segments_at(walk, cmd, out, depth, region, execution);
