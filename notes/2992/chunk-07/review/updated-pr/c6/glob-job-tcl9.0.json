@@ -1,0 +1,36 @@
+{
+  "tool": "tcl-probe lsp rename",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T18:29:38Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/optimiser/code_sinking.rs",
+    "newest_source_mtime": "2026-12-16T18:27:26Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/c6/glob",
+  "file": "input.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "proc work",
+    "nth": 1,
+    "offset": 5,
+    "occurrences": 1,
+    "word": "work"
+  },
+  "result": {
+    "prepare": {
+      "file": "input.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 13,
+      "text": "work"
+    },
+    "error": "LSP error -32600: `::tool` exports `work` to its ensemble through `namespace export wo*`, which does not match `job`, so this ensemble call would fail after the rename",
+    "count": 0,
+    "locations": []
+  }
+}
