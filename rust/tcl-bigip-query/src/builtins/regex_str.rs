@@ -458,11 +458,27 @@ fn bi_utf8bytelength(args: &[Value]) -> Result<Value, QueryError> {
 }
 
 fn bi_csv(args: &[Value]) -> Result<Value, QueryError> {
-    let mut cells = Vec::with_capacity(args.len());
-    for (i, c) in args.iter().enumerate() {
-        cells.push(csv_quote(&csv_cell_text(c, "csv", i + 1)?));
+    let cells = args
+        .iter()
+        .enumerate()
+        .map(|(index, cell)| csv_cell_text(cell, "csv", index + 1))
+        .collect::<Result<Vec<_>, _>>()?;
+    if cells.is_empty() || cells.len() == 1 && cells[0].is_empty() {
+        return Ok(Value::Str(String::new()));
     }
-    Ok(Value::Str(cells.join(",")))
+    let mut writer = csv::Writer::from_writer(Vec::new());
+    writer
+        .write_record(cells)
+        .map_err(|error| QueryError::builtin(format!("csv: {error}")))?;
+    let mut record = writer
+        .into_inner()
+        .map_err(|error| QueryError::builtin(format!("csv: {error}")))?;
+    if record.last() == Some(&b'\n') {
+        record.pop();
+    }
+    String::from_utf8(record)
+        .map(Value::Str)
+        .map_err(|error| QueryError::builtin(format!("csv: {error}")))
 }
 
 fn bi_tsv(args: &[Value]) -> Result<Value, QueryError> {
@@ -498,15 +514,6 @@ fn csv_cell_text(value: &Value, name: &str, arg: usize) -> Result<String, QueryE
         }
     };
     Ok(s.replace(['\t', '\n', '\r'], " "))
-}
-
-/// RFC 4180 quoting of a cell.
-fn csv_quote(cell: &str) -> String {
-    if cell.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", cell.replace('"', "\"\""))
-    } else {
-        cell.to_string()
-    }
 }
 
 /// Repr-style rendering of a string (single-quoted), used in `capture`'s no-match
