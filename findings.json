@@ -2133,6 +2133,13 @@
     "github_issue": "2065",
     "status": "reproduced",
     "title": "Qualified procedure declarations retain a built-in realm identity",
-    "evidence": "Fresh da521072f CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. All 24 pinned Tcl runs call the user proc. The unqualified namespace declaration control stays clear. The same realm source is on rust, and the dedicated baseline is pending. [Repros and commands](notes/2065/README.md)."
+    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. All 15 dedicated CLI and settled LSP pairs agree. All 24 pinned Tcl runs call the user proc. The unqualified namespace declaration control stays clear. [Repros and commands](notes/2065/README.md)."
+  },
+  {
+    "key": "C244",
+    "github_issue": "2065",
+    "status": "reproduced",
+    "title": "The realm places an unqualified interpreter alias in the declaration namespace",
+    "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 at CLI 5:14 and LSP 4:13 on Tcl 8.4 and 8.5 after a bare alias is created inside namespace eval. All eight Tcl pins call the globally installed alias from both scopes. [Exact alias fixture](notes/2065/README.md#c244-global-placement-of-bare-interp-aliases) [Existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7758257977)."
   }
 ]

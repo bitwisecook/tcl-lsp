@@ -2245,7 +2245,7 @@
   },
   "2065": {
     "status": "reproduced",
-    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified control stays clear. The dedicated `f95c03d89` baseline and three fail-first realm tests are queued at `b4b4b817b`. All eight reference builds pass the original report and the deletion, relative lookup and qualified binary controls. [Evidence](notes/2065/README.md).",
+    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified procedure control stays clear. The dedicated fresh `b4b4b817b` build reproduces both qualified procedure cases and the bare-alias placement case C244. All eight reference builds pass the original report and the alias, move, deletion, relative lookup and qualified binary controls. The compiler fail-first run is in progress. [Evidence](notes/2065/README.md).",
     "owner": "2.2.8 audit, codex/audit-2065-qualified-realm"
   }
 }
