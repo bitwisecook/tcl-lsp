@@ -7495,8 +7495,8 @@ fn collect_nested_script_segments(
     }
 }
 
-/// Visit the live command substitutions of a braced expression, in the
-/// same order as the expression's written operands.
+/// Collect substitutions in source order for diagnostics and mark any
+/// operand the expression cannot evaluate as skipped for execution hooks.
 fn collect_nested_expression_segments(
     walk: &NestedWalk<'_, '_>,
     expr: Token,
@@ -7504,22 +7504,66 @@ fn collect_nested_expression_segments(
     depth: u32,
     execution: InterpreterExecution,
 ) {
-    if expr.kind != TokenType::Str || walk.sm.token_text(expr).is_empty() {
+    if expr.kind != TokenType::Str {
+        return;
+    }
+    let source = walk.sm.token_text(expr);
+    if !source.contains('[') {
         return;
     }
     let execution = execution.within(InterpreterExecution::Possible);
+    let base = expr.span.start() + u32::from(expr.content_offset);
+    let reachable = reachable_substitution_operands(walk.registry, source);
     for segment in walk.syntax.segments(walk.sm, expr, walk.config).iter() {
         for &token in &segment.all_tokens {
+            if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
+                continue;
+            }
+            let skipped = token
+                .span
+                .start()
+                .checked_sub(base)
+                .zip(reachable.as_ref())
+                .is_some_and(|(offset, spans)| {
+                    let index = spans.partition_point(|span| span.end <= offset);
+                    !spans.get(index).is_some_and(|span| span.contains(&offset))
+                });
+            let next = if skipped {
+                InterpreterExecution::Skipped
+            } else {
+                execution
+            };
             collect_nested_word_token(
                 walk,
                 token,
                 out,
                 depth,
                 NestedCommandRegion::Expression,
-                execution,
+                next,
             );
         }
     }
+}
+
+fn reachable_substitution_operands(
+    registry: Option<&CommandRegistry>,
+    source: &str,
+) -> Option<Vec<std::ops::Range<u32>>> {
+    use crate::expr_ast::ExprNode;
+    use crate::tcl_expr_eval::FoldPolicy;
+
+    let policy = registry.map_or_else(FoldPolicy::default, FoldPolicy::from_registry);
+    let parsed = crate::parse_expr_for_profile(source, policy.dialect);
+    let mut spans = Vec::new();
+    let mut complete = true;
+    crate::var_refs::visit_expression_operands(&parsed, policy, &mut |node, _| match node {
+        ExprNode::Command { start, end, .. }
+        | ExprNode::Var { start, end, .. }
+        | ExprNode::String { start, end, .. } => spans.push(*start..*end),
+        ExprNode::Literal { .. } => {}
+        _ => complete = false,
+    });
+    complete.then_some(spans)
 }
 
 #[cfg(test)]
