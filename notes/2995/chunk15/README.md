@@ -22,3 +22,7 @@ The strengthened native regression failed at the missing private profile on `518
 All 14 native multi-folder tests passed with empty caller cache and state paths. The combined export and CLI/editor issue-report parity run also passed both selected tests. The extension formatting and partition checks passed, and the nine watchdog tests passed.
 
 The full SpecTcl library test repeated with eight threads and passed all 259 tests, including the two earlier full-lib race witnesses. The full suite's positive executable cache tests can still initialise the existing `executable-index-key` in the supplied XDG cache, as recorded under #2547. The default bundled fallback child left its supplied cache absent.
+
+## Gates and current branch
+
+`make rust-check` exited 0 on `6338cdcf2` after merging `rust` at `4878ae964`. The TypeScript and installer checks in `make prep-pr` passed. The smoke process was stopped before it started Cargo compilation because the two worktrees approached the Cloud disk limit. The current head `30bba44dd` merges `rust` at `32922c361` (#3046). No VS Code test source changed upstream. Both gates are pending on the current head.

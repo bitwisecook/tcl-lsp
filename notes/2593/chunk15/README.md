@@ -23,3 +23,9 @@ The candidate `fa850d9e4` on `codex/2.2.8-15-2593` fingerprints external index p
 On `fa850d9e4`, all 15 CLI report tests, 19 server report unit tests and 5 stdio issue-report tests passed. A direct fresh CLI report kept the outside index and target relationship through `targetBase: "tclIndex"`, emitted the fingerprint, carried one workspace source node and replayed with exit 0 and `no differences`. The real VS Code 1.151.0 report also matched every CLI bundle field apart from `generatedAt`, on a run that also exercised the #2995 profile fix.
 
 The branch merged current `rust` `e0ab8f2b7` as `8f805fc8a` before local gates. No issue-report path changed upstream in that range.
+
+## Local gates and fresh pre-merge replay
+
+Both `make rust-check` and `make prep-pr` exited 0 on `58c16475c` with `rust` merged through `4878ae964`. The latter built and ran the targeted Cargo smoke manifest, including all 14 native LSP smoke tests. The resulting fresh CLI reported the fingerprint and kept the original Tcl source, replayed unchanged with exit 0 and `no differences`, and replayed the same-basename alternate target with exit 1 and the expected target diff. The five pinned Tcl shells each printed `loaded`, wrote no stderr and exited 0 again. The diagnostic probe used `--require-fresh --show-suppressed --json`.
+
+The branch then merged `32922c361` (#3046) as `4543c8ac` to satisfy the fresh-base PR requirement. No issue-report path changed upstream. Both pinned report WASM release files passed their new checksum verifier. The local gates are running on the new head.
