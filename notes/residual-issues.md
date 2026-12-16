@@ -8,6 +8,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 | Issue | Tracker entries | Work |
 | --- | --- | --- |
+| [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) | C243 | Resolve qualified procedure declarations and relative command shadows in the shared realm |
 | [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
 | [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |
 | [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) | S4, C124, C125, C152 | Share variable miss classification across runtimes |
@@ -28,6 +29,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 | Issue | Tracker entries | Work |
 | --- | --- | --- |
+| [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710) | C237, C238, C239 | Match Tk canvas methods, classic widget options and menu subcommands by release |
 | [#2952](https://github.com/bitwisecook/tcl-lsp/issues/2952) | C217 | Keep live stores before updates to runtime-selected Tcl variable names |
 | [#2953](https://github.com/bitwisecook/tcl-lsp/issues/2953) | C221 | Preserve preceding stores when sourced code changes a command binding |
 | [#2954](https://github.com/bitwisecook/tcl-lsp/issues/2954) | C213, C220, C222, C33, C39, C154, C155, C198 | Use ordered variable reads and resolved command roles for W210 |
@@ -68,6 +70,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) | C233, C236 | Implement Tcl array search and statistics subcommands in both runtimes |
 | [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) | C234 | Implement interp cancel in TclVM and the standalone runtime |
 | [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) | C235 | Match Tcl background-error delivery for default and custom handlers |
+| [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) | [Tcllib package providers](3039/README.md) | Resolve channel classes and filetype against the packages that provide them |
 | [#3040](https://github.com/bitwisecook/tcl-lsp/issues/3040) | C241 | Support configuration of the built-in dict ensemble in TclVM |
 
 ## Performance and tooling
