@@ -301,7 +301,8 @@ registry signature. A bare receiver can reach the global builtin through
 normal namespace command lookup. An explicit subcommand list can restrict
 access to mapped keys. When a reachable assignment may impose that
 restriction, W001 stops using the added keys until a definite empty list
-restores map-based dispatch.
+restores map-based dispatch. Expanded options can expire the existing
+keys even when the new map contents cannot be proven from the source.
 
 ### 3.5 Nested definitions and body namespaces
 

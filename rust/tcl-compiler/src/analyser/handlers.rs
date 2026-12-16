@@ -4230,20 +4230,20 @@ impl Analyser {
                 .or_else(|| (!ns.is_empty() && ns != "::").then(|| ns.clone()));
             (2, key, None)
         } else {
-            let Some(name) = args.get(2) else { return };
-            if crate::naming::is_dynamic_word(name) {
+            let Some((target, overlay_key)) = self.configure_ensemble_keys(
+                args,
+                arg_tokens,
+                (single_words, expanded_words),
+                scope_path,
+            ) else {
                 return;
-            }
-            let target = self.resolve_command_qualified_name(name, scope_path);
-            let overlay_key = arg_tokens
-                .get(2)
-                .filter(|_| single_words.get(2) == Some(&true) && !expanded_words.contains(&true))
-                .and_then(|tok| self.load_time_ensemble_key(name, tok.span.start(), scope_path));
+            };
             (3, Some(target), overlay_key)
         };
 
         let opts = &args[option_start..];
         let opt_tokens = arg_tokens.get(option_start..).unwrap_or_default();
+        let unexpanded = !expanded_words.contains(&true);
 
         let option_specs: Vec<&tcl_registry::hover::OptionSpec> = self
             .registry
@@ -4265,7 +4265,7 @@ impl Analyser {
             };
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
-            let single = single_words.get(option_start + i + 1) == Some(&true);
+            let single = unexpanded && single_words.get(option_start + i + 1) == Some(&true);
             match spec.name {
                 // `-command NAME` names the ensemble command — its namespace
                 // is recorded so `<ns> sub` calls resolve.  A dynamic value
@@ -4323,6 +4323,40 @@ impl Analyser {
         }
     }
 
+    fn configure_ensemble_keys(
+        &mut self,
+        args: &[String],
+        arg_tokens: &[Token],
+        (single_words, expanded_words): (&[bool], &[bool]),
+        scope_path: &[usize],
+    ) -> Option<(String, Option<String>)> {
+        let name = args
+            .get(2)
+            .filter(|name| !crate::naming::is_dynamic_word(name))?;
+        let target = self.resolve_command_qualified_name(name, scope_path);
+        let overlay_key = arg_tokens
+            .get(2)
+            .filter(|_| {
+                single_words.get(2) == Some(&true)
+                    && !expanded_words.iter().take(3).any(|&word| word)
+            })
+            .and_then(|tok| self.load_time_ensemble_key(name, tok.span.start(), scope_path));
+        if let Some(key) = overlay_key.as_deref()
+            && expanded_words.contains(&true)
+            && self.interpreter_execution != InterpreterExecution::Skipped
+        {
+            // Expanded options can set a map even when no setter is visible
+            // in the written arguments. They cannot supply new literal keys.
+            self.record_ensemble_overlay(key, None);
+            if args.iter().zip(expanded_words).any(|(arg, &expanded)| {
+                expanded && !arg.bytes().all(tcl_syntax::list::is_list_space)
+            }) {
+                self.mark_ensemble_restricted(key);
+            }
+        }
+        Some((target, overlay_key))
+    }
+
     fn record_ensemble_map_option(
         &mut self,
         value: &str,
@@ -4360,15 +4394,19 @@ impl Analyser {
                     map.possibly_restricted = false;
                 }
             } else {
-                self.load_time_ensemble_maps
-                    .entry(key.to_owned())
-                    .or_default()
-                    .possibly_restricted = true;
+                self.mark_ensemble_restricted(key);
             }
         }
         if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
             self.record_ensemble_subcommands(&text, text_tok, ns_prefix, ensemble_key);
         }
+    }
+
+    fn mark_ensemble_restricted(&mut self, key: &str) {
+        self.load_time_ensemble_maps
+            .entry(key.to_owned())
+            .or_default()
+            .possibly_restricted = true;
     }
 
     /// The ensemble's own resolved command name from a `create`'s
