@@ -1,0 +1,106 @@
+ByteCode ::top, 72 instructions, 189 bytes, 14 literals, 0 variables
+  Literals:
+    0: "n"
+    1: "40"
+    2: "name"
+    3: "puts"
+    4: "list"
+    5: "alias"
+    6: "selfname"
+    7: "catch"
+    8: "{incr $name}"
+    9: "msg"
+    10: "lit"
+    11: "$n"
+    12: "1"
+    13: "litbraceddollar"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "n"
+    (2) push1 1	# "40"
+    (4) storeStk
+    (5) pop
+    (6) startCommand +14 1	# next cmd at pc 20, 1 cmds start here
+    (15) push1 2	# "name"
+    (17) push1 0	# "n"
+    (19) storeStk
+  # cmd_end_0:
+    (20) pop
+  # cmd_end_1:
+    (21) push1 3	# "puts"
+    (23) push1 4	# "list"
+    (25) push1 5	# "alias"
+    (27) startCommand +14 1	# next cmd at pc 41, 1 cmds start here
+    (36) push1 2	# "name"
+    (38) loadStk
+    (39) incrStkImm +1
+  # cmd_end_3:
+    (41) push1 0	# "n"
+    (43) loadStk
+    (44) invokeStk1 4
+    (46) invokeStk1 2	# puts
+  # cmd_end_2:
+    (48) pop
+    (49) startCommand +14 1	# next cmd at pc 63, 1 cmds start here
+    (58) push1 2	# "name"
+    (60) push1 2	# "name"
+    (62) storeStk
+  # cmd_end_4:
+    (63) pop
+  # cmd_end_5:
+    (64) push1 3	# "puts"
+    (66) push1 4	# "list"
+    (68) push1 6	# "selfname"
+    (70) startCommand +17 1	# next cmd at pc 87, 1 cmds start here
+    (79) push1 7	# "catch"
+    (81) push1 8	# "{incr $name}"
+    (83) push1 9	# "msg"
+    (85) invokeStk1 3
+  # cmd_end_7:
+    (87) push1 9	# "msg"
+    (89) loadStk
+    (90) invokeStk1 4
+    (92) invokeStk1 2	# puts
+  # cmd_end_6:
+    (94) pop
+    (95) push1 3	# "puts"
+    (97) push1 4	# "list"
+    (99) push1 10	# "lit"
+    (101) startCommand +13 1	# next cmd at pc 114, 1 cmds start here
+    (110) push1 0	# "n"
+    (112) incrStkImm +1
+  # cmd_end_9:
+    (114) startCommand +13 1	# next cmd at pc 127, 1 cmds start here
+    (123) push1 0	# "n"
+    (125) incrStkImm +2
+  # cmd_end_10:
+    (127) push1 0	# "n"
+    (129) loadStk
+    (130) invokeStk1 5
+    (132) invokeStk1 2	# puts
+  # cmd_end_8:
+    (134) pop
+    (135) startCommand +14 1	# next cmd at pc 149, 1 cmds start here
+    (144) push1 11	# "$n"
+    (146) push1 12	# "1"
+    (148) storeStk
+  # cmd_end_11:
+    (149) pop
+    (150) push1 3	# "puts"
+    (152) push1 4	# "list"
+    (154) push1 13	# "litbraceddollar"
+    (156) startCommand +13 1	# next cmd at pc 169, 1 cmds start here
+    (165) push1 11	# "$n"
+    (167) incrStkImm +1
+  # cmd_end_13:
+    (169) startCommand +12 1	# next cmd at pc 181, 1 cmds start here
+    (178) push1 11	# "$n"
+    (180) loadStk
+  # cmd_end_14:
+    (181) push1 0	# "n"
+    (183) loadStk
+    (184) invokeStk1 5
+    (186) invokeStk1 2	# puts
+  # cmd_end_12:
+  # exit_2:
+    (188) done

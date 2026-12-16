@@ -1,0 +1,2178 @@
+{
+ "commit": "8fd3a91910e491555a81da4e7985c765c16b0ff7",
+ "tclvm": {
+  "path": "/home/user/rc/target/debug/tclvm",
+  "mtime": 1797450285.6960218
+ },
+ "tcl": {
+  "path": "/home/user/rc/target/debug/tcl",
+  "mtime": 1797450301.2200222
+ },
+ "cases": [
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 1 {can't read \"5\": no such variable}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 1 {can't read \"5\": no such variable}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 1 {can't read \"5\": no such variable}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 1 {can't read \"5\": no such variable}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-proc.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 0 {41 41 n}\nself 0 {0 1 1 1}\nselfname 0 1\nargalias 1 {wrong # args: should be \"argalias n\"}\narralias 0 {41 41}\nlitscalar 0 41\nlitscalar2 0 45\nlitscalar3 0 {340 340}\nlitarray 0 41\nlitarray2 0 38\nlitbraced 0 41\nlitbare 0 41\nlitbraceddollar 0 41\nlitescaped 0 41\nmixed 0 {2 11 3 3 11}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "alias-top.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "alias 41 41\nselfname 1 {expected integer but got \"name\"}\nlit 42 44 44\nlitbraceddollar 2 2 44\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 1 {can't read \"a(new)\": no such element in array}\n{missing2 a(q)} 1 {can't read \"a(q)\": no such element in array}\n{newarr b} 1 {can't read \"b(z)\": no such variable}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 1 {can't read \"a(new)\": no such element in array}\n{missing2 a(q)} 1 {can't read \"a(q)\": no such element in array}\n{newarr b} 1 {can't read \"b(z)\": no such variable}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 1 {can't read \"a(new)\": no such element in array}\n{missing2 a(q)} 1 {can't read \"a(q)\": no such element in array}\n{newarr b} 1 {can't read \"b(z)\": no such variable}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 1 {can't read \"a(new)\": no such element in array}\n{missing2 a(q)} 1 {can't read \"a(q)\": no such element in array}\n{newarr b} 1 {can't read \"b(z)\": no such variable}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-proc.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{elem a} 0 41\n{elem2 a 5} 0 45\n{elem2 a -9} 0 31\n{key k} 0 41\n{key2 k} 0 -960\n{whole a(k)} 0 41\n{whole2 a(k)} 0 {3000000040 3000000040}\n{missing a} 0 {1 {k new}}\n{missing2 a(q)} 0 {5 {k q}}\n{newarr b} 0 {1 1}\n{bareel a} 0 43\n{setel a} 0 {41 41}\n{spacekey {a(x y)}} 0 2\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": false,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole -1294967257 -1294967257\nbare -1294967255\nmissing 1 {can't read \"a(new)\": no such element in array} k\nnewarr 1 {can't read \"c(z)\": no such variable} 0\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 1 {can't read \"a(new)\": no such element in array} k\nnewarr 1 {can't read \"c(z)\": no such variable} 0\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": false,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole -1294967257 -1294967257\nbare -1294967255\nmissing 1 {can't read \"a(new)\": no such element in array} k\nnewarr 1 {can't read \"c(z)\": no such variable} 0\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 1 {can't read \"a(new)\": no such element in array} k\nnewarr 1 {can't read \"c(z)\": no such variable} 0\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "array-top.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "elem 41 41\nelem2 38 38\nkey 39 39\nwhole 3000000039 3000000039\nbare 3000000041\nmissing 0 1 {k new}\nnewarr 0 4 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "err-array-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"a\": variable is array\n    (reading value of variable to increment)\n    invoked from within\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"a\": variable is array\n    (reading value of variable to increment)\n    invoked from within\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $name 2\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p a\"\n    invoked from within\n\"puts [p a]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"a\": variable is array\n    (reading value of variable to increment)\n    invoked from within\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"a\": variable is array\n    (reading value of variable to increment)\n    invoked from within\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-array-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't set \"a\": variable is array\n    while executing\n\"incr $nm\"\n    invoked from within\n\"set x [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-array-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-catch-code.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't read \"a\": variable is array | NONE\n"
+   },
+   "got": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't read \"a\": variable is array | NONE\n"
+   }
+  },
+  {
+   "fixture": "err-catch-code.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | NONE\n"
+   },
+   "got": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | NONE\n"
+   }
+  },
+  {
+   "fixture": "err-catch-code.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | TCL WRITE VARNAME\n"
+   },
+   "got": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | TCL WRITE VARNAME\n"
+   }
+  },
+  {
+   "fixture": "err-catch-code.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | TCL WRITE VARNAME\n"
+   },
+   "got": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | TCL WRITE VARNAME\n"
+   }
+  },
+  {
+   "fixture": "err-catch-code.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | TCL WRITE VARNAME\n"
+   },
+   "got": {
+    "exit": 3,
+    "stdout": "",
+    "stderr": "E: can't set \"a\": variable is array | TCL WRITE VARNAME\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $name\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p n\"\n    invoked from within\n\"puts [p n]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-proc.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "err-nonint-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   },
+   "got": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "expected integer but got \"abc\"\n    while executing\n\"incr $nm\"\n    invoked from within\n\"puts [incr $nm]\"\n    (file \"/home/user/audit/notes/release-2.2.8/validation/chunk-13/fx/err-nonint-top.tcl\" line 2)\n"
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} NONE\n{nonint2 n} 1 {expected integer but got \"abc\"} NONE\n{nonint3 n} 1 {expected integer but got \"xyz\"} NONE\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't read \"a\": variable is array} NONE\n{arrname2 a} 1 {can't read \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} NONE\nlitarr 1 {can't read \"a\": variable is array} NONE\n{amtwide n} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}\ntop-nonint 1 {expected integer but got \"abc\"} NONE\ntop-arr 1 {can't read \"a\": variable is array} NONE\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} NONE\n{nonint2 n} 1 {expected integer but got \"abc\"} NONE\n{nonint3 n} 1 {expected integer but got \"xyz\"} NONE\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't read \"a\": variable is array} NONE\n{arrname2 a} 1 {can't read \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} NONE\nlitarr 1 {can't read \"a\": variable is array} NONE\n{amtwide n} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}\ntop-nonint 1 {expected integer but got \"abc\"} NONE\ntop-arr 1 {can't read \"a\": variable is array} NONE\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} NONE\n{nonint2 n} 1 {expected integer but got \"abc\"} NONE\n{nonint3 n} 1 {expected integer but got \"xyz\"} NONE\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't read \"a\": variable is array} NONE\n{arrname2 a} 1 {can't read \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} NONE\nlitarr 1 {can't read \"a\": variable is array} NONE\n{amtwide n} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}\ntop-nonint 1 {expected integer but got \"abc\"} NONE\ntop-arr 1 {can't read \"a\": variable is array} NONE\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} NONE\n{nonint2 n} 1 {expected integer but got \"abc\"} NONE\n{nonint3 n} 1 {expected integer but got \"xyz\"} NONE\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't read \"a\": variable is array} NONE\n{arrname2 a} 1 {can't read \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} NONE\nlitarr 1 {can't read \"a\": variable is array} NONE\n{amtwide n} 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}\ntop-nonint 1 {expected integer but got \"abc\"} NONE\ntop-arr 1 {can't read \"a\": variable is array} NONE\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't set \"a\": variable is array} NONE\n{arrname2 a} 1 {can't set \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} NONE\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} NONE\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't set \"a\": variable is array} NONE\n{arrname2 a} 1 {can't set \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} NONE\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} NONE\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't set \"a\": variable is array} NONE\n{arrname2 a} 1 {can't set \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} NONE\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} NONE\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} NONE\n{arrname a} 1 {can't set \"a\": variable is array} NONE\n{arrname2 a} 1 {can't set \"a\": variable is array} NONE\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} NONE\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} NONE\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} NONE\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": false,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE INTEGER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": false,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE INTEGER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE INTEGER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "errors-caught.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{nonint n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint2 n} 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\n{nonint3 n} 1 {expected integer but got \"xyz\"} {TCL VALUE NUMBER}\n{nonintbare n} 1 {expected integer but got \"1.5\"} {TCL VALUE INTEGER}\n{arrname a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{arrname2 a} 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{elemOfScalar n} 1 {can't read \"n(k)\": variable isn't array} {TCL LOOKUP VARNAME n}\nlitnonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\nlitarr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\n{amtwide n} 0 100000000000000000000000 NONE\ntop-nonint 1 {expected integer but got \"abc\"} {TCL VALUE NUMBER}\ntop-arr 1 {can't set \"a\": variable is array} {TCL WRITE VARNAME}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 1 {can't read \"::ns::arr(new)\": no such element in array}\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 1 {can't read \"y\": no such variable}\n::ns::viavariable 0 141\n::ns::relative 0 1\n::ns::nsrel 0 142\nglobalel 1 {can't read \"garr(x)\": no such variable}\nwide 0 3000000043\ng 3000000043 v 142 arr {39 k} garr {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 1 {can't read \"::ns::arr(new)\": no such element in array}\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 1 {can't read \"y\": no such variable}\n::ns::viavariable 0 141\n::ns::relative 0 1\n::ns::nsrel 0 142\nglobalel 1 {can't read \"garr(x)\": no such variable}\nwide 0 3000000043\ng 3000000043 v 142 arr {39 k} garr {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 1 {can't read \"::ns::arr(new)\": no such element in array}\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 1 {can't read \"y\": no such variable}\n::ns::viavariable 0 141\n::ns::relative 0 1\n::ns::nsrel 0 142\nglobalel 1 {can't read \"garr(x)\": no such variable}\nwide 0 3000000043\ng 3000000043 v 142 arr {39 k} garr {}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 1 {can't read \"::ns::arr(new)\": no such element in array}\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 1 {can't read \"y\": no such variable}\n::ns::viavariable 0 141\n::ns::relative 0 1\n::ns::nsrel 0 142\nglobalel 1 {can't read \"garr(x)\": no such variable}\nwide 0 3000000043\ng 3000000043 v 142 arr {39 k} garr {}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-proc.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "viaglobal 0 41\nviaqual 0 43\nviansq 0 41\nviansarr 0 39\nviansnew 0 7\ncaller 0 {13 13}\ncaller2 0 {2 2}\ncaller3 0 {6 6}\ncaller4 0 {1 1}\n::ns::viavariable 0 141\n::ns::relative 0 0\n::ns::nsrel 0 142\nglobalel 0 1\nwide 0 3000000043\ng 3000000043 v 142 arr {39 7 k new} garr {x 1}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 1 {can't read \"::ns::arr(fresh)\": no such element in array}\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 1 {can't read \"::ns::arr(fresh)\": no such element in array}\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 1 {can't read \"::ns::arr(fresh)\": no such element in array}\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 1 {can't read \"::ns::arr(fresh)\": no such element in array}\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "global-top.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "qual 41 41\nqualel 43 43\nqualnew 0 1\nupvar0 43 43\ninns 44 44\ninns2 45 45\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-proc.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{app s} 0 abcd\n{appel a} 0 {xyz xyz}\n{appnew brand} 0 {q 1}\n{lap l} 0 {1 2 3}\n{lapel a} 0 {{p q} {p q}}\n{lapnew fresh} 0 {z z}\n{setv n} 0 {7 7}\n{setread n} 0 9\n{setel a} 0 {8 8}\n{setelread a} 0 3\n{bareapp s} 0 {ab c}\nglobalapp 0 {gx {gx y} {gx y}}\n{ie n} 0 1\n{ie zz} 0 0\n{ieel a} 0 {1 0}\nlitapp 0 {abcd {abcd e} {abcd e} f}\nliterr 0 1\n{apperr a} 0 {1 {can't set \"a\": variable is array}}\n{laperr a} 0 {1 {can't set \"a\": variable is array}}\n{seterr a} 0 {1 {can't set \"a\": variable is array}}\n{setreaderr nothere} 0 {1 {can't read \"nothere\": no such variable}}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "neighbours-top.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "app abcd abcd\nlap {abcd e} {abcd e}\nset z z\nsetread z\nappel xy {xy w} {xy w}\nie 1 1 0\nbare {z1 2}\napperr 0 {z1 2}\nseterr 1 {can't set \"a\": variable is array}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-proc.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "{ret1 n} 0 41\n{ret2 n 2} 0 42\n{ret2 n -7} 0 33\n{ret2 n 3000000000} 0 3000000040\n{retlit n} 0 37\n{retwide n} 0 3000000040\n{retbig n} 0 1040\n{setx n} 0 {41 41}\n{setx2 n 5} 0 {45 45}\n{setx2 n -100000} 0 {-99960 -99960}\n{bare n} 0 41\n{bare2 n 9} 0 49\n{quoted n} 0 41\ncmdname 0 41\ncounted 0 {42 {name amount} 42}\n{neg n} 0 -123\n{neg2 n} 0 -124\n{pos n} 0 132\n{pos2 n} 0 133\n{wideval n} 0 2147483648\n{wideval2 n} 0 9223372036854775806\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "8.4",
+   "mode": "exec",
+   "match": false,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide -1294967302 -1294967302\nsetbig -1294966302 -1294966302\nbare -1294966301\nbare2 -1294966305\ndynamt -1294966294 -1294966294\nquoted -1294966293 -1294966293\ncounted -1294966291 {name amount} -1294966291\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 1 {can't read \"brandnew\": no such variable}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 1 {can't read \"brandnew\": no such variable}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "8.4",
+   "mode": "source",
+   "match": false,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide -1294967302 -1294967302\nsetbig -1294966302 -1294966302\nbare -1294966301\nbare2 -1294966305\ndynamt -1294966294 -1294966294\nquoted -1294966293 -1294966293\ncounted -1294966291 {name amount} -1294966291\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 1 {can't read \"brandnew\": no such variable}\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 1 {can't read \"brandnew\": no such variable}\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "8.5",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "8.5",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "8.6",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "8.6",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "9.0",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "9.0",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "9.1",
+   "mode": "exec",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\n",
+    "stderr": ""
+   }
+  },
+  {
+   "fixture": "scalar-top.tcl",
+   "version": "9.1",
+   "mode": "source",
+   "match": true,
+   "expected": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   },
+   "got": {
+    "exit": 0,
+    "stdout": "ret 41\nsetx 42 42\nsetx2 44 44\nsetneg -6 -6\nsetwide 2999999994 2999999994\nsetbig 3000000994 3000000994\nbare 3000000995\nbare2 3000000991\ndynamt 3000001002 3000001002\nquoted 3000001003 3000001003\ncounted 3000001005 {name amount} 3000001005\nfresh 1 {can't read \"undefined\": no such variable}\ncreate 0 1\nsource-result 0 {}\n",
+    "stderr": ""
+   }
+  }
+ ],
+ "summary": {
+  "total": 135,
+  "match": 129,
+  "mismatch": 6
+ }
+}

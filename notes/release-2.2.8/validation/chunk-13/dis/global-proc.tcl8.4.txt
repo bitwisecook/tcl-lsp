@@ -1,0 +1,538 @@
+ByteCode ::top, 128 instructions, 264 bytes, 50 literals, 0 variables
+  Literals:
+    0: "g"
+    1: "40"
+    2: "namespace"
+    3: "eval"
+    4: "::ns"
+    5: "variable v 40; variable arr; array se..."
+    6: "::tcl::namespace::eval"
+    7: "proc"
+    8: "viaglobal"
+    9: ""
+    10: "global g; set nm g; return [incr $nm]"
+    11: "viaqual"
+    12: "set nm ::g; return [incr $nm 2]"
+    13: "viansq"
+    14: "set nm ::ns::v; return [incr $nm]"
+    15: "viansarr"
+    16: "set nm ::ns::arr(k); return [incr $nm..."
+    17: "viansnew"
+    18: "set nm ::ns::arr(new); return [incr $..."
+    19: "viaupvar"
+    20: "upvar 1 caller y; set nm y; return [i..."
+    21: "caller"
+    22: "set caller 10; set r [viaupvar]; list..."
+    23: "viaupvarname"
+    24: "v"
+    25: "upvar 1 $v y; set nm y; set x [incr $..."
+    26: "caller2"
+    27: "set q 1; list [viaupvarname q] $q"
+    28: "caller3"
+    29: "array set arr {e 5}; list [viaupvarna..."
+    30: "caller4"
+    31: "list [viaupvarname arr(nope)] [info e..."
+    32: "\n    proc viavariable {} {variable v..."
+    33: "globalel"
+    34: "global garr; set nm garr; return [inc..."
+    35: "wide"
+    36: "set nm ::g; return [incr $nm 3000000000]"
+    37: "foreach"
+    38: "call"
+    39: "\n    viaglobal viaqual viansq viansa..."
+    40: "\n    set status [catch $call result]..."
+    41: "puts"
+    42: "list"
+    43: "::ns::v"
+    44: "arr"
+    45: "lsort"
+    46: "array"
+    47: "get"
+    48: "::ns::arr"
+    49: "garr"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "g"
+    (2) push1 1	# "40"
+    (4) storeStk
+    (5) pop
+    (6) push1 2	# "namespace"
+    (8) push1 3	# "eval"
+    (10) push1 4	# "::ns"
+    (12) push1 5	# "variable v 40; variable arr; array se..."
+    (14) push1 6	# "::tcl::namespace::eval"
+    (16) invokeReplace 4 2
+  # cmd_end_0:
+    (22) pop
+    (23) push1 7	# "proc"
+    (25) push1 8	# "viaglobal"
+    (27) push1 9	# ""
+    (29) push1 10	# "global g; set nm g; return [incr $nm]"
+    (31) invokeStk1 4	# proc
+  # cmd_end_1:
+    (33) pop
+    (34) push1 7	# "proc"
+    (36) push1 11	# "viaqual"
+    (38) push1 9	# ""
+    (40) push1 12	# "set nm ::g; return [incr $nm 2]"
+    (42) invokeStk1 4	# proc
+  # cmd_end_2:
+    (44) pop
+    (45) push1 7	# "proc"
+    (47) push1 13	# "viansq"
+    (49) push1 9	# ""
+    (51) push1 14	# "set nm ::ns::v; return [incr $nm]"
+    (53) invokeStk1 4	# proc
+  # cmd_end_3:
+    (55) pop
+    (56) push1 7	# "proc"
+    (58) push1 15	# "viansarr"
+    (60) push1 9	# ""
+    (62) push1 16	# "set nm ::ns::arr(k); return [incr $nm..."
+    (64) invokeStk1 4	# proc
+  # cmd_end_4:
+    (66) pop
+    (67) push1 7	# "proc"
+    (69) push1 17	# "viansnew"
+    (71) push1 9	# ""
+    (73) push1 18	# "set nm ::ns::arr(new); return [incr $..."
+    (75) invokeStk1 4	# proc
+  # cmd_end_5:
+    (77) pop
+    (78) push1 7	# "proc"
+    (80) push1 19	# "viaupvar"
+    (82) push1 9	# ""
+    (84) push1 20	# "upvar 1 caller y; set nm y; return [i..."
+    (86) invokeStk1 4	# proc
+  # cmd_end_6:
+    (88) pop
+    (89) push1 7	# "proc"
+    (91) push1 21	# "caller"
+    (93) push1 9	# ""
+    (95) push1 22	# "set caller 10; set r [viaupvar]; list..."
+    (97) invokeStk1 4	# proc
+  # cmd_end_7:
+    (99) pop
+    (100) push1 7	# "proc"
+    (102) push1 23	# "viaupvarname"
+    (104) push1 24	# "v"
+    (106) push1 25	# "upvar 1 $v y; set nm y; set x [incr $..."
+    (108) invokeStk1 4	# proc
+  # cmd_end_8:
+    (110) pop
+    (111) push1 7	# "proc"
+    (113) push1 26	# "caller2"
+    (115) push1 9	# ""
+    (117) push1 27	# "set q 1; list [viaupvarname q] $q"
+    (119) invokeStk1 4	# proc
+  # cmd_end_9:
+    (121) pop
+    (122) push1 7	# "proc"
+    (124) push1 28	# "caller3"
+    (126) push1 9	# ""
+    (128) push1 29	# "array set arr {e 5}; list [viaupvarna..."
+    (130) invokeStk1 4	# proc
+  # cmd_end_10:
+    (132) pop
+    (133) push1 7	# "proc"
+    (135) push1 30	# "caller4"
+    (137) push1 9	# ""
+    (139) push1 31	# "list [viaupvarname arr(nope)] [info e..."
+    (141) invokeStk1 4	# proc
+  # cmd_end_11:
+    (143) pop
+    (144) push1 2	# "namespace"
+    (146) push1 3	# "eval"
+    (148) push1 4	# "::ns"
+    (150) push1 32	# "\n    proc viavariable {} {variable v..."
+    (152) push1 6	# "::tcl::namespace::eval"
+    (154) invokeReplace 4 2
+  # cmd_end_12:
+    (160) pop
+    (161) push1 7	# "proc"
+    (163) push1 33	# "globalel"
+    (165) push1 9	# ""
+    (167) push1 34	# "global garr; set nm garr; return [inc..."
+    (169) invokeStk1 4	# proc
+  # cmd_end_13:
+    (171) pop
+    (172) push1 7	# "proc"
+    (174) push1 35	# "wide"
+    (176) push1 9	# ""
+    (178) push1 36	# "set nm ::g; return [incr $nm 3000000000]"
+    (180) invokeStk1 4	# proc
+  # cmd_end_14:
+    (182) pop
+  # cmd_end_15:
+  # cmd_end_16:
+    (183) push1 37	# "foreach"
+    (185) push1 38	# "call"
+    (187) push1 39	# "\n    viaglobal viaqual viansq viansa..."
+    (189) push1 40	# "\n    set status [catch $call result]..."
+    (191) invokeStk1 4	# foreach
+  # cmd_end_17:
+    (193) pop
+    (194) push1 41	# "puts"
+    (196) push1 42	# "list"
+    (198) push1 0	# "g"
+    (200) push1 0	# "g"
+    (202) loadStk
+    (203) push1 24	# "v"
+    (205) push1 43	# "::ns::v"
+    (207) loadStk
+    (208) push1 44	# "arr"
+    (210) startCommand +30 1	# next cmd at pc 240, 1 cmds start here
+    (219) push1 45	# "lsort"
+    (221) startCommand +17 1	# next cmd at pc 238, 1 cmds start here
+    (230) push1 46	# "array"
+    (232) push1 47	# "get"
+    (234) push1 48	# "::ns::arr"
+    (236) invokeStk1 3
+  # cmd_end_20:
+    (238) invokeStk1 2
+  # cmd_end_19:
+    (240) push1 49	# "garr"
+    (242) startCommand +17 1	# next cmd at pc 259, 1 cmds start here
+    (251) push1 46	# "array"
+    (253) push1 47	# "get"
+    (255) push1 49	# "garr"
+    (257) invokeStk1 3
+  # cmd_end_21:
+    (259) invokeStk1 9
+    (261) invokeStk1 2	# puts
+  # cmd_end_18:
+  # exit_2:
+    (263) done
+
+ByteCode ::caller, 14 instructions, 39 bytes, 3 literals, 2 variables
+  Literals:
+    0: "10"
+    1: "viaupvar"
+    2: "list"
+  Local variables:
+    %v0: "caller"
+    %v1: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "10"
+    (2) storeScalar1 %v0	# var "caller"
+    (4) pop
+  # cmd_end_0:
+  # cmd_end_1:
+    (5) startCommand +15 1	# next cmd at pc 20, 1 cmds start here
+    (14) push1 1	# "viaupvar"
+    (16) invokeStk1 1
+    (18) storeScalar1 %v1	# var "r"
+  # cmd_end_2:
+    (20) pop
+    (21) startCommand +17 1	# next cmd at pc 38, 1 cmds start here
+    (30) push1 2	# "list"
+    (32) loadScalar1 %v1	# var "r"
+    (34) loadScalar1 %v0	# var "caller"
+    (36) invokeStk1 3	# list
+  # cmd_end_3:
+  # exit_2:
+    (38) done
+
+ByteCode ::caller2, 11 instructions, 27 bytes, 4 literals, 1 variables
+  Literals:
+    0: "1"
+    1: "list"
+    2: "viaupvarname"
+    3: "q"
+  Local variables:
+    %v0: "q"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v0	# var "q"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +21 1	# next cmd at pc 26, 1 cmds start here
+    (14) push1 1	# "list"
+    (16) push1 2	# "viaupvarname"
+    (18) push1 3	# "q"
+    (20) invokeStk1 2
+    (22) loadScalar1 %v0	# var "q"
+    (24) invokeStk1 3	# list
+  # cmd_end_1:
+  # exit_2:
+    (26) done
+
+ByteCode ::caller3, 15 instructions, 35 bytes, 8 literals, 1 variables
+  Literals:
+    0: "array"
+    1: "set"
+    2: "arr"
+    3: "e 5"
+    4: "list"
+    5: "viaupvarname"
+    6: "arr(e)"
+    7: "e"
+  Local variables:
+    %v0: "arr"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "array"
+    (2) push1 1	# "set"
+    (4) push1 2	# "arr"
+    (6) push1 3	# "e 5"
+    (8) invokeStk1 4	# array
+    (10) pop
+  # cmd_end_0:
+    (11) startCommand +23 1	# next cmd at pc 34, 1 cmds start here
+    (20) push1 4	# "list"
+    (22) push1 5	# "viaupvarname"
+    (24) push1 6	# "arr(e)"
+    (26) invokeStk1 2
+    (28) push1 7	# "e"
+    (30) loadArray1 %v0	# var "arr"
+    (32) invokeStk1 3	# list
+  # cmd_end_1:
+  # exit_2:
+    (34) done
+
+ByteCode ::caller4, 9 instructions, 27 bytes, 4 literals, 1 variables
+  Literals:
+    0: "list"
+    1: "viaupvarname"
+    2: "arr(nope)"
+    3: "nope"
+  Local variables:
+    %v0: "arr"
+  Instructions:
+  # entry_1:
+    (0) startCommand +26 1	# next cmd at pc 26, 1 cmds start here
+    (9) push1 0	# "list"
+    (11) push1 1	# "viaupvarname"
+    (13) push1 2	# "arr(nope)"
+    (15) invokeStk1 2
+    (17) push1 3	# "nope"
+    (19) existArray %v0	# var "arr"
+    (24) invokeStk1 3	# list
+  # cmd_end_0:
+  # exit_2:
+    (26) done
+
+ByteCode ::globalel, 18 instructions, 46 bytes, 4 literals, 2 variables
+  Literals:
+    0: "::"
+    1: "garr"
+    2: ""
+    3: "(x)"
+  Local variables:
+    %v0: "garr"
+    %v1: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::"
+    (2) push1 1	# "garr"
+    (4) nsupvar %v0	# var "garr"
+    (9) pop
+    (10) nop
+    (11) nop
+    (12) nop
+    (13) startCommand +13 1	# next cmd at pc 26, 1 cmds start here
+    (22) push1 1	# "garr"
+    (24) storeScalar1 %v1	# var "nm"
+  # cmd_end_0:
+    (26) pop
+  # cmd_end_1:
+    (27) startCommand +18 2	# next cmd at pc 45, 2 cmds start here
+    (36) loadScalar1 %v1	# var "nm"
+    (38) push1 3	# "(x)"
+    (40) strcat 2
+    (42) incrStkImm +1
+    (44) done
+  # ret_end_2:
+    (45) done
+
+ByteCode ::viaglobal, 16 instructions, 42 bytes, 3 literals, 2 variables
+  Literals:
+    0: "::"
+    1: "g"
+    2: ""
+  Local variables:
+    %v0: "g"
+    %v1: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::"
+    (2) push1 1	# "g"
+    (4) nsupvar %v0	# var "g"
+    (9) pop
+    (10) nop
+    (11) nop
+    (12) nop
+    (13) startCommand +13 1	# next cmd at pc 26, 1 cmds start here
+    (22) push1 1	# "g"
+    (24) storeScalar1 %v1	# var "nm"
+  # cmd_end_0:
+    (26) pop
+  # cmd_end_1:
+    (27) startCommand +14 2	# next cmd at pc 41, 2 cmds start here
+    (36) loadScalar1 %v1	# var "nm"
+    (38) incrStkImm +1
+    (40) done
+  # ret_end_2:
+    (41) done
+
+ByteCode ::viansarr, 8 instructions, 20 bytes, 1 literals, 1 variables
+  Literals:
+    0: "::ns::arr(k)"
+  Local variables:
+    %v0: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::ns::arr(k)"
+    (2) storeScalar1 %v0	# var "nm"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +14 2	# next cmd at pc 19, 2 cmds start here
+    (14) loadScalar1 %v0	# var "nm"
+    (16) incrStkImm -1
+    (18) done
+  # ret_end_1:
+    (19) done
+
+ByteCode ::viansnew, 8 instructions, 20 bytes, 1 literals, 1 variables
+  Literals:
+    0: "::ns::arr(new)"
+  Local variables:
+    %v0: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::ns::arr(new)"
+    (2) storeScalar1 %v0	# var "nm"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +14 2	# next cmd at pc 19, 2 cmds start here
+    (14) loadScalar1 %v0	# var "nm"
+    (16) incrStkImm +7
+    (18) done
+  # ret_end_1:
+    (19) done
+
+ByteCode ::viansq, 8 instructions, 20 bytes, 1 literals, 1 variables
+  Literals:
+    0: "::ns::v"
+  Local variables:
+    %v0: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::ns::v"
+    (2) storeScalar1 %v0	# var "nm"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +14 2	# next cmd at pc 19, 2 cmds start here
+    (14) loadScalar1 %v0	# var "nm"
+    (16) incrStkImm +1
+    (18) done
+  # ret_end_1:
+    (19) done
+
+ByteCode ::viaqual, 8 instructions, 20 bytes, 1 literals, 1 variables
+  Literals:
+    0: "::g"
+  Local variables:
+    %v0: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::g"
+    (2) storeScalar1 %v0	# var "nm"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +14 2	# next cmd at pc 19, 2 cmds start here
+    (14) loadScalar1 %v0	# var "nm"
+    (16) incrStkImm +2
+    (18) done
+  # ret_end_1:
+    (19) done
+
+ByteCode ::viaupvar, 16 instructions, 42 bytes, 4 literals, 2 variables
+  Literals:
+    0: "1"
+    1: "caller"
+    2: ""
+    3: "y"
+  Local variables:
+    %v0: "y"
+    %v1: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) push1 1	# "caller"
+    (4) upvar %v0	# var "y"
+    (9) pop
+    (10) nop
+    (11) nop
+    (12) nop
+    (13) startCommand +13 1	# next cmd at pc 26, 1 cmds start here
+    (22) push1 3	# "y"
+    (24) storeScalar1 %v1	# var "nm"
+  # cmd_end_0:
+    (26) pop
+  # cmd_end_1:
+    (27) startCommand +14 2	# next cmd at pc 41, 2 cmds start here
+    (36) loadScalar1 %v1	# var "nm"
+    (38) incrStkImm +3
+    (40) done
+  # ret_end_2:
+    (41) done
+
+ByteCode ::viaupvarname, 20 instructions, 56 bytes, 3 literals, 4 variables
+  Literals:
+    0: "1"
+    1: ""
+    2: "y"
+  Local variables:
+    %v0: "v"
+    %v1: "y"
+    %v2: "nm"
+    %v3: "x"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) loadScalar1 %v0	# var "v"
+    (4) upvar %v1	# var "y"
+    (9) pop
+    (10) nop
+    (11) nop
+    (12) nop
+    (13) startCommand +13 1	# next cmd at pc 26, 1 cmds start here
+    (22) push1 2	# "y"
+    (24) storeScalar1 %v2	# var "nm"
+  # cmd_end_0:
+    (26) pop
+  # cmd_end_1:
+    (27) startCommand +15 1	# next cmd at pc 42, 1 cmds start here
+    (36) loadScalar1 %v2	# var "nm"
+    (38) incrStkImm +1
+    (40) storeScalar1 %v3	# var "x"
+  # cmd_end_2:
+    (42) pop
+    (43) startCommand +12 1	# next cmd at pc 55, 1 cmds start here
+    (52) loadScalar1 %v3	# var "x"
+    (54) done
+  # ret_end_3:
+    (55) done
+
+ByteCode ::wide, 9 instructions, 21 bytes, 2 literals, 1 variables
+  Literals:
+    0: "::g"
+    1: "3000000000"
+  Local variables:
+    %v0: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::g"
+    (2) storeScalar1 %v0	# var "nm"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +15 2	# next cmd at pc 20, 2 cmds start here
+    (14) loadScalar1 %v0	# var "nm"
+    (16) push1 1	# "3000000000"
+    (18) incrStk
+    (19) done
+  # ret_end_1:
+    (20) done

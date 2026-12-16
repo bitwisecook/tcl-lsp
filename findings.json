@@ -2198,5 +2198,40 @@
     "status": "reproduced",
     "title": "Hover and definition show the old name after a qualified `rename`",
     "evidence": "After `rename ::n::format ::n::fmt2`, hover on `fmt2` at LSP 5:25 (0-based) shows `proc ::n::format {args}`; expected `::n::fmt2`. Diagnostics are correct. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
+  },
+  {
+    "key": "C253",
+    "github_issue": 3071,
+    "status": "reproduced",
+    "title": "Tcl 8.4: TclVM top-level `incr` does not wrap at 32 bits",
+    "evidence": "`set n 40; incr n; incr n 3000000000; puts $n`: tclsh8.4 `-1294967255`, TclVM `3000000041`. Inside a proc both give `3000000041`. Possibly shares a cause with C167/C61 (#2933). Found by the steward's independent chunk 13 validation on clean `rust` `8fd3a919`; present on the pre-#3063 first parent too. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+  },
+  {
+    "key": "C254",
+    "github_issue": 3071,
+    "status": "reproduced",
+    "title": "Tcl 8.6: TclVM non-integer `incr` errorCode is `TCL VALUE NUMBER`, C Tcl gives `TCL VALUE INTEGER`",
+    "evidence": "`set n abc; catch {incr n}; puts $::errorCode` on every path; 8.5, 9.0 and 9.1 match. Found by the steward's independent chunk 13 validation on clean `rust` `8fd3a919`; present on the pre-#3063 first parent too. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+  },
+  {
+    "key": "C255",
+    "github_issue": 3071,
+    "status": "reproduced",
+    "title": "Tcl 8.4: TclVM errorInfo for `incr` of a literal missing array element adds an extra frame",
+    "evidence": "`proc q {} {incr a(k)}; q`: TclVM adds `(reading value of variable to increment)` and `invoked from within`; tclsh8.4 prints `while executing`. Found by the steward's independent chunk 13 validation on clean `rust` `8fd3a919`; present on the pre-#3063 first parent too. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+  },
+  {
+    "key": "C256",
+    "github_issue": 3071,
+    "status": "reproduced",
+    "title": "Tcl 8.4: TclVM invalid-octal `incr` amount drops the ` (looks like invalid octal number)` suffix",
+    "evidence": "`proc l {} {set n 1; incr n 08}; catch l r; puts $r`. Found by the steward's independent chunk 13 validation on clean `rust` `8fd3a919`; present on the pre-#3063 first parent too. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+  },
+  {
+    "key": "C257",
+    "github_issue": 3071,
+    "status": "reproduced",
+    "title": "Literal value-position `[incr a(k)]` compiles to `incrScalarImm` on a local named `a(k)`, C Tcl uses `incrArrayImm`",
+    "evidence": "Bytecode only; `info locals`, `upvar 0 a(k)`, `unset a` and a missing element all match. Found by the steward's independent chunk 13 validation on clean `rust` `8fd3a919`; present on the pre-#3063 first parent too. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
   }
 ]

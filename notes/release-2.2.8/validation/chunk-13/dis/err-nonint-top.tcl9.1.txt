@@ -1,0 +1,29 @@
+ByteCode ::top, 16 instructions, 60 bytes, 5 literals, 0 variables
+  Literals:
+    0: "n"
+    1: "abc"
+    2: "nm"
+    3: "puts"
+    4: "incr"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "n"
+    (5) push 1	# "abc"
+    (10) storeStk
+    (11) pop
+    (12) startCommand +20 1	# next cmd at pc 32, 1 cmds start here
+    (21) push 2	# "nm"
+    (26) push 0	# "n"
+    (31) storeStk
+  # cmd_end_0:
+    (32) pop
+  # cmd_end_1:
+    (33) push 3	# "puts"
+    (38) push 4	# "incr"
+    (43) push 2	# "nm"
+    (48) loadStk
+    (49) invokeStk 2
+    (54) invokeStk 2	# puts
+  # cmd_end_2:
+  # exit_2:
+    (59) done

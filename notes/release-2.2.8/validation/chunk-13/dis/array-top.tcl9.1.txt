@@ -1,0 +1,217 @@
+ByteCode ::top, 148 instructions, 634 bytes, 34 literals, 0 variables
+  Literals:
+    0: "a"
+    1: "k"
+    2: "40"
+    3: "name"
+    4: "ref"
+    5: "a(k)"
+    6: "puts"
+    7: "list"
+    8: "elem"
+    9: "(k)"
+    10: "elem2"
+    11: "x"
+    12: "a("
+    13: ")"
+    14: "key"
+    15: "3000000000"
+    16: "whole"
+    17: "incr"
+    18: "${name}(k)"
+    19: "2"
+    20: "bare"
+    21: "missing"
+    22: "catch"
+    23: "{incr ${name}(new)}"
+    24: "r"
+    25: "lsort"
+    26: "::tcl::array::names"
+    27: "ref2"
+    28: "c(z)"
+    29: "newarr"
+    30: "{incr $ref2 4}"
+    31: "array"
+    32: "exists"
+    33: "c"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "a"
+    (5) push 1	# "k"
+    (10) push 2	# "40"
+    (15) storeArrayStk
+    (16) pop
+    (17) startCommand +20 1	# next cmd at pc 37, 1 cmds start here
+    (26) push 3	# "name"
+    (31) push 0	# "a"
+    (36) storeStk
+  # cmd_end_0:
+    (37) pop
+    (38) startCommand +20 1	# next cmd at pc 58, 1 cmds start here
+    (47) push 1	# "k"
+    (52) push 1	# "k"
+    (57) storeStk
+  # cmd_end_1:
+    (58) pop
+    (59) startCommand +20 1	# next cmd at pc 79, 1 cmds start here
+    (68) push 4	# "ref"
+    (73) push 5	# "a(k)"
+    (78) storeStk
+  # cmd_end_2:
+    (79) pop
+  # cmd_end_3:
+    (80) push 6	# "puts"
+    (85) push 7	# "list"
+    (90) push 8	# "elem"
+    (95) startCommand +24 1	# next cmd at pc 119, 1 cmds start here
+    (104) push 3	# "name"
+    (109) loadStk
+    (110) push 9	# "(k)"
+    (115) strcat 2
+    (117) incrStkImm +1
+  # cmd_end_5:
+    (119) push 0	# "a"
+    (124) push 1	# "k"
+    (129) loadArrayStk
+    (130) invokeStk 4
+    (135) invokeStk 2	# puts
+  # cmd_end_4:
+    (140) pop
+  # cmd_end_6:
+    (141) push 6	# "puts"
+    (146) push 7	# "list"
+    (151) push 10	# "elem2"
+    (156) startCommand +24 1	# next cmd at pc 180, 1 cmds start here
+    (165) push 3	# "name"
+    (170) loadStk
+    (171) push 9	# "(k)"
+    (176) strcat 2
+    (178) incrStkImm -3
+  # cmd_end_8:
+    (180) push 0	# "a"
+    (185) push 1	# "k"
+    (190) loadArrayStk
+    (191) invokeStk 4
+    (196) invokeStk 2	# puts
+  # cmd_end_7:
+    (201) pop
+  # cmd_end_10:
+  # cmd_end_9:
+    (202) startCommand +35 1	# next cmd at pc 237, 1 cmds start here
+    (211) push 11	# "x"
+    (216) push 12	# "a("
+    (221) push 1	# "k"
+    (226) loadStk
+    (227) push 13	# ")"
+    (232) strcat 3
+    (234) incrStkImm +1
+    (236) storeStk
+  # cmd_end_11:
+    (237) pop
+    (238) push 6	# "puts"
+    (243) push 7	# "list"
+    (248) push 14	# "key"
+    (253) push 11	# "x"
+    (258) loadStk
+    (259) push 0	# "a"
+    (264) push 1	# "k"
+    (269) loadArrayStk
+    (270) invokeStk 4
+    (275) invokeStk 2	# puts
+  # cmd_end_12:
+    (280) pop
+  # cmd_end_13:
+    (281) startCommand +27 1	# next cmd at pc 308, 1 cmds start here
+    (290) push 11	# "x"
+    (295) push 4	# "ref"
+    (300) loadStk
+    (301) push 15	# "3000000000"
+    (306) incrStk
+    (307) storeStk
+  # cmd_end_14:
+    (308) pop
+    (309) push 6	# "puts"
+    (314) push 7	# "list"
+    (319) push 16	# "whole"
+    (324) push 11	# "x"
+    (329) loadStk
+    (330) push 0	# "a"
+    (335) push 1	# "k"
+    (340) loadArrayStk
+    (341) invokeStk 4
+    (346) invokeStk 2	# puts
+  # cmd_end_15:
+    (351) pop
+    (352) push 17	# "incr"
+    (357) push 18	# "${name}(k)"
+    (362) push 19	# "2"
+    (367) invokeStk 3	# incr
+  # cmd_end_16:
+    (372) pop
+  # cmd_end_17:
+    (373) push 6	# "puts"
+    (378) push 7	# "list"
+    (383) push 20	# "bare"
+    (388) push 0	# "a"
+    (393) push 1	# "k"
+    (398) loadArrayStk
+    (399) invokeStk 3
+    (404) invokeStk 2	# puts
+  # cmd_end_18:
+    (409) pop
+  # cmd_end_19:
+    (410) push 6	# "puts"
+    (415) push 7	# "list"
+    (420) push 21	# "missing"
+    (425) startCommand +29 1	# next cmd at pc 454, 1 cmds start here
+    (434) push 22	# "catch"
+    (439) push 23	# "{incr ${name}(new)}"
+    (444) push 24	# "r"
+    (449) invokeStk 3
+  # cmd_end_21:
+    (454) push 24	# "r"
+    (459) loadStk
+    (460) startCommand +52 1	# next cmd at pc 512, 1 cmds start here
+    (469) push 25	# "lsort"
+    (474) startCommand +33 1	# next cmd at pc 507, 1 cmds start here
+    (483) startCommand +24 1	# next cmd at pc 507, 1 cmds start here
+    (492) push 26	# "::tcl::array::names"
+    (497) push 0	# "a"
+    (502) invokeStk 2
+  # cmd_end_23:
+  # subcmd_end_24:
+    (507) invokeStk 2
+  # cmd_end_22:
+    (512) invokeStk 5
+    (517) invokeStk 2	# puts
+  # cmd_end_20:
+    (522) pop
+    (523) startCommand +20 1	# next cmd at pc 543, 1 cmds start here
+    (532) push 27	# "ref2"
+    (537) push 28	# "c(z)"
+    (542) storeStk
+  # cmd_end_25:
+    (543) pop
+  # cmd_end_26:
+    (544) push 6	# "puts"
+    (549) push 7	# "list"
+    (554) push 29	# "newarr"
+    (559) startCommand +29 1	# next cmd at pc 588, 1 cmds start here
+    (568) push 22	# "catch"
+    (573) push 30	# "{incr $ref2 4}"
+    (578) push 24	# "r"
+    (583) invokeStk 3
+  # cmd_end_28:
+    (588) push 24	# "r"
+    (593) loadStk
+    (594) startCommand +29 1	# next cmd at pc 623, 1 cmds start here
+    (603) push 31	# "array"
+    (608) push 32	# "exists"
+    (613) push 33	# "c"
+    (618) invokeStk 3
+  # cmd_end_29:
+    (623) invokeStk 5
+    (628) invokeStk 2	# puts
+  # cmd_end_27:
+  # exit_2:
+    (633) done

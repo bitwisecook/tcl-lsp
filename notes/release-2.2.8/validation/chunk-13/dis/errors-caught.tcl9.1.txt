@@ -1,0 +1,454 @@
+ByteCode ::top, 133 instructions, 577 bytes, 45 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "nonint"
+    2: "name"
+    3: "set n abc; return [incr $name]"
+    4: "nonint2"
+    5: "set n abc; set x [incr $name 2]; retu..."
+    6: "nonint3"
+    7: "set n 4; return [incr $name xyz]"
+    8: "nonintbare"
+    9: "set n 1.5; incr $name; return ok"
+    10: "arrname"
+    11: "set a(k) 1; return [incr $name]"
+    12: "arrname2"
+    13: "set a(k) 1; incr $name 2; return ok"
+    14: "elemOfScalar"
+    15: "set n 1; return [incr ${name}(k)]"
+    16: "litnonint"
+    17: ""
+    18: "set n abc; return [incr n]"
+    19: "litarr"
+    20: "set a(k) 1; return [incr a]"
+    21: "amtwide"
+    22: "set n 1; return [incr $name 999999999..."
+    23: "readonly"
+    24: "set nm ::tcl_patchLevel; return [catc..."
+    25: "foreach"
+    26: "call"
+    27: "\n    {nonint n} {nonint2 n} {nonint3..."
+    28: "\n    set ::errorCode NONE\n    set s..."
+    29: "n"
+    30: "abc"
+    31: "nm"
+    32: "::errorCode"
+    33: "NONE"
+    34: "puts"
+    35: "list"
+    36: "top-nonint"
+    37: "catch"
+    38: "{puts [incr $nm]}"
+    39: "r"
+    40: "a"
+    41: "k"
+    42: "1"
+    43: "top-arr"
+    44: "{set x [incr $nm]}"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "proc"
+    (5) push 1	# "nonint"
+    (10) push 2	# "name"
+    (15) push 3	# "set n abc; return [incr $name]"
+    (20) invokeStk 4	# proc
+    (25) pop
+    (26) push 0	# "proc"
+    (31) push 4	# "nonint2"
+    (36) push 2	# "name"
+    (41) push 5	# "set n abc; set x [incr $name 2]; retu..."
+    (46) invokeStk 4	# proc
+  # cmd_end_0:
+    (51) pop
+    (52) push 0	# "proc"
+    (57) push 6	# "nonint3"
+    (62) push 2	# "name"
+    (67) push 7	# "set n 4; return [incr $name xyz]"
+    (72) invokeStk 4	# proc
+  # cmd_end_1:
+    (77) pop
+    (78) push 0	# "proc"
+    (83) push 8	# "nonintbare"
+    (88) push 2	# "name"
+    (93) push 9	# "set n 1.5; incr $name; return ok"
+    (98) invokeStk 4	# proc
+  # cmd_end_2:
+    (103) pop
+    (104) push 0	# "proc"
+    (109) push 10	# "arrname"
+    (114) push 2	# "name"
+    (119) push 11	# "set a(k) 1; return [incr $name]"
+    (124) invokeStk 4	# proc
+  # cmd_end_3:
+    (129) pop
+    (130) push 0	# "proc"
+    (135) push 12	# "arrname2"
+    (140) push 2	# "name"
+    (145) push 13	# "set a(k) 1; incr $name 2; return ok"
+    (150) invokeStk 4	# proc
+  # cmd_end_4:
+    (155) pop
+    (156) push 0	# "proc"
+    (161) push 14	# "elemOfScalar"
+    (166) push 2	# "name"
+    (171) push 15	# "set n 1; return [incr ${name}(k)]"
+    (176) invokeStk 4	# proc
+  # cmd_end_5:
+    (181) pop
+    (182) push 0	# "proc"
+    (187) push 16	# "litnonint"
+    (192) push 17	# ""
+    (197) push 18	# "set n abc; return [incr n]"
+    (202) invokeStk 4	# proc
+  # cmd_end_6:
+    (207) pop
+    (208) push 0	# "proc"
+    (213) push 19	# "litarr"
+    (218) push 17	# ""
+    (223) push 20	# "set a(k) 1; return [incr a]"
+    (228) invokeStk 4	# proc
+  # cmd_end_7:
+    (233) pop
+    (234) push 0	# "proc"
+    (239) push 21	# "amtwide"
+    (244) push 2	# "name"
+    (249) push 22	# "set n 1; return [incr $name 999999999..."
+    (254) invokeStk 4	# proc
+  # cmd_end_8:
+    (259) pop
+    (260) push 0	# "proc"
+    (265) push 23	# "readonly"
+    (270) push 17	# ""
+    (275) push 24	# "set nm ::tcl_patchLevel; return [catc..."
+    (280) invokeStk 4	# proc
+  # cmd_end_9:
+    (285) pop
+  # cmd_end_10:
+  # cmd_end_11:
+    (286) push 25	# "foreach"
+    (291) push 26	# "call"
+    (296) push 27	# "\n    {nonint n} {nonint2 n} {nonint3..."
+    (301) push 28	# "\n    set ::errorCode NONE\n    set s..."
+    (306) invokeStk 4	# foreach
+  # cmd_end_12:
+    (311) pop
+    (312) startCommand +20 1	# next cmd at pc 332, 1 cmds start here
+    (321) push 29	# "n"
+    (326) push 30	# "abc"
+    (331) storeStk
+  # cmd_end_13:
+    (332) pop
+    (333) startCommand +20 1	# next cmd at pc 353, 1 cmds start here
+    (342) push 31	# "nm"
+    (347) push 29	# "n"
+    (352) storeStk
+  # cmd_end_14:
+    (353) pop
+    (354) startCommand +20 1	# next cmd at pc 374, 1 cmds start here
+    (363) push 32	# "::errorCode"
+    (368) push 33	# "NONE"
+    (373) storeStk
+  # cmd_end_15:
+    (374) pop
+  # cmd_end_16:
+    (375) push 34	# "puts"
+    (380) push 35	# "list"
+    (385) push 36	# "top-nonint"
+    (390) startCommand +29 1	# next cmd at pc 419, 1 cmds start here
+    (399) push 37	# "catch"
+    (404) push 38	# "{puts [incr $nm]}"
+    (409) push 39	# "r"
+    (414) invokeStk 3
+  # cmd_end_18:
+    (419) push 39	# "r"
+    (424) loadStk
+    (425) push 32	# "::errorCode"
+    (430) loadStk
+    (431) invokeStk 5
+    (436) invokeStk 2	# puts
+  # cmd_end_17:
+    (441) pop
+    (442) startCommand +25 1	# next cmd at pc 467, 1 cmds start here
+    (451) push 40	# "a"
+    (456) push 41	# "k"
+    (461) push 42	# "1"
+    (466) storeArrayStk
+  # cmd_end_19:
+    (467) pop
+    (468) startCommand +20 1	# next cmd at pc 488, 1 cmds start here
+    (477) push 31	# "nm"
+    (482) push 40	# "a"
+    (487) storeStk
+  # cmd_end_20:
+    (488) pop
+    (489) startCommand +20 1	# next cmd at pc 509, 1 cmds start here
+    (498) push 32	# "::errorCode"
+    (503) push 33	# "NONE"
+    (508) storeStk
+  # cmd_end_21:
+    (509) pop
+  # cmd_end_22:
+    (510) push 34	# "puts"
+    (515) push 35	# "list"
+    (520) push 43	# "top-arr"
+    (525) startCommand +29 1	# next cmd at pc 554, 1 cmds start here
+    (534) push 37	# "catch"
+    (539) push 44	# "{set x [incr $nm]}"
+    (544) push 39	# "r"
+    (549) invokeStk 3
+  # cmd_end_24:
+    (554) push 39	# "r"
+    (559) loadStk
+    (560) push 32	# "::errorCode"
+    (565) loadStk
+    (566) invokeStk 5
+    (571) invokeStk 2	# puts
+  # cmd_end_23:
+  # exit_2:
+    (576) done
+
+ByteCode ::amtwide, 8 instructions, 24 bytes, 2 literals, 2 variables
+  Literals:
+    0: "1"
+    1: "99999999999999999999999"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "1"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) loadScalar %v0	# var "name"
+    (16) push 1	# "99999999999999999999999"
+    (21) incrStk
+    (22) done
+  # ret_end_1:
+    (23) done
+
+ByteCode ::arrname, 8 instructions, 25 bytes, 2 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "1"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "k"
+    (5) push 1	# "1"
+    (10) storeArray %v1	# var "a"
+    (15) pop
+  # cmd_end_0:
+    (16) loadScalar %v0	# var "name"
+    (21) incrStkImm +1
+    (23) done
+  # ret_end_1:
+    (24) done
+
+ByteCode ::arrname2, 14 instructions, 62 bytes, 5 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "incr"
+    3: "2"
+    4: "ok"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "k"
+    (5) push 1	# "1"
+    (10) storeArray %v1	# var "a"
+    (15) pop
+    (16) startCommand +29 1	# next cmd at pc 45, 1 cmds start here
+    (25) push 2	# "incr"
+    (30) loadScalar %v0	# var "name"
+    (35) push 3	# "2"
+    (40) invokeStk 3	# incr
+  # cmd_end_0:
+    (45) pop
+  # cmd_end_1:
+    (46) startCommand +15 1	# next cmd at pc 61, 1 cmds start here
+    (55) push 4	# "ok"
+    (60) done
+  # ret_end_2:
+    (61) done
+
+ByteCode ::elemOfScalar, 9 instructions, 27 bytes, 2 literals, 2 variables
+  Literals:
+    0: "1"
+    1: "(k)"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "1"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) loadScalar %v0	# var "name"
+    (16) push 1	# "(k)"
+    (21) strcat 2
+    (23) incrStkImm +1
+    (25) done
+  # ret_end_1:
+    (26) done
+
+ByteCode ::litarr, 7 instructions, 24 bytes, 2 literals, 1 variables
+  Literals:
+    0: "k"
+    1: "1"
+  Local variables:
+    %v0: "a"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "k"
+    (5) push 1	# "1"
+    (10) storeArray %v0	# var "a"
+    (15) pop
+  # cmd_end_0:
+    (16) incrScalarImm %v0 +1	# var "a"
+    (22) done
+  # ret_end_1:
+    (23) done
+
+ByteCode ::litnonint, 6 instructions, 19 bytes, 1 literals, 1 variables
+  Literals:
+    0: "abc"
+  Local variables:
+    %v0: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "abc"
+    (5) storeScalar %v0	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) incrScalarImm %v0 +1	# var "n"
+    (17) done
+  # ret_end_1:
+    (18) done
+
+ByteCode ::nonint, 7 instructions, 20 bytes, 1 literals, 2 variables
+  Literals:
+    0: "abc"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "abc"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) loadScalar %v0	# var "name"
+    (16) incrStkImm +1
+    (18) done
+  # ret_end_1:
+    (19) done
+
+ByteCode ::nonint2, 10 instructions, 31 bytes, 1 literals, 3 variables
+  Literals:
+    0: "abc"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+    %v2: "x"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "abc"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) loadScalar %v0	# var "name"
+    (16) incrStkImm +2
+    (18) storeScalar %v2	# var "x"
+  # cmd_end_1:
+    (23) pop
+    (24) loadScalar %v2	# var "x"
+    (29) done
+  # ret_end_2:
+    (30) done
+
+ByteCode ::nonint3, 8 instructions, 24 bytes, 2 literals, 2 variables
+  Literals:
+    0: "4"
+    1: "xyz"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "4"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+  # cmd_end_0:
+    (11) loadScalar %v0	# var "name"
+    (16) push 1	# "xyz"
+    (21) incrStk
+    (22) done
+  # ret_end_1:
+    (23) done
+
+ByteCode ::nonintbare, 12 instructions, 52 bytes, 3 literals, 2 variables
+  Literals:
+    0: "1.5"
+    1: "incr"
+    2: "ok"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "1.5"
+    (5) storeScalar %v1	# var "n"
+    (10) pop
+    (11) startCommand +24 1	# next cmd at pc 35, 1 cmds start here
+    (20) push 1	# "incr"
+    (25) loadScalar %v0	# var "name"
+    (30) invokeStk 2	# incr
+  # cmd_end_0:
+    (35) pop
+  # cmd_end_1:
+    (36) startCommand +15 1	# next cmd at pc 51, 1 cmds start here
+    (45) push 2	# "ok"
+    (50) done
+  # ret_end_2:
+    (51) done
+
+ByteCode ::readonly, 18 instructions, 66 bytes, 3 literals, 2 variables
+  Literals:
+    0: "::tcl_patchLevel"
+    1: "incr"
+    2: "0"
+  Local variables:
+    %v0: "nm"
+    %v1: "r"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "::tcl_patchLevel"
+    (5) storeScalar %v0	# var "nm"
+    (10) pop
+  # cmd_end_0:
+  # cmd_end_1:
+    (11) startCommand +54 2	# next cmd at pc 65, 2 cmds start here
+    (20) beginCatch 0
+    (25) push 1	# "incr"
+    (30) loadScalar %v0	# var "nm"
+    (35) invokeStk 2
+    (40) push 2	# "0"
+    (45) jump +7	# pc 52
+  # catch_handler_3:
+    (50) pushResult
+    (51) pushReturnCode
+  # catch_end_4:
+    (52) endCatch
+    (53) reverse 2
+    (58) storeScalar %v1	# var "r"
+    (63) pop
+    (64) done
+  # ret_end_2:
+    (65) done

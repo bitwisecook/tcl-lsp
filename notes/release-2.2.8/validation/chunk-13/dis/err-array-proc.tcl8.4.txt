@@ -1,0 +1,46 @@
+ByteCode ::top, 12 instructions, 22 bytes, 6 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "p"
+    2: "name"
+    3: "set a(k) 1; return [incr $name 2]"
+    4: "puts"
+    5: "a"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "p"
+    (4) push1 2	# "name"
+    (6) push1 3	# "set a(k) 1; return [incr $name 2]"
+    (8) invokeStk1 4	# proc
+    (10) pop
+  # cmd_end_0:
+    (11) push1 4	# "puts"
+    (13) push1 1	# "p"
+    (15) push1 5	# "a"
+    (17) invokeStk1 2
+    (19) invokeStk1 2	# puts
+  # cmd_end_1:
+  # exit_2:
+    (21) done
+
+ByteCode ::p, 9 instructions, 22 bytes, 2 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "1"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+    (7) startCommand +14 2	# next cmd at pc 21, 2 cmds start here
+    (16) loadScalar1 %v0	# var "name"
+    (18) incrStkImm +2
+    (20) done
+  # ret_end_1:
+    (21) done

@@ -1,0 +1,68 @@
+ByteCode ::top, 25 instructions, 117 bytes, 11 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "p"
+    2: "name"
+    3: "set a(k) 1; return [incr $name]"
+    4: "[catch {p a} msg]"
+    5: "puts"
+    6: "stderr"
+    7: "E: ${msg} | ${::errorCode}"
+    8: "exit"
+    9: "3"
+    10: ""
+  Instructions:
+  # entry_1:
+    (0) push 0	# "proc"
+    (5) push 1	# "p"
+    (10) push 2	# "name"
+    (15) push 3	# "set a(k) 1; return [incr $name]"
+    (20) invokeStk 4	# proc
+    (25) pop
+    (26) startCommand +90 1	# next cmd at pc 116, 1 cmds start here
+    (35) startCommand +14 1	# next cmd at pc 49, 1 cmds start here
+    (44) push 4	# "[catch {p a} msg]"
+  # cmd_end_1:
+    (49) nop
+    (50) jumpFalse +61	# pc 111
+  # if_then_3:
+    (55) push 5	# "puts"
+    (60) push 6	# "stderr"
+    (65) push 7	# "E: ${msg} | ${::errorCode}"
+    (70) invokeStk 3	# puts
+  # cmd_end_2:
+    (75) pop
+    (76) push 8	# "exit"
+    (81) push 9	# "3"
+    (86) invokeStk 2	# exit
+  # cmd_end_3:
+    (91) pop
+    (92) push 10	# ""
+    (97) push 10	# ""
+    (102) returnImm +0 1
+  # if_next_4:
+    (111) push 10	# ""
+  # cmd_end_0:
+  # exit_5:
+  # if_end_2:
+    (116) done
+
+ByteCode ::p, 8 instructions, 25 bytes, 2 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "1"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "k"
+    (5) push 1	# "1"
+    (10) storeArray %v1	# var "a"
+    (15) pop
+  # cmd_end_0:
+    (16) loadScalar %v0	# var "name"
+    (21) incrStkImm +1
+    (23) done
+  # ret_end_1:
+    (24) done

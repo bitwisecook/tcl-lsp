@@ -1,0 +1,28 @@
+ByteCode ::top, 15 instructions, 44 bytes, 5 literals, 0 variables
+  Literals:
+    0: "a"
+    1: "k"
+    2: "1"
+    3: "nm"
+    4: "x"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "a"
+    (5) push 1	# "k"
+    (10) push 2	# "1"
+    (15) storeArrayStk
+    (16) pop
+    (17) push 3	# "nm"
+    (22) push 0	# "a"
+    (27) storeStk
+  # cmd_end_0:
+    (28) pop
+  # cmd_end_1:
+    (29) push 4	# "x"
+    (34) push 3	# "nm"
+    (39) loadStk
+    (40) incrStkImm +1
+    (42) storeStk
+  # cmd_end_2:
+  # exit_2:
+    (43) done

@@ -12,6 +12,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956) | [Tcllib class navigation](1956/README.md) | Resolve Tcllib class definition commands through the shared binding |
 | [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) | C243, C244 | Verified complete and closed: #3048 at `2ae59130`. Follow-up [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) (C250–C252) |
 | [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) | C250, C251, C252 | Realm ignores `namespace import` and `namespace delete`; hover keeps the old name after a qualified `rename` |
+| [#3071](https://github.com/bitwisecook/tcl-lsp/issues/3071) | C253–C257 | TclVM `incr` parity: 8.4 32-bit wrap, 8.6 errorCode, 8.4 wording, literal array-element bytecode |
 | [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) | [Package and import controls](2914/README.md) | Resolve a local procedure installed after a package load or namespace import |
 | [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
 | [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |

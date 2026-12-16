@@ -551,3 +551,4 @@ issue	github_state	state_reason	labels	audit_status
 3059	open		bug,cli,lsp	reproduced
 3060	open		bug,registry	reproduced
 3070	open		bug,compiler	reproduced
+3071	open		bug,runtime,tclvm	reproduced

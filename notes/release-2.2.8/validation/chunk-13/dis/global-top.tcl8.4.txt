@@ -1,0 +1,143 @@
+ByteCode ::top, 95 instructions, 229 bytes, 25 literals, 0 variables
+  Literals:
+    0: "namespace"
+    1: "eval"
+    2: "::ns"
+    3: "variable v 40; variable arr; array se..."
+    4: "::tcl::namespace::eval"
+    5: "nm"
+    6: "::ns::v"
+    7: "puts"
+    8: "list"
+    9: "qual"
+    10: "::ns::arr(k)"
+    11: "x"
+    12: "qualel"
+    13: "::ns::arr"
+    14: "k"
+    15: "::ns::arr(fresh)"
+    16: "qualnew"
+    17: "catch"
+    18: "{incr $nm}"
+    19: "r"
+    20: "upvar"
+    21: "0"
+    22: "alias"
+    23: "upvar0"
+    24: "\n    set nm v\n    puts [list inns [..."
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "namespace"
+    (2) push1 1	# "eval"
+    (4) push1 2	# "::ns"
+    (6) push1 3	# "variable v 40; variable arr; array se..."
+    (8) push1 4	# "::tcl::namespace::eval"
+    (10) invokeReplace 4 2
+    (16) pop
+    (17) startCommand +14 1	# next cmd at pc 31, 1 cmds start here
+    (26) push1 5	# "nm"
+    (28) push1 6	# "::ns::v"
+    (30) storeStk
+  # cmd_end_0:
+    (31) pop
+  # cmd_end_1:
+    (32) push1 7	# "puts"
+    (34) push1 8	# "list"
+    (36) push1 9	# "qual"
+    (38) startCommand +14 1	# next cmd at pc 52, 1 cmds start here
+    (47) push1 5	# "nm"
+    (49) loadStk
+    (50) incrStkImm +1
+  # cmd_end_3:
+    (52) push1 6	# "::ns::v"
+    (54) loadStk
+    (55) invokeStk1 4
+    (57) invokeStk1 2	# puts
+  # cmd_end_2:
+    (59) pop
+    (60) startCommand +14 1	# next cmd at pc 74, 1 cmds start here
+    (69) push1 5	# "nm"
+    (71) push1 10	# "::ns::arr(k)"
+    (73) storeStk
+  # cmd_end_4:
+    (74) pop
+  # cmd_end_5:
+    (75) startCommand +17 1	# next cmd at pc 92, 1 cmds start here
+    (84) push1 11	# "x"
+    (86) push1 5	# "nm"
+    (88) loadStk
+    (89) incrStkImm +3
+    (91) storeStk
+  # cmd_end_6:
+    (92) pop
+    (93) push1 7	# "puts"
+    (95) push1 8	# "list"
+    (97) push1 12	# "qualel"
+    (99) push1 11	# "x"
+    (101) loadStk
+    (102) push1 13	# "::ns::arr"
+    (104) push1 14	# "k"
+    (106) loadArrayStk
+    (107) invokeStk1 4
+    (109) invokeStk1 2	# puts
+  # cmd_end_7:
+    (111) pop
+    (112) startCommand +14 1	# next cmd at pc 126, 1 cmds start here
+    (121) push1 5	# "nm"
+    (123) push1 15	# "::ns::arr(fresh)"
+    (125) storeStk
+  # cmd_end_8:
+    (126) pop
+  # cmd_end_9:
+    (127) push1 7	# "puts"
+    (129) push1 8	# "list"
+    (131) push1 16	# "qualnew"
+    (133) startCommand +17 1	# next cmd at pc 150, 1 cmds start here
+    (142) push1 17	# "catch"
+    (144) push1 18	# "{incr $nm}"
+    (146) push1 19	# "r"
+    (148) invokeStk1 3
+  # cmd_end_11:
+    (150) push1 19	# "r"
+    (152) loadStk
+    (153) invokeStk1 4
+    (155) invokeStk1 2	# puts
+  # cmd_end_10:
+    (157) pop
+    (158) push1 20	# "upvar"
+    (160) push1 21	# "0"
+    (162) push1 6	# "::ns::v"
+    (164) push1 22	# "alias"
+    (166) invokeStk1 4	# upvar
+  # cmd_end_12:
+    (168) pop
+    (169) startCommand +14 1	# next cmd at pc 183, 1 cmds start here
+    (178) push1 5	# "nm"
+    (180) push1 22	# "alias"
+    (182) storeStk
+  # cmd_end_13:
+    (183) pop
+  # cmd_end_14:
+    (184) push1 7	# "puts"
+    (186) push1 8	# "list"
+    (188) push1 23	# "upvar0"
+    (190) startCommand +14 1	# next cmd at pc 204, 1 cmds start here
+    (199) push1 5	# "nm"
+    (201) loadStk
+    (202) incrStkImm +2
+  # cmd_end_16:
+    (204) push1 6	# "::ns::v"
+    (206) loadStk
+    (207) invokeStk1 4
+    (209) invokeStk1 2	# puts
+  # cmd_end_15:
+    (211) pop
+    (212) push1 0	# "namespace"
+    (214) push1 1	# "eval"
+    (216) push1 2	# "::ns"
+    (218) push1 24	# "\n    set nm v\n    puts [list inns [..."
+    (220) push1 4	# "::tcl::namespace::eval"
+    (222) invokeReplace 4 2
+  # cmd_end_17:
+  # exit_2:
+    (228) done

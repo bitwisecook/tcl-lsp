@@ -1,0 +1,352 @@
+ByteCode ::top, 228 instructions, 491 bytes, 36 literals, 0 variables
+  Literals:
+    0: "n"
+    1: "40"
+    2: "nm"
+    3: "puts"
+    4: "list"
+    5: "ret"
+    6: "x"
+    7: "setx"
+    8: "setx2"
+    9: "setneg"
+    10: "3000000000"
+    11: "setwide"
+    12: "1000"
+    13: "setbig"
+    14: "incr"
+    15: "bare"
+    16: "-4"
+    17: "bare2"
+    18: "amt"
+    19: "11"
+    20: "dynamt"
+    21: "quoted"
+    22: "calls"
+    23: ""
+    24: "proc"
+    25: "lappend ::calls name; return n"
+    26: "lappend ::calls amount; return 2"
+    27: "counted"
+    28: "fresh"
+    29: "catch"
+    30: "{incr $undefined}"
+    31: "r"
+    32: "nm2"
+    33: "brandnew"
+    34: "create"
+    35: "{incr $nm2}"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "n"
+    (2) push1 1	# "40"
+    (4) storeStk
+    (5) pop
+    (6) startCommand +14 1	# next cmd at pc 20, 1 cmds start here
+    (15) push1 2	# "nm"
+    (17) push1 0	# "n"
+    (19) storeStk
+  # cmd_end_0:
+    (20) pop
+  # cmd_end_1:
+    (21) push1 3	# "puts"
+    (23) push1 4	# "list"
+    (25) push1 5	# "ret"
+    (27) startCommand +14 1	# next cmd at pc 41, 1 cmds start here
+    (36) push1 2	# "nm"
+    (38) loadStk
+    (39) incrStkImm +1
+  # cmd_end_3:
+    (41) invokeStk1 3
+    (43) invokeStk1 2	# puts
+  # cmd_end_2:
+    (45) pop
+  # cmd_end_4:
+    (46) startCommand +17 1	# next cmd at pc 63, 1 cmds start here
+    (55) push1 6	# "x"
+    (57) push1 2	# "nm"
+    (59) loadStk
+    (60) incrStkImm +1
+    (62) storeStk
+  # cmd_end_5:
+    (63) pop
+    (64) push1 3	# "puts"
+    (66) push1 4	# "list"
+    (68) push1 7	# "setx"
+    (70) push1 6	# "x"
+    (72) loadStk
+    (73) push1 0	# "n"
+    (75) loadStk
+    (76) invokeStk1 4
+    (78) invokeStk1 2	# puts
+  # cmd_end_6:
+    (80) pop
+  # cmd_end_7:
+    (81) startCommand +17 1	# next cmd at pc 98, 1 cmds start here
+    (90) push1 6	# "x"
+    (92) push1 2	# "nm"
+    (94) loadStk
+    (95) incrStkImm +2
+    (97) storeStk
+  # cmd_end_8:
+    (98) pop
+    (99) push1 3	# "puts"
+    (101) push1 4	# "list"
+    (103) push1 8	# "setx2"
+    (105) push1 6	# "x"
+    (107) loadStk
+    (108) push1 0	# "n"
+    (110) loadStk
+    (111) invokeStk1 4
+    (113) invokeStk1 2	# puts
+  # cmd_end_9:
+    (115) pop
+  # cmd_end_10:
+    (116) startCommand +17 1	# next cmd at pc 133, 1 cmds start here
+    (125) push1 6	# "x"
+    (127) push1 2	# "nm"
+    (129) loadStk
+    (130) incrStkImm -50
+    (132) storeStk
+  # cmd_end_11:
+    (133) pop
+    (134) push1 3	# "puts"
+    (136) push1 4	# "list"
+    (138) push1 9	# "setneg"
+    (140) push1 6	# "x"
+    (142) loadStk
+    (143) push1 0	# "n"
+    (145) loadStk
+    (146) invokeStk1 4
+    (148) invokeStk1 2	# puts
+  # cmd_end_12:
+    (150) pop
+  # cmd_end_13:
+    (151) startCommand +18 1	# next cmd at pc 169, 1 cmds start here
+    (160) push1 6	# "x"
+    (162) push1 2	# "nm"
+    (164) loadStk
+    (165) push1 10	# "3000000000"
+    (167) incrStk
+    (168) storeStk
+  # cmd_end_14:
+    (169) pop
+    (170) push1 3	# "puts"
+    (172) push1 4	# "list"
+    (174) push1 11	# "setwide"
+    (176) push1 6	# "x"
+    (178) loadStk
+    (179) push1 0	# "n"
+    (181) loadStk
+    (182) invokeStk1 4
+    (184) invokeStk1 2	# puts
+  # cmd_end_15:
+    (186) pop
+  # cmd_end_16:
+    (187) startCommand +18 1	# next cmd at pc 205, 1 cmds start here
+    (196) push1 6	# "x"
+    (198) push1 2	# "nm"
+    (200) loadStk
+    (201) push1 12	# "1000"
+    (203) incrStk
+    (204) storeStk
+  # cmd_end_17:
+    (205) pop
+    (206) push1 3	# "puts"
+    (208) push1 4	# "list"
+    (210) push1 13	# "setbig"
+    (212) push1 6	# "x"
+    (214) loadStk
+    (215) push1 0	# "n"
+    (217) loadStk
+    (218) invokeStk1 4
+    (220) invokeStk1 2	# puts
+  # cmd_end_18:
+    (222) pop
+    (223) push1 14	# "incr"
+    (225) push1 2	# "nm"
+    (227) loadStk
+    (228) invokeStk1 2	# incr
+  # cmd_end_19:
+    (230) pop
+  # cmd_end_20:
+    (231) push1 3	# "puts"
+    (233) push1 4	# "list"
+    (235) push1 15	# "bare"
+    (237) push1 0	# "n"
+    (239) loadStk
+    (240) invokeStk1 3
+    (242) invokeStk1 2	# puts
+  # cmd_end_21:
+    (244) pop
+    (245) push1 14	# "incr"
+    (247) push1 2	# "nm"
+    (249) loadStk
+    (250) push1 16	# "-4"
+    (252) invokeStk1 3	# incr
+  # cmd_end_22:
+    (254) pop
+  # cmd_end_23:
+    (255) push1 3	# "puts"
+    (257) push1 4	# "list"
+    (259) push1 17	# "bare2"
+    (261) push1 0	# "n"
+    (263) loadStk
+    (264) invokeStk1 3
+    (266) invokeStk1 2	# puts
+  # cmd_end_24:
+    (268) pop
+    (269) startCommand +14 1	# next cmd at pc 283, 1 cmds start here
+    (278) push1 18	# "amt"
+    (280) push1 19	# "11"
+    (282) storeStk
+  # cmd_end_25:
+    (283) pop
+  # cmd_end_26:
+    (284) push1 3	# "puts"
+    (286) push1 4	# "list"
+    (288) push1 20	# "dynamt"
+    (290) startCommand +16 1	# next cmd at pc 306, 1 cmds start here
+    (299) push1 2	# "nm"
+    (301) loadStk
+    (302) push1 18	# "amt"
+    (304) loadStk
+    (305) incrStk
+  # cmd_end_28:
+    (306) push1 0	# "n"
+    (308) loadStk
+    (309) invokeStk1 4
+    (311) invokeStk1 2	# puts
+  # cmd_end_27:
+    (313) pop
+  # cmd_end_29:
+    (314) push1 3	# "puts"
+    (316) push1 4	# "list"
+    (318) push1 21	# "quoted"
+    (320) startCommand +14 1	# next cmd at pc 334, 1 cmds start here
+    (329) push1 2	# "nm"
+    (331) loadStk
+    (332) incrStkImm +1
+  # cmd_end_31:
+    (334) push1 0	# "n"
+    (336) loadStk
+    (337) invokeStk1 4
+    (339) invokeStk1 2	# puts
+  # cmd_end_30:
+    (341) pop
+    (342) startCommand +14 1	# next cmd at pc 356, 1 cmds start here
+    (351) push1 22	# "calls"
+    (353) push1 23	# ""
+    (355) storeStk
+  # cmd_end_32:
+    (356) pop
+    (357) push1 24	# "proc"
+    (359) push1 2	# "nm"
+    (361) push1 23	# ""
+    (363) push1 25	# "lappend ::calls name; return n"
+    (365) invokeStk1 4	# proc
+  # cmd_end_33:
+    (367) pop
+    (368) push1 24	# "proc"
+    (370) push1 18	# "amt"
+    (372) push1 23	# ""
+    (374) push1 26	# "lappend ::calls amount; return 2"
+    (376) invokeStk1 4	# proc
+  # cmd_end_34:
+    (378) pop
+  # cmd_end_35:
+    (379) push1 3	# "puts"
+    (381) push1 4	# "list"
+    (383) push1 27	# "counted"
+    (385) startCommand +18 1	# next cmd at pc 403, 1 cmds start here
+    (394) push1 2	# "nm"
+    (396) invokeStk1 1
+    (398) push1 18	# "amt"
+    (400) invokeStk1 1
+    (402) incrStk
+  # cmd_end_37:
+    (403) push1 22	# "calls"
+    (405) loadStk
+    (406) push1 0	# "n"
+    (408) loadStk
+    (409) invokeStk1 5
+    (411) invokeStk1 2	# puts
+  # cmd_end_36:
+    (413) pop
+  # cmd_end_38:
+    (414) push1 3	# "puts"
+    (416) push1 4	# "list"
+    (418) push1 28	# "fresh"
+    (420) startCommand +17 1	# next cmd at pc 437, 1 cmds start here
+    (429) push1 29	# "catch"
+    (431) push1 30	# "{incr $undefined}"
+    (433) push1 31	# "r"
+    (435) invokeStk1 3
+  # cmd_end_40:
+    (437) push1 31	# "r"
+    (439) loadStk
+    (440) invokeStk1 4
+    (442) invokeStk1 2	# puts
+  # cmd_end_39:
+    (444) pop
+    (445) startCommand +14 1	# next cmd at pc 459, 1 cmds start here
+    (454) push1 32	# "nm2"
+    (456) push1 33	# "brandnew"
+    (458) storeStk
+  # cmd_end_41:
+    (459) pop
+  # cmd_end_42:
+    (460) push1 3	# "puts"
+    (462) push1 4	# "list"
+    (464) push1 34	# "create"
+    (466) startCommand +17 1	# next cmd at pc 483, 1 cmds start here
+    (475) push1 29	# "catch"
+    (477) push1 35	# "{incr $nm2}"
+    (479) push1 31	# "r"
+    (481) invokeStk1 3
+  # cmd_end_44:
+    (483) push1 31	# "r"
+    (485) loadStk
+    (486) invokeStk1 4
+    (488) invokeStk1 2	# puts
+  # cmd_end_43:
+  # exit_2:
+    (490) done
+
+ByteCode ::amt, 9 instructions, 22 bytes, 4 literals, 0 variables
+  Literals:
+    0: "lappend"
+    1: "::calls"
+    2: "amount"
+    3: "2"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "lappend"
+    (2) push1 1	# "::calls"
+    (4) push1 2	# "amount"
+    (6) invokeStk1 3	# lappend
+    (8) pop
+    (9) startCommand +12 1	# next cmd at pc 21, 1 cmds start here
+    (18) push1 3	# "2"
+    (20) done
+  # ret_end_0:
+    (21) done
+
+ByteCode ::nm, 9 instructions, 22 bytes, 4 literals, 0 variables
+  Literals:
+    0: "lappend"
+    1: "::calls"
+    2: "name"
+    3: "n"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "lappend"
+    (2) push1 1	# "::calls"
+    (4) push1 2	# "name"
+    (6) invokeStk1 3	# lappend
+    (8) pop
+    (9) startCommand +12 1	# next cmd at pc 21, 1 cmds start here
+    (18) push1 3	# "n"
+    (20) done
+  # ret_end_0:
+    (21) done

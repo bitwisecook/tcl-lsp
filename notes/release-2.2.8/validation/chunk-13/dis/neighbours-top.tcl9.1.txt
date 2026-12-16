@@ -1,0 +1,261 @@
+ByteCode ::top, 186 instructions, 819 bytes, 34 literals, 0 variables
+  Literals:
+    0: "s"
+    1: "ab"
+    2: "nm"
+    3: "puts"
+    4: "list"
+    5: "app"
+    6: "append"
+    7: "cd"
+    8: "lap"
+    9: "lappend"
+    10: "e"
+    11: "set"
+    12: "z"
+    13: "setread"
+    14: "a"
+    15: "k"
+    16: "x"
+    17: "appel"
+    18: "(k)"
+    19: "y"
+    20: "w"
+    21: "ie"
+    22: "info"
+    23: "exists"
+    24: "(no)"
+    25: "1"
+    26: "2"
+    27: "bare"
+    28: "apperr"
+    29: "catch"
+    30: "{append $nm}"
+    31: "r"
+    32: "seterr"
+    33: "{set $nm 1}"
+  Instructions:
+  # entry_1:
+    (0) push 0	# "s"
+    (5) push 1	# "ab"
+    (10) storeStk
+    (11) pop
+    (12) startCommand +20 1	# next cmd at pc 32, 1 cmds start here
+    (21) push 2	# "nm"
+    (26) push 0	# "s"
+    (31) storeStk
+  # cmd_end_0:
+    (32) pop
+  # cmd_end_1:
+    (33) push 3	# "puts"
+    (38) push 4	# "list"
+    (43) push 5	# "app"
+    (48) startCommand +30 1	# next cmd at pc 78, 1 cmds start here
+    (57) push 6	# "append"
+    (62) push 2	# "nm"
+    (67) loadStk
+    (68) push 7	# "cd"
+    (73) invokeStk 3
+  # cmd_end_3:
+    (78) push 0	# "s"
+    (83) loadStk
+    (84) invokeStk 4
+    (89) invokeStk 2	# puts
+  # cmd_end_2:
+    (94) pop
+  # cmd_end_4:
+    (95) push 3	# "puts"
+    (100) push 4	# "list"
+    (105) push 8	# "lap"
+    (110) startCommand +30 1	# next cmd at pc 140, 1 cmds start here
+    (119) push 9	# "lappend"
+    (124) push 2	# "nm"
+    (129) loadStk
+    (130) push 10	# "e"
+    (135) invokeStk 3
+  # cmd_end_6:
+    (140) push 0	# "s"
+    (145) loadStk
+    (146) invokeStk 4
+    (151) invokeStk 2	# puts
+  # cmd_end_5:
+    (156) pop
+  # cmd_end_7:
+    (157) push 3	# "puts"
+    (162) push 4	# "list"
+    (167) push 11	# "set"
+    (172) startCommand +30 1	# next cmd at pc 202, 1 cmds start here
+    (181) push 11	# "set"
+    (186) push 2	# "nm"
+    (191) loadStk
+    (192) push 12	# "z"
+    (197) invokeStk 3
+  # cmd_end_9:
+    (202) push 0	# "s"
+    (207) loadStk
+    (208) invokeStk 4
+    (213) invokeStk 2	# puts
+  # cmd_end_8:
+    (218) pop
+    (219) push 3	# "puts"
+    (224) push 4	# "list"
+    (229) push 13	# "setread"
+    (234) startCommand +25 1	# next cmd at pc 259, 1 cmds start here
+    (243) push 11	# "set"
+    (248) push 2	# "nm"
+    (253) loadStk
+    (254) invokeStk 2
+  # cmd_end_11:
+    (259) invokeStk 3
+    (264) invokeStk 2	# puts
+  # cmd_end_10:
+    (269) pop
+    (270) startCommand +25 1	# next cmd at pc 295, 1 cmds start here
+    (279) push 14	# "a"
+    (284) push 15	# "k"
+    (289) push 16	# "x"
+    (294) storeArrayStk
+  # cmd_end_12:
+    (295) pop
+    (296) startCommand +20 1	# next cmd at pc 316, 1 cmds start here
+    (305) push 2	# "nm"
+    (310) push 14	# "a"
+    (315) storeStk
+  # cmd_end_13:
+    (316) pop
+  # cmd_end_14:
+    (317) push 3	# "puts"
+    (322) push 4	# "list"
+    (327) push 17	# "appel"
+    (332) startCommand +37 1	# next cmd at pc 369, 1 cmds start here
+    (341) push 6	# "append"
+    (346) push 2	# "nm"
+    (351) loadStk
+    (352) push 18	# "(k)"
+    (357) strcat 2
+    (359) push 19	# "y"
+    (364) invokeStk 3
+  # cmd_end_16:
+    (369) startCommand +37 1	# next cmd at pc 406, 1 cmds start here
+    (378) push 9	# "lappend"
+    (383) push 2	# "nm"
+    (388) loadStk
+    (389) push 18	# "(k)"
+    (394) strcat 2
+    (396) push 20	# "w"
+    (401) invokeStk 3
+  # cmd_end_17:
+    (406) startCommand +32 1	# next cmd at pc 438, 1 cmds start here
+    (415) push 11	# "set"
+    (420) push 2	# "nm"
+    (425) loadStk
+    (426) push 18	# "(k)"
+    (431) strcat 2
+    (433) invokeStk 2
+  # cmd_end_18:
+    (438) invokeStk 5
+    (443) invokeStk 2	# puts
+  # cmd_end_15:
+    (448) pop
+    (449) push 3	# "puts"
+    (454) push 4	# "list"
+    (459) push 21	# "ie"
+    (464) startCommand +37 1	# next cmd at pc 501, 1 cmds start here
+    (473) push 22	# "info"
+    (478) push 23	# "exists"
+    (483) push 2	# "nm"
+    (488) loadStk
+    (489) push 18	# "(k)"
+    (494) strcat 2
+    (496) invokeStk 3
+  # cmd_end_20:
+    (501) startCommand +30 1	# next cmd at pc 531, 1 cmds start here
+    (510) push 22	# "info"
+    (515) push 23	# "exists"
+    (520) push 2	# "nm"
+    (525) loadStk
+    (526) invokeStk 3
+  # cmd_end_21:
+    (531) startCommand +37 1	# next cmd at pc 568, 1 cmds start here
+    (540) push 22	# "info"
+    (545) push 23	# "exists"
+    (550) push 2	# "nm"
+    (555) loadStk
+    (556) push 24	# "(no)"
+    (561) strcat 2
+    (563) invokeStk 3
+  # cmd_end_22:
+    (568) invokeStk 5
+    (573) invokeStk 2	# puts
+  # cmd_end_19:
+    (578) pop
+    (579) startCommand +20 1	# next cmd at pc 599, 1 cmds start here
+    (588) push 2	# "nm"
+    (593) push 0	# "s"
+    (598) storeStk
+  # cmd_end_23:
+    (599) pop
+    (600) push 6	# "append"
+    (605) push 2	# "nm"
+    (610) loadStk
+    (611) push 25	# "1"
+    (616) invokeStk 3	# append
+  # cmd_end_24:
+    (621) pop
+  # cmd_end_25:
+    (622) push 9	# "lappend"
+    (627) push 2	# "nm"
+    (632) loadStk
+    (633) push 26	# "2"
+    (638) invokeStk 3	# lappend
+  # cmd_end_26:
+    (643) pop
+  # cmd_end_27:
+    (644) push 3	# "puts"
+    (649) push 4	# "list"
+    (654) push 27	# "bare"
+    (659) push 0	# "s"
+    (664) loadStk
+    (665) invokeStk 3
+    (670) invokeStk 2	# puts
+  # cmd_end_28:
+    (675) pop
+  # cmd_end_29:
+    (676) push 3	# "puts"
+    (681) push 4	# "list"
+    (686) push 28	# "apperr"
+    (691) startCommand +29 1	# next cmd at pc 720, 1 cmds start here
+    (700) push 29	# "catch"
+    (705) push 30	# "{append $nm}"
+    (710) push 31	# "r"
+    (715) invokeStk 3
+  # cmd_end_31:
+    (720) push 31	# "r"
+    (725) loadStk
+    (726) invokeStk 4
+    (731) invokeStk 2	# puts
+  # cmd_end_30:
+    (736) pop
+    (737) startCommand +20 1	# next cmd at pc 757, 1 cmds start here
+    (746) push 2	# "nm"
+    (751) push 14	# "a"
+    (756) storeStk
+  # cmd_end_32:
+    (757) pop
+  # cmd_end_33:
+    (758) push 3	# "puts"
+    (763) push 4	# "list"
+    (768) push 32	# "seterr"
+    (773) startCommand +29 1	# next cmd at pc 802, 1 cmds start here
+    (782) push 29	# "catch"
+    (787) push 33	# "{set $nm 1}"
+    (792) push 31	# "r"
+    (797) invokeStk 3
+  # cmd_end_35:
+    (802) push 31	# "r"
+    (807) loadStk
+    (808) invokeStk 4
+    (813) invokeStk 2	# puts
+  # cmd_end_34:
+  # exit_2:
+    (818) done

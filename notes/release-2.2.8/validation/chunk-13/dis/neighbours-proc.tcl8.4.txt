@@ -1,0 +1,896 @@
+ByteCode ::top, 131 instructions, 246 bytes, 49 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "app"
+    2: "name"
+    3: "set s ab; return [append $name cd]"
+    4: "appel"
+    5: "set a(k) x; set r [append ${name}(k) ..."
+    6: "appnew"
+    7: "return [list [append $name q] [info e..."
+    8: "lap"
+    9: "set l {1 2}; return [lappend $name 3]"
+    10: "lapel"
+    11: "set a(k) {}; set r [lappend ${name}(k..."
+    12: "lapnew"
+    13: "set r [lappend $name z]; list $r [set..."
+    14: "setv"
+    15: "set n 1; set r [set $name 7]; list $r $n"
+    16: "setread"
+    17: "set n 9; return [set $name]"
+    18: "setel"
+    19: "set a(k) 1; set r [set ${name}(k) 8];..."
+    20: "setelread"
+    21: "set a(k) 3; return [set ${name}(k)]"
+    22: "bareapp"
+    23: "set s a; append $name b; lappend $nam..."
+    24: "globalapp"
+    25: ""
+    26: "set nm ::gs; list [append $nm x] [lap..."
+    27: "ie"
+    28: "set n 1; return [info exists $name]"
+    29: "ieel"
+    30: "set a(k) 1; return [list [info exists..."
+    31: "litapp"
+    32: "set s ab; return [list [append s cd] ..."
+    33: "literr"
+    34: "set a(k) 1; return [catch {append a x..."
+    35: "apperr"
+    36: "set a(k) 1; return [list [catch {appe..."
+    37: "laperr"
+    38: "set a(k) 1; return [list [catch {lapp..."
+    39: "seterr"
+    40: "set a(k) 1; return [list [catch {set ..."
+    41: "setreaderr"
+    42: "return [list [catch {set $name} r] $r]"
+    43: "::gs"
+    44: "g"
+    45: "foreach"
+    46: "call"
+    47: "\n    {app s} {appel a} {appnew brand..."
+    48: "\n    set status [catch $call result]..."
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "app"
+    (4) push1 2	# "name"
+    (6) push1 3	# "set s ab; return [append $name cd]"
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "appel"
+    (15) push1 2	# "name"
+    (17) push1 5	# "set a(k) x; set r [append ${name}(k) ..."
+    (19) invokeStk1 4	# proc
+  # cmd_end_0:
+    (21) pop
+    (22) push1 0	# "proc"
+    (24) push1 6	# "appnew"
+    (26) push1 2	# "name"
+    (28) push1 7	# "return [list [append $name q] [info e..."
+    (30) invokeStk1 4	# proc
+  # cmd_end_1:
+    (32) pop
+    (33) push1 0	# "proc"
+    (35) push1 8	# "lap"
+    (37) push1 2	# "name"
+    (39) push1 9	# "set l {1 2}; return [lappend $name 3]"
+    (41) invokeStk1 4	# proc
+  # cmd_end_2:
+    (43) pop
+    (44) push1 0	# "proc"
+    (46) push1 10	# "lapel"
+    (48) push1 2	# "name"
+    (50) push1 11	# "set a(k) {}; set r [lappend ${name}(k..."
+    (52) invokeStk1 4	# proc
+  # cmd_end_3:
+    (54) pop
+    (55) push1 0	# "proc"
+    (57) push1 12	# "lapnew"
+    (59) push1 2	# "name"
+    (61) push1 13	# "set r [lappend $name z]; list $r [set..."
+    (63) invokeStk1 4	# proc
+  # cmd_end_4:
+    (65) pop
+    (66) push1 0	# "proc"
+    (68) push1 14	# "setv"
+    (70) push1 2	# "name"
+    (72) push1 15	# "set n 1; set r [set $name 7]; list $r $n"
+    (74) invokeStk1 4	# proc
+  # cmd_end_5:
+    (76) pop
+    (77) push1 0	# "proc"
+    (79) push1 16	# "setread"
+    (81) push1 2	# "name"
+    (83) push1 17	# "set n 9; return [set $name]"
+    (85) invokeStk1 4	# proc
+  # cmd_end_6:
+    (87) pop
+    (88) push1 0	# "proc"
+    (90) push1 18	# "setel"
+    (92) push1 2	# "name"
+    (94) push1 19	# "set a(k) 1; set r [set ${name}(k) 8];..."
+    (96) invokeStk1 4	# proc
+  # cmd_end_7:
+    (98) pop
+    (99) push1 0	# "proc"
+    (101) push1 20	# "setelread"
+    (103) push1 2	# "name"
+    (105) push1 21	# "set a(k) 3; return [set ${name}(k)]"
+    (107) invokeStk1 4	# proc
+  # cmd_end_8:
+    (109) pop
+    (110) push1 0	# "proc"
+    (112) push1 22	# "bareapp"
+    (114) push1 2	# "name"
+    (116) push1 23	# "set s a; append $name b; lappend $nam..."
+    (118) invokeStk1 4	# proc
+  # cmd_end_9:
+    (120) pop
+    (121) push1 0	# "proc"
+    (123) push1 24	# "globalapp"
+    (125) push1 25	# ""
+    (127) push1 26	# "set nm ::gs; list [append $nm x] [lap..."
+    (129) invokeStk1 4	# proc
+  # cmd_end_10:
+    (131) pop
+    (132) push1 0	# "proc"
+    (134) push1 27	# "ie"
+    (136) push1 2	# "name"
+    (138) push1 28	# "set n 1; return [info exists $name]"
+    (140) invokeStk1 4	# proc
+  # cmd_end_11:
+    (142) pop
+    (143) push1 0	# "proc"
+    (145) push1 29	# "ieel"
+    (147) push1 2	# "name"
+    (149) push1 30	# "set a(k) 1; return [list [info exists..."
+    (151) invokeStk1 4	# proc
+  # cmd_end_12:
+    (153) pop
+    (154) push1 0	# "proc"
+    (156) push1 31	# "litapp"
+    (158) push1 25	# ""
+    (160) push1 32	# "set s ab; return [list [append s cd] ..."
+    (162) invokeStk1 4	# proc
+  # cmd_end_13:
+    (164) pop
+    (165) push1 0	# "proc"
+    (167) push1 33	# "literr"
+    (169) push1 25	# ""
+    (171) push1 34	# "set a(k) 1; return [catch {append a x..."
+    (173) invokeStk1 4	# proc
+  # cmd_end_14:
+    (175) pop
+    (176) push1 0	# "proc"
+    (178) push1 35	# "apperr"
+    (180) push1 2	# "name"
+    (182) push1 36	# "set a(k) 1; return [list [catch {appe..."
+    (184) invokeStk1 4	# proc
+  # cmd_end_15:
+    (186) pop
+    (187) push1 0	# "proc"
+    (189) push1 37	# "laperr"
+    (191) push1 2	# "name"
+    (193) push1 38	# "set a(k) 1; return [list [catch {lapp..."
+    (195) invokeStk1 4	# proc
+  # cmd_end_16:
+    (197) pop
+    (198) push1 0	# "proc"
+    (200) push1 39	# "seterr"
+    (202) push1 2	# "name"
+    (204) push1 40	# "set a(k) 1; return [list [catch {set ..."
+    (206) invokeStk1 4	# proc
+  # cmd_end_17:
+    (208) pop
+    (209) push1 0	# "proc"
+    (211) push1 41	# "setreaderr"
+    (213) push1 2	# "name"
+    (215) push1 42	# "return [list [catch {set $name} r] $r]"
+    (217) invokeStk1 4	# proc
+  # cmd_end_18:
+    (219) pop
+    (220) startCommand +14 1	# next cmd at pc 234, 1 cmds start here
+    (229) push1 43	# "::gs"
+    (231) push1 44	# "g"
+    (233) storeStk
+  # cmd_end_19:
+    (234) pop
+  # cmd_end_20:
+  # cmd_end_21:
+    (235) push1 45	# "foreach"
+    (237) push1 46	# "call"
+    (239) push1 47	# "\n    {app s} {appel a} {appnew brand..."
+    (241) push1 48	# "\n    set status [catch $call result]..."
+    (243) invokeStk1 4	# foreach
+  # cmd_end_22:
+  # exit_2:
+    (245) done
+
+ByteCode ::app, 10 instructions, 24 bytes, 3 literals, 2 variables
+  Literals:
+    0: "ab"
+    1: "append"
+    2: "cd"
+  Local variables:
+    %v0: "name"
+    %v1: "s"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "ab"
+    (2) storeScalar1 %v1	# var "s"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +18 2	# next cmd at pc 23, 2 cmds start here
+    (14) push1 1	# "append"
+    (16) loadScalar1 %v0	# var "name"
+    (18) push1 2	# "cd"
+    (20) invokeStk1 3
+    (22) done
+  # ret_end_1:
+    (23) done
+
+ByteCode ::appel, 21 instructions, 53 bytes, 7 literals, 3 variables
+  Literals:
+    0: "k"
+    1: "x"
+    2: "append"
+    3: "(k)"
+    4: "y"
+    5: "z"
+    6: "list"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "x"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+    (7) startCommand +25 1	# next cmd at pc 32, 1 cmds start here
+    (16) push1 2	# "append"
+    (18) loadScalar1 %v0	# var "name"
+    (20) push1 3	# "(k)"
+    (22) strcat 2
+    (24) push1 4	# "y"
+    (26) push1 5	# "z"
+    (28) invokeStk1 4
+    (30) storeScalar1 %v2	# var "r"
+  # cmd_end_1:
+    (32) pop
+    (33) startCommand +19 1	# next cmd at pc 52, 1 cmds start here
+    (42) push1 6	# "list"
+    (44) loadScalar1 %v2	# var "r"
+    (46) push1 0	# "k"
+    (48) loadArray1 %v1	# var "a"
+    (50) invokeStk1 3	# list
+  # cmd_end_2:
+  # exit_2:
+    (52) done
+
+ByteCode ::apperr, 23 instructions, 62 bytes, 5 literals, 3 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "append"
+    3: "x"
+    4: "0"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+  # cmd_end_1:
+    (7) startCommand +54 2	# next cmd at pc 61, 2 cmds start here
+    (16) startCommand +37 1	# next cmd at pc 53, 1 cmds start here
+    (25) beginCatch4 0
+    (30) push1 2	# "append"
+    (32) loadScalar1 %v0	# var "name"
+    (34) push1 3	# "x"
+    (36) invokeStk1 3
+    (38) push1 4	# "0"
+    (40) jump1 +4	# pc 44
+  # catch_handler_4:
+    (42) pushResult
+    (43) pushReturnCode
+  # catch_end_5:
+    (44) endCatch
+    (45) reverse 2
+    (50) storeScalar1 %v2	# var "r"
+    (52) pop
+  # cmd_end_3:
+    (53) loadScalar1 %v2	# var "r"
+    (55) list 2
+    (60) done
+  # ret_end_2:
+    (61) done
+
+ByteCode ::appnew, 14 instructions, 50 bytes, 5 literals, 1 variables
+  Literals:
+    0: "append"
+    1: "q"
+    2: "info"
+    3: "exists"
+    4: "brand"
+  Local variables:
+    %v0: "name"
+  Instructions:
+  # cmd_end_0:
+  # entry_1:
+    (0) startCommand +49 2	# next cmd at pc 49, 2 cmds start here
+    (9) startCommand +17 1	# next cmd at pc 26, 1 cmds start here
+    (18) push1 0	# "append"
+    (20) loadScalar1 %v0	# var "name"
+    (22) push1 1	# "q"
+    (24) invokeStk1 3
+  # cmd_end_2:
+    (26) startCommand +17 1	# next cmd at pc 43, 1 cmds start here
+    (35) push1 2	# "info"
+    (37) push1 3	# "exists"
+    (39) push1 4	# "brand"
+    (41) invokeStk1 3
+  # cmd_end_3:
+    (43) list 2
+    (48) done
+  # ret_end_1:
+    (49) done
+
+ByteCode ::bareapp, 20 instructions, 57 bytes, 6 literals, 2 variables
+  Literals:
+    0: "a"
+    1: "append"
+    2: "b"
+    3: "lappend"
+    4: "c"
+    5: "set"
+  Local variables:
+    %v0: "name"
+    %v1: "s"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "a"
+    (2) storeScalar1 %v1	# var "s"
+    (4) pop
+    (5) startCommand +17 1	# next cmd at pc 22, 1 cmds start here
+    (14) push1 1	# "append"
+    (16) loadScalar1 %v0	# var "name"
+    (18) push1 2	# "b"
+    (20) invokeStk1 3	# append
+  # cmd_end_0:
+    (22) pop
+  # cmd_end_1:
+    (23) startCommand +17 1	# next cmd at pc 40, 1 cmds start here
+    (32) push1 3	# "lappend"
+    (34) loadScalar1 %v0	# var "name"
+    (36) push1 4	# "c"
+    (38) invokeStk1 3	# lappend
+  # cmd_end_2:
+    (40) pop
+  # cmd_end_3:
+    (41) startCommand +15 1	# next cmd at pc 56, 1 cmds start here
+    (50) push1 5	# "set"
+    (52) loadScalar1 %v0	# var "name"
+    (54) invokeStk1 2	# set
+  # cmd_end_4:
+  # exit_2:
+    (56) done
+
+ByteCode ::globalapp, 18 instructions, 41 bytes, 7 literals, 1 variables
+  Literals:
+    0: "::gs"
+    1: "list"
+    2: "append"
+    3: "x"
+    4: "lappend"
+    5: "y"
+    6: "set"
+  Local variables:
+    %v0: "nm"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "::gs"
+    (2) storeScalar1 %v0	# var "nm"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +35 1	# next cmd at pc 40, 1 cmds start here
+    (14) push1 1	# "list"
+    (16) push1 2	# "append"
+    (18) loadScalar1 %v0	# var "nm"
+    (20) push1 3	# "x"
+    (22) invokeStk1 3
+    (24) push1 4	# "lappend"
+    (26) loadScalar1 %v0	# var "nm"
+    (28) push1 5	# "y"
+    (30) invokeStk1 3
+    (32) push1 6	# "set"
+    (34) loadScalar1 %v0	# var "nm"
+    (36) invokeStk1 2
+    (38) invokeStk1 4	# list
+  # cmd_end_1:
+  # exit_2:
+    (40) done
+
+ByteCode ::ie, 10 instructions, 24 bytes, 3 literals, 2 variables
+  Literals:
+    0: "1"
+    1: "info"
+    2: "exists"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v1	# var "n"
+    (4) pop
+    (5) startCommand +18 2	# next cmd at pc 23, 2 cmds start here
+    (14) push1 1	# "info"
+    (16) push1 2	# "exists"
+    (18) loadScalar1 %v0	# var "name"
+    (20) invokeStk1 3
+    (22) done
+  # ret_end_0:
+    (23) done
+
+ByteCode ::ieel, 22 instructions, 65 bytes, 6 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "info"
+    3: "exists"
+    4: "(k)"
+    5: "(z)"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+    (7) startCommand +57 2	# next cmd at pc 64, 2 cmds start here
+    (16) startCommand +21 1	# next cmd at pc 37, 1 cmds start here
+    (25) push1 2	# "info"
+    (27) push1 3	# "exists"
+    (29) loadScalar1 %v0	# var "name"
+    (31) push1 4	# "(k)"
+    (33) strcat 2
+    (35) invokeStk1 3
+  # cmd_end_1:
+    (37) startCommand +21 1	# next cmd at pc 58, 1 cmds start here
+    (46) push1 2	# "info"
+    (48) push1 3	# "exists"
+    (50) loadScalar1 %v0	# var "name"
+    (52) push1 5	# "(z)"
+    (54) strcat 2
+    (56) invokeStk1 3
+  # cmd_end_2:
+    (58) list 2
+    (63) done
+  # ret_end_0:
+    (64) done
+
+ByteCode ::lap, 10 instructions, 24 bytes, 3 literals, 2 variables
+  Literals:
+    0: "1 2"
+    1: "lappend"
+    2: "3"
+  Local variables:
+    %v0: "name"
+    %v1: "l"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1 2"
+    (2) storeScalar1 %v1	# var "l"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +18 2	# next cmd at pc 23, 2 cmds start here
+    (14) push1 1	# "lappend"
+    (16) loadScalar1 %v0	# var "name"
+    (18) push1 2	# "3"
+    (20) invokeStk1 3
+    (22) done
+  # ret_end_1:
+    (23) done
+
+ByteCode ::lapel, 21 instructions, 53 bytes, 7 literals, 3 variables
+  Literals:
+    0: "k"
+    1: ""
+    2: "lappend"
+    3: "(k)"
+    4: "p"
+    5: "q"
+    6: "list"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# ""
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+    (7) startCommand +25 1	# next cmd at pc 32, 1 cmds start here
+    (16) push1 2	# "lappend"
+    (18) loadScalar1 %v0	# var "name"
+    (20) push1 3	# "(k)"
+    (22) strcat 2
+    (24) push1 4	# "p"
+    (26) push1 5	# "q"
+    (28) invokeStk1 4
+    (30) storeScalar1 %v2	# var "r"
+  # cmd_end_1:
+    (32) pop
+    (33) startCommand +19 1	# next cmd at pc 52, 1 cmds start here
+    (42) push1 6	# "list"
+    (44) loadScalar1 %v2	# var "r"
+    (46) push1 0	# "k"
+    (48) loadArray1 %v1	# var "a"
+    (50) invokeStk1 3	# list
+  # cmd_end_2:
+  # exit_2:
+    (52) done
+
+ByteCode ::laperr, 23 instructions, 62 bytes, 5 literals, 3 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "lappend"
+    3: "x"
+    4: "0"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+  # cmd_end_1:
+    (7) startCommand +54 2	# next cmd at pc 61, 2 cmds start here
+    (16) startCommand +37 1	# next cmd at pc 53, 1 cmds start here
+    (25) beginCatch4 0
+    (30) push1 2	# "lappend"
+    (32) loadScalar1 %v0	# var "name"
+    (34) push1 3	# "x"
+    (36) invokeStk1 3
+    (38) push1 4	# "0"
+    (40) jump1 +4	# pc 44
+  # catch_handler_4:
+    (42) pushResult
+    (43) pushReturnCode
+  # catch_end_5:
+    (44) endCatch
+    (45) reverse 2
+    (50) storeScalar1 %v2	# var "r"
+    (52) pop
+  # cmd_end_3:
+    (53) loadScalar1 %v2	# var "r"
+    (55) list 2
+    (60) done
+  # ret_end_2:
+    (61) done
+
+ByteCode ::lapnew, 15 instructions, 42 bytes, 4 literals, 2 variables
+  Literals:
+    0: "lappend"
+    1: "z"
+    2: "list"
+    3: "set"
+  Local variables:
+    %v0: "name"
+    %v1: "r"
+  Instructions:
+  # entry_1:
+    (0) startCommand +19 1	# next cmd at pc 19, 1 cmds start here
+    (9) push1 0	# "lappend"
+    (11) loadScalar1 %v0	# var "name"
+    (13) push1 1	# "z"
+    (15) invokeStk1 3
+    (17) storeScalar1 %v1	# var "r"
+  # cmd_end_0:
+    (19) pop
+    (20) startCommand +21 1	# next cmd at pc 41, 1 cmds start here
+    (29) push1 2	# "list"
+    (31) loadScalar1 %v1	# var "r"
+    (33) push1 3	# "set"
+    (35) loadScalar1 %v0	# var "name"
+    (37) invokeStk1 2
+    (39) invokeStk1 3	# list
+  # cmd_end_1:
+  # exit_2:
+    (41) done
+
+ByteCode ::litapp, 24 instructions, 83 bytes, 8 literals, 1 variables
+  Literals:
+    0: "ab"
+    1: "append"
+    2: "s"
+    3: "cd"
+    4: "lappend"
+    5: "e"
+    6: "set"
+    7: "f"
+  Local variables:
+    %v0: "s"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "ab"
+    (2) storeScalar1 %v0	# var "s"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +77 2	# next cmd at pc 82, 2 cmds start here
+    (14) startCommand +17 1	# next cmd at pc 31, 1 cmds start here
+    (23) push1 1	# "append"
+    (25) push1 2	# "s"
+    (27) push1 3	# "cd"
+    (29) invokeStk1 3
+  # cmd_end_2:
+  # entered_cmd_end_3:
+    (31) startCommand +17 1	# next cmd at pc 48, 1 cmds start here
+    (40) push1 4	# "lappend"
+    (42) push1 2	# "s"
+    (44) push1 5	# "e"
+    (46) invokeStk1 3
+  # cmd_end_4:
+  # entered_cmd_end_5:
+    (48) startCommand +11 1	# next cmd at pc 59, 1 cmds start here
+    (57) loadScalar1 %v0	# var "s"
+  # cmd_end_6:
+    (59) startCommand +17 1	# next cmd at pc 76, 1 cmds start here
+    (68) push1 6	# "set"
+    (70) push1 2	# "s"
+    (72) push1 7	# "f"
+    (74) invokeStk1 3
+  # cmd_end_7:
+    (76) list 4
+    (81) done
+  # ret_end_1:
+    (82) done
+
+ByteCode ::literr, 20 instructions, 46 bytes, 6 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "append"
+    3: "a"
+    4: "x"
+    5: "0"
+  Local variables:
+    %v0: "a"
+    %v1: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v0	# var "a"
+    (6) pop
+  # cmd_end_0:
+    (7) startCommand +38 2	# next cmd at pc 45, 2 cmds start here
+    (16) beginCatch4 0
+    (21) push1 2	# "append"
+    (23) push1 3	# "a"
+    (25) push1 4	# "x"
+    (27) invokeStk1 3
+  # entered_cmd_end_2:
+    (29) push1 5	# "0"
+    (31) jump1 +4	# pc 35
+  # catch_handler_3:
+    (33) pushResult
+    (34) pushReturnCode
+  # catch_end_4:
+    (35) endCatch
+    (36) reverse 2
+    (41) storeScalar1 %v1	# var "r"
+    (43) pop
+    (44) done
+  # ret_end_1:
+    (45) done
+
+ByteCode ::setel, 20 instructions, 51 bytes, 6 literals, 3 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "set"
+    3: "(k)"
+    4: "8"
+    5: "list"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+    (7) startCommand +23 1	# next cmd at pc 30, 1 cmds start here
+    (16) push1 2	# "set"
+    (18) loadScalar1 %v0	# var "name"
+    (20) push1 3	# "(k)"
+    (22) strcat 2
+    (24) push1 4	# "8"
+    (26) invokeStk1 3
+    (28) storeScalar1 %v2	# var "r"
+  # cmd_end_1:
+    (30) pop
+    (31) startCommand +19 1	# next cmd at pc 50, 1 cmds start here
+    (40) push1 5	# "list"
+    (42) loadScalar1 %v2	# var "r"
+    (44) push1 0	# "k"
+    (46) loadArray1 %v1	# var "a"
+    (48) invokeStk1 3	# list
+  # cmd_end_2:
+  # exit_2:
+    (50) done
+
+ByteCode ::setelread, 12 instructions, 28 bytes, 4 literals, 2 variables
+  Literals:
+    0: "k"
+    1: "3"
+    2: "set"
+    3: "(k)"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "3"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+    (7) startCommand +20 2	# next cmd at pc 27, 2 cmds start here
+    (16) push1 2	# "set"
+    (18) loadScalar1 %v0	# var "name"
+    (20) push1 3	# "(k)"
+    (22) strcat 2
+    (24) invokeStk1 2
+    (26) done
+  # ret_end_0:
+    (27) done
+
+ByteCode ::seterr, 23 instructions, 62 bytes, 5 literals, 3 variables
+  Literals:
+    0: "k"
+    1: "1"
+    2: "set"
+    3: "x"
+    4: "0"
+  Local variables:
+    %v0: "name"
+    %v1: "a"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "k"
+    (2) push1 1	# "1"
+    (4) storeArray1 %v1	# var "a"
+    (6) pop
+  # cmd_end_0:
+  # cmd_end_1:
+    (7) startCommand +54 2	# next cmd at pc 61, 2 cmds start here
+    (16) startCommand +37 1	# next cmd at pc 53, 1 cmds start here
+    (25) beginCatch4 0
+    (30) push1 2	# "set"
+    (32) loadScalar1 %v0	# var "name"
+    (34) push1 3	# "x"
+    (36) invokeStk1 3
+    (38) push1 4	# "0"
+    (40) jump1 +4	# pc 44
+  # catch_handler_4:
+    (42) pushResult
+    (43) pushReturnCode
+  # catch_end_5:
+    (44) endCatch
+    (45) reverse 2
+    (50) storeScalar1 %v2	# var "r"
+    (52) pop
+  # cmd_end_3:
+    (53) loadScalar1 %v2	# var "r"
+    (55) list 2
+    (60) done
+  # ret_end_2:
+    (61) done
+
+ByteCode ::setread, 9 instructions, 22 bytes, 2 literals, 2 variables
+  Literals:
+    0: "9"
+    1: "set"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "9"
+    (2) storeScalar1 %v1	# var "n"
+    (4) pop
+    (5) startCommand +16 2	# next cmd at pc 21, 2 cmds start here
+    (14) push1 1	# "set"
+    (16) loadScalar1 %v0	# var "name"
+    (18) invokeStk1 2
+    (20) done
+  # ret_end_0:
+    (21) done
+
+ByteCode ::setreaderr, 18 instructions, 53 bytes, 2 literals, 2 variables
+  Literals:
+    0: "set"
+    1: "0"
+  Local variables:
+    %v0: "name"
+    %v1: "r"
+  Instructions:
+  # entry_1:
+    (0) startCommand +52 2	# next cmd at pc 52, 2 cmds start here
+    (9) startCommand +35 1	# next cmd at pc 44, 1 cmds start here
+    (18) beginCatch4 0
+    (23) push1 0	# "set"
+    (25) loadScalar1 %v0	# var "name"
+    (27) invokeStk1 2
+    (29) push1 1	# "0"
+    (31) jump1 +4	# pc 35
+  # catch_handler_2:
+    (33) pushResult
+    (34) pushReturnCode
+  # catch_end_3:
+    (35) endCatch
+    (36) reverse 2
+    (41) storeScalar1 %v1	# var "r"
+    (43) pop
+  # cmd_end_1:
+    (44) loadScalar1 %v1	# var "r"
+    (46) list 2
+    (51) done
+  # ret_end_0:
+    (52) done
+
+ByteCode ::setv, 16 instructions, 43 bytes, 4 literals, 3 variables
+  Literals:
+    0: "1"
+    1: "set"
+    2: "7"
+    3: "list"
+  Local variables:
+    %v0: "name"
+    %v1: "n"
+    %v2: "r"
+  Instructions:
+  # entry_1:
+    (0) push1 0	# "1"
+    (2) storeScalar1 %v1	# var "n"
+    (4) pop
+  # cmd_end_0:
+    (5) startCommand +19 1	# next cmd at pc 24, 1 cmds start here
+    (14) push1 1	# "set"
+    (16) loadScalar1 %v0	# var "name"
+    (18) push1 2	# "7"
+    (20) invokeStk1 3
+    (22) storeScalar1 %v2	# var "r"
+  # cmd_end_1:
+    (24) pop
+    (25) startCommand +17 1	# next cmd at pc 42, 1 cmds start here
+    (34) push1 3	# "list"
+    (36) loadScalar1 %v2	# var "r"
+    (38) loadScalar1 %v1	# var "n"
+    (40) invokeStk1 3	# list
+  # cmd_end_2:
+  # exit_2:
+    (42) done
