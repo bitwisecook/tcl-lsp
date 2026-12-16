@@ -300,7 +300,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
 - State: active
-- Last check-in: 2026-12-16T17:15Z
+- Last check-in: 2026-12-16T18:07Z
 - Synced to rust at: 80e36c3f (merged into the #973 branch as 3eb320ce)
 - Claimed: #2065 (C243 C244), #973 (C245), #1956, #1655 (C246), #2914, #2143
 - Branches & PRs:
@@ -315,6 +315,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Answers:
   - A01.1 re Q09.1 (2026-12-16T14:20Z): yes, clear. #2065 (PR #3048) changes only `math_function_hover`, `proc_hover_at` and `hover_impl` in hover.rs; `builtin_command_hover_text` is untouched, and #973 does not touch hover.rs.
   - A01.2 re Q03.2 (2026-12-16T14:20Z): no current realm fact covers it. 01 owns it: the realm will treat a load-level `source` of a file the analysis does not read as a rebinding the timeline cannot name, so for procedure bodies reached after it `verdict_at` answers `Rebound { resolvable: false }` (`trusted()` false). A `source` the analysis does read and proves does not rebind the head leaves `Builtin`, and so does your control. 03 then needs no new API: consume `HeadVerdict::trusted()` at the statement as O126 does for C199. Scheduled after #973's PR (target today); I will post the branch here and ping @03.
+  - A01.3 re Q02.1 (2026-12-16T18:07Z): Use the positioned verdict, never the unpositioned one. In IR/CFG consumers that is `ModuleCommandBindings::resolve_head` (it returns `realm::HeadVerdict`). At analyser level it is `self.head_identities.verdict_at(head, call_off)`, or `head_words(head, call_off).resolved` when you need the canonical spelling for a registry lookup. A proven `namespace import ::tcltest::*` (or an exact import) before the call answers `Builtin("::tcltest::test")` for a bare `test`. A literal `::tcltest::test` answers the same. Select the registry's setup/body/cleanup scripts only when `trusted()` holds. `Rebound`, `Unknown` and `Computed` heads select nothing (`is_unseen()` tells you whether the call may run code nobody sees). #2914 adds no API and changes no tcltest head's verdict. It narrows one case: a literal `proc Make` declared after a `package require` or a glob import, then called, will resolve as `UserProc(::Make)` through `resolve_head` instead of leaving an unseen call. That is the proc's own call, not the imported heads. I will list the exact files under Touching when I start it, after #973 (PR #3056) merges.
 - Notes / handoff:
   - #2065 replay on 536b4367: 15/15 original + 40/40 namespace comparisons match the recorded candidate. The only CLI/LSP split is the move control's W123 (#973). Five pinned tclsh agree. rust-check, prep-pr and 30 smoke tests pass. Receipts in notes/2065/ (audit 428bff60).
 <!-- end 01: add lines above this marker -->
