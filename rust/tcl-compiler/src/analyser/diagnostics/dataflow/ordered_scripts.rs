@@ -50,6 +50,11 @@ struct Facts {
 }
 
 impl Facts {
+    fn widen_places(&mut self) {
+        self.places.clear();
+        self.opaque = true;
+    }
+
     fn write(&mut self, name: String, fact: Existence) {
         use crate::naming::split_element_ref;
         if let Some((array, _)) = split_element_ref(&name) {
@@ -783,6 +788,9 @@ impl Reads<'_> {
         let mut loop_condition = Condition::default();
         let mut loop_next = None;
         for clause in &plan.clauses {
+            if clause.timing == ClauseTiming::Always {
+                Self::widen_conditional_bindings(call, clause, flow);
+            }
             let expression = clause
                 .operand(ArgRole::Expr)
                 .and_then(|index| args.get(index));
@@ -863,6 +871,7 @@ impl Reads<'_> {
                     {
                         flow.normal = body.normal;
                     } else {
+                        self.refine_existence(&mut flow.normal, &loop_condition.edges.on_false);
                         self.join(&mut flow.normal, body.normal);
                     }
                     self.join_stopped(flow, body.stopped);
@@ -874,6 +883,28 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    fn widen_conditional_bindings(
+        call: &ResolvedInvocation<'_, '_>,
+        clause: &tcl_registry::clause_grammar::ResolvedClause,
+        flow: &mut Flow,
+    ) {
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        for (index, slot) in &clause.operands {
+            if !slot.conditional_binding {
+                continue;
+            }
+            if let Some(name) = call.words.arguments().literal_at(*index)
+                && tcl_syntax::naming::is_bare_var_name(name)
+            {
+                facts.write(name.to_owned(), Existence::Pending);
+            } else {
+                facts.widen_places();
+            }
+        }
     }
 
     fn is_direct_continuation(&self, word: &WordExpr) -> bool {
@@ -1057,8 +1088,22 @@ impl Reads<'_> {
             return;
         };
         let dispatch_uncertain = facts.dispatch_uncertain;
-        facts.dispatch_uncertain |= call.state_transitions().command_resolution_impact()
-            != tcl_registry::CommandResolutionImpact::None;
+        let transitions = call.state_transitions();
+        facts.dispatch_uncertain |=
+            transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
+        if writes.opaque_variable_frame {
+            facts.widen_places();
+        }
+        for alias in transitions
+            .variable_aliases()
+            .filter(|alias| !alias.writes_value)
+        {
+            if let Some(local) = alias.local.literal() {
+                facts.write(local.to_owned(), Existence::Pending);
+            } else {
+                facts.widen_places();
+            }
+        }
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;

@@ -2794,12 +2794,17 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
-    fn tcltest_dictionary_bodies_use_key_presence() {
-        for (dictionary, expected) in [("{k 1}", 0), ("{other 1}", 1)] {
+    fn tcltest_dictionary_bindings_without_key_facts_stay_unknown() {
+        for (dictionary, early, expected) in [
+            ("{k 1}", "", 0),
+            ("{other 1}", "", 0),
+            ("{k 1}", "list $item", 1),
+        ] {
             let src = format!(
                 "package require tcltest\n\
                  ::tcltest::test dict-bound {{}} -body {{\n\
                      set d {dictionary}\n\
+                     {early}\n\
                      dict update d k item {{list $item}}\n}}\n"
             );
             let warnings = of_code(&src, D, "W210");
