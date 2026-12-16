@@ -133,6 +133,8 @@ RUST_TOOLCHAIN="stable"
 PYTHON_VERSION="3.14"
 TCLLIB_TAG="tcllib-2-0"
 TCLLIB_VERSION="2.0"
+# Codeload archive for Tcllib tag commit 2a63bf212cc6423efb7a39958596ae2a2333c266.
+TCLLIB_SHA256="c239f54cedc2fc11eb9fd5a7bbf2df1e12965937cd7fd1110e17383ec8f5e632"
 
 WASMTIME_PREFIX="/opt/wasmtime-${WASMTIME_VERSION}"
 BINARYEN_PREFIX="/opt/binaryen-${BINARYEN_VERSION}"
@@ -181,11 +183,13 @@ fi
 fetch_with_retry() {
     local url="$1"
     local dest="$2"
-    local attempt
+    local attempt status=0
     for attempt in 1 2 3 4; do
         if curl -fsSL --retry 0 --connect-timeout 15 --max-time 600 \
                -o "$dest" "$url"; then
             return 0
+        else
+            status=$?
         fi
         if [ "$attempt" -lt 4 ]; then
             local wait=$((2 ** attempt))
@@ -193,7 +197,7 @@ fetch_with_retry() {
             sleep "$wait"
         fi
     done
-    return 1
+    return "$status"
 }
 
 # Cleanup handler for the installers' `local tmpdir` scratch directories.
@@ -435,25 +439,46 @@ install_tcllib() {
     fi
 
     local url="https://codeload.github.com/tcltk/tcllib/tar.gz/refs/tags/${TCLLIB_TAG}"
-    mkdir -p "${REPO_ROOT}/tmp"
-    local tmp_tarball
-    tmp_tarball="$(mktemp -p "${REPO_ROOT}/tmp" "tcllib-${TCLLIB_VERSION}.XXXXXX.tar.gz")"
-    # shellcheck disable=SC2064
-    trap "rm -f '$tmp_tarball'" RETURN
-
-    echo "session-start: downloading tcllib ${TCLLIB_VERSION} tarball"
-    if ! fetch_with_retry "$url" "$tmp_tarball"; then
-        step_error "tcllib ${TCLLIB_VERSION} not installed: download failed: ${url}"
+    local tmpdir tmp_tarball staged actual_sha
+    if ! tmpdir="$(mktemp -d "${REPO_ROOT}/tmp/tcllib-${TCLLIB_VERSION}.XXXXXX")"; then
+        step_error "tcllib ${TCLLIB_VERSION} not installed: could not create a temporary directory"
         return 1
     fi
+    trap cleanup_tmpdir RETURN
+    tmp_tarball="$tmpdir/tcllib.tar.gz"
+    staged="$tmpdir/source"
 
-    rm -rf "$target_dir"
-    mkdir -p "$target_dir"
-    tar -xzf "$tmp_tarball" -C "$target_dir" --strip-components=1
+    echo "session-start: downloading tcllib ${TCLLIB_VERSION} tarball"
+    if fetch_with_retry "$url" "$tmp_tarball"; then
+        :
+    else
+        local status=$?
+        step_error "tcllib ${TCLLIB_VERSION} not installed: download failed (curl exit ${status}): ${url}"
+        return 1
+    fi
+    if ! actual_sha="$(sha256sum "$tmp_tarball" | awk '{print $1}')"; then
+        step_error "tcllib ${TCLLIB_VERSION} not installed: could not calculate SHA-256 for ${url}"
+        return 1
+    fi
+    if [ "$actual_sha" != "$TCLLIB_SHA256" ]; then
+        step_error "tcllib ${TCLLIB_VERSION} not installed: SHA-256 MISMATCH for ${url} (expected ${TCLLIB_SHA256}, got ${actual_sha})"
+        return 1
+    fi
+    echo "session-start: tcllib ${TCLLIB_VERSION} sha256 ${actual_sha} matches the pin"
 
-    if [ ! -d "${target_dir}/modules" ]; then
-        echo "session-start: tcllib modules/ missing after extract" >&2
-        rm -rf "$target_dir"
+    if ! mkdir "$staged" || ! tar -xzf "$tmp_tarball" -C "$staged" --strip-components=1; then
+        step_error "tcllib ${TCLLIB_VERSION} not installed: could not extract the verified archive"
+        return 1
+    fi
+    if [ ! -d "$staged/modules" ]; then
+        step_error "tcllib ${TCLLIB_VERSION} not installed: modules/ missing from the verified archive"
+        return 1
+    fi
+    if [ -d "$target_dir/modules" ]; then
+        return 0
+    fi
+    if ! rm -rf "$target_dir" || ! mv -T "$staged" "$target_dir"; then
+        step_error "tcllib ${TCLLIB_VERSION} not installed: could not publish the source tree to ${target_dir}"
         return 1
     fi
     local size

@@ -154,7 +154,7 @@ fi
 
 if run_hook "install_tcllib setup_tcl_library"; then
     expect_message tcllib-download "install_tcllib: tcllib 2.0 not installed: download failed (curl exit 22)"
-    grep -qF 'setup_tcl_library' "$fixture/tmp/session-start.log" \
+    grep -qF 'skipping TCL_LIBRARY' "$fixture/tmp/session-start.log" \
         || fail "[tcllib download] later setup step did not run"
 fi
 
