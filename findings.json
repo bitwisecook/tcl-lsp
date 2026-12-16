@@ -2237,9 +2237,9 @@
   {
     "key": "C258",
     "github_issue": 3073,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "`interp cancel -unwind` of an idle child is used up by the first eval; C 8.6–9.1 keep it in force",
-    "evidence": "`interp create c; interp cancel -unwind c` then three `c eval`s: C fails all three with `eval unwound`; TclVM and standalone fail only the first. New behaviour since #3050 (the option was refused before). Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+    "evidence": "`interp create c; interp cancel -unwind c` then three `c eval`s: C fails all three with `eval unwound`; TclVM and standalone fail only the first. New behaviour since #3050 (the option was refused before). Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md) Chunk 10 claimed the release item from `d2c967d87`. `4964b66f8` and `d9556aaa1` record the fail-first controls and five pinned references. [Chunk 10 receipt](notes/3073/README.md)"
   },
   {
     "key": "C259",
