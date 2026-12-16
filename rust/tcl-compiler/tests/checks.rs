@@ -2764,6 +2764,34 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_loop_reads_follow_the_entry_guard() {
+        for head in ["test", "::tcltest::test"] {
+            for (body, expected) in [
+                ("while {[info exists x]} {list $x; break}", 0),
+                ("for {} {[info exists x]} {} {list $x; break}", 0),
+                ("while {![info exists x]} {list $x; break}", 1),
+                (
+                    "set x 1; while {[info exists x]} {unset x; list $x; break}",
+                    1,
+                ),
+            ] {
+                let src = format!(
+                    "package require tcltest\nnamespace import ::tcltest::test\n\
+                     {head} guard {{}} -body {{{body}}}\n"
+                );
+                let warnings = of_code(&src, D, "W210");
+                assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+                assert!(
+                    warnings
+                        .iter()
+                        .all(|(message, _, _)| message.contains("'x'")),
+                    "{src}: {warnings:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn tcltest_scripts_keep_bindings_on_selected_control_paths() {
         for (body, expected) in [
             (
