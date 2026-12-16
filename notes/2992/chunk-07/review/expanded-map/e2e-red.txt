@@ -1,0 +1,17 @@
+running 1 test
+
+thread 'issue2992_ensembles::expanded_ensemble_configuration_expires_dict_map_evidence' (239544) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:163:5:
+assertion `left == right` failed: [Object {"range": Object {"start": Object {"line": Number(5), "character": Number(0)}, "end": Object {"line": Number(5), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(10), "character": Number(0)}, "end": Object {"line": Number(10), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(2), "character": Number(55)}, "end": Object {"line": Number(2), "character": Number(61)}}, "severity": Number(3), "code": String("S100"), "source": String("tcl-lsp"), "message": String("variable 'saved' has string intrep but 'dict' expects dict (argument 2)")}]
+  left: []
+ right: [5, 10]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test issue2992_ensembles::expanded_ensemble_configuration_expires_dict_map_evidence ... FAILED
+
+failures:
+
+failures:
+    issue2992_ensembles::expanded_ensemble_configuration_expires_dict_map_evidence
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1878 filtered out; finished in 0.56s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

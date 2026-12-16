@@ -86,3 +86,17 @@ exact CLI/settled LSP pairs and the five product control pairs, including
 the explicit subcommand restriction. [Exact positions](review/updated-pr/updated-pr-exact.txt)
 · [Control results](review/updated-pr/updated-pr-controls.txt)
 · [Local gates](review/updated-pr/local-gates.txt)
+
+## Expanded configure review control
+
+[Re-review of PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061#discussion_r4951151618)
+found that a successful setter followed by an empty argument expansion
+could leave expired keys in the diagnostic evidence. The fail-first
+regression `aeca9f94a` exercises both `-map $saved {*}{}` and a computed
+expansion that supplies the entire `-map` option. Both calls run and
+restore dispatch on all seven native pins. The earlier product head
+omitted W001 at both restored calls. Candidate `0cab27d40` expires evidence
+when a reachable configuration for a known receiver uses expanded
+options, and only accepts new keys from an unexpanded assignment.
+
+[Fail-first test](review/expanded-map/e2e-red.txt) · [Fresh red LSP](review/expanded-map/lsp-red.json) · [Native fixture and results](review/expanded-map/)

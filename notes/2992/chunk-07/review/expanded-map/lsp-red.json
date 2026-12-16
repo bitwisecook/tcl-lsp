@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T18:29:38Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/optimiser/code_sinking.rs",
+    "newest_source_mtime": "2026-12-16T18:27:26Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/expansion",
+  "file": "expanded-map.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 3,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "expanded-map.tcl",
+        "line0": 2,
+        "col0": 55,
+        "end_line0": 2,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 3,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "file": "expanded-map.tcl",
+        "line0": 5,
+        "col0": 0,
+        "end_line0": 5,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 6,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "expanded-map.tcl",
+        "line0": 10,
+        "col0": 0,
+        "end_line0": 10,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 11,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      }
+    ]
+  }
+}
