@@ -104,6 +104,18 @@ Renaming a command does **not** chase existing
 `interp alias` targets — an alias stores the target *name*, so after a rename
 the stored name simply stops resolving (matches C).
 
+Static analysis keeps every load-level retirement of a name in source order
+(`AnalysisResult::retired_commands`: `rename OLD …` for `OLD`, `rename OLD
+{}`, and a destroying `interp alias {} NAME {}`). A top-level call is live
+only when the name's establishing fact lies between the latest retirement
+before the call and the call itself, so a call in the gap before a later
+recreation is unresolved (W123). The rename/alias chase
+(`analyser::indirection::walk`) stops at a slot emptied after its binding.
+The workspace index retires a `rename`/alias link after its own offset in the
+same document, and its cross-file W123 settlement counts only other
+documents' definitions, because the analyser has already placed the
+document's own at the call (#973).
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix

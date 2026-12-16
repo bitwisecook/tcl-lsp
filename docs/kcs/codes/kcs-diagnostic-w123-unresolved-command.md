@@ -63,7 +63,22 @@ proc caller {} { helper }
 
 The analyser reports **`W123`** on `helper` inside `caller`. Defining a
 fresh `helper` (or `rename`-ing a different command to that name) after
-the deletion re-establishes it and clears the warning.
+the deletion re-establishes it and clears the warning for later calls. A
+top-level call between the deletion and the new definition still draws
+W123, because the name does not exist when that call runs:
+
+```tcl
+proc helper {} { return first }
+rename helper {}
+catch {helper}               ;# W123: invalid command name "helper"
+proc helper {} { return revived }
+helper                       ;# fine
+```
+
+The same holds for each old name in a `rename` chain. After
+`rename helper saved` and `rename saved current`, a call to `saved` draws
+W123, and go-to-definition and hover offer nothing there. The settled
+editor and `tcl diag` agree.
 
 ## What does not trigger it
 
