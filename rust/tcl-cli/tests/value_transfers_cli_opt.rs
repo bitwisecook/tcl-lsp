@@ -366,6 +366,108 @@ fn sinking_never_moves_a_store_past_a_write() {
     }
 }
 
+/// `(name, first release, statements run before the arm's read of x, sinks)`.
+const NESTED_WRITE_CASES: [(&str, &str, &str, bool); 15] = [
+    (
+        "while body",
+        "8.4",
+        "set i 0; while {$i<1} {incr i; set x 99}",
+        false,
+    ),
+    (
+        "while condition",
+        "8.4",
+        "set i 0; while {[incr x] < 5} {incr i}",
+        false,
+    ),
+    ("foreach body", "8.4", "foreach v {a b} {set x $v}", false),
+    ("catch body", "8.4", "catch {set x 77}", false),
+    (
+        "catch body after error",
+        "8.4",
+        "catch {set x 5; error boom} m",
+        false,
+    ),
+    ("catch result variable", "8.4", "catch {list 6} x", false),
+    (
+        "bare expr substitution",
+        "8.4",
+        "expr {[incr x] > 0}",
+        false,
+    ),
+    (
+        "inner switch arm",
+        "8.4",
+        "switch -- $c {1 {set x 11} default {}}",
+        false,
+    ),
+    (
+        "inner regexp switch arm",
+        "8.4",
+        "switch -regexp -- $c {^1 {set x 22} default {}}",
+        false,
+    ),
+    ("try body", "8.6", "try {set x 31} finally {}", false),
+    (
+        "try handler",
+        "8.6",
+        "try {error boom} on error {} {set x 32}",
+        false,
+    ),
+    ("try finally", "8.6", "try {} finally {set x 33}", false),
+    (
+        "loop writing another variable",
+        "8.4",
+        "set i 0; while {$i < 2} {incr i}",
+        true,
+    ),
+    (
+        "catch writing another variable",
+        "8.4",
+        "catch {set z 1}",
+        true,
+    ),
+    (
+        "switch writing another variable",
+        "8.4",
+        "switch -- $c {1 {set z 2} default {}}",
+        true,
+    ),
+];
+
+/// #2327: O125 does not move a store past a write of its variable nested in
+/// an earlier statement of the target arm: a loop body or condition, a
+/// `catch` or `try` script, a bare `expr` substitution or an inner `switch`
+/// arm. tclsh 8.4 to 9.1 print the nested write's value, where the sunk store
+/// replaced it. A nested write of another variable still lets it sink.
+#[test]
+fn sinking_never_moves_a_store_past_a_nested_write() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, first, writes, sinks) in NESTED_WRITE_CASES {
+            if series < first {
+                continue;
+            }
+            let source = format!(
+                "proc p {{c}} {{set x [expr {{$c*2}}]; if {{$c}} {{{writes}; puts \"x=$x\"}} \
+                 else {{puts none}}}}\np 0\np 1\n"
+            );
+            let rewritten = opt_under(&source, series);
+            let original = run_tclsh(&tclsh, &source);
+            assert!(original.is_some(), "tclsh{series} {name}");
+            assert_eq!(
+                run_tclsh(&tclsh, &statements_of(&rewritten)),
+                original,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+            assert_eq!(
+                rewritten.contains("# O125"),
+                sinks,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+        }
+    }
+}
+
 /// #2952: a read-modify-write whose variable or array name is computed reads
 /// whatever cell the name selects, so every earlier store stays. A computed
 /// whole-value write reads nothing, and an unused store before it still goes.

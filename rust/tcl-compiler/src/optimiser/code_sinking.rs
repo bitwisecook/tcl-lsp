@@ -230,7 +230,10 @@ fn consider_sink_at(
     ) {
         return;
     }
-    let Some(targets) = decision_sink_targets(decision, &var, braced_var) else {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
+    let Some(targets) = decision_sink_targets(decision, &var, braced_var, registry) else {
         return;
     };
     // A `Barrier` / `UpFrame` answers "uses every variable", which is the
@@ -333,10 +336,11 @@ fn decision_sink_targets<'a>(
     decision: &'a Statement,
     var: &str,
     braced_var: tcl_dialect::BracedVarStyle,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     let mut targets = Vec::new();
     for body in decision_branch_bodies(decision) {
-        targets.extend(find_deepest_targets(body, var, 0, braced_var)?);
+        targets.extend(find_deepest_targets(body, var, 0, braced_var, registry)?);
     }
     Some(targets)
 }
@@ -377,8 +381,10 @@ fn decision_branch_bodies(decision: &Statement) -> Vec<&Script> {
 /// uses `var`, and that statement is itself a decision the var's condition
 /// does not read, descend into its branches; otherwise anchor at the first
 /// using statement of this body. `None` when a statement before that first
-/// use writes `var`: `set a 2; puts $a` reads the later store, so a sunk
-/// store placed at the read would replace it.
+/// use may write `var`, at any depth ([`statement_may_write_var`]):
+/// `set a 2; puts $a` reads the later store, and so does
+/// `catch {set a 2}; puts $a`, so a sunk store placed at the read would
+/// replace it.
 ///
 /// `depth` is this recursion's own nesting level — independent of
 /// `walk_script`'s (a decision `walk_script` reached within its cap can
@@ -391,6 +397,7 @@ fn find_deepest_targets<'a>(
     var: &str,
     depth: u32,
     braced_var: tcl_dialect::BracedVarStyle,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     let using: Vec<usize> = body
         .statements
@@ -404,14 +411,20 @@ fn find_deepest_targets<'a>(
     };
     if body.statements[..first]
         .iter()
-        .any(|s| stmt_defined_vars(s).contains(&var))
+        .any(|s| statement_may_write_var(s, var, depth, registry))
     {
         return None;
     }
     if using.len() == 1
         && !super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
         && is_decision(&body.statements[first])
-        && let Some(deeper) = try_deeper_sink(&body.statements[first], var, depth + 1, braced_var)
+        && let Some(deeper) = try_deeper_sink(
+            &body.statements[first],
+            var,
+            depth + 1,
+            braced_var,
+            registry,
+        )
         && !deeper.is_empty()
     {
         return Some(deeper);
@@ -428,15 +441,69 @@ fn try_deeper_sink<'a>(
     var: &str,
     depth: u32,
     braced_var: tcl_dialect::BracedVarStyle,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<&'a Statement>> {
     if decision_condition_uses_var(stmt, var, braced_var) {
         return Some(Vec::new());
     }
     let mut targets = Vec::new();
     for body in decision_branch_bodies(stmt) {
-        targets.extend(find_deepest_targets(body, var, depth, braced_var)?);
+        targets.extend(find_deepest_targets(
+            body, var, depth, braced_var, registry,
+        )?);
     }
     Some(targets)
+}
+
+/// Whether running `stmt` may write `var` (#2327): at its own level, through
+/// a `catch` or `try` result variable, in a command substitution it evaluates
+/// (a loop condition's `[incr x]`, a bare `expr {[incr x]}`), or anywhere in
+/// a nested body. A write to an element of `var`, an unnameable write, a
+/// barrier and a walk past the depth cap all answer `true`.
+fn statement_may_write_var(
+    stmt: &Statement,
+    var: &str,
+    depth: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let base = var.split_once('(').map_or(var, |(array, _)| array);
+    let names = |name: &str| name.split_once('(').map_or(name, |(array, _)| array) == base;
+    let own = match stmt {
+        Statement::Barrier { .. } | Statement::UpFrame { .. } => return true,
+        Statement::Catch {
+            result_var,
+            options_var,
+            ..
+        } => [result_var, options_var]
+            .into_iter()
+            .flatten()
+            .any(|n| names(n)),
+        Statement::Try { handlers, .. } => handlers
+            .iter()
+            .flat_map(|h| [&h.var_name, &h.options_var])
+            .flatten()
+            .any(|n| names(n)),
+        _ => false,
+    };
+    if own || stmt_defined_vars(stmt).into_iter().any(names) {
+        return true;
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    if embedded.opaque || writes.opaque || writes.names.iter().any(|n| names(n)) {
+        return true;
+    }
+    crate::ir_helpers::nested_bodies(stmt)
+        .into_iter()
+        .any(|body| {
+            body.statements
+                .iter()
+                .any(|s| statement_may_write_var(s, var, depth + 1, registry))
+        })
 }
 
 /// The variables a single statement writes at its own level (not recursing
