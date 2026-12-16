@@ -26,3 +26,11 @@ regressions pass. Fresh TclVM matched all 25 direct executions of the reported
 case, second-variable, compiled procedure, valid list and Tcl 8.4 syntax
 controls against the five pins. [Red regression](product-red.log)
 [Candidate executions](product-candidate.txt)
+
+Run the pinned TclVM comparison from this directory.
+
+```sh
+python3 ../../3009/chunk13/replay.py 2545 /path/to/tclvm --reference /path/to/reference-bin
+```
+
+This adds all five expansion-order controls to the 25 original direct comparisons. All 30 matched on `5894798c6`.

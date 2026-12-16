@@ -69,3 +69,11 @@ snippets `append-scalar`, `while-simple` and `for-loop` match all 9, 15 and
 21 normalised instructions respectively. The receipt includes differences
 on older releases outside those exact layout rows. The five-release
 fresh CLI probe also passed. [Skill output](live-bytecode-compare.txt)
+
+Run the pinned TclVM comparison from this directory.
+
+```sh
+python3 replay.py 3009 /path/to/tclvm --reference /path/to/reference-bin
+```
+
+This repeats all 65 runtime comparisons.
