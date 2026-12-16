@@ -505,8 +505,20 @@ fn after_unknown(vm: &mut Vm, state: RequireState, completion: Completion<Value>
         }
         _ => return RequireStep::Done(bad_return_code(vm, &completion, None)),
     }
-    // The callback may provide the package directly or register a suitable
-    // ifneeded script. Re-check both forms, in that order, before failing.
+    let legacy_order = state.release.unknown_provide_preempts_ifneeded();
+    if legacy_order && let Some(completion) = provided_after_unknown(vm, &state) {
+        return RequireStep::Done(completion);
+    }
+    if let Some(loader) = state.selected_loader(vm) {
+        return start_loader(vm, state, loader);
+    }
+    if !legacy_order && let Some(completion) = provided_after_unknown(vm, &state) {
+        return RequireStep::Done(completion);
+    }
+    RequireStep::Done(cannot_find(vm, &state))
+}
+
+fn provided_after_unknown(vm: &mut Vm, state: &RequireState) -> Option<Completion<Value>> {
     match provided_status(
         vm,
         &state.name,
@@ -514,23 +526,15 @@ fn after_unknown(vm: &mut Vm, state: RequireState, completion: Completion<Value>
         state.exact,
         state.release,
     ) {
-        ProvidedStatus::Satisfies(version) => {
-            return RequireStep::Done(ok(Value::string(version)));
-        }
-        ProvidedStatus::Conflicts(version) => {
-            return RequireStep::Done(version_conflict(
-                vm,
-                &state.name,
-                &version,
-                &state.requested,
-                state.exact,
-            ));
-        }
-        ProvidedStatus::Absent => {}
-    }
-    match state.selected_loader(vm) {
-        Some(loader) => start_loader(vm, state, loader),
-        None => RequireStep::Done(cannot_find(vm, &state)),
+        ProvidedStatus::Satisfies(version) => Some(ok(Value::string(version))),
+        ProvidedStatus::Conflicts(version) => Some(version_conflict(
+            vm,
+            &state.name,
+            &version,
+            &state.requested,
+            state.exact,
+        )),
+        ProvidedStatus::Absent => None,
     }
 }
 

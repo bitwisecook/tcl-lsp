@@ -348,51 +348,127 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         }
         None => {}
     }
-    for attempt in 0..2 {
-        if let Some((version, loader)) = best_ifneeded(interp, &name, exact, &requirements) {
-            let validate_loader =
-                attempt == 0 || !interp.packages.borrow().provided.contains_key(&name);
-            {
-                let mut packages = interp.packages.borrow_mut();
-                packages.file_owners.push(name.clone());
-                if let Some(index) = &loader.index {
-                    packages.note_file(index);
-                }
+    require_unprovided(interp, &name, exact, &requirements, release)
+}
+
+enum DiscoveredPackage {
+    Provided(Vec<u8>),
+    Loader(Vec<u8>, Loader),
+}
+
+fn require_unprovided(
+    interp: &mut Interp,
+    name: &[u8],
+    exact: bool,
+    requirements: &[Vec<u8>],
+    release: TclVersion,
+) -> Code {
+    let initial = best_ifneeded(
+        &interp.packages.borrow(),
+        name,
+        exact,
+        requirements,
+        release,
+    );
+    if let Some((version, loader)) = initial {
+        return run_loader(interp, name, &version, loader, exact, requirements);
+    }
+    let mut handler = interp.packages.borrow().unknown.clone();
+    if !handler.is_empty() {
+        handler.push(b' ');
+        tcl_syntax::list::append_list_element(&mut handler, name, false);
+        package_unknown_requirements(requirements, exact, release, |requirement| {
+            handler.push(b' ');
+            tcl_syntax::list::append_list_element(&mut handler, requirement, false);
+        });
+        let code = interp.eval_uplevel(0, &handler);
+        if code != Code::Ok {
+            if code != Code::Error {
+                let message = format!("bad return code: {}", code.as_int());
+                package_error(interp, message.as_bytes(), PackageDiagnostic::BadResult);
             }
-            let code = interp.eval_uplevel(0, &loader.script);
-            interp.packages.borrow_mut().file_owners.pop();
-            if code == Code::Error {
-                return Code::Error;
-            }
-            if code == Code::Ok && validate_loader {
-                return finish_ifneeded(interp, &name, &version, exact, &requirements);
-            }
-            if let Some(Ok(version)) = check_provided(interp, &name, exact, &requirements) {
-                interp.set_result_bytes(&version);
-                return Code::Ok;
-            }
+            interp.append_frame_noline(b"\"package unknown\" script");
+            return Code::Error;
         }
-        if attempt == 0 {
-            let handler = interp.packages.borrow().unknown.clone();
-            if handler.is_empty() {
-                break;
+        let discovered = {
+            let packages = interp.packages.borrow();
+            let provided = || {
+                packages
+                    .provided
+                    .get(name)
+                    .cloned()
+                    .map(DiscoveredPackage::Provided)
+            };
+            let loader = || {
+                best_ifneeded(&packages, name, exact, requirements, release)
+                    .map(|(version, loader)| DiscoveredPackage::Loader(version, loader))
+            };
+            if release.unknown_provide_preempts_ifneeded() {
+                provided().or_else(loader)
+            } else {
+                loader().or_else(provided)
             }
-            let mut script = handler;
-            script.push(b' ');
-            tcl_syntax::list::append_list_element(&mut script, &name, false);
-            package_unknown_requirements(&requirements, exact, release, |requirement| {
-                script.push(b' ');
-                tcl_syntax::list::append_list_element(&mut script, requirement, false);
-            });
-            if interp.eval_uplevel(0, &script) == Code::Error {
-                return Code::Error;
+        };
+        match discovered {
+            Some(DiscoveredPackage::Provided(version)) => {
+                return match satisfy_provided(interp, name, version, exact, requirements) {
+                    Ok(version) => {
+                        interp.set_result_bytes(&version);
+                        Code::Ok
+                    }
+                    Err(code) => code,
+                };
             }
+            Some(DiscoveredPackage::Loader(version, loader)) => {
+                return run_loader(interp, name, &version, loader, exact, requirements);
+            }
+            None => {}
         }
     }
     let mut message = b"can't find package ".to_vec();
-    message.extend_from_slice(&name);
-    append_requirements(&mut message, exact, &requirements, release);
+    message.extend_from_slice(name);
+    append_requirements(&mut message, exact, requirements, release);
     package_error(interp, &message, PackageDiagnostic::Unfound)
+}
+
+fn run_loader(
+    interp: &mut Interp,
+    name: &[u8],
+    version: &[u8],
+    loader: Loader,
+    exact: bool,
+    requirements: &[Vec<u8>],
+) -> Code {
+    {
+        let mut packages = interp.packages.borrow_mut();
+        packages.file_owners.push(name.to_vec());
+        if let Some(index) = &loader.index {
+            packages.note_file(index);
+        }
+    }
+    let code = interp.eval_uplevel(0, &loader.script);
+    interp.packages.borrow_mut().file_owners.pop();
+    if code == Code::Ok {
+        return finish_ifneeded(interp, name, version, exact, requirements);
+    }
+
+    interp.packages.borrow_mut().provided.remove(name);
+    if code == Code::Error {
+        append_loader_error_frame(interp, name, version);
+        return Code::Error;
+    }
+    let mut message = b"attempt to provide package ".to_vec();
+    message.extend_from_slice(name);
+    message.push(b' ');
+    message.extend_from_slice(version);
+    message.extend_from_slice(format!(" failed: bad return code: {}", code.as_int()).as_bytes());
+    package_loader_error(
+        interp,
+        name,
+        version,
+        &message,
+        PackageDiagnostic::BadResult,
+    )
 }
 
 /// Complete a successful `package ifneeded` script under release policy.
@@ -462,6 +538,11 @@ fn package_loader_error(
     diagnostic: PackageDiagnostic,
 ) -> Code {
     let code = package_error(interp, message, diagnostic);
+    append_loader_error_frame(interp, name, selected);
+    code
+}
+
+fn append_loader_error_frame(interp: &mut Interp, name: &[u8], selected: &[u8]) {
     let mut frame = b"\"package ifneeded".to_vec();
     if interp
         .runtime_version()
@@ -474,7 +555,6 @@ fn package_loader_error(
     }
     frame.extend_from_slice(b"\" script");
     interp.append_frame_noline(&frame);
-    code
 }
 
 /// C's `AddRequirementsToResult`: each requirement after a space, an exact
@@ -509,16 +589,15 @@ fn package_error(interp: &mut Interp, message: &[u8], diagnostic: PackageDiagnos
 /// `-exact`, an equivalent version) and a copy of its loader, which the loader
 /// may forget while it runs.
 fn best_ifneeded(
-    interp: &Interp,
+    packages: &PackageState,
     name: &[u8],
     exact: bool,
     requirements: &[Vec<u8>],
+    release: TclVersion,
 ) -> Option<(Vec<u8>, Loader)> {
-    let packages = interp.packages.borrow();
     let loaders = packages.ifneeded.get(name)?;
     let candidates: Vec<(&str, &Loader)> = loaders.iter().collect();
     let versions: Vec<&str> = candidates.iter().map(|&(version, _)| version).collect();
-    let release = interp.runtime_version();
     let selected = if exact {
         select_package_version_exact_for(&versions, &version_text(&requirements[0]), release)
     } else {
@@ -545,6 +624,16 @@ fn check_provided(
     requirements: &[Vec<u8>],
 ) -> Option<Result<Vec<u8>, Code>> {
     let version = interp.packages.borrow().provided.get(name)?.clone();
+    Some(satisfy_provided(interp, name, version, exact, requirements))
+}
+
+fn satisfy_provided(
+    interp: &mut Interp,
+    name: &[u8],
+    version: Vec<u8>,
+    exact: bool,
+    requirements: &[Vec<u8>],
+) -> Result<Vec<u8>, Code> {
     let release = interp.runtime_version();
     let satisfied = requirements.is_empty()
         || if exact {
@@ -559,7 +648,7 @@ fn check_provided(
             })
         };
     if satisfied {
-        Some(Ok(version))
+        Ok(version)
     } else {
         let mut message = b"version conflict for package \"".to_vec();
         message.extend_from_slice(name);
@@ -567,11 +656,11 @@ fn check_provided(
         message.extend_from_slice(&version);
         message.extend_from_slice(b", need");
         append_requirements(&mut message, exact, requirements, release);
-        Some(Err(package_error(
+        Err(package_error(
             interp,
             &message,
             PackageDiagnostic::VersionConflict,
-        )))
+        ))
     }
 }
 

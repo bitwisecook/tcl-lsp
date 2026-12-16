@@ -993,6 +993,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether a package unknown callback's direct provide wins over a
+    /// newly registered ifneeded script. Tcl 8.4 and 8.5 stop discovery as
+    /// soon as the callback provides; Tcl 8.6 and later still select a loader.
+    #[must_use]
+    pub const fn unknown_provide_preempts_ifneeded(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// The `errorCode` words a `package` diagnostic sets on this release, or
     /// `None` where C leaves `errorCode` at `NONE`. Measured on tclsh 8.4.20
     /// through 9.1.0: the `TCL PACKAGE` and `TCL VALUE VERSION…` families
