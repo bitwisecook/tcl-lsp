@@ -4149,9 +4149,9 @@ impl CommandRegistry {
     ///
     /// The positions [`Self::script_timing`] calls
     /// [`Deferred`](crate::hover::ScriptTiming::Deferred), less those of a
-    /// command that stores a definition
-    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]): a `proc` body is dormant too, but
-    /// runs in a frame of its own. A command that runs the script now
+    /// command that stores a definition. A `proc` body
+    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]) and a structural member body both
+    /// run in frames of their own. A command that runs the script now
     /// ([`SameInvocation`](crate::hover::ScriptTiming::SameInvocation)) or
     /// only names a registration (`trace remove`,
     /// [`ReferenceOnly`](crate::hover::ScriptTiming::ReferenceOnly)) has none.
@@ -4165,9 +4165,15 @@ impl CommandRegistry {
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Vec<usize> {
         // Find executable positions once. Timing resolution is only needed
-        // for positions that have a script role.
+        // for positions that have a script role. A definer's structural
+        // bodies describe the definition and its members.
+        let structural_definition = self.get(name).is_some_and(|spec| {
+            spec.definition_body.is_some() && spec.body_kind == BodyKind::Structural
+        });
         let mut indices: Vec<_> = self
-            .arg_role_assignments(name, args, ArgRole::has_script_timing)
+            .arg_role_assignments(name, args, |role| {
+                role.has_script_timing() && !(structural_definition && role == ArgRole::Body)
+            })
             .into_iter()
             .map(|(index, _)| index)
             .chain(
