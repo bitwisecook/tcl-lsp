@@ -1,0 +1,40 @@
+{
+  "head": "d2207609f1011574695a832d1c8728c7aa85f304",
+  "binaries": [
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2658/target/debug/tcl",
+      "mtime": "2026-12-16T23:45:38Z",
+      "stale": false,
+      "newest_source": "rust/tcl-spec-studio/web/package-lock.json",
+      "newest_source_mtime": "2026-12-16T23:38:48Z"
+    },
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2658/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T23:45:46Z",
+      "stale": false,
+      "newest_source": "rust/tcl-spec-studio/web/package-lock.json",
+      "newest_source_mtime": "2026-12-16T23:38:48Z"
+    }
+  ],
+  "fixtures": {
+    "computed-trace/aliased": "80797984142006c1402cc8c34d070dee40bf851391de1f555a47a85e1b2fea43",
+    "computed-trace/direct": "2c3ddd0b176d0d05383c42716f36bffa099ccdfe9e29fe574542c5973d3d1606",
+    "computed-trace/nested": "601519b4d967b67b5fb3bb963772852e456436970ae7df0a96a930ab6f07a940",
+    "computed-trace/nested-aliased": "9d807f5a1b86157ddff306b02a6d1c4ed746d61814eff2db73fc05fd577a8411",
+    "earlier-getter": "a69e248d0a700c8e757c7baa1e212e7c2e2d963676e7e6ac22017a9423d69b7b",
+    "execution-trace-dispatched-set": "7b926ccbe5781af4a5faa19da53b089014e80969fb6bc8d8ae78248a4c205446",
+    "expanded-inert-text": "f0a65ad512c5bac6bc0c448f71e8808f5f9deceb6219b1df46aa7cb98efd4b1d",
+    "getter-rhs": "598ee247c19e4e7ad3098d0900c0a2bf9a32b5df4b56f3d3fa78e75ce21cdef7",
+    "mixed-read-order": "0d002b6801609d35580ef9663dc6ee753bca05567f7704882ba0a9132e7914af",
+    "nested-execution-trace": "abd2840a8986919798f39c057fd6dca554f4be9aa385bb9f4f100fd3e51d524b",
+    "other-frame": "363d16c72e6f8f4a23ba2f97ea7235efd2ffdd082c342f6c07e99bebda6099b0",
+    "prefixed-execution-trace": "8419231b11a84251ac525932c0f328e0ff494223a9fc3637136e6aa6cd6045af",
+    "protected-body": "aa6a1ef5e15aaaae1ec02fdc64da2af6da6db5f10cc08c2aa07e74837d0f82e0",
+    "rebound-dispatched-set": "eeced4dfde02f405660fe1ef914400bf36a4b68a1c22d30068931dba76df3300",
+    "rebound-set": "17235c78ea8b6a368f3984fd09cc2aee1a1c43cd56dc467ccc51b21e4ab7e0b3",
+    "rebound-upvar": "c24432ef1e1129cf3ec4560792b26fc7fe6776d91482e9c1a9685fc18e222f28",
+    "reverse": "70ecebe551b502394325470eee7d9b75e6edc5e615b6545674ae88cb206f64c9",
+    "safe": "ef649c6bd4214c2accc584c4fe11515bea4698ec9d79b9d6d1a324675c59dfb1",
+    "variable-write-trace-alias": "14fb671a9057b0bebbd0c463cf079249f967498bb810cbd8be89efa2fb3f270d"
+  }
+}
