@@ -1,0 +1,50 @@
+[
+  {
+    "binary": "tcl 0.1.0+g2ecf049a",
+    "cause": "source",
+    "explicit_root": false,
+    "reason": null
+  },
+  {
+    "binary": "tcl 0.1.0+g2ecf049a",
+    "cause": "source",
+    "explicit_root": true,
+    "reason": "outsideWorkspace"
+  },
+  {
+    "binary": "tcl 0.1.0+g2ecf049a",
+    "cause": "autoLoad",
+    "explicit_root": false,
+    "reason": null
+  },
+  {
+    "binary": "tcl 0.1.0+g2ecf049a",
+    "cause": "autoLoad",
+    "explicit_root": true,
+    "reason": "outsideWorkspace"
+  },
+  {
+    "binary": "tcl 0.1.0+g56f563db",
+    "cause": "source",
+    "explicit_root": false,
+    "reason": null
+  },
+  {
+    "binary": "tcl 0.1.0+g56f563db",
+    "cause": "source",
+    "explicit_root": true,
+    "reason": "outsideWorkspace"
+  },
+  {
+    "binary": "tcl 0.1.0+g56f563db",
+    "cause": "autoLoad",
+    "explicit_root": false,
+    "reason": null
+  },
+  {
+    "binary": "tcl 0.1.0+g56f563db",
+    "cause": "autoLoad",
+    "explicit_root": true,
+    "reason": "outsideWorkspace"
+  }
+]

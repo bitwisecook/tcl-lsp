@@ -9,3 +9,5 @@ An exploratory check used the #2177 products based on `e0ab8f2b7`, whose changes
 The TclVM `INCR_*` stack-operand handlers now pass the `Value` to the existing `Vm::incr_by` owner. The 8.4 integer-first read runs in that owner. The remaining arithmetic tests distinguish the command, local immediate, traced and array paths. In the standalone runtime, `cmd_var::incr_cmd` still checks the current operand before the increment and lacks the operand-read errorInfo frame.
 
 The audit's prior `codex/audit-2933-number-read` ref is absent from GitHub and GitHub returns 422 for `4e5c766bc`. The current branch is [codex/2.2.8-12-2933](https://github.com/bitwisecook/tcl-lsp/tree/codex/2.2.8-12-2933). The runtime work uses S1 `NumberRead` and keeps the existing optimiser witness intact. The C231 rewrite behaviour remains with chunk 04.
+
+Commit `8e8411f48` adds a fail-first file and stdin transcript vector. The exploratory file-mode products differ on TclVM 8.4, 9.0 and 9.1 and on standalone for all five pins once the invalid operand controls are included. The fixture and all ten native expectations are pushed.

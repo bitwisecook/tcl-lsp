@@ -10,6 +10,8 @@ The TclVM file and stdin parity suite and the standalone file parity suite passe
 
 The release-less optimiser previously folded `regsub -start 2147483648 . abc X` to `abc`. On Tcl 8.4–8.6 the same command prints `Xbc`, since the index wraps negative and is reset to zero. The test at `ab9d65635` keeps the oversized operand and still folds `-start 1` to `aXc`. Both release-less and corresponding-release output preserved stdout, stderr and exit status in all 14 native comparisons. [Optimiser fixture](optimiser-offset.tcl) [Before/after results](optimiser-candidate.jsonl)
 
+Both local gates passed at `56f563db8`, including all 30 smoke tests. The standalone runtime suite passed 1,059 tests. The multi-crate Rust run reached two failures in the independent CLI issue-report tests for outside-workspace edges. Fresh CLI binaries from `2ecf049ad` and `56f563db8` both return a null reason for the same two reports under automatic root discovery in Cloud. Explicit `--root .` returns `outsideWorkspace` in both builds. [Baseline and control](report-baseline-control.json) [Chunk 15 report evidence](../../2593/chunk15/README.md)
+
 ## Commands
 
 From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.
