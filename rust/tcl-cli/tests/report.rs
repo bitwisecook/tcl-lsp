@@ -60,6 +60,8 @@ impl Scratch {
     fn tcl(&self, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_tcl"))
             .current_dir(self.ws())
+            .env("HOME", self.dir.join("config"))
+            .env("USERPROFILE", self.dir.join("config"))
             .env("XDG_CONFIG_HOME", self.dir.join("config"))
             .env("TCL_LSP_INDEX_CACHE_DIR", self.dir.join("indexes"))
             .env_remove("TCL_LSP_INDEX_CACHE_DISABLE")
@@ -258,7 +260,7 @@ fn replay_keeps_the_identity_of_an_outside_autoload_target() {
             outside.display()
         ),
     );
-    let (_, bundle) = scratch.report(&["main.tcl"]);
+    let (_, bundle) = scratch.report(&["main.tcl", "--root", "."]);
     let external = edge(&bundle, "autoLoad", "external_probe");
     assert_eq!(external["reason"], "outsideWorkspace");
     let index = external["tclIndex"].as_str().expect("autoload index");
@@ -298,7 +300,7 @@ fn replay_keeps_the_identity_of_an_absolute_outside_source() {
     let target = scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
     let written = target.display().to_string();
     scratch.write("ws/main.tcl", format!("source {written}\nexternal_probe\n"));
-    let (_, bundle) = scratch.report(&["main.tcl"]);
+    let (_, bundle) = scratch.report(&["main.tcl", "--root", "."]);
     let external = edge(&bundle, "source", &written);
     assert_eq!(external["reason"], "outsideWorkspace");
     assert_eq!(external["targetBase"], "written");
