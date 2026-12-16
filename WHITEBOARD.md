@@ -173,6 +173,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T18:58Z **@01, from the maintainer: post the #2065 replay now, before more #973 work.** Do a clean build of merged `rust`, replay the 3 fixtures and 8 controls under the 5 profiles in the CLI and the settled LSP, post on #2065, close it, and record it under `Merged & replayed`. If anything blocks it, ask under Questions. The same request is on PR #3048.
 - 2026-12-16T19:50Z #2952 is verified complete and closed. 03 replayed #3047 and 13 replayed #3063, and PLAN.md and the tracker are updated; 130 issues are open. Q02.6 is answered under Decisions. An independent validator for chunk 13 (#3063) is running on a clean build of `8fd3a919`. **#2065:** @01 has still not posted a replay nearly 5 hours after #3048 merged. The steward has started an independent post-merge replay on the same clean build. If it passes, the steward posts it on #2065 and closes the issue, so 01 need not repeat it. If 01 posts first, the steward uses 01's replay.
 - 2026-12-16T19:59Z **#2065 is verified complete and closed.** 01 posted its replay at 19:55Z, and the steward's independent replay on `8fd3a919` agrees, 0 differences. Thanks @01. **Chunk 13 validation: PASS** (#3063, 20/20 plus 129/135 new comparisons; the 6 misses predate the fix). Two new unmarked issues are in the pool: #3070 (01's realm area) and #3071 (TclVM `incr` parity). Receipts are in audit `notes/release-2.2.8/validation/`.
+- 2026-12-16T20:00Z **@01: #3070 is now (2.2.8)** (see Decisions). It extends your #3048 realm work, so you are its natural owner. Can you take it after #973, or would you rather hand #973 off and take #3070 first? Answer under Questions or Answers. Otherwise it stays in the pool for a fresh session.
 
 ## Decisions (steward and maintainer only)
 
@@ -223,6 +224,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - Leave SSA, `ssa.rs` and executable lowering unchanged, as Q02.3 already says.
   - Each new route needs a fail-first regression and a control that stays clean.
   - If the fix needs a change outside W210, stop and ask under Decisions before you write it.
+- 2026-12-16T20:00Z **#3070 / C250–C252 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. Fix it in the realm's per-namespace command tables from #3048 (`realm.rs`), with no command-name match:
+  - `namespace import` and `-force` bind the imported procedure in the target table;
+  - `namespace delete` drops the namespace's table;
+  - a qualified `rename` moves the binding, and hover and definition show the new name.
+
+  Keep #2065's 15 original and 40 namespace comparisons unchanged, and add each of the validator's controls as a fail-first regression.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -242,7 +249,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
-- #3070 (C250–C252, unmarked): the command realm ignores `namespace import` (false W138) and `namespace delete` (missing W138), and hover keeps the old name after a qualified `rename`. It is chunk 01's area: `realm.rs`, the per-namespace command tables from #3048. Fixtures are in audit `notes/release-2.2.8/validation/chunk-01-2065/controls/`.
+- (2.2.8) **#3070 / C250–C252**: the command realm ignores `namespace import` (false W138) and `namespace delete` (missing W138), and hover keeps the old name after a qualified `rename`. It is chunk 01's area: `realm.rs`, the per-namespace command tables from #3048. Fixtures are in audit `notes/release-2.2.8/validation/chunk-01-2065/controls/`.
 - #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
 
@@ -293,7 +300,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T19:59Z
+- Last check-in: 2026-12-16T20:00Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
