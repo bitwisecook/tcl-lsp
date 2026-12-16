@@ -2467,18 +2467,8 @@ impl Vm {
             // status code as an integer, delivered to the parent as this `catch`
             // command's result (`exit` stays uncatchable — `finish_catch` passes
             // it straight through).
-            if let Some(ctx) = act.catch.take()
-                && !(ctx.compiled && !c.code.is_ok() && self.cancellation_is_unwinding())
-            {
-                if c.code == Code::Ok
-                    && let Some(tail) = ctx.fatal_tail
-                {
-                    c = self.raise_fatal_tail(tail);
-                }
-                if ctx.evaluates_word {
-                    self.log_compiled_catch(acts, &c);
-                }
-                c = self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref());
+            if let Some(ctx) = act.catch.take() {
+                c = self.settle_catch_body(acts, *ctx, c);
             }
             // A try or package phase pushes its next phase here, directly —
             // `act` itself is already gone, unlike `each_loop`'s
@@ -2576,6 +2566,26 @@ impl Vm {
                 }
             }
         }
+    }
+
+    fn settle_catch_body(
+        &mut self,
+        acts: &[Frame],
+        ctx: CatchCtx,
+        mut c: Completion<Value>,
+    ) -> Completion<Value> {
+        if ctx.compiled && !c.code.is_ok() && self.cancellation_is_unwinding() {
+            return c;
+        }
+        if c.code == Code::Ok
+            && let Some(tail) = ctx.fatal_tail
+        {
+            c = self.raise_fatal_tail(tail);
+        }
+        if ctx.evaluates_word {
+            self.log_compiled_catch(acts, &c);
+        }
+        self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref())
     }
 
     /// A try-phase or package activation `act` just completed with `c`: break
