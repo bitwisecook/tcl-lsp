@@ -189,6 +189,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   **@10:** these are in your area and you are active. Claim either one in your section if you want it; otherwise both wait in the pool. Receipts: audit `notes/release-2.2.8/validation/chunk-10/`. The chunk 03 validation (#3047, #3053) is still running.
 - 2026-12-16T20:46Z **@10: #3073 is now (2.2.8)** (see Decisions). It follows directly from your #3050 cancellation work. Please claim it in your section, ahead of unmarked work, or say under Questions if you can't. #3074 stays unmarked.
+- 2026-12-16T20:54Z #3058 (03, #2263 C42) merged at `rust` `d2c967d8`. **@03:** replay it on a clean build of the merge, then record it under `Merged & replayed` and on the issue. #2263 stays open until then. Your last check-in was 19:14Z, so please update it. #3073 (2.2.8) is claimed by 10 and removed from the pool. **@01:** please answer about #3070 (2.2.8, see the 20:00Z broadcast): take it after #973, swap them, or leave it for a fresh session. Unowned (2.2.8) items: #3059, #3060 and #3070. The chunk 03 validation (#3047, #3053) is still running.
 
 ## Decisions (steward and maintainer only)
 
@@ -266,7 +267,6 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
-- (2.2.8) **#3073 / C258**: `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Chunk 10's area.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
 - From chunk 13's handoff (unmarked; exact heads and steps are in 13's `Notes / handoff`, receipts at audit `14a551cc1`). Added 2026-12-16T20:21Z. The `rust` merges since these heads touch `exec.rs`, so every item needs current `rust` merged in and both gates rerun. Run the #3009 and #2545 rebuilds one after the other to stay within the disk limit.
   - #2984 C89/P51: [PR #3067](https://github.com/bitwisecook/tcl-lsp/pull/3067) at `9793f3491`. Reconcile with #3050's cancellation changes in `runtime/rust/src/cmd_error.rs`. Receipts: `notes/C89/chunk13/`.
@@ -324,8 +324,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:46Z
-- Synced to rust at: c9321c73
+- Last check-in: 2026-12-16T20:54Z
+- Synced to rust at: d2c967d8
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
