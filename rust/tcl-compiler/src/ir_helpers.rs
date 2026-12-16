@@ -1479,6 +1479,7 @@ struct SubstitutionWalkContext<'a> {
 ///
 /// A dispatch is reached after the observations for all of its words and their
 /// nested substitutions. It does not establish successful Tcl completion.
+#[derive(Clone, Copy)]
 pub enum SourceSubstitutionEvent<'a> {
     /// The shared recovery parser is about to segment this bracket interior.
     Script(Span),

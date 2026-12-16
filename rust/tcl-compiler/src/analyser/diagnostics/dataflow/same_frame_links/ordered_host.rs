@@ -287,6 +287,7 @@ impl Replay<'_, '_> {
     }
 }
 
+#[derive(Clone, Copy)]
 enum Operation<'a> {
     Container,
     Read(&'a str),
@@ -305,8 +306,8 @@ fn invocation<'s>(
     if !mutations.trusts(head) {
         return None;
     }
-    let argv: Vec<_> = args.iter().map(SourceWord::invocation_word).collect();
-    let words = InvocationWords::structured(InvocationWord::Literal(head), &argv);
+    let invocation_args: Vec<_> = args.iter().map(SourceWord::invocation_word).collect();
+    let words = InvocationWords::structured(InvocationWord::Literal(head), &invocation_args);
     let resolution = registry.resolve_structured_invocation(words, registry.own_surface_query());
     let call = resolution.resolved()?;
     let semantics = &call.semantics;
@@ -347,12 +348,12 @@ fn invocation<'s>(
         [SourceWord::Literal(name)]
             if local_name(name) && writes_none && only_name(&reads.literal_names, name) =>
         {
-            Some(Operation::Read(*name))
+            Some(Operation::Read(name))
         }
         [SourceWord::Literal(name), _]
             if local_name(name) && reads_none && only_name(&writes.literal_names, name) =>
         {
-            Some(Operation::Write(*name))
+            Some(Operation::Write(name))
         }
         _ => None,
     }
