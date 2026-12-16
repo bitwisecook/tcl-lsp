@@ -20,6 +20,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 8.5 stdin ====
 user {supplied sample}
 builtin 1
@@ -38,6 +39,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 8.6 file ====
 user {supplied sample}
 builtin 1
@@ -56,6 +58,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 8.6 stdin ====
 user {supplied sample}
 builtin 1
@@ -74,6 +77,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 9.0 file ====
 user {supplied sample}
 builtin 1
@@ -92,6 +96,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 9.0 stdin ====
 user {supplied sample}
 builtin 1
@@ -110,6 +115,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 9.1 file ====
 user {supplied sample}
 builtin 1
@@ -128,6 +134,7 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
 ==== 9.1 stdin ====
 user {supplied sample}
 builtin 1
@@ -146,3 +153,4 @@ initial 1
 added {supplied sample} remapped {supplied {a 1}}
 restored 1 size 1
 only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1

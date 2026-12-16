@@ -29,4 +29,5 @@ if {[llength [info commands dict]] == 0} {
     namespace ensemble configure ::dict -subcommands {size}
     puts [list only_size [catch {dict get {a 1} a} message] $message]
     namespace ensemble configure ::dict -subcommands {}
+    puts [list restored_members [namespace ensemble configure ::dict -subcommands] [dict get {a 1} a]]
 }
