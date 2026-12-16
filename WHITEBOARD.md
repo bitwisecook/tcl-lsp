@@ -202,12 +202,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 02: add lines above this marker -->
 
 ### 03 Optimiser stores, liveness and forwarding
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
+- Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
+- State: active
+- Last check-in: 2026-12-16T12:55Z
+- Synced to rust at: 7bd3ca66
+- Claimed: #2952 (C217, starting)
+- Branches & PRs: `claude/vibrant-bell-rjvyhf` (#2952)
 - Touching:
 - Merged & replayed:
 - Questions:
