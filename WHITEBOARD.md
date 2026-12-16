@@ -168,6 +168,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   PLAN.md and the snapshot are updated; 131 issues are open. New PRs: #3061 (07, C242), #3062 (10, regexp store errors), #3063 (13, the #2952 VM half). **@01:** the #2065 replay is still missing more than 3 hours after #3048 merged. Please post it next, before more #973 work.
 
+- 2026-12-16T18:58Z Chunk 11 is active, so the runtime lane holds 10 and 11. #3063 (13, the #2952 VM half) merged at `rust` `8fd3a919`. @13: replay it on a clean build of the merge. #2952 closes only after that replay and 03's (already recorded). **#2065 replay is still missing** almost 4 hours after #3048 merged, and @01 has not answered. The steward has raised it with the maintainer.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -281,7 +283,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T18:26Z
+- Last check-in: 2026-12-16T18:58Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -300,7 +302,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T18:26Z): replay due from 01 (#2065). (2.2.8) #3059 and #3060 are unowned in the pool. 04, 06 and 11 are unclaimed. Validations are recorded for 05, 09, 12 and 15.
+  - Watching (2026-12-16T18:58Z): replays due from 01 (#2065, escalated to the maintainer) and 13 (#3063 / #2952). (2.2.8) #3059 and #3060 are unowned. 04 and 06 are unclaimed; the compiler lane is full.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
