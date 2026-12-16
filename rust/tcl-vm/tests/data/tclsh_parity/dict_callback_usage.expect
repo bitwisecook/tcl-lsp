@@ -8,6 +8,9 @@ write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 filter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
 ==== 8.5 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
@@ -15,6 +18,9 @@ write 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
 filter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVar valueVar} dictionary script"}
 ==== 8.6 file ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
@@ -22,6 +28,9 @@ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL W
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
 ==== 8.6 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
@@ -29,6 +38,9 @@ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL W
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
 ==== 9.0 file ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
@@ -36,6 +48,9 @@ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL W
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
 ==== 9.0 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
@@ -43,6 +58,9 @@ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL W
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
 ==== 9.1 file ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
@@ -50,6 +68,9 @@ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL W
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
 ==== 9.1 stdin ====
 read 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
@@ -57,4 +78,7 @@ write 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL W
 qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
 filter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
 compiled 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+enter 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+leave 1 {wrong # args: should be "dict get dictionary ?key ...?"}
+traced_outer 0 {}
 outer 1 {wrong # args: should be "dict for {keyVarName valueVarName} dictionary script"}
