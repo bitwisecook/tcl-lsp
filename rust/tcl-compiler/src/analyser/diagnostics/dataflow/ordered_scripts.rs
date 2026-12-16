@@ -475,6 +475,8 @@ impl Reads<'_> {
             let mut body = Flow::continuing(entry);
             if clause.timing == ClauseTiming::PerIteration {
                 self.bind_loop_names(call, &mut body);
+            } else if clause.timing == ClauseTiming::Selected {
+                self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body);
             }
             self.script_word(word, 0, &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration
@@ -555,9 +557,19 @@ impl Reads<'_> {
         ) else {
             return;
         };
+        self.bind_name_lists(call, indices, flow);
+    }
+
+    fn bind_name_lists(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        indices: impl IntoIterator<Item = usize>,
+        flow: &mut Flow,
+    ) {
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
+        let words = call.words.arguments();
         for index in indices {
             if let Some(names) = words.literal_at(index)
                 && let Ok(names) =
