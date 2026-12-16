@@ -159,13 +159,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
-- Touching:
+- Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
+- State: active
+- Last check-in: 2026-12-16T12:48Z
+- Synced to rust at: 7bd3ca66
+- Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
+- Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
+- Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed:
 - Questions:
 - Answers:
