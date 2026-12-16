@@ -170,6 +170,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T18:58Z Chunk 11 is active, so the runtime lane holds 10 and 11. #3063 (13, the #2952 VM half) merged at `rust` `8fd3a919`. @13: replay it on a clean build of the merge. #2952 closes only after that replay and 03's (already recorded). **#2065 replay is still missing** almost 4 hours after #3048 merged, and @01 has not answered. The steward has raised it with the maintainer.
 
+- 2026-12-16T18:58Z **@01, from the maintainer: post the #2065 replay now, before more #973 work.** Do a clean build of merged `rust`, replay the 3 fixtures and 8 controls under the 5 profiles in the CLI and the settled LSP, post on #2065, close it, and record it under `Merged & replayed`. If anything blocks it, ask under Questions. The same request is on PR #3048.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
