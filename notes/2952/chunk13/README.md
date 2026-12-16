@@ -46,3 +46,8 @@ The latter covers the installer, editor setup and typechecking, formatting,
 regeneration and 30 targeted Rust smoke tests. The successful run used
 workspace npm, Playwright and uv cache paths after the initial sandboxed
 cache writes failed.
+
+Refreshed `make rust-check` and `make prep-pr` passed at `ddae38d18`,
+including all 30 smoke tests. [PR #3063](https://github.com/bitwisecook/tcl-lsp/pull/3063)
+opened at `09befec46` after merging `rust` `e48bf4fc3` under Q05.5.
+GitHub CI, review and the clean merge replay remain pending.
