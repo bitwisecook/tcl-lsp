@@ -1,3 +1,4 @@
+2327	O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)
 3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
 3073	interp cancel -unwind of an idle child is used up by the first eval; C keeps it in force
 3071	TclVM incr parity: 8.4 top-level 32-bit wrap, 8.6 errorCode, 8.4 error wording, literal array-element bytecode

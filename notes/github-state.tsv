@@ -154,7 +154,7 @@ issue	github_state	state_reason	labels	audit_status
 2323	closed	completed	bug,compiler	verified complete
 2324	open		bug,compiler	blocked
 2325	closed	completed	bug,compiler	verified complete
-2327	closed	completed	bug,compiler	verified complete
+2327	open	reopened	bug,compiler	partly fixed
 2328	closed	completed	bug,compiler	verified complete
 2330	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 2332	closed	completed	bug,compiler	verified complete

@@ -15,6 +15,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3071](https://github.com/bitwisecook/tcl-lsp/issues/3071) | C253–C257 | TclVM `incr` parity: 8.4 32-bit wrap, 8.6 errorCode, 8.4 wording, literal array-element bytecode |
 | [#3073](https://github.com/bitwisecook/tcl-lsp/issues/3073) | C258 | `interp cancel -unwind` of an idle child is not kept in force |
 | [#3074](https://github.com/bitwisecook/tcl-lsp/issues/3074) | C259–C263 | Background error report parity in TclVM and the standalone runtime |
+| [#2327](https://github.com/bitwisecook/tcl-lsp/issues/2327) | — | Reopened: O125 sinks past writes nested in loop, `catch`, `try`, `expr` and inner `switch` bodies |
 | [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) | [Package and import controls](2914/README.md) | Resolve a local procedure installed after a package load or namespace import |
 | [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
 | [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |
