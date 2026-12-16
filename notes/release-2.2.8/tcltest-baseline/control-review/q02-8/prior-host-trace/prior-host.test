@@ -1,0 +1,15 @@
+package require tcltest
+proc stop_after {cmd op} {
+    if {[incr ::n] == 2} {return -code break}
+}
+::tcltest::test install-trace-1.0 {an earlier test can install a trace} -body {
+    set ::n 0
+    trace add execution continue enter stop_after
+} -result {}
+::tcltest::test later-break-1.0 {the installed trace can exit a later loop} -body {
+    while {1} {continue}
+    list $missing
+} -cleanup {
+    trace remove execution continue enter stop_after
+} -returnCodes error -result {can't read "missing": no such variable}
+::tcltest::cleanupTests

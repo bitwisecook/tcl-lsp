@@ -1,0 +1,22 @@
+running 1 test
+test undescribed_script_word_bindings_no_false_w210::tcltest_uses_literal_condition_values ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_uses_literal_condition_values stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_uses_literal_condition_values' (667863) panicked at rust/tcl-compiler/tests/checks.rs:2778:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test literal {a test} -body {if 0 {list $absent}; return ok}
+: [("Variable 'absent' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::tcltest_uses_literal_condition_values
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 285 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`

@@ -1,0 +1,82 @@
+running 17 tests
+test undescribed_script_word_bindings_no_false_w210::a_tcltest_list_loop_retains_early_exit_and_empty_controls ... ok
+test undescribed_script_word_bindings_no_false_w210::a_name_the_word_never_binds_still_warns ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_dictionary_bodies_use_key_presence ... FAILED
+test undescribed_script_word_bindings_no_false_w210::a_nested_set_a_loop_variable_and_a_catch_operand_are_not_read_before_set ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_does_not_treat_unresolved_aliases_as_unset ... FAILED
+test undescribed_script_word_bindings_no_false_w210::tcltest_guards_the_zero_iteration_route ... FAILED
+test undescribed_script_word_bindings_no_false_w210::a_tcltest_body_is_silent_in_either_spelling ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_reached_on_a_later_iteration ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_body_reads_follow_positioned_existence_guards ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_returned_by_an_execution_trace ... FAILED
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_initial_loop_entry_and_opaque_caller_scripts ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_reads_after_a_loop_require_a_reachable_exit ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_reports_reads_around_uncertain_dispatch ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_widens_computed_writes_after_eager_reads ... FAILED
+test undescribed_script_word_bindings_no_false_w210::tcltest_uses_literal_condition_values ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_loop_reads_follow_the_entry_guard ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_scripts_keep_bindings_on_selected_control_paths ... ok
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_dictionary_bodies_use_key_presence stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_dictionary_bodies_use_key_presence' (692593) panicked at rust/tcl-compiler/tests/checks.rs:2806:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test dict-bound {} -body {
+set d {k 1}
+dict update d k item {list $item}
+}
+: [("Variable 'item' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_does_not_treat_unresolved_aliases_as_unset stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_does_not_treat_unresolved_aliases_as_unset' (692594) panicked at rust/tcl-compiler/tests/checks.rs:2819:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test linked {} -body {set ::known 1; upvar #0 ::known linked; list $linked}
+: [("Variable 'linked' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_guards_the_zero_iteration_route stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_guards_the_zero_iteration_route' (692595) panicked at rust/tcl-compiler/tests/checks.rs:2833:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test guarded {} -body {
+while {![info exists found]} {set found 1}
+list $found
+}
+: [("Variable 'found' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_returned_by_an_execution_trace stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_returned_by_an_execution_trace' (692597) panicked at rust/tcl-compiler/tests/checks.rs:2902:9:
+assertion `left == right` failed: []
+  left: 0
+ right: 1
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_widens_computed_writes_after_eager_reads stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_widens_computed_writes_after_eager_reads' (692604) panicked at rust/tcl-compiler/tests/checks.rs:2792:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test computed {} -body {set key k; set a($key) 1; list $a(k)}
+: [("Variable 'a(k)' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::tcltest_dictionary_bodies_use_key_presence
+    undescribed_script_word_bindings_no_false_w210::tcltest_does_not_treat_unresolved_aliases_as_unset
+    undescribed_script_word_bindings_no_false_w210::tcltest_guards_the_zero_iteration_route
+    undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_returned_by_an_execution_trace
+    undescribed_script_word_bindings_no_false_w210::tcltest_widens_computed_writes_after_eager_reads
+
+test result: FAILED. 12 passed; 5 failed; 0 ignored; 0 measured; 274 filtered out; finished in 0.80s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`
