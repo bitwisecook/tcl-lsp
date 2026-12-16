@@ -457,6 +457,10 @@ pub trait AnalysisInputs {
     /// One operand's fact in one domain: pending while the solver has not
     /// reached the input, `Top` with the reason when it never will.
     fn operand(&self, id: OperandId, domain: FactDomain) -> FactView;
+    /// An exact list value already split under the target's list rules.
+    fn exact_list_elements(&self, _id: OperandId) -> Option<&[&str]> {
+        None
+    }
     /// The storage place a name operand denotes, or why it cannot be one.
     fn place(&self, id: OperandId) -> Result<PlaceRef, DeclineReason>;
     /// A variable read by name at this program point.
