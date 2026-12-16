@@ -82,6 +82,7 @@ awk '
 
 git -C "$REPO_ROOT" ls-files -- \
     .cargo/config.toml Cargo.toml Makefile rust-toolchain.toml \
+    rust/bigip-conf-tree-rs.rev scripts/dev/sync-bigip-control-rs.sh \
     scripts/dev/python-ci-path.sh \
     scripts/dev/python-engine-package-paths.txt \
     scripts/dev/python-engine-source-files.sh >> "$filtered"
