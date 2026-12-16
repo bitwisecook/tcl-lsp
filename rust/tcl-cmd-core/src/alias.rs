@@ -22,6 +22,33 @@ use std::collections::HashMap;
 
 use crate::namespace::TclStringHashOrder;
 
+/// Arguments for the top-level `interp alias` usage message.
+#[must_use]
+pub const fn interp_alias_usage(version: tcl_dialect::TclVersion) -> &'static str {
+    match version {
+        tcl_dialect::TclVersion::V8_4 | tcl_dialect::TclVersion::V8_5 => {
+            "interp alias slavePath slaveCmd ?masterPath masterCmd? ?args ..?"
+        }
+        tcl_dialect::TclVersion::V8_6 => {
+            "interp alias slavePath slaveCmd ?masterPath masterCmd? ?arg ...?"
+        }
+        tcl_dialect::TclVersion::V9_0 | tcl_dialect::TclVersion::V9_1 => {
+            "interp alias childPath childCmd ?parentPath parentCmd? ?arg ...?"
+        }
+    }
+}
+
+/// Arguments for the child command's `alias` usage message.
+#[must_use]
+pub const fn child_alias_usage(version: tcl_dialect::TclVersion) -> &'static str {
+    match version {
+        tcl_dialect::TclVersion::V8_4 | tcl_dialect::TclVersion::V8_5 => {
+            " alias aliasName ?targetName? ?args..?"
+        }
+        _ => " alias aliasName ?targetName? ?arg ...?",
+    }
+}
+
 /// Alias registration survives command rename and visibility moves. The
 /// interpreter's command generation identifies which registration retires.
 #[derive(Debug)]

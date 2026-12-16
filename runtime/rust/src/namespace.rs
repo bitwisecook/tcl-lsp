@@ -133,10 +133,6 @@ impl CommandTable {
             .map(|(key, binding)| (key, &binding.command))
     }
 
-    fn values(&self) -> impl Iterator<Item = &Command> {
-        self.entries.values().map(|binding| &binding.command)
-    }
-
     fn values_mut(&mut self) -> impl Iterator<Item = &mut Command> {
         self.entries
             .values_mut()

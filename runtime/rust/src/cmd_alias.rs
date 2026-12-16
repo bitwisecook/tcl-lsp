@@ -28,8 +28,8 @@
 //! An alias whose source and target interpreter paths are both `{}` binds
 //! within one interpreter; a child-side alias naming the parent binds as
 //! `Command::ParentAlias`, dispatched through the parent `Weak` under
-//! `CROSS_INTERP_DEPTH`. Querying a child alias, and a non-empty alias
-//! *target* path, are not implemented.
+//! `CROSS_INTERP_DEPTH`. The target path is empty for both forms. Alias
+//! descriptions and listings use the source interpreter's registration table.
 //!
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -823,98 +823,104 @@ fn interp_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// `interp alias {} aliasName ?{} target ?arg ...??` — create / query / delete.
+/// The top-level alias operation, with explicit source and target paths.
 fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // argv: interp alias srcPath aliasName ?targetPath target ?arg ...??
-    if argv.len() < 4 {
-        return interp.wrong_args(b"interp alias srcPath srcCmd ?targetPath targetCmd? ?arg ...?");
-    }
-    let src = obj_bytes(argv[2]);
-    let name = obj_bytes(argv[3]);
-
-    if argv.len() == 4 {
-        let path = interp_path(argv[2]);
-        return match interp.with_child_path(&path, |child| child.alias_info(&name)) {
-            Some(Some((target, prefix))) => {
-                set_alias_list(interp, &target, &prefix);
-                Code::Ok
-            }
-            Some(None) => {
-                interp.set_result_bytes(b"");
-                Code::Ok
-            }
-            None => {
-                let mut m = b"could not find interpreter \"".to_vec();
-                m.extend_from_slice(&src);
-                m.push(b'"');
-                let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", &src]);
-                interp.error_with_code(&m, &code)
-            }
+    let usage = tcl_cmd_core::alias::interp_alias_usage(interp.runtime_version());
+    let [_, _, source, token, rest @ ..] = argv else {
+        return interp.wrong_args(usage.as_bytes());
+    };
+    let path = interp_path(*source);
+    let name = obj_bytes(*token);
+    let (target_path, target, args) = match rest {
+        [] => return alias_describe(interp, &path, &name),
+        [target_path] if obj_bytes(*target_path).is_empty() => {
+            return alias_delete(interp, &path, &name);
+        }
+        [target_path, target, args @ ..] => (*target_path, obj_bytes(*target), args),
+        _ => return interp.wrong_args(usage.as_bytes()),
+    };
+    if interp.runtime_version() < tcl_dialect::TclVersion::V8_6 && target.is_empty() {
+        return if args.is_empty() {
+            alias_delete(interp, &path, &name)
+        } else {
+            interp.wrong_args(usage.as_bytes())
         };
     }
-
-    // alias in a child interp, delegating to the parent (this interp)
-    if !src.is_empty() {
-        if !interp.child_exists(&src) {
-            let mut m = b"could not find interpreter \"".to_vec();
-            m.extend_from_slice(&src);
-            m.push(b'"');
-            return interp.set_error(&m);
-        }
-        if !obj_bytes(argv[4]).is_empty() {
-            // Only a `{}` target path (the parent) is supported.
-            return only_single_interp(interp);
-        }
-        if argv.len() == 5 {
-            interp.with_child(&src, |c| c.delete_command(&name));
-            interp.set_result_bytes(b"");
-            return Code::Ok;
-        }
-        let target = obj_bytes(argv[5]);
-        let prefix: Vec<Vec<u8>> = argv[6..].iter().map(|&a| obj_bytes(a)).collect();
-        let token = interp
-            .install_parent_alias(&src, &name, target, prefix)
-            .expect("the child was resolved before installation");
-        interp.set_result_bytes(&token);
-        return Code::Ok;
-    }
-
-    if !obj_bytes(argv[4]).is_empty() {
+    if !obj_bytes(target_path).is_empty() {
         return only_single_interp(interp);
     }
-
-    // Delete: `interp alias {} aliasName {}`.
-    if argv.len() == 5 {
-        interp.delete_command(&name);
-        interp.set_result_bytes(b"");
-        return Code::Ok;
-    }
-
-    // Create: `interp alias {} aliasName {} target ?arg ...?`.
-    let target = obj_bytes(argv[5]);
-    let prefix: Vec<Vec<u8>> = argv[6..].iter().map(|&a| obj_bytes(a)).collect();
-    match interp.install_alias(&name, target, prefix) {
-        Ok(token) => {
-            interp.set_result_bytes(&token);
-            Code::Ok
-        }
-        Err(simple) => alias_loop_error(interp, &simple),
+    let prefix = args.iter().map(|&a| obj_bytes(a)).collect();
+    match path.as_slice() {
+        [] => match interp.install_alias(&name, target, prefix) {
+            Ok(token) => {
+                interp.set_result_bytes(&token);
+                Code::Ok
+            }
+            Err(simple) => alias_loop_error(interp, &simple),
+        },
+        [child] => match interp.install_parent_alias(child, &name, target, prefix) {
+            Some(token) => {
+                interp.set_result_bytes(&token);
+                Code::Ok
+            }
+            None => not_found_path(interp, &path),
+        },
+        _ => only_single_interp(interp),
     }
 }
 
-/// `interp aliases ?path?` — every alias command's name in the named interp (the
-/// current one for an empty/missing path) as a Tcl list.
+/// Describe an alias by its registration token in the addressed interpreter.
+pub(crate) fn alias_describe(interp: &mut Interp, path: &[Vec<u8>], token: &[u8]) -> Code {
+    match interp.with_child_path(path, |child| child.alias_info(token)) {
+        Some(Some((target, prefix))) => {
+            set_alias_list(interp, &target, &prefix);
+            Code::Ok
+        }
+        Some(None) => {
+            interp.set_result_bytes(b"");
+            Code::Ok
+        }
+        None => not_found_path(interp, path),
+    }
+}
+
+/// Delete the command which owns the exact alias registration.
+pub(crate) fn alias_delete(interp: &mut Interp, path: &[Vec<u8>], token: &[u8]) -> Code {
+    let found = interp.with_child_path(path, |child| {
+        let Some(generation) = child.alias_generation(token) else {
+            return false;
+        };
+        child.retire_alias_generation(generation);
+        true
+    });
+    match found {
+        Some(true) => {
+            interp.set_result_bytes(b"");
+            Code::Ok
+        }
+        Some(false) => {
+            let mut message = b"alias \"".to_vec();
+            message.extend_from_slice(token);
+            message.extend_from_slice(b"\" not found");
+            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"ALIAS", token]);
+            interp.error_with_code(&message, &code)
+        }
+        None => not_found_path(interp, path),
+    }
+}
+
+/// `interp aliases ?path?` — the alias-registration tokens in an interpreter.
 fn interp_aliases(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
         return interp.wrong_args(b"interp aliases ?path?");
     }
-    let path = argv.get(2).map(|&a| obj_bytes(a)).unwrap_or_default();
-    let names = if path.is_empty() {
-        interp.alias_names()
-    } else {
-        interp
-            .with_child(&path, |c| c.alias_names())
-            .unwrap_or_default()
+    let path = argv.get(2).map(|&a| interp_path(a)).unwrap_or_default();
+    alias_list(interp, &path)
+}
+
+pub(crate) fn alias_list(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
+    let Some(names) = interp.with_child_path(path, |child| child.alias_names()) else {
+        return not_found_path(interp, path);
     };
     let elems: Vec<*mut TclObj> = names.iter().map(|n| obj::new_string_bytes(n)).collect();
     interp.set_result(list::new_list_obj(&elems));

@@ -2703,7 +2703,8 @@ impl Interp {
     ) -> Option<Vec<Vec<u8>>> {
         let path_owned = path.to_vec();
         self.with_child_path(path, move |c| {
-            match c.namespaces.borrow().resolve(c.current_ns.get(), alias) {
+            let generation = c.alias_generation(alias)?;
+            match c.raw_command_by_generation(generation) {
                 Some(Command::Alias { .. }) => Some(path_owned),
                 Some(Command::ParentAlias { .. }) => {
                     Some(path_owned[..path_owned.len().saturating_sub(1)].to_vec())
@@ -9341,6 +9342,31 @@ impl Interp {
     /// `kid hidd extra` is `"kid hidden"`, not `"kid hidd"` (tclsh
     /// 8.6.16 / 9.0.4-pinned). Written word for the command, canonical word
     /// for the subcommand.
+    fn dispatch_child_alias(&mut self, child: &[u8], argv: &[*mut TclObj]) -> Code {
+        let usage = tcl_cmd_core::alias::child_alias_usage(self.runtime_version());
+        let Some(alias) = argv.get(2).map(|&word| obj_bytes(word)) else {
+            return self.child_wrong_args(argv, usage.as_bytes());
+        };
+        let path = [child.to_vec()];
+        let [target, args @ ..] = &argv[3..] else {
+            return crate::cmd_alias::alias_describe(self, &path, &alias);
+        };
+        let target = obj_bytes(*target);
+        if target.is_empty() {
+            return if args.is_empty() {
+                crate::cmd_alias::alias_delete(self, &path, &alias)
+            } else {
+                self.child_wrong_args(argv, usage.as_bytes())
+            };
+        }
+        let prefix = args.iter().map(|&a| obj_bytes(a)).collect();
+        let Some(token) = self.install_parent_alias(child, &alias, target, prefix) else {
+            return self.error(b"could not find interpreter");
+        };
+        self.set_result_bytes(&token);
+        Code::Ok
+    }
+
     fn child_wrong_args(&mut self, argv: &[*mut TclObj], tail: &[u8]) -> Code {
         let mut message = b"wrong # args: should be \"".to_vec();
         message.extend_from_slice(&invoked_word(argv));
@@ -9457,30 +9483,9 @@ impl Interp {
                 if argv.len() != 2 {
                     return self.child_wrong_args(argv, b" aliases");
                 }
-                let names = self
-                    .with_child(name, |c| c.alias_names())
-                    .unwrap_or_default();
-                let elems: Vec<*mut TclObj> =
-                    names.iter().map(|n| obj::new_string_bytes(n)).collect();
-                self.set_result(crate::list::new_list_obj(&elems));
-                Code::Ok
+                crate::cmd_alias::alias_list(self, &[name.to_vec()])
             }
-            // `$child alias srcCmd targetCmd ?arg ...?` — a cross-interp alias in
-            // the child delegating to `targetCmd` in this (parent) interp. (The
-            // target is implicitly the parent, so there is no target-path arg.)
-            b"alias" => {
-                if argv.len() < 4 {
-                    return self.child_wrong_args(argv, b" alias aliasName ?targetName? ?arg ...?");
-                }
-                let alias = obj_bytes(argv[2]);
-                let target = obj_bytes(argv[3]);
-                let prefix: Vec<Vec<u8>> = argv[4..].iter().map(|&a| obj_bytes(a)).collect();
-                let Some(token) = self.install_parent_alias(name, &alias, target, prefix) else {
-                    return self.error(b"could not find interpreter");
-                };
-                self.set_result_bytes(&token);
-                Code::Ok
-            }
+            b"alias" => self.dispatch_child_alias(name, argv),
             // `$child recursionlimit ?newlimit?` — the path-less child form.
             b"recursionlimit" => {
                 if argv.len() > 3 {

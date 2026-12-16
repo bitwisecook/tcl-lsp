@@ -270,11 +270,10 @@ const DEBUG_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
 /// `Tcl_GetIndexFromObj(…, "option", 0)` — so `ev` abbreviates `eval` and the
 /// empty word is `ambiguous option ""`.
 ///
-/// C's table is `alias, aliases, bgerror, debug, eval, expose, hide, hidden,
-/// issafe, invokehidden, limit, marktrusted, recursionlimit`; like the
-/// `interp` ensemble's own table this engine names only what it dispatches,
-/// dropping `alias`, `aliases`, and `bgerror`.
+/// Child-interpreter subcommands dispatched by this runtime.
 pub(crate) const CHILD_OPTIONS: &[&str] = &[
+    "alias",
+    "aliases",
     "debug",
     "eval",
     "expose",
@@ -4218,12 +4217,54 @@ impl Vm {
     /// Describe a registration in its source interpreter.
     pub(crate) fn interp_alias_describe(&self, src_path: &str, token: &str) -> Completion<Value> {
         match self.resolve_interp_path(src_path) {
-            Ok(src) => ok(self
-                .st_of(src)
-                .and_then(|state| state.command_identity.alias_tokens.get(token.as_bytes()))
-                .map_or_else(Value::empty, |(_, words)| Value::list((**words).clone()))),
+            Ok(src) => self.alias_description(src, token),
             Err(completion) => completion,
         }
+    }
+
+    fn alias_description(&self, src: InterpId, token: &str) -> Completion<Value> {
+        ok(self
+            .st_of(src)
+            .and_then(|state| state.command_identity.alias_tokens.get(token.as_bytes()))
+            .map_or_else(Value::empty, |(_, words)| Value::list((**words).clone())))
+    }
+
+    pub(crate) fn interp_aliases(&self, src_path: &str) -> Completion<Value> {
+        match self.resolve_interp_path(src_path) {
+            Ok(src) => self.alias_list(src),
+            Err(completion) => completion,
+        }
+    }
+
+    fn alias_list(&self, src: InterpId) -> Completion<Value> {
+        let tokens = self.st_of(src).map_or_else(Vec::new, |state| {
+            state.command_identity.alias_tokens.tokens()
+        });
+        ok(Value::list(
+            tokens
+                .into_iter()
+                .map(|token| Value::string(String::from_utf8_lossy(token).into_owned()))
+                .collect(),
+        ))
+    }
+
+    pub(crate) fn interp_alias_delete(&mut self, src_path: &str, token: &str) -> Completion<Value> {
+        match self.resolve_interp_path(src_path) {
+            Ok(src) => self.alias_delete(src, token),
+            Err(completion) => completion,
+        }
+    }
+
+    fn alias_delete(&mut self, src: InterpId, token: &str) -> Completion<Value> {
+        self.in_interp(src, |vm| {
+            if let Some((generation, _)) = vm.command_identity.alias_tokens.get(token.as_bytes())
+                && let Some(live) = vm.command_token_at_generation(generation)
+            {
+                vm.retire_command_lifecycle_key(&live.key);
+                return ok(Value::empty());
+            }
+            lookup_error(format!("alias \"{token}\" not found"), "ALIAS", token)
+        })
     }
 
     /// `interp alias srcPath srcCmd targetPath target…` — route the alias by
@@ -4249,6 +4290,16 @@ impl Vm {
             Ok(t) => t,
             Err(c) => return c,
         };
+        self.install_interp_alias(src, src_cmd, target, target_words)
+    }
+
+    fn install_interp_alias(
+        &mut self,
+        src: InterpId,
+        src_cmd: &str,
+        target: InterpId,
+        target_words: Vec<Value>,
+    ) -> Completion<Value> {
         let words = Rc::new(target_words);
         let cmd = if src == target {
             Command::Alias(Rc::clone(&words))
@@ -6053,6 +6104,9 @@ impl Vm {
             }
         };
         match sub {
+            "alias" => self.dispatch_child_alias(name, id, rest),
+            "aliases" if rest.is_empty() => self.alias_list(id),
+            "aliases" => err_wrong_args(&format!("{name} aliases")),
             "eval" => {
                 let script = rest
                     .iter()
@@ -6137,6 +6191,25 @@ impl Vm {
             other => err(format!(
                 "bad option \"{other}\": must be {}",
                 tcl_cmd_core::prefix::choice_list(options)
+            )),
+        }
+    }
+
+    fn dispatch_child_alias(
+        &mut self,
+        name: &str,
+        id: InterpId,
+        args: &[Value],
+    ) -> Completion<Value> {
+        match args {
+            [token] => self.alias_description(id, &token.to_str()),
+            [token, target] if target.to_str().is_empty() => self.alias_delete(id, &token.to_str()),
+            [token, target, ..] if !target.to_str().is_empty() => {
+                self.install_interp_alias(id, &token.to_str(), self.cur, args[1..].to_vec())
+            }
+            _ => err_wrong_args(&format!(
+                "{name}{}",
+                tcl_cmd_core::alias::child_alias_usage(self.runtime_version())
             )),
         }
     }
