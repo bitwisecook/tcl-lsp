@@ -26,3 +26,7 @@ The scanner reports index commands and nested reads in source execution order. T
 The three C223 controls and the C225 computed-list control still show the documented outcomes on all five profiles. The steward agreed to defer C223 and C225 and keep #2911 open for those follow-ups. [Whiteboard decisions](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md#decisions-steward-and-maintainer-only)
 
 Each of the 18 target-order fixtures was rewritten for each of the five Tcl profiles and executed on all five pinned Tcl shells. All 450 comparisons preserved stdout, stderr, Tcl completion and result, and exit status. [Rewrite comparisons](candidate-rewrites.json)
+
+## PR head replay
+
+Fresh CLI and LSP binaries at `10960550d7754ba094352b669be9233248800a65` repeated the [245 comparison rows](candidate.json) byte for byte, including all 115 exact and target-order pairs. The direct settled `tcl_probe.py` runs on both review scripts also give zero W140 diagnostics. The [PR head binary hashes](pr-head-binaries.sha256) identify the fresh build. `make rust-check` and `make prep-pr NPROC=4` passed on this head, including all 30 smoke tests.
