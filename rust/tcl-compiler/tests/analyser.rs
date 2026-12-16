@@ -6933,6 +6933,24 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_keeps_errors_from_a_return_operand() {
+        let prefix = "proc ::T::prefix {} {return %s}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (result, reaches_factory) in [("done", true), ("[error stop]", false)] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", result));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{result}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(
