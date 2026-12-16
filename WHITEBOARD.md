@@ -182,10 +182,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
-- Merged & replayed:
+- Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
+  - Watching: Q05.1 and Q10.1 (see Decisions), wave triggers (11 waits on 12; 04 waits on 03 settling), 12 and 13 unclaimed.
+  - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
 ### 01 Command identity, realm and class definitions
