@@ -309,9 +309,6 @@ pub fn definition_with(
     let Some((word, _start, _end)) = find_word_span_at_position(source, line, character) else {
         return Vec::new();
     };
-    if retired_head_at(analysis, &word, decl_byte_offset) {
-        return Vec::new();
-    }
     if let Some(result) =
         list_built_self_method_definition(source, &line_index, analysis, &word, decl_byte_offset)
     {
@@ -596,6 +593,11 @@ fn position_definition(
         analysis,
         resolution,
     } = ctx;
+    // A head the document retired before the call names none of its own
+    // declarations (#973).
+    if retired_command_head(source, line, character, analysis) {
+        return Some(Vec::new());
+    }
     // Resolved through the shared gate, not the raw character scan: a cursor
     // inside a brace-quoted variable-name word (`set {$n} 1`) is not a `$n`
     // reference, and must fall through to the declaration-span search below
