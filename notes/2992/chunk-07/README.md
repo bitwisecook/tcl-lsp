@@ -193,3 +193,18 @@ and its proven keys together. Both local gates passed, including all 30
 Rust smokes. All twelve focused cases, three Tk integration controls and
 sixteen fresh CLI/settled LSP pairs passed on that revision.
 [Local gates](review/backing-prefix/local-gates.txt) · [Exact replay](review/backing-prefix/key-state-final-exact.txt) · [Control replay](review/backing-prefix/key-state-final-controls.txt) · [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49891580992)
+
+## Substitution setter review control
+
+`fd17bb58b0d1f0873699bb579d64722c21ffdd25` merges `rust` at `c9321c731`
+(#3050), outside the C242 paths. Its newly built CLI and LSP passed all
+sixteen existing pairs. [Exact replay](review/nested-setters/synced-3050-exact.txt) · [Control replay](review/nested-setters/synced-3050-controls.txt)
+
+The [fifth review](https://github.com/bitwisecook/tcl-lsp/pull/3061#discussion_r4952390167)
+found that an assignment in a command substitution can restore the old map
+while the analyser retains the added key. The [fail-first control](review/nested-setters/fail-first.txt)
+at `5df80c32a` omitted both expected warnings. It also covers a query,
+a short-circuited setter and a new overlay installed inside a substitution.
+The [native Tcl pins](review/nested-setters/native.tsv) all run the same
+fixture and reject the added key after each real restoration. `4b81ffa1a`
+routes the existing configure tracker through the reachable nested hook.
