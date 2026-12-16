@@ -176,7 +176,9 @@ impl Reads<'_> {
             return;
         }
         let config = self.analyser.lexer_config();
-        for component in word_parts::decompose_spanned(text.as_bytes(), SubstFlags::ALL, config) {
+        for component in
+            word_parts::decompose_spanned(text.as_bytes(), SubstFlags::compiled_word(), config)
+        {
             let Ok(start) = u32::try_from(component.start) else {
                 return;
             };
@@ -412,6 +414,9 @@ pub(super) fn collect(
     if fu.tier != AnalysisTier::Deep || frame.unseen.may_write_by_name() {
         return projected;
     }
+    let Ok(base) = u32::try_from(fu.base_offset) else {
+        return projected;
+    };
     for &block in frame.considered {
         let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
             continue;
@@ -431,7 +436,7 @@ pub(super) fn collect(
             let Some((head, args)) = tokens.word_exprs.split_first() else {
                 continue;
             };
-            let Some(lookup) = resolved_head(analyser, head, fu.base_offset) else {
+            let Some(lookup) = resolved_head(analyser, head, base) else {
                 continue;
             };
             let Some(select) = registry
@@ -454,12 +459,7 @@ pub(super) fn collect(
                 entry: &entry,
                 first,
             };
-            reads.phases(
-                args,
-                fu.base_offset,
-                phases,
-                &mut Flow::continuing(Facts::default()),
-            );
+            reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
             projected.insert((block, index));
         }
     }
