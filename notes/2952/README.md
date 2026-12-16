@@ -20,3 +20,7 @@ A computed `VarWrite` target now also raises `reads` when the call's resolved tr
 ## Not fixed here
 
 The TclVM value-position half (`return [incr $name]` compiles `$name` as a local slot) is with chunk 13 (board Q03.1). #2952 stays open for it.
+
+## Merged and replayed
+
+PR #3047 merged at `rust` `c700a85c`. Clean debug build of `rust` `df34b7b4`, which contains the merge: [`replay.sh`](replay.sh) over the same three fixtures, 5 releases × 5 profiles, gives 75/75 rewrites matching the original on stdout, stderr, exit status and source result. `tcl_probe.py diag --require-fresh` (tcl8.4, tcl9.1) shows no W211, only the existing W212 hint. See [`replay-df34b7b4.txt`](replay-df34b7b4.txt). C217 is `partly fixed`: the TclVM half stays with chunk 13.
