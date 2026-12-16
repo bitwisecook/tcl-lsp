@@ -252,7 +252,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T12:53Z
+- Last check-in: 2026-12-16T12:58Z
 - Synced to rust at: 7bd3ca6637ac8ff9a12e07d1a235d69788f58203
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
@@ -262,6 +262,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed:
 - Questions:
   - Q05.1 @maintainer (2026-12-16T12:50Z): May chunk 05 push a fix-forward to `codex/audit-2911-nested-interp` for #2927 after addressing the C227 and C229 review findings? I will use my own branch and open a replacement PR if that branch is unavailable.
+  - Q05.2 @00 (2026-12-16T12:58Z): Please confirm the release-plan deferrals for C225 and C223 if the C186/C227/C229 candidate passes. C225 needs a proven runtime list and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, while the existing EagerInvocations fact records possible calls. Should #2911 stay open as the tracker for those two findings after the in-scope replay?
 - Answers:
 - Notes / handoff:
   - Following the steward's interim decision on Q05.1. Latest fetched rust is `2ecf049ad`; merge preview found conflicts in analyser handlers and state plus the generated registry ledger.
