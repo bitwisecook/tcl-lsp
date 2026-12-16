@@ -172,3 +172,11 @@ Fresh `49ad99f01` CLI and settled LSP pass both receiver review repros, the earl
 The broader inventory also reproduces W001 and missing method completion for [canvas imove](repros/canvas-imove.tcl), the [canvas image arity probe](repros/canvas-image-word.tcl), and [menu id](repros/menu-id.tcl) on fresh `49ad99f01` CLI and settled LSP. The [themed scale set control](repros/themed-scale-set.tcl) keeps its hover and completion. Its manual's method label says `see`, but the rendered synopsis and Tk command both say `set`.
 
 The native replay passed 32 controls. Tk 8.6–9.1 move the first canvas point to `2.0 3.0` and retain the second at `10.0 10.0`. Tk 8.4–8.5 reject `imove`. Tk 9.0 and 9.1 recognise `canvas image` and report its required photo argument when called without one. Tk 8.4–8.6 reject the method name. Tk 9.0 and 9.1 return `e001` from the first menu entry, while Tk 8.4–8.6 reject `id`. [Canvas source](https://github.com/tcltk/tk/blob/core-9-1-0/generic/tkCanvas.c#L812) [Menu source](https://github.com/tcltk/tk/blob/core-9-1-0/generic/tkMenu.c#L829)
+
+## User metaclass control
+
+The full compiler run on `49ad99f01` stopped at the existing `w308_2603_user_metaclass_typo_is_reported` assertion, with 7,165 passing tests and two existing ignores. Fresh CLI and settled LSP lost W308 at CLI 3:3 and LSP 2:2 in the [typo fixture](repros/metaclass-method-typo.tcl), and the [valid method](repros/metaclass-method-control.tcl) had no hover or completion on the Tcl 8.6, 9.0 and 9.1 profiles.
+
+All six TclOO pins run `K extra` and return `extra`. The typo reports `unknown method "extr"`. Tcl 8.4 and 8.5 reject the unavailable TclOO command. Query hover and completion at zero-based 2:3 in the positive fixture. Run the existing compiler control with `cargo test --locked -p tcl-compiler --lib w308_2603_user_metaclass_typo_is_reported`. Commit `3e382a9cf` also pins the editor control.
+
+Candidate `0fe07baaf` records the class creation's command position during the existing walk. The class and instance records share that position when a user metaclass makes the class, so both providers retain the metaclass receiver. A separately created class, alias or proc still follows ordinary binding order. Fresh replay and the full suites are queued behind the Clay timing re-check.

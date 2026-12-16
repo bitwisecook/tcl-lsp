@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) remains in review at `d774f32c9`. Both positioned receiver regressions failed on that head at `a11d16e7e`. Fresh `49ad99f01` passes both review repros, all earlier method and preview controls and the nine TclOO profile replays. The 56 native receiver controls and 48 namespace and factory controls agree. Full suites and gates are running. Wider registry work is recorded as C237 canvas methods, C238 classic widget options and C239 menu id. [Evidence](notes/1710/README.md).",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) remains in review at `d774f32c9`. Fresh `49ad99f01` passed both receiver findings, the earlier controls and the nine TclOO profile replays. Its full compiler suite found one metaclass regression. Fresh CLI and settled LSP reproduce the missing W308 and navigation, and all 16 pinned Tcl controls match. Candidate `0fe07baaf` preserves the instance binding when the class and object share a creation site. Its fresh replay and full checks are queued. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `bca3d1f7f` products pass nine Tcllib corpus rows, nine namespace receiver diagnostic comparisons and the settled Practcl replay on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. All eight focused checks passed, including the pinned httpd.tcl callback test and the registry package census. Catalogue, goldens and reference generation passed. The full run on `60b66470f` passed compiler and LSP suites and found one registry failure for missing definition-script timing. The native Tcllib fixture confirms immediate execution in a separate scope and errors propagating on create and extend. Candidate `f044178b6` supplies the explicit timing in the registry. The unchanged gate, fresh corpus replay and both local gates are queued behind #1710. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `bca3d1f7f` products pass nine Tcllib corpus rows, nine namespace receiver diagnostic comparisons and the settled Practcl replay on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. All eight focused checks passed, including the pinned httpd.tcl callback test and the registry package census. Catalogue, goldens and reference generation passed. The full run on `60b66470f` passed compiler and LSP suites and found one registry failure for missing definition-script timing. The native Tcllib fixture confirms immediate execution in a separate scope and errors propagating on create and extend. Candidate `f044178b6` supplies the explicit timing in the registry. The unchanged registry timing gate and 64 native Tcl controls passed. Fresh products and the corpus replay are running before the full local checks. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
