@@ -394,9 +394,16 @@ impl Reads<'_> {
         };
         if let Some((text, start)) = literal {
             self.script(text, base + start, flow, depth + 1);
-        } else if flow.normal.is_some() {
+        } else {
+            self.unknown_script(flow);
+        }
+    }
+
+    fn unknown_script(&self, flow: &mut Flow) {
+        if flow.normal.is_some() {
             let unknown = Some(Facts {
                 opaque: true,
+                dispatch_uncertain: true,
                 ..Facts::default()
             });
             self.join_completion(flow, None, unknown.clone());
@@ -906,7 +913,9 @@ impl Reads<'_> {
                     }
                 }
                 ClauseTiming::PerIteration => {
-                    if list_loop_runs == Some(true) {
+                    if list_loop_runs == Some(true)
+                        || condition.truth.or(loop_condition) == Some(true)
+                    {
                         flow.normal = body.normal;
                     } else {
                         self.join(&mut flow.normal, body.normal);
@@ -937,9 +946,13 @@ impl Reads<'_> {
             .registry
             .frame_effect(call.canonical_command)
             .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
-            && let Some([word]) = args.get(start..)
+            && let Some(body) = args.get(start..)
         {
-            self.script_word(word, base, flow, depth);
+            match body {
+                [word] => self.script_word(word, base, flow, depth),
+                [] => {}
+                _ => self.unknown_script(flow),
+            }
         }
         let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
         for index in crate::ir_helpers::in_frame_expression_arg_indices(
