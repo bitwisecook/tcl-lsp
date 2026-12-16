@@ -37,3 +37,5 @@ Run the comparison matrix from the product checkout after building `tcl` and `tc
 python3 "$receipt/replay.py" "$results" --rewrites
 python3 "$receipt/check-replay.py" "$results"
 ```
+
+The full touched-crate run at the PR head covered the compiler, lexer, syntax, registry and LSP server. It reported 16,137 passes, 13 existing ignores and seven failures. Six failures came from Wasmtime trying to write its cache to the read-only home directory. Both affected test targets passed all 50 tests with Wasmtime's `cache-config` pointing to the workspace. The LSP startup-persistence test timed out waiting for the workspace-restored message during the full run and passed twice on retry with the exact same test executable and server build. The combined verification covers 16,144 passing tests including all 19 focused compiler regressions and both original and new W140 LSP tests.
