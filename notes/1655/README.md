@@ -31,3 +31,11 @@ In `repros/defaulted-eval.tcl`, prepend `set other 1` or `set ninja {error repla
 Replacing the conditional guard in `repros/conditional-return.tcl` with `{[error stop] ne {}}` likewise prevents factory creation. A helper with `if {[info commands $name] ne {}} return` followed by `proc $name $arglist $body` preserves the empty default script and reaches the factory when called with an unused qualified command name, `{}` formals and a `{}` body.
 
 All 56 native comparisons agree across the eight Tcl pins. The six TclOO pins cover the outcomes above, and Tcl 8.4 and 8.5 stop at the TclOO prerequisite. The conditional-return test build is queued after the Tk checks.
+
+The focused conditional-return regression passed with `bb6fa81e8`. Both the normal return and the fallthrough reach the factory. The error-coded return still stops the caller.
+
+## Tcllib parent branch
+
+Use the pinned Tcllib 2.0 `modules/clay/clay.tcl`. Stop just after the `::clay::dialect::create ::clay` call on line 1008. For the analysis reduction, blank the ten top-level `::clay::PROC` invocations on lines 451–529, 663–669 and 677–704, including their bodies. The original `f95c03d89` analyser still reports the literal `::clay::dialect::MotherOfAllMetaClasses` and omits both the computed class and its factory. In the same reduction, blanking lines 838–846 restores both. Those lines contain the two `apply` calls in the `else` arm for a supplied parent. Retaining either the `foreach` that builds aliases or both namespace export calls preserves the restored result. This reduction exercises the analyser and is separate from the whole-file Tcl execution control.
+
+In the small metaclass fixture, give `::T::mkdialect` an empty default parent and put `apply [list parent {error unreachable_parent} ::T] $parent` in the nonempty-parent arm before the creation. Tcl 8.6–9.1 prints `1 went` with the default. A supplied parent reports `unreachable_parent` and never reaches the factory. The eight pinned interpreters agree with their TclOO release floor across all 16 runs. Commit `fbd0d6870` adds this test and the frame-value, alias and syntax controls. Its fail-first run is queued after the structural Clay checks.

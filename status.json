@@ -2205,7 +2205,7 @@
   },
   "1655": {
     "status": "investigating",
-    "note": "Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 CLI and settled LSP diagnostic pairs agree. The 16 native corpus controls and earlier branch and script inputs confirm the expected factory behaviour. All three prepared tests failed at their expected missing-factory assertions and are committed at `91306e0fe`. The side findings are #3040/C241 and #2992/C242. [Corpus evidence](notes/1655/README.md).",
+    "note": "Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 diagnostic pairs agree. The conditional-return test passes with `bb6fa81e8`. A separate corpus reduction isolates the two `apply` calls in the unselected parent branch. All 16 native branch controls agree with their TclOO release floor, and the new fail-first run is queued at `fbd0d6870`. [Corpus evidence](notes/1655/README.md).",
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
