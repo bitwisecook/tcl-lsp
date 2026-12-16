@@ -160,8 +160,11 @@ Where C commits the operation around the trace, the runtime must too:
   `statistics` use the resolved array cell in both runtimes. Search cursors
   walk physical entries in Tcl hash-table order and check definedness without
   firing read traces. A new entry or an explicit element unset cancels active
-  searches. Updating a defined value preserves them. Statistics count
-  physical entries and report the bucket capacity retained after deletions.
+  searches. Tcl 9 also cancels searches when an unset reaches an element
+  through an alias. Tcl 8.x leaves those searches active. Updating a defined
+  value preserves searches. Statistics count physical entries, including
+  undefined entries held by traces or aliases, and report the bucket capacity
+  retained after deletions.
 * **A trace a callback removes does not fire in the same pass**, whether it is
   older and not yet reached or newer and already run; one a callback adds does
   not fire until the next access. `trace info` reflects both at once. This

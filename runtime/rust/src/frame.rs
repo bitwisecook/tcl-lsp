@@ -848,7 +848,12 @@ impl VarTable {
     }
 
     /// Remove one array element `name(key)`; returns whether it existed.
-    pub(crate) fn remove_elem(&mut self, name: &[u8], key: &[u8]) -> bool {
+    pub(crate) fn remove_elem(
+        &mut self,
+        name: &[u8],
+        key: &[u8],
+        invalidate_searches: bool,
+    ) -> bool {
         let Some(slot) = self.slots.get(name).copied() else {
             return false;
         };
@@ -861,7 +866,9 @@ impl VarTable {
         if let Some(binding) = array.elements.get_mut(key) {
             binding.traced = false;
             if binding.is_retained() {
-                array.state.invalidate_searches();
+                if invalidate_searches {
+                    array.state.invalidate_searches();
+                }
             } else {
                 array.elements.remove(key);
                 array.state.remove(key);

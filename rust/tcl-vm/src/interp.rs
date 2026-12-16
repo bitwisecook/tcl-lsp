@@ -11980,9 +11980,11 @@ impl Vm {
         };
         let existed = matches!(state, Local::Scalar(_) | Local::Array(_));
         self.drop_array_descendant_traces(id);
-        if let Some(base_id) = resolved.base_id.filter(|_| resolved.elem.is_some()) {
-            self.var_arena.invalidate_array_searches(base_id);
-        }
+        self.var_arena.invalidate_searches_for_unset(
+            id,
+            resolved.base_id.filter(|_| resolved.elem.is_some()),
+            self.runtime_version.traces_recover_linked_array_element(),
+        );
         if matches!(
             self.var_arena.get(id).map(crate::vars::VarCell::state),
             Some(Local::Array(_))
@@ -12404,9 +12406,11 @@ impl Vm {
             self.var_arena.get(raw).map(crate::vars::VarCell::state),
             Some(Local::Link(_))
         );
-        if let Some(base_id) = resolved.base_id.filter(|_| resolved.elem.is_some()) {
-            self.var_arena.invalidate_array_searches(base_id);
-        }
+        self.var_arena.invalidate_searches_for_unset(
+            id,
+            resolved.base_id.filter(|_| resolved.elem.is_some()),
+            self.runtime_version.traces_recover_linked_array_element(),
+        );
         let old = self.var_arena.unset_state(id)?;
         let existed = matches!(old, Local::Scalar(_) | Local::Array(_));
         if !raw_is_link

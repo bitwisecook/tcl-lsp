@@ -213,6 +213,25 @@ impl VarArena {
         elements.remove(key)
     }
 
+    /// Tcl 9 can find the containing array when the unset names an alias.
+    pub(crate) fn invalidate_searches_for_unset(
+        &mut self,
+        id: VarId,
+        explicit_parent: Option<VarId>,
+        recover_linked_array: bool,
+    ) {
+        let parent = explicit_parent.or_else(|| {
+            if recover_linked_array && self.element_is_attached(id) {
+                self.element_parent(id).map(|(parent, _)| parent)
+            } else {
+                None
+            }
+        });
+        if let Some(parent) = parent {
+            self.invalidate_array_searches(parent);
+        }
+    }
+
     pub(crate) fn invalidate_array_searches(&mut self, id: VarId) {
         if let Some(state) = self
             .cells
@@ -295,10 +314,9 @@ impl VarArena {
         true
     }
 
-    /// Apply Tcl's unset transition and invalidate an active parent-array
-    /// search whenever this is an attached element. Even an already undefined
-    /// trace/link shell cancels the search; a generic state replacement does
-    /// not carry that operation-level meaning.
+    /// Apply Tcl's unset transition and advance the parent array's revision
+    /// for `array for` when the element is attached. The caller selects public
+    /// search invalidation through `invalidate_searches_for_unset`.
     pub(crate) fn unset_state(&mut self, id: VarId) -> Option<VarState> {
         let attached_parent = self
             .element_is_attached(id)

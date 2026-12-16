@@ -763,6 +763,7 @@ pub(crate) fn unset_at(
     ns: &mut Namespaces,
     name: &[u8],
     level: usize,
+    recover_linked_array: bool,
 ) -> bool {
     let place = match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) => p,
@@ -770,7 +771,7 @@ pub(crate) fn unset_at(
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem),
+        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
         None => t.remove(&place.name),
     }
 }
@@ -786,7 +787,7 @@ pub(crate) fn unset_elem_at(
 ) -> bool {
     match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) if p.elem.is_none() => {
-            table_mut(frames, ns, p.home).remove_elem(&p.name, key)
+            table_mut(frames, ns, p.home).remove_elem(&p.name, key, true)
         }
         _ => false,
     }
@@ -965,6 +966,7 @@ pub(crate) fn unset(
     ns: &mut Namespaces,
     current_ns: NsId,
     name: &[u8],
+    recover_linked_array: bool,
 ) -> bool {
     let place = match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) => p,
@@ -972,7 +974,7 @@ pub(crate) fn unset(
     };
     let t = table_mut(frames, ns, place.home);
     match place.elem {
-        Some(elem) => t.remove_elem(&place.name, &elem),
+        Some(elem) => t.remove_elem(&place.name, &elem, recover_linked_array),
         None => t.remove(&place.name),
     }
 }
@@ -989,7 +991,7 @@ pub(crate) fn unset_elem(
         Resolved::Place(p) if p.elem.is_none() => p,
         _ => return false,
     };
-    table_mut(frames, ns, place.home).remove_elem(&place.name, key)
+    table_mut(frames, ns, place.home).remove_elem(&place.name, key, true)
 }
 
 /// Flag the scalar `name` (following links to its home) `const` — the `const`
@@ -1367,7 +1369,7 @@ mod tests {
             set(f, ns, GLOBAL, b"x", sobj(b"world")).unwrap(); // overwrite releases
             assert_eq!(as_str(get(f, ns, GLOBAL, b"x")), Some(b"world".to_vec()));
             assert!(get(f, ns, GLOBAL, b"x").is_some());
-            assert!(unset(f, ns, GLOBAL, b"x"));
+            assert!(unset(f, ns, GLOBAL, b"x", false));
             assert_eq!(get(f, ns, GLOBAL, b"x"), None);
         });
     }
@@ -1380,7 +1382,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::pinged")), Some(b"1".to_vec()));
             set(f, ns, GLOBAL, b"::pinged", sobj(b"2")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"pinged")), Some(b"2".to_vec()));
-            unset(f, ns, GLOBAL, b"pinged");
+            unset(f, ns, GLOBAL, b"pinged", false);
         });
     }
 
@@ -1392,7 +1394,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"5".to_vec()));
             // and it reads as the unqualified `x` *inside* ::a.
             assert_eq!(as_str(get(f, ns, a, b"x")), Some(b"5".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::x");
+            unset(f, ns, GLOBAL, b"::a::x", false);
         });
     }
 
@@ -1424,7 +1426,7 @@ mod tests {
                 Some(b"v".to_vec())
             );
             assert!(is_array(f, ns, GLOBAL, b"::a::arr"));
-            unset(f, ns, GLOBAL, b"::a::arr");
+            unset(f, ns, GLOBAL, b"::a::arr", false);
         });
     }
 
@@ -1450,7 +1452,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::x")), Some(b"99".to_vec()));
             // `unset y` follows the link and unsets the *target* (C Tcl); the link
             // cell remains but now points at an unset var.
-            unset(f, ns, GLOBAL, b"y");
+            unset(f, ns, GLOBAL, b"y", false);
             assert_eq!(get(f, ns, GLOBAL, b"::a::x"), None);
             assert_eq!(get(f, ns, GLOBAL, b"y"), None);
             // the residual link cell owns nothing and is released on table drop.
@@ -1471,7 +1473,7 @@ mod tests {
             set(f, ns, GLOBAL, b"g", sobj(b"updated")).unwrap(); // through the link
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"updated".to_vec()));
-            unset(f, ns, GLOBAL, b"g");
+            unset(f, ns, GLOBAL, b"g", false);
         });
     }
 
@@ -1486,7 +1488,7 @@ mod tests {
             assert_eq!(as_str(get(f, ns, a, b"v")), Some(b"99".to_vec())); // the local
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"10".to_vec())); // untouched
-            unset(f, ns, GLOBAL, b"::a::v");
+            unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1499,7 +1501,7 @@ mod tests {
             set(f, ns, a, b"v", sobj(b"7")).unwrap(); // writes through to ::a::v
             f.pop();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"::a::v")), Some(b"7".to_vec()));
-            unset(f, ns, GLOBAL, b"::a::v");
+            unset(f, ns, GLOBAL, b"::a::v", false);
         });
     }
 
@@ -1511,7 +1513,7 @@ mod tests {
             assert_eq!(get(f, ns, GLOBAL, b"g"), None); // still unset, no link installed
             set(f, ns, GLOBAL, b"g", sobj(b"1")).unwrap();
             assert_eq!(as_str(get(f, ns, GLOBAL, b"g")), Some(b"1".to_vec()));
-            unset(f, ns, GLOBAL, b"g");
+            unset(f, ns, GLOBAL, b"g", false);
         });
     }
 }

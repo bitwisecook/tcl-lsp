@@ -4151,6 +4151,7 @@ impl Interp {
             &mut self.namespaces.borrow_mut(),
             name,
             level,
+            self.runtime_version().traces_recover_linked_array_element(),
         )
     }
 
@@ -4805,6 +4806,7 @@ impl Interp {
             &mut self.namespaces.borrow_mut(),
             self.current_ns.get(),
             name,
+            self.runtime_version().traces_recover_linked_array_element(),
         );
         if existed && unsets_env {
             self.disarm_env_trace();
