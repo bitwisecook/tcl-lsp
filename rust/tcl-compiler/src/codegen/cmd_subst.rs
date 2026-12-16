@@ -894,12 +894,13 @@ impl CodegenCtx<'_> {
             // starts. Releases that revalidate running bytecode need a
             // continuation for the nested word, including an inline expr.
             let inner_parts = parse_cmd_parts(arg);
-            let needs_sc = self.is_proc
-                && !inner_parts.is_empty()
+            let needs_sc = !inner_parts.is_empty()
                 && (self.vm_release().revalidates_running_bytecode()
-                    || self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
-                        != Some(InlineCodegenHookId::Expr)
-                    || (inner_parts.len() == 2 && !lone_spelled_expression(&inner_parts[1..])));
+                    || (self.is_proc
+                        && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
+                            != Some(InlineCodegenHookId::Expr)
+                            || (inner_parts.len() == 2
+                                && !lone_spelled_expression(&inner_parts[1..])))));
             if needs_sc {
                 self.emit_nested_command_word(arg, site);
             } else {
