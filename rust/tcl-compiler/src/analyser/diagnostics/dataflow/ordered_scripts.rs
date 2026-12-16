@@ -444,6 +444,7 @@ impl Reads<'_> {
             }
             return;
         };
+        let list_loop_runs = self.list_loop_runs(call, &plan);
         let mut alternative = None;
         let mut loop_condition = None;
         let mut loop_next = None;
@@ -463,7 +464,9 @@ impl Reads<'_> {
                 loop_next = Some(word);
                 continue;
             }
-            if condition.or(loop_condition) == Some(false) {
+            if condition.or(loop_condition) == Some(false)
+                || (clause.timing == ClauseTiming::PerIteration && list_loop_runs == Some(false))
+            {
                 continue;
             }
             let Some(entry) = flow.normal.clone() else {
@@ -493,7 +496,12 @@ impl Reads<'_> {
                     }
                 }
                 ClauseTiming::PerIteration => {
-                    self.join(&mut flow.normal, body.normal);
+                    // A stopped path can be a loop-local break or continue.
+                    if list_loop_runs == Some(true) && body.stopped.is_none() {
+                        flow.normal = body.normal;
+                    } else {
+                        self.join(&mut flow.normal, body.normal);
+                    }
                     self.join(&mut flow.stopped, body.stopped);
                 }
                 _ => {
@@ -503,6 +511,39 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    fn list_loop_runs(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        plan: &tcl_registry::ClausePlan,
+    ) -> Option<bool> {
+        if !call.semantics.traits.contains(Traits::LOOP_LIST_HEADER) {
+            return None;
+        }
+        let words = call.words.arguments();
+        let escapes = self.analyser.lexer_config().escapes;
+        let mut groups = plan
+            .clauses
+            .iter()
+            .filter(|clause| clause.timing == ClauseTiming::PerIteration)
+            .filter_map(|clause| {
+                Some((
+                    clause.operand(ArgRole::LoopVarList)?,
+                    clause.operand(ArgRole::Value)?,
+                ))
+            })
+            .peekable();
+        groups.peek()?;
+        groups.try_fold(false, |runs, (names, values)| {
+            let names = tcl_syntax::list::split_list_in(words.literal_at(names)?, escapes).ok()?;
+            if names.is_empty() {
+                return None;
+            }
+            let values =
+                tcl_syntax::list::split_list_in(words.literal_at(values)?, escapes).ok()?;
+            Some(runs || !values.is_empty())
+        })
     }
 
     fn bind_loop_names(&self, call: &ResolvedInvocation<'_, '_>, flow: &mut Flow) {
