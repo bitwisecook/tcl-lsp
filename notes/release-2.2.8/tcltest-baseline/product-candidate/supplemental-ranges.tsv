@@ -1,0 +1,6 @@
+dialect	cli_visible_0based	cli_suppressed_0based	lsp_ranges_0based	matches
+tcl8.4	[('missing', 8, 42), ('quotedOperand', 9, 42), ('arrayKey', 10, 54), ('target', 11, 57)]	[]	[('missing', 8, 42, 8, 50), ('quotedOperand', 9, 42, 9, 56), ('arrayKey', 10, 54, 10, 63), ('target', 11, 57, 11, 64)]	True
+tcl8.5	[('missing', 8, 42), ('quotedOperand', 9, 42), ('arrayKey', 10, 54), ('target', 11, 57)]	[]	[('missing', 8, 42, 8, 50), ('quotedOperand', 9, 42, 9, 56), ('arrayKey', 10, 54, 10, 63), ('target', 11, 57, 11, 64)]	True
+tcl8.6	[('missing', 8, 42), ('quotedOperand', 9, 42), ('arrayKey', 10, 54), ('target', 11, 57)]	[]	[('missing', 8, 42, 8, 50), ('quotedOperand', 9, 42, 9, 56), ('arrayKey', 10, 54, 10, 63), ('target', 11, 57, 11, 64)]	True
+tcl9.0	[('missing', 8, 42), ('quotedOperand', 9, 42), ('arrayKey', 10, 54), ('target', 11, 57)]	[]	[('missing', 8, 42, 8, 50), ('quotedOperand', 9, 42, 9, 56), ('arrayKey', 10, 54, 10, 63), ('target', 11, 57, 11, 64)]	True
+tcl9.1	[('missing', 8, 42), ('quotedOperand', 9, 42), ('arrayKey', 10, 54), ('target', 11, 57)]	[]	[('missing', 8, 42, 8, 50), ('quotedOperand', 9, 42, 9, 56), ('arrayKey', 10, 54, 10, 63), ('target', 11, 57, 11, 64)]	True
