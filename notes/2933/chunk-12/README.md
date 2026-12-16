@@ -1,0 +1,11 @@
+# C167 increment dispatch
+
+The [native replay](native-results.jsonl) records 77 file-mode executions. Each of the six `c167-*.tcl` scripts, `classic-incr-after-expr.tcl`, `classic-incr-dispatch.tcl`, `increment-array-keys.tcl`, `increment-model-contexts.tcl` and the [original increment sweep](../../2333/group12/incrm.tcl) ran under Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0. The official manifest and both historical manifests were built with `make ensure-tcl-deps`. All processes ran with `LC_ALL=C.UTF-8` and `LANG=C.UTF-8`.
+
+The dispatch witness on Tcl 9.0 and 9.1 prints `-9223372036854775808` for the compiled local scalar immediate. It prints `9223372036854775808` for top-level, array, traced and non-immediate controls. Tcl 8.5–8.6 widen across these paths. On Tcl 8.4, a preceding expression read can change the direct increment result from `-8` to `0` through the held-long path.
+
+An exploratory check used the #2177 products based on `e0ab8f2b7`, whose changes are in string comparison, regexp and legacy `case`. Both runtimes still report `-8` for the Tcl 8.4 held-long direct case and widen Tcl 9's compiled local scalar immediate. Both agree with the 8.5 and 8.6 native traces for the three arithmetic fixtures. The #2933 branch starts from `4878ae964`; a fresh product baseline from that branch is pending.
+
+The TclVM `INCR_*` stack-operand handlers now pass the `Value` to the existing `Vm::incr_by` owner. The 8.4 integer-first read runs in that owner. The remaining arithmetic tests distinguish the command, local immediate, traced and array paths. In the standalone runtime, `cmd_var::incr_cmd` still checks the current operand before the increment and lacks the operand-read errorInfo frame.
+
+The audit's prior `codex/audit-2933-number-read` ref is absent from GitHub and GitHub returns 422 for `4e5c766bc`. The current branch is [codex/2.2.8-12-2933](https://github.com/bitwisecook/tcl-lsp/tree/codex/2.2.8-12-2933). The runtime work uses S1 `NumberRead` and keeps the existing optimiser witness intact. The C231 rewrite behaviour remains with chunk 04.
