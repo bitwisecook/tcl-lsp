@@ -1067,6 +1067,37 @@ fn tk_attribute_table_factory_respects_shadowing_instances() {
 }
 
 #[test]
+fn tk_attribute_table_factory_checks_the_local_command_table_without_a_path() {
+    let class = "oo::class create ::app::tk {self method attribtable args {return swallowed}}";
+    for (setup, factory, after, creates_table) in [
+        (class, "tk", "", false),
+        (class, "::tk", "", true),
+        ("", "tk", class, true),
+        ("interp alias {} ::app::tk {} ::list", "tk", "", false),
+        ("interp alias {} ::app::tk {} ::tk", "tk", "", true),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\nnamespace eval app {{}}\n{setup}\n\
+             namespace eval app {{\n    {factory} attribtable attrs\n    attrs pathnames\n}}\n{after}\n"
+        );
+        lsp.open_ready(&uri, &source);
+        let hover = hover_text(&lsp.hover(&uri, 6, 15));
+        assert_eq!(
+            hover.contains("tableName pathnames"),
+            creates_table,
+            "factory {factory} after {setup}, got {hover:?}"
+        );
+        assert_eq!(
+            labels(&lsp.completion(&uri, 6, 14)).contains("pathnames"),
+            creates_table,
+            "completion for factory {factory} after {setup}"
+        );
+    }
+}
+
+#[test]
 fn named_instance_receivers_use_the_namespace_path_at_the_call() {
     let mut lsp = Lsp::tcl();
     let source = r"# tcl-dialect: tcl9.1
