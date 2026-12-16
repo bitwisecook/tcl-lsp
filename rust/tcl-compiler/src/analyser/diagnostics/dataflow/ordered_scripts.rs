@@ -20,7 +20,7 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_core_types::Code;
-use tcl_lexer::{SourceMap, Span, word_parts};
+use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
@@ -92,6 +92,7 @@ struct Reads<'a> {
     map: &'a SourceMap<'a>,
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
+    complete: bool,
 }
 
 impl Reads<'_> {
@@ -367,8 +368,8 @@ impl Reads<'_> {
         let config = self.analyser.lexer_config();
         for seg in segment_commands_with_offset_and_config(text, base, config) {
             let tokens = CommandTokens::from_segmented(self.map, config, &seg);
-            self.command(&tokens.word_exprs, flow, depth);
-            if flow.normal.is_none() {
+            self.command(&tokens.word_exprs, seg.arg_tokens(), flow, depth);
+            if !self.complete || flow.normal.is_none() {
                 break;
             }
         }
@@ -471,7 +472,7 @@ impl Reads<'_> {
         }
     }
 
-    fn command(&mut self, words: &[WordExpr], flow: &mut Flow, depth: u32) {
+    fn command(&mut self, words: &[WordExpr], tokens: &[Token], flow: &mut Flow, depth: u32) {
         self.words(words, 0, flow, depth);
         let Some((head, args)) = words.split_first() else {
             return;
@@ -490,10 +491,98 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
-        if self.try_scripts(&call, args, flow, depth).is_none() {
+        if let Some(case) = self.registry.get(&lookup).and_then(|spec| spec.case_list) {
+            self.complete &= self
+                .case_scripts(case, &call, args, tokens, flow, depth)
+                .is_some();
+        } else if self.try_scripts(&call, args, flow, depth).is_none() {
             self.clauses(&call, args, flow, depth);
         }
         self.effects(&call, args, flow);
+    }
+
+    fn case_scripts(
+        &mut self,
+        case: &tcl_registry::CaseListSpec,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        tokens: &[Token],
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<()> {
+        use crate::ir::Provenance;
+        use crate::value_transfer::{WordForm, literal_selection, literal_selection_with_list};
+
+        let facts = flow.normal.as_ref()?;
+        if facts.opaque || facts.dispatch_uncertain {
+            return None;
+        }
+        let (shape, inline) = call.case_invocation()?;
+        let word_values = call.words.arguments();
+        let words: Vec<_> = args
+            .iter()
+            .enumerate()
+            .map(|(index, word)| {
+                let value = word_values.literal_at(index)?;
+                let form = match word {
+                    WordExpr::Literal { source, .. } if source.provenance == Provenance::Source => {
+                        WordForm::Bare
+                    }
+                    WordExpr::BracedLiteral { source, .. }
+                        if source.provenance == Provenance::Source =>
+                    {
+                        WordForm::Braced
+                    }
+                    _ => return None,
+                };
+                Some((value, form))
+            })
+            .collect::<Option<_>>()?;
+        if let Some(index) = shape.clause_list_index {
+            let WordExpr::BracedLiteral { text, .. } = &args[index] else {
+                return None;
+            };
+            let list = crate::segmenter::read_case_list_clauses(
+                &self.analyser.source,
+                text,
+                tokens[index],
+                case,
+                self.analyser.lexer_config(),
+            );
+            if !list.exact {
+                return None;
+            }
+            let elements: Vec<_> = list
+                .clauses
+                .iter()
+                .flat_map(|((pattern, _), (body, _))| [pattern.as_str(), body.as_str()])
+                .collect();
+            let selected = literal_selection_with_list(
+                self.registry,
+                call.canonical_command,
+                &words,
+                index,
+                &elements,
+            )?;
+            if let Some(body) = selected_case_body(&selected, list.clauses.len())? {
+                let (_, (text, token)) = list.clauses.get(body)?;
+                if token.kind != TokenType::Str || self.map.token_text(*token) != text {
+                    return None;
+                }
+                self.script(
+                    text,
+                    token.span.start() + u32::from(token.content_offset),
+                    flow,
+                    depth + 1,
+                );
+            }
+        } else {
+            let selected = literal_selection(self.registry, call.canonical_command, &words, None)?;
+            if let Some(body) = selected_case_body(&selected, inline.len())? {
+                self.script_word(&args[inline.get(body)?.body_index], 0, flow, depth);
+            }
+        }
+        Some(())
     }
 
     fn try_scripts(
@@ -504,7 +593,8 @@ impl Reads<'_> {
         depth: u32,
     ) -> Option<()> {
         use tcl_registry::registry::TryClauseKind;
-        use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink, HandlerMatch};
+        use tcl_registry::value_transfer::HandlerMatch;
+        use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink};
 
         if call.semantics.lowering_hook != Some(tcl_registry::hooks::LoweringHookId::Try) {
             return None;
@@ -870,6 +960,17 @@ impl Reads<'_> {
     }
 }
 
+fn selected_case_body(
+    selection: &crate::value_transfer::LiteralSelection,
+    clauses: usize,
+) -> Option<Option<usize>> {
+    let [body] = selection.fact.bodies.as_slice() else {
+        return None;
+    };
+    (selection.clauses == clauses && selection.fact.writes.iter().all(Vec::is_empty))
+        .then_some(*body)
+}
+
 fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
     flow.normal
         .map(|normal| (Some(Code::Ok), normal))
@@ -989,15 +1090,29 @@ pub(super) fn collect(
                 continue;
             };
             let entry = |name: &str| analyser.script_entry_existence(fu, frame, block, index, name);
+            let mut ordered = std::collections::HashMap::new();
             let mut reads = Reads {
                 analyser,
                 registry,
                 map: &map,
                 entry: &entry,
-                first,
+                first: &mut ordered,
+                complete: true,
             };
             reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
-            projected.insert((block, index));
+            if reads.complete {
+                for (name, span) in ordered {
+                    first
+                        .entry(name)
+                        .and_modify(|prior| {
+                            if span.start() < prior.start() {
+                                *prior = span;
+                            }
+                        })
+                        .or_insert(span);
+                }
+                projected.insert((block, index));
+            }
         }
     }
     projected
