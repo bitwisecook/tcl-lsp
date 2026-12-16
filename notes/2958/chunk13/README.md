@@ -1,0 +1,21 @@
+# #2958 catch, list and expression baseline
+
+The fresh product baseline is `3cc1251deedde14edd4d6719ba40f47940fcc28e`.
+The archived `notes/2207/group8/draft.diff` predates the merged catch slot
+and condition work. It does not apply to current rust.
+
+The five pinned Tcl builds and TclVM agree on the ordinary result and
+error controls. The native listing uses a local store in the catch body,
+`list` for the statement and value cases, and `exprStk` for the unbraced
+expression word. Tcl 8.4 uses stack `listindex`. Later releases use
+`listIndexImm` for the small literal index. Tcl 8.4 invokes `info exists`
+normally inside `list`. Tcl 8.5–9.1 compile it to `existScalar` and name the
+local. The codegen baseline begins the catch correctly and still invokes
+its typed `set` body generically. Statement list, statement index and the
+nested unbraced expression also take generic paths. The Tcl CLI layout
+test first fails on the 8.4 catch body at `8ea18c312`.
+
+A read trace rebinds `expr` after it was entered. Pinned Tcl uses the initial
+binding once. Baseline TclVM 8.5–9.1 switches to the replacement on the
+first call. Tcl 8.4 keeps the initial binding on both calls. [Native layouts](normalized.txt)
+[Runtime witnesses](replay.txt) · [Product red test](product-red.log)

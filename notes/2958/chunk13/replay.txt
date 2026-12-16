@@ -1,0 +1,10 @@
+Tcl 8.4.20 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh8.4
+runtime status=0 stderr-bytes=0
+Tcl 8.5.19 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh8.5
+runtime status=0 stderr-bytes=0
+Tcl 8.6.18 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh8.6
+runtime status=0 stderr-bytes=0
+Tcl 9.0.5 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh9.0
+runtime status=0 stderr-bytes=0
+Tcl 9.1.0 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh9.1
+runtime status=0 stderr-bytes=0
