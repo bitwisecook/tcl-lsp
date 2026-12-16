@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:50:06Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow/ordered_scripts.rs",
+    "newest_source_mtime": "2026-12-16T19:37:57Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-third-review",
+  "file": "last.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "last.tcl",
+        "line0": 1,
+        "col0": 68,
+        "end_line0": 1,
+        "end_col0": 74,
+        "text": "$found",
+        "line1": 2,
+        "col1": 69,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'found' is read before it is set"
+      },
+      {
+        "file": "last.tcl",
+        "line0": 2,
+        "col0": 60,
+        "end_line0": 2,
+        "end_col0": 68,
+        "text": "$applied",
+        "line1": 3,
+        "col1": 61,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'applied' is read before it is set"
+      }
+    ]
+  }
+}
