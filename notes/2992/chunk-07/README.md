@@ -224,3 +224,8 @@ C242 tests, five Tk and W140 controls and seventeen fresh CLI/settled LSP
 pairs passed. The public head `ad7f5eee6214d8ae1a970a5958de839d6930f569`
 merges disjoint `d2c967d87` (#3058) under Q05.5.
 [Local gates](review/nested-setters/local-gates.txt) · [Exact replay](review/nested-setters/typed-final-exact.txt) · [Control replay](review/nested-setters/typed-final-controls.txt) · [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49900402283)
+
+Freshly built CLI and settled LSP repeated all seventeen pairs on the
+synced public head `ad7f5eee6214d8ae1a970a5958de839d6930f569`. Exact-head
+review completed with all five historical threads resolved and zero open
+threads. [Exact replay](review/nested-setters/synced-3058-exact.txt) · [Control replay](review/nested-setters/synced-3058-controls.txt) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3061#issuecomment-7780647681)
