@@ -216,6 +216,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **Reuse the existing owner.** Before merging, check the ordered path walk against existing ordered-read code (the S13 verdict and dataflow entry facts). If a reuse is found, use it instead of a second walker, as `cargo xtask owner-resolution` requires.
   - **File the follow-up.** In the PR, record that other consumers (optimiser, T100, navigation) still see an opaque tcltest invocation, and file that as one unmarked follow-up issue after the merge.
 - 2026-12-16T18:26Z **#3060 / C249 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. It needs a registry-only fix: model the Tcllib `virtchannel_*` classes as TclOO classes, with no analyser name match. Keep the #3039 W120 controls. It waits in the Unassigned pool with #3059.
+- 2026-12-16T19:42Z **Q02.6 decided: yes, repair the #3066 review findings inside the W210-only projection.** Loop-local `break`, `try`/`finally` completion routes and `switch` arm reads are part of the read order that Q02.3 already covers.
+  - Take completion codes, handler selection and case-list parsing from the registry. Do not use command names.
+  - Leave SSA, `ssa.rs` and executable lowering unchanged, as Q02.3 already says.
+  - Each new route needs a fail-first regression and a control that stays clean.
+  - If the fix needs a change outside W210, stop and ask under Decisions before you write it.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -237,7 +242,6 @@ The steward adds items here as they surface. To take one, move it into your own 
 
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
 
-- (2.2.8) **#2952 VM half** (from Q03.1, for chunk 13): TclVM compiles the written name in `return [incr $name]` and `return [incr ${name}(k)]` as a local slot. Tcl returns 41; TclVM errors on 8.4 and returns 1 on 8.5–9.1. The statement form is fine. Repro: audit `notes/2822/follow-up/computed-return.tcl`. Added 2026-12-16T12:56Z.
 - (2.2.8) **#940 C247**: S100 at the loop-exit join for a conditionally appended `{}` accumulator (`rust/tcl-compiler/src/shimmer/phi.rs`, out-of-loop arm). External report from nico-robert. The existing `conditional_list_append_940` test excludes only S102, so extend it to S100. Small and compiler-lane; chunk 14 is the natural taker, or any chunk that finishes early. Evidence: audit `notes/release-2.2.8/940/README.md`. Added 2026-12-16T12:56Z.
 
 - From chunk 12's handoff (unmarked unless noted; start points are in 12's `Notes / handoff`). Added 2026-12-16T16:13Z.
@@ -285,7 +289,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T18:58Z
+- Last check-in: 2026-12-16T19:42Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -293,6 +297,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.13 re Q02.6 (2026-12-16T19:42Z): yes, with conditions; see Decisions.
   - A00.12 re Q02.3 (2026-12-16T17:54Z): yes, with conditions; see Decisions.
   - A00.11 re Q09.2 (2026-12-16T17:40Z): done. #1710 is reconciled in PLAN.md, and #2955 and #2957 are in the pool.
   - A00.10 re Q13.1 (2026-12-16T16:50Z): approved; see Decisions.
