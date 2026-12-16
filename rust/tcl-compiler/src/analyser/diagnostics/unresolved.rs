@@ -530,6 +530,24 @@ impl Analyser {
         latest_deletion.is_none_or(|deleted_at| deleted_at < fact_off && fact_off < call_off)
     }
 
+    /// Record that an alias, a rename or a class established `qualified`
+    /// at `at`, keeping its earlier establishments.
+    pub(in crate::analyser) fn record_command_establishment(&mut self, qualified: &str, at: u32) {
+        self.command_establishments
+            .entry(qualified.to_owned())
+            .or_default()
+            .push(at);
+    }
+
+    /// The latest establishment of `qualified` before `call_off`, or
+    /// `latest` when none is recorded before it.
+    fn establishment_in_effect_at(&self, qualified: &str, call_off: u32, latest: u32) -> u32 {
+        self.command_establishments
+            .get(qualified)
+            .and_then(|offsets| offsets.iter().copied().filter(|&at| at < call_off).max())
+            .unwrap_or(latest)
+    }
+
     /// Record a deletion of `qualified` at `at`, keeping its earlier ones.
     pub(in crate::analyser) fn record_command_deletion(&mut self, qualified: String, at: u32) {
         self.result
@@ -960,7 +978,7 @@ impl Analyser {
                             .proc_def_in_effect_at(qualified, call_off)
                             .map_or(*fact_off, |def| def.name_span.start())
                     } else {
-                        *fact_off
+                        self.establishment_in_effect_at(qualified, call_off, *fact_off)
                     };
                     qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
                         && self.fact_live_for_call(qualified, fact_off, call_off)
@@ -1280,8 +1298,9 @@ impl Analyser {
             .proc_def_in_effect_at(absolute, call_off)
             .is_some_and(|def| self.fact_live_for_call(absolute, def.name_span.start(), call_off))
             || self.result.all_classes.get(absolute).is_some_and(|def| {
-                !def.via_define
-                    && self.fact_live_for_call(absolute, def.name_span.start(), call_off)
+                let created =
+                    self.establishment_in_effect_at(absolute, call_off, def.name_span.start());
+                !def.via_define && self.fact_live_for_call(absolute, created, call_off)
             })
     }
 

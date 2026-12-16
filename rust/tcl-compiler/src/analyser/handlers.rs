@@ -5454,6 +5454,7 @@ impl Analyser {
         self.command_aliases
             .insert(qualified.clone(), (target_cmd.clone(), prepended.clone()));
         self.alias_offsets.insert(qualified.clone(), offset);
+        self.record_command_establishment(&qualified, offset);
         self.result.alias_offsets.insert(qualified.clone(), offset);
         self.result.command_aliases.insert(
             qualified.clone(),
@@ -5717,6 +5718,7 @@ impl Analyser {
             if !new.is_empty() {
                 self.renamed_commands.insert(new.clone(), old.clone());
                 self.rename_offsets.insert(new.clone(), offset);
+                self.record_command_establishment(&new, offset);
                 self.result.rename_offsets.insert(new.clone(), offset);
                 self.result.renamed_commands.insert(new, old);
             }
@@ -5733,6 +5735,7 @@ impl Analyser {
         }
         self.renamed_commands.insert(new.clone(), old.clone());
         self.rename_offsets.insert(new.clone(), offset);
+        self.record_command_establishment(&new, offset);
         self.record_command_deletion(old.clone(), deletion_offset);
         self.result.rename_offsets.insert(new.clone(), offset);
         self.result.renamed_commands.insert(new, old);
@@ -9645,6 +9648,7 @@ impl Analyser {
         self.result
             .class_body_spans
             .push((qualified.clone(), class.body_span));
+        self.record_command_establishment(&qualified, class.name_span.start());
         self.result.all_classes.insert(qualified, class.clone());
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -9854,6 +9858,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let simple = class_def.name.clone();
+        self.record_command_establishment(&qualified, class_def.name_span.start());
         self.result.all_classes.insert(qualified, class_def.clone());
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, scope_path) {
             scope.classes.insert(simple, class_def);

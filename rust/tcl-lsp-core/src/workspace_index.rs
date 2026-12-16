@@ -1904,7 +1904,7 @@ impl DocumentRecords {
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(new),
-                target_qname: normalise_qualified_name(old),
+                target_qname: normalise_qualified_name(&captured_rename_source(analysis, old, at)),
                 target_span: None,
                 nested,
                 at,
@@ -1922,6 +1922,26 @@ impl DocumentRecords {
             }
         }
     }
+}
+
+/// The command `old` denoted when a `rename old …` at `at` ran: a load-level
+/// `rename` onto `old` before it hands over its own source, so `rename helper
+/// saved; rename saved current` leaves `current` running `helper` after the
+/// `saved` link retires (#973).
+fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> String {
+    let mut source = old.to_owned();
+    let mut horizon = at;
+    let mut seen = std::collections::HashSet::new();
+    while seen.insert(source.clone())
+        && let Some(&renamed_at) = analysis.rename_offsets.get(&source)
+        && renamed_at < horizon
+        && !analysis.offset_is_inside_any_definition_body(renamed_at)
+        && let Some(previous) = analysis.renamed_commands.get(&source)
+    {
+        horizon = renamed_at;
+        source.clone_from(previous);
+    }
+    source
 }
 
 /// Cross-document aggregate of proc / class definitions,
@@ -8239,6 +8259,18 @@ mod tests {
                 .link_target_spans("::mymod::helper", "file:///mymod.tcl")
                 .is_empty(),
         );
+    }
+
+    #[test]
+    fn a_retired_rename_hop_keeps_the_command_it_handed_over_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `current` runs `helper` after `saved` is
+        // renamed away.
+        let lib = analyse("proc helper {} {}\nrename helper saved\nrename saved current\n");
+        let app = analyse("current\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::current"), "::helper");
+        assert_eq!(index.resolve_command_target("::saved"), "::saved");
     }
 
     #[test]
