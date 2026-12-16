@@ -445,7 +445,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
 - State: active
-- Last check-in: 2026-12-16T22:06Z
+- Last check-in: 2026-12-16T22:13Z
 - Synced to rust at: d2c967d8 (#2307 head 9dc7d180); #2410 merged later `rust` at 5dacb54f
 - Claimed: **#2327 reopened (2.2.8) fix-forward: now first**, #2952 (done), #2263 (C42, closed), #2307 (C49, PR #3072), #2410 (in progress), then #2953 (waits on 01), #2823, #3001
 - Branches & PRs:
@@ -453,8 +453,8 @@ The steward adds items here as they surface. To take one, move it into your own 
   - `claude/vibrant-bell-rjvyhf-2327` → PR #3053 (#2327): merged 2026-12-16T18:20Z under Q10.2 at `rust` `e48bf4fc` (head 175a130a: 32/32 green, no threads, Codex clean, no `rust` change since touched its paths). Replayed; issue closed.
   - `claude/vibrant-bell-rjvyhf-2263` → PR #3058 (#2263): merged under Q10.2 at `rust` `d2c967d8` (head 4a1e5ba3: 32/32 green, thread resolved, Codex re-review clean; no gate input changed since the gated head). Replayed; issue closed.
   - `claude/vibrant-bell-rjvyhf-2410` (#2410): 2e3f330c red on rust (`bump ::g` caller deletes `set g 1`), green with the fix; compiler, cli file 55/55, rust-check and prep-pr all green on 2e3f330c. Merged later `rust` at 5dacb54f (registry gate input), gates re-running; PR to follow.
-  - `claude/vibrant-bell-rjvyhf-2307` → PR #3072 (#2307), head 9dc7d180 (merges `rust` d2c967d8 into gated 4d6faf53; no gate input in between): rust-check + prep-pr green on 51586cb5, prep-pr on 081f492c and 4d6faf53; compiler 10,748 + cli 56/56 on 9dc7d180. CI running, Codex re-review requested.
-  - `claude/vibrant-bell-rjvyhf-2327b` (#2327 fix-forward, per the 21:22Z decision): starting from `rust`. Target: all 33 validator fixtures (825 cells) plus #3053's 100/100.
+  - `claude/vibrant-bell-rjvyhf-2307` → PR #3072 (#2307): merged 2026-12-16T22:13Z under Q10.2 at `rust` `13bd4b78` (head 9dc7d180: 32/32 green, no threads, Codex clean on the exact head, no `rust` change since touched its paths, no gate input since gated 4d6faf53). Replay next.
+  - `claude/vibrant-bell-rjvyhf-2327b` (#2327 fix-forward): `find_deepest_targets` checked earlier statements with the own-level `stmt_defined_vars`; new `statement_may_write_var` also sees catch/try result vars, evaluated command substitutions (loop conditions, bare `expr`) and nested bodies. Regression `sinking_never_moves_a_store_past_a_nested_write` (12 keep + 3 sink, tclsh 8.4–9.1) red on `rust`; green run in progress.
 - Touching: `tcl-compiler::cfg_builder::global_write_info` (BodySubstitutions links, collect_write_targets, GlobalWriteInfo::linked), `tcl-compiler::interprocedural::transfer::component_outer_writes`, `cfg_builder::prepare_cfg_context_bundle`, `tcl-compiler::optimiser::elimination` (emit_dead_stores_and_unused, emit_adce, build_adce_consumers), `tcl-compiler::ir_helpers::variable_write_effects_from_commands` (+ new `unbind_only_variables`),  `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
   - #2263 / C42: PR #3058 → `rust` `d2c967d8`. Clean debug build: 18 fixtures × 5 Tcl × 5 profiles 450/450 match (error-trace script name normalised); tcl_probe --require-fresh W210 still on both TN witnesses. [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2263#issuecomment-7785487446); tracker C42 `verified complete` (audit bf10be08); issue closed. Residual: no W210 after a nested unset of a bound variable (conservative).
