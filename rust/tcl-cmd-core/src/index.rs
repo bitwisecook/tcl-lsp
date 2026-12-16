@@ -171,15 +171,29 @@ pub fn read_c_int<O: ValueOps>(
     value: &O::Value,
     release: TclVersion,
 ) -> Result<i32, CmdError> {
-    const NON_LONG: &str = "integer value too large to represent as non-long integer";
-    let range = Range::of_release(release);
-    if range == Range::Wide {
+    if Range::of_release(release) == Range::Wide {
         return Ok(ops.as_c_int(value)?);
     }
     let text = ops.as_str(value);
+    read_legacy_c_int(&text, release, || no_c_int(ops, value, &text, release))
+}
+
+/// Tcl 8.4's integer-only command argument conversion for callers that
+/// already have the string representation, such as the regexp option scan.
+pub(crate) fn read_c_int_84(text: &str) -> Result<i32, CmdError> {
+    read_legacy_c_int(text, TclVersion::V8_4, || expected_integer_84(text))
+}
+
+fn read_legacy_c_int(
+    text: &str,
+    release: TclVersion,
+    invalid: impl FnOnce() -> CmdError,
+) -> Result<i32, CmdError> {
+    const NON_LONG: &str = "integer value too large to represent as non-long integer";
+    let range = Range::of_release(release);
     let reader = NumberRead::for_release(release);
-    let Some(number) = reader.whole_integer(&text) else {
-        return Err(no_c_int(ops, value, &text, release));
+    let Some(number) = reader.whole_integer(text) else {
+        return Err(invalid());
     };
     let reading = reader.c_int(&number);
     if let Some(int) = reading.on_this_host() {
@@ -223,6 +237,18 @@ pub fn reads_as_wide(text: &str, release: TclVersion) -> bool {
         .is_some_and(|number| reader.fits_wide(&number))
 }
 
+fn expected_integer_84(text: &str) -> CmdError {
+    let note = if check_bad_octal(text, false) {
+        " (looks like invalid octal number)"
+    } else {
+        ""
+    };
+    CmdError::new(format!(
+        "expected integer but got {}{note}",
+        quoted_head(text)
+    ))
+}
+
 /// [`read_c_int`]'s refusal of a word that is no integer.
 fn no_c_int<O: ValueOps>(
     ops: &mut O,
@@ -231,17 +257,7 @@ fn no_c_int<O: ValueOps>(
     release: TclVersion,
 ) -> CmdError {
     match release {
-        TclVersion::V8_4 => {
-            let note = if check_bad_octal(text, false) {
-                " (looks like invalid octal number)"
-            } else {
-                ""
-            };
-            CmdError::new(format!(
-                "expected integer but got {}{note}",
-                quoted_head(text)
-            ))
-        }
+        TclVersion::V8_4 => expected_integer_84(text),
         TclVersion::V8_5 if matches!(ops.as_int(value), Err(ValueError::DoubleNotInteger(_))) => {
             CmdError::new(format!("expected integer but got \"{text}\""))
         }
@@ -787,7 +803,7 @@ impl Range {
 /// - 9.0 and 9.1 read a wide, a bignum alone being the wide nearest it, and
 ///   encode `end+1` as the widest wide: a sum that reaches it and a bignum
 ///   offset after `end` name `end+1` (`lset` appends there), a larger `end+N`
-///   any index past it. This is the 64-bit `Tcl_Size` build every oracle is;
+///   the wide sentinel just below that. This is the 64-bit `Tcl_Size` build every oracle is;
 ///   a 32-bit one bounds an index at 2^31 − 1.
 fn read(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
     match range {
@@ -890,7 +906,8 @@ fn read_90(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading {
 }
 
 /// 9.0's `end+N` or `end-N`: a bignum offset is `end+1` or before the first
-/// element, `end+1` itself `end+1`, a larger offset any index past it.
+/// element. A wide offset greater than one is the out-of-range sentinel
+/// WIDE_MAX-1, observable from `regexp -start` with an empty pattern.
 fn end_offset_90(end: i64, negative: bool, number: &Number) -> i64 {
     let offset = match number {
         Number::Big {
@@ -900,7 +917,11 @@ fn end_offset_90(end: i64, negative: bool, number: &Number) -> i64 {
         Number::Int(value) => *value,
         _ => return -1,
     };
-    end.saturating_add(offset)
+    if offset > 1 {
+        i64::MAX - 1
+    } else {
+        end.saturating_add(offset)
+    }
 }
 
 /// The exact value of `first ± second` within `i128`, saturated where an
@@ -1431,10 +1452,10 @@ mod tests {
                 Bad,
                 At(-2_147_483_638),
                 At(-2_147_483_638),
-                At(2_147_483_658),
+                At(i64::MAX - 1),
             ],
         ),
-        ("end+4294967295", [Bad, At(10), At(10), At(4_294_967_306)]),
+        ("end+4294967295", [Bad, At(10), At(10), At(i64::MAX - 1)]),
         (
             "1+2147483647",
             [
@@ -1465,7 +1486,7 @@ mod tests {
             [Bad, Bad, Bad, At(12)],
         ),
         ("-9223372036854775808-1", [Bad, Bad, Bad, At(i64::MIN)]),
-        ("end+9223372036854775807", [Bad, Bad, Bad, At(i64::MAX)]),
+        ("end+9223372036854775807", [Bad, Bad, Bad, At(i64::MAX - 1)]),
         ("end+9223372036854775808", [Bad, Bad, Bad, At(12)]),
         ("end+99999999999999999999", [Bad, Bad, Bad, At(12)]),
         ("end-9223372036854775808", [Bad, Bad, Bad, At(-1)]),
@@ -1689,8 +1710,8 @@ mod tests {
             (
                 "end+2147483647",
                 V9_0,
-                Some(FromEnd(2_147_483_647)),
-                Some(FromEnd(2_147_483_647)),
+                Some(Index(i64::MAX - 1)),
+                Some(Index(i64::MAX - 1)),
             ),
             (
                 "end-2147483649",

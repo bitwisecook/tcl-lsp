@@ -38,9 +38,30 @@ use crate::frame::split_array_ref;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
-/// Register `switch`.
+/// Register `switch` and the registry-gated legacy `case`.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"switch", switch_cmd);
+    interp.register_builtin(b"case", case_cmd);
+}
+
+fn case_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let (pattern, body) = match tcl_cmd_core::case::body(interp, &argv[1..]) {
+        Ok(Some([pattern, body])) => (pattern, body),
+        Ok(None) => {
+            interp.set_result_bytes(b"");
+            return Code::Ok;
+        }
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let pattern = obj_bytes(pattern);
+    interp.begin_control_options(ControlOptionPolicy::FRESH_FORWARDED);
+    let code = interp.eval_control_body(body);
+    if code == Code::Error {
+        let frame = core_switch::arm_frame_text(&pattern, tcl_dialect::TclVersion::V8_4);
+        interp.append_frame_line(&frame);
+        interp.clear_error_logged();
+    }
+    code
 }
 
 const USAGE_LIST: &[u8] = b"switch ?-option ...? string {?pattern body ...? ?default body?}";

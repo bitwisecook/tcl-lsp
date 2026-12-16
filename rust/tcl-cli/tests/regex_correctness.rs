@@ -19,6 +19,30 @@
 use std::process::Command;
 
 #[test]
+fn opt_keeps_regsub_starts_outside_the_shared_integer_range() {
+    let source = "puts [regsub -start 2147483648 . abc X]\nputs [regsub -start 1 . abc X]";
+    let result = Command::new(env!("CARGO_BIN_EXE_tcl"))
+        .args([
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "tcl",
+            "--source",
+            source,
+        ])
+        .output()
+        .expect("run tcl opt");
+    assert!(result.status.success(), "{result:?}");
+    let output = String::from_utf8(result.stdout).expect("optimised Tcl");
+    assert!(
+        output.contains("puts [regsub -start 2147483648 . abc X]"),
+        "{output}"
+    );
+    assert!(output.contains("puts aXc"), "{output}");
+}
+
+#[test]
 fn diag_places_regex_correctness_findings_on_the_responsible_tokens() {
     let source = r#"regexp {éa^|good} $subject
 regexp {(?:start||end)} $subject
