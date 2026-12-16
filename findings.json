@@ -2064,7 +2064,7 @@
     "github_issue": 3026,
     "status": "fixing",
     "title": "Implement Tcl array search subcommands in both runtimes",
-    "evidence": "Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. [Repro](notes/2936/controls/array-search-members.tcl) Chunk 11 reproduced it in both freshly built runtimes on e48bf4fc3 across all five manifest pins. [Baseline receipt](notes/3026/README.md)."
+    "evidence": "Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. [Repro](notes/2936/controls/array-search-members.tcl) Chunk 11 reproduced it in both freshly built runtimes on e48bf4fc3 across all five manifest pins. [Baseline receipt](notes/3026/README.md). Freshly built TclVM and standalone at ea519f550 match all eight C Tcl references in the expanded lifecycle controls and both original issue controls. [Exact-head receipt](notes/3026/review-alias-unset/published/) [Merge and replay handoff](notes/3026/HANDOFF.md)."
   },
   {
     "key": "C234",
@@ -2085,7 +2085,7 @@
     "github_issue": "3026",
     "status": "fixing",
     "title": "Both runtimes omit the public array statistics subcommand",
-    "evidence": "A fresh merged rust build at fb95256f8 refuses array statistics for a populated array. TclVM 8.6–9.1 reports an invalid private command. TclVM 8.4 and 8.5 and the standalone runtime report an unknown subcommand. All eight Tcl 8.4–9.1 references report 2 entries in table, 4 buckets. Both runtimes retain the array existence, size and sorted names control, and all eight CLI and settled LSP pairs agree. This contributes to C172’s incomplete option lists. [Repro](notes/2936/controls/array-statistics.tcl) [Existing array issue](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430). Chunk 11 reproduced it in both freshly built runtimes on e48bf4fc3 across all five manifest pins. [Baseline receipt](notes/3026/README.md)."
+    "evidence": "A fresh merged rust build at fb95256f8 refuses array statistics for a populated array. TclVM 8.6–9.1 reports an invalid private command. TclVM 8.4 and 8.5 and the standalone runtime report an unknown subcommand. All eight Tcl 8.4–9.1 references report 2 entries in table, 4 buckets. Both runtimes retain the array existence, size and sorted names control, and all eight CLI and settled LSP pairs agree. This contributes to C172’s incomplete option lists. [Repro](notes/2936/controls/array-statistics.tcl) [Existing array issue](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430). Chunk 11 reproduced it in both freshly built runtimes on e48bf4fc3 across all five manifest pins. [Baseline receipt](notes/3026/README.md). Freshly built TclVM and standalone at ea519f550 match all eight C Tcl references in the expanded lifecycle controls and both original issue controls. [Exact-head receipt](notes/3026/review-alias-unset/published/) [Merge and replay handoff](notes/3026/HANDOFF.md)."
   },
   {
     "key": "C237",
