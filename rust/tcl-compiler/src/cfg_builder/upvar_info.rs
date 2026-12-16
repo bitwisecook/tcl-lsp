@@ -701,9 +701,17 @@ fn caller_list_formal<'a>(
     {
         return None;
     }
-    let [alias @ Statement::Call { .. }, write] = body.statements.as_slice() else {
+    let [
+        alias @ Statement::Call {
+            tokens: Some(alias_tokens),
+            ..
+        },
+        write,
+    ] = body.statements.as_slice()
+    else {
         return None;
     };
+    trusted_command(alias_tokens, registry, bindings, namespace)?;
     let local = caller_list_write(write, params, registry, bindings, namespace, config)?;
     if local == item || params.iter().any(|name| name == local) {
         return None;
@@ -728,12 +736,12 @@ fn caller_list_formal<'a>(
     .then_some(formal)
 }
 
-fn trusted_lowering_hook(
+fn trusted_command(
     tokens: &CommandTokens,
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     namespace: &str,
-) -> Option<tcl_registry::hooks::LoweringHookId> {
+) -> Option<String> {
     let head = crate::registry_invocation::invocation_word(tokens.words().first()?).literal()?;
     let crate::realm::HeadVerdict::Builtin(target) = bindings.resolve_head(
         crate::realm::HeadSpelling::Literal(head),
@@ -742,6 +750,16 @@ fn trusted_lowering_hook(
     ) else {
         return None;
     };
+    Some(target)
+}
+
+fn trusted_lowering_hook(
+    tokens: &CommandTokens,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+) -> Option<tcl_registry::hooks::LoweringHookId> {
+    let target = trusted_command(tokens, registry, bindings, namespace)?;
     registry.get(&target)?.lowering_hook
 }
 
