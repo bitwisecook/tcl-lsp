@@ -2146,9 +2146,9 @@
   {
     "key": "C245",
     "github_issue": "973",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Settled LSP keeps a deleted rename target visible",
-    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. The chained move control preserves navigation through both live names and exposes stale navigation through both vacated names in the exploratory editor replay. All eight Tcl pins confirm both active calls and both errors. [Exact repro and native controls](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426). All 40 fresh dedicated product pairs are recorded at 94d92d66b. Four index and editor regressions failed at their expected assertions."
+    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. The chained move control preserves navigation through both live names and exposes stale navigation through both vacated names in the exploratory editor replay. All eight Tcl pins confirm both active calls and both errors. [Exact repro and native controls](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426). All 40 fresh dedicated product pairs are recorded at 94d92d66b. Four index and editor regressions failed at their expected assertions. Chunk 01 PR #3056 at 873ab2ff: all 60 fresh CLI/settled-LSP pairs agree, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. [Candidate evidence](notes/973/README.md#chunk-01-candidate-pr-3056)"
   },
   {
     "key": "C246",

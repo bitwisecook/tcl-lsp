@@ -1,0 +1,56 @@
+{
+ "absolute-names.tcl": {
+  "8.4.20": {
+   "rc": 1,
+   "stdout": "a\nb\n1\n1\n",
+   "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"absolute-names.tcl\" line 9)\n"
+  },
+  "8.5.19": {
+   "rc": 1,
+   "stdout": "a\nb\n1\n1\n",
+   "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"absolute-names.tcl\" line 9)\n"
+  },
+  "8.6.18": {
+   "rc": 0,
+   "stdout": "a\nb\n1\n1\n1\n1\n1\nok\n",
+   "stderr": ""
+  },
+  "9.0.5": {
+   "rc": 0,
+   "stdout": "a\nb\n1\n1\n1\n1\n1\nok\n",
+   "stderr": ""
+  },
+  "9.1.0": {
+   "rc": 0,
+   "stdout": "a\nb\n1\n1\n1\n1\n1\nok\n",
+   "stderr": ""
+  }
+ },
+ "rebound-after-call.tcl": {
+  "8.4.20": {
+   "rc": 0,
+   "stdout": "ok\nu\nv\n",
+   "stderr": ""
+  },
+  "8.5.19": {
+   "rc": 0,
+   "stdout": "ok\nu\nv\n",
+   "stderr": ""
+  },
+  "8.6.18": {
+   "rc": 0,
+   "stdout": "ok\nu\nv\n",
+   "stderr": ""
+  },
+  "9.0.5": {
+   "rc": 0,
+   "stdout": "ok\nu\nv\n",
+   "stderr": ""
+  },
+  "9.1.0": {
+   "rc": 0,
+   "stdout": "ok\nu\nv\n",
+   "stderr": ""
+  }
+ }
+}

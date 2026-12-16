@@ -2251,9 +2251,9 @@
     "owner": "2.2.8 chunk 01, claude/nifty-mendel-d6v4fz"
   },
   "973": {
-    "status": "reproduced",
-    "note": "Reopened for C245. Fresh dedicated `94d92d66b` confirms all 40 product comparisons and four expected regression failures. The CLI reports W123 at 8:18 after deletion on all five profiles. Settled LSP omits it at 7:17 and still navigates. Both products miss W123 before later recreation and at both vacated rename-chain names. All eight Tcl pins confirm the rename chain's active and vacated calls. [Evidence](notes/973/README.md).",
-    "owner": "2.2.8 audit, codex/audit-973-command-lifetime"
+    "status": "PR open",
+    "note": "Reopened for C245. Chunk 01 PR #3056 at `873ab2ff` (based on `rust` `80e36c3f`). On fresh binaries, CLI and settled LSP agree on all 60 comparisons, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. Seven regressions fail first; the suites and both local gates pass. [Evidence](notes/973/README.md#chunk-01-candidate-pr-3056) [PR #3056](https://github.com/bitwisecook/tcl-lsp/pull/3056)",
+    "owner": "2.2.8 chunk 01, claude/2.2.8-01-973"
   },
   "3059": {
     "status": "reproduced",
