@@ -18,11 +18,11 @@
 
 //! Parse configuration text from files, stdin, and archives.
 
-use bigip_conf_tree::parser::{BigipConfig, parse_bigip_conf};
 pub use bigip_archive_input::{
     ConfigSource, DEFAULT_PASSPHRASE_ENV, PassphraseOptions, PathError, read_path, read_source,
     resolve_passphrase,
 };
+use bigip_conf_tree::parser::{BigipConfig, parse_bigip_conf};
 
 /// A resolved config input: its URI key, the post-decode source text (the
 /// *extracted* SCF for a UCS), and the parsed model.
@@ -47,7 +47,11 @@ pub fn load_paths(
 ) -> Result<Vec<LoadedConfig>, PathError> {
     let mut out = Vec::with_capacity(paths.len());
     for p in paths {
-        let ConfigSource { uri, source, extracted_from_ucs } = read_source(p, false, opts)?;
+        let ConfigSource {
+            uri,
+            source,
+            extracted_from_ucs,
+        } = read_source(p, false, opts)?;
         let config = parse_bigip_conf(&source, "Common");
         out.push(LoadedConfig {
             uri,
