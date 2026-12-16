@@ -371,7 +371,7 @@ fn require_unprovided(
         release,
     );
     if let Some((version, loader)) = initial {
-        return run_loader(interp, name, &version, loader, exact, requirements);
+        return run_loader(interp, name, &version, &loader, exact, requirements);
     }
     let mut handler = interp.packages.borrow().unknown.clone();
     if !handler.is_empty() {
@@ -420,7 +420,7 @@ fn require_unprovided(
                 };
             }
             Some(DiscoveredPackage::Loader(version, loader)) => {
-                return run_loader(interp, name, &version, loader, exact, requirements);
+                return run_loader(interp, name, &version, &loader, exact, requirements);
             }
             None => {}
         }
@@ -435,7 +435,7 @@ fn run_loader(
     interp: &mut Interp,
     name: &[u8],
     version: &[u8],
-    loader: Loader,
+    loader: &Loader,
     exact: bool,
     requirements: &[Vec<u8>],
 ) -> Code {
