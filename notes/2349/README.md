@@ -28,3 +28,5 @@ Fresh products on `a0cc8659b` matched all 20 stdout, stderr and status compariso
 `make rust-check` passed on `de2fbd76b`, including all 393 WASM command-backing checks. `make prep-pr` is running on the same head.
 
 Both local gates passed on `de2fbd76b` with all 30 smoke tests. Full TclVM and standalone suites are in progress.
+
+At `de2fbd76b`, 1,778 TclVM tests and 1,035 standalone tests passed, including both TclVM WASM coroutine executions and the pinned shell harnesses. Both local gates and all 435 dialect and command-core tests passed on that head. `f92b74991` merged `5fef6418a` under Q05.5. The intervening changes are outside the regexp store-error owner paths. [PR #3062](https://github.com/bitwisecook/tcl-lsp/pull/3062) is open and subscribed. [TclVM test results](owner-vm-de2fbd76b.txt) [Standalone test results](owner-standalone-de2fbd76b.txt)
