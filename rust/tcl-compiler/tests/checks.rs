@@ -2708,23 +2708,20 @@ mod undescribed_script_word_bindings_no_false_w210 {
 
     #[test]
     fn a_tcltest_list_loop_retains_early_exit_and_empty_controls() {
-        for (items, body, expected) in [
-            ("{}", "puts $unreachable; set last $it", "last"),
-            ("{1 2 3}", "break; set last $it", "last"),
-            ("{1 2 3}", "if {$it} {set last $it}", "last"),
+        for (items, body) in [
+            ("{}", "puts $unreachable; set last $it"),
+            ("{1 2 3}", "break; set last $it"),
+            ("{1 2 3}", "if {$it} {set last $it}"),
         ] {
             let src = format!(
-                "package require tcltest
-::tcltest::test one {{a test}} -body {{
-\
-                 foreach it {items} {{{body}}}
-list $last
-}}
-"
+                "package require tcltest\n\
+                 ::tcltest::test one {{a test}} -body {{\n\
+                 foreach it {items} {{{body}}}\n\
+                 list $last\n}}\n"
             );
             let warnings = of_code(&src, D, "W210");
             assert_eq!(warnings.len(), 1, "{src}: {warnings:?}");
-            assert!(warnings[0].0.contains(expected), "{src}: {warnings:?}");
+            assert!(warnings[0].0.contains("last"), "{src}: {warnings:?}");
         }
     }
 
