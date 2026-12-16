@@ -1,0 +1,7 @@
+# Chunk 09 replay of PR #3038
+
+From a clean checkout of merged `rust` at `7a6e1cc009dcb65e3b652ca537b60b422e74e4a2`, source `scripts/dev/agent-build-env.sh` and run `cargo build --locked -p tcl-cli -p tcl-lsp-server`.
+
+Run the eight [factory class and alias fixtures](../README.md#class-and-alias-shadows-with-an-empty-namespace-path) in isolated workspaces. Use `tcl_probe.py diag --dialect tcl9.1 --require-fresh --show-suppressed` and `tcl_probe.py lsp diagnostics --settle --require-fresh` with the newly built products. Query hover and completion one character into `pathnames`, using `--at 'attrs pathnames' --offset 7`. All eight pairs agreed. The three shadow cases had neither table hover nor a completion for the table method. The five successful factory calls had both. The caught-definition control retained W302 at CLI 4:1 and LSP 3:0. [Product results](product-results.json)
+
+Using the interpreters from `make ensure-tcl-deps` and the supplementary 8.6.16, 9.0.4 and 9.1b0 references, run each fixture with `catch {source FILE} result` and print `[list $code $result]`. Use `TK_LIBRARY` with the pinned Tk 9.1.0 source and load its original shared library under a virtual X display on both Tcl 9.1 pins. All 64 class and alias controls, 24 instance controls and 48 path controls passed with empty stderr and successful wrapper exits. [Native results](native-results.json) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7771504623)
