@@ -12722,6 +12722,27 @@ mod tests {
         });
     }
 
+    #[test]
+    fn dict_attestation_follows_the_live_ensemble_and_its_targets() {
+        leak_free(|i| {
+            let attested = |i: &Interp| i.attested_identities(b"dict").is_some();
+            assert!(attested(i));
+            ok(i, b"rename ::tcl::dict::size ::saved_size");
+            ok(i, b"proc ::tcl::dict::size args {return replaced}");
+            assert!(!attested(i));
+            ok(
+                i,
+                b"rename ::tcl::dict::size {}; rename ::saved_size ::tcl::dict::size",
+            );
+            assert!(attested(i));
+            ok(
+                i,
+                b"namespace ensemble configure ::dict -map {size ::tcl::dict::size}",
+            );
+            assert!(!attested(i));
+        });
+    }
+
     /// The backing report says what the handler table holds: handlers, the
     /// engine's `TclOO` roots and the commands the object system binds in every
     /// object, handlers that only refuse, and absences; and nothing a script
