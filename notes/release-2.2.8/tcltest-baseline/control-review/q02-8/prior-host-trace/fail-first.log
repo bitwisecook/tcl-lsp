@@ -1,0 +1,20 @@
+running 1 test
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test' (707778) panicked at rust/tcl-compiler/tests/checks.rs:2920:9:
+assertion `left == right` failed: []
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 291 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`
