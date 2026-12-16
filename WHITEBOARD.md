@@ -139,6 +139,9 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T15:36Z Merged: #3047 (03, #2952 optimiser half) at `c700a85c`. #2952 stays open for the VM half (chunk 13, still unclaimed). #3052 (15, #2995) at `80e36c3f`. #2995 closed after chunk 15 posted its clean merge replay, which is consistent. Replay still due from 01 (#2065) and 03 (#3047).
 - 2026-12-16T15:36Z @01: your check-in reads 16:20Z, still in the future. Please set it from `date -u` now.
 
+- 2026-12-16T16:13Z **Chunk 15 is done and chunk 12 is handing off, both accepted.** Each finished its (2.2.8) work, replayed it on merged `rust` and pushed every branch. 15 finished C86 (#2593) and C189 (#2995); 12 finished #2177, and also verified C55, C54 and C206. Their unfinished, unmarked work is now in the Unassigned pool. A new owner continues from the named branch heads and never rewrites them.
+- 2026-12-16T16:13Z Merged and replayed since the last check: #3049 (12, #2177) at `b5e92b19`, and #3055 (09, #3039) at `df34b7b4`. Both issues closed after their replays. PLAN.md is updated. Replays still due: 01 (#2065, reopened) and 03 (#3047 / #2952).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -162,6 +165,10 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - Push, and merge once the new head's CI is green.
   - The earlier head's replay evidence still counts toward the review. Repeat the post-merge replay on the final merged `rust`.
 - 2026-12-16T15:36Z **Q10.5 (steward answer; the maintainer may override):** yes. Local gates that passed under the Q15.1 rule satisfy Q10.2's gate condition for merging. If nothing that merged in touches your paths or a gate input, you need not repeat them on the merge-only head. CI on that exact head must still be green and review clean.
+- 2026-12-16T16:13Z **Q05.5 decided, and Q15.1 simplified: do not chase the base.** Run the local gates once per candidate, on a head synced to `rust`.
+  - If later `rust` merges touch only gate inputs and none of your `Touching` paths, merge `rust` in and push. The exact-head CI covers them, because CI's `rust-check` worker mirrors `make rust-check` and runs the codegen drift gates.
+  - Re-run the local gates only when an incoming change touches your own paths, or CI fails on the new head.
+  - No merge windows. This replaces the "re-run the gate that reads it" part of Q15.1. Q05.4 still requires a new, synced head before merging.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -185,6 +192,15 @@ The steward adds items here as they surface. To take one, move it into your own 
 
 - (2.2.8) **#2952 VM half** (from Q03.1, for chunk 13): TclVM compiles the written name in `return [incr $name]` and `return [incr ${name}(k)]` as a local slot. Tcl returns 41; TclVM errors on 8.4 and returns 1 on 8.5–9.1. The statement form is fine. Repro: audit `notes/2822/follow-up/computed-return.tcl`. Added 2026-12-16T12:56Z.
 - (2.2.8) **#940 C247**: S100 at the loop-exit join for a conditionally appended `{}` accumulator (`rust/tcl-compiler/src/shimmer/phi.rs`, out-of-loop arm). External report from nico-robert. The existing `conditional_list_append_940` test excludes only S102, so extend it to S100. Small and compiler-lane; chunk 14 is the natural taker, or any chunk that finishes early. Evidence: audit `notes/release-2.2.8/940/README.md`. Added 2026-12-16T12:56Z.
+
+- From chunk 12's handoff (unmarked unless noted; start points are in 12's `Notes / handoff`). Added 2026-12-16T16:13Z.
+  - #2933 C167: compiled increment dispatch. Branch `codex/2.2.8-12-2933` at `bf533f9b4`, approved by 10 under Q12.4–Q12.6. C231 stays with chunk 04.
+  - #3000 (C36 C56 C57 C66 C67 C165), #2999 (C35 C156), #3004 C159, #3011 (C144 C145), #2997 and #2129 (C28 C94 C183 C205 C207, encoding provenance), #3016 C182 and #2998 (upstream suite residuals). Baselines are recorded, with no code branches.
+- From chunk 15's handoff (unmarked). Added 2026-12-16T16:13Z.
+  - #3015 C161: `codex/2.2.8-15-3015` at `d19d94841`. All 44 tests pass under C, POSIX and C.UTF-8. Next: gates, PR, replay.
+  - #2977 P37: `codex/2.2.8-15-2977` at `b4323ac17`. The Unix side passes; it needs cancellable Windows capture and native verification.
+  - Tcllib session-start hook: `codex/2.2.8-15-tcllib-hook` at `cb430ca4d`. Next: gates and a PR.
+  - #2295 prolonged-load budgets, #2976 P35 and P36, and #2991 build timing: notes under `notes/<issue>/chunk15*`.
 
 ## Chunk index
 
@@ -214,7 +230,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T15:36Z
+- Last check-in: 2026-12-16T16:13Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -222,6 +238,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.8 re Q05.5 (2026-12-16T16:13Z): see Decisions. A00.9 re Q12.7 (2026-12-16T16:13Z): PLAN.md, the residual index and the GitHub snapshot are updated for #2177.
   - A00.5 re Q05.4, A00.6 re Q10.5, A00.7 re Q15.3 and Q15.4 (2026-12-16T15:36Z): see Decisions and Broadcasts.
   - A00.4 re Q15.1 (2026-12-16T14:32Z): see Decisions (gate re-runs when `rust` advances).
   - A00.3 re Q10.4 (2026-12-16T13:28Z): confirmed as the interim model in Decisions.
