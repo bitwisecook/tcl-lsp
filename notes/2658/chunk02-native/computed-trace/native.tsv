@@ -1,0 +1,21 @@
+fixture	Tcl patchlevel	exit	first error
+direct	8.4.20	1	can't read "target": no such variable
+direct	8.5.19	1	can't read "target": no such variable
+direct	8.6.18	1	can't read "target": no such variable
+direct	9.0.5	1	can't read "target": no such variable
+direct	9.1.0	1	can't read "target": no such variable
+nested	8.4.20	1	can't read "target": no such variable
+nested	8.5.19	1	can't read "target": no such variable
+nested	8.6.18	1	can't read "target": no such variable
+nested	9.0.5	1	can't read "target": no such variable
+nested	9.1.0	1	can't read "target": no such variable
+aliased	8.4.20	1	can't read "target": no such variable
+aliased	8.5.19	1	can't read "target": no such variable
+aliased	8.6.18	1	can't read "target": no such variable
+aliased	9.0.5	1	can't read "target": no such variable
+aliased	9.1.0	1	can't read "target": no such variable
+nested-aliased	8.4.20	1	can't read "target": no such variable
+nested-aliased	8.5.19	1	can't read "target": no such variable
+nested-aliased	8.6.18	1	can't read "target": no such variable
+nested-aliased	9.0.5	1	can't read "target": no such variable
+nested-aliased	9.1.0	1	can't read "target": no such variable
