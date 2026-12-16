@@ -138,9 +138,12 @@ An ensemble command maps `ens sub …` → a target: default `::ens::sub`, or vi
 `-prefix 0`; `-subcommands` restricts the set; `-unknown` handles misses.
 Treat ensemble subcommand dispatch as a **resolution step declared in the
 registry**, so `string cat`, `dict get`, `info exists` resolve uniformly. The
-compiler rewrites `dict for`/`dict map` to the canonical
-`::tcl::dict::for` / `::tcl::dict::map` (an interpreter barrier) — that
-rewrite *is* the ensemble alias; generalise it rather than special-casing each.
+two runtimes install `::dict` as a configurable ensemble on Tcl 8.5 and
+later. Its initial map comes from the registry's subcommands for the active
+release and points to the `::tcl::dict::*` implementations. The TclVM
+compiled `dict for` and `dict map` paths check the live ensemble and target
+before using the built-in loop. A configured target otherwise runs through
+ordinary ensemble dispatch.
 
 ## AOT compiler implications — the binding lattice
 
