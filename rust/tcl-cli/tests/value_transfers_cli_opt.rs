@@ -160,6 +160,37 @@ fn computed_key_updates_observe_stores_and_can_create_arrays() {
     );
 }
 
+/// #2410: a procedure that hands a callee a name the callee writes through
+/// `upvar 1` writes that variable, and a `::` spelling or the caller's own
+/// `upvar #0` alias makes it a global, so the top level keeps `set g 1` and
+/// reads `g` after the call rather than forwarding the stale value.
+#[test]
+fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
+    let bump = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
+    let twice = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n";
+    let programs = [
+        ("set g 1\nproc c {} {bump ::g; return $::g}\nputs [c]\nputs $g\n", "2\n2\n"),
+        ("set g 1\nproc c {} {bump ::g}\nc\nputs $g\n", "2\n"),
+        ("set g 1\nproc c {} {upvar #0 g x; bump x}\nc\nputs $g\n", "2\n"),
+        ("set g 1\nproc c {} {twice ::g}\nc\nputs $g\n", "3\n"),
+        ("set g 1\nproc c {} {set r [bump ::g]; return $r}\nc\nputs $g\n", "2\n"),
+        ("set g 1\nproc c {} {global g; bump g}\nc\nputs $g\n", "2\n"),
+        ("set g 1\nbump ::g\nputs $g\n", "2\n"),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed) in programs {
+            let source = format!("{bump}{twice}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert!(optimised.contains("set g 1"), "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
 /// #2214: a `::`-qualified global a nested `incr` writes is a
 /// global write in its procedure's summary, so `set hits 0` and `puts
 /// $hits` around `bump`'s `[incr ::hits]` are both kept — the program

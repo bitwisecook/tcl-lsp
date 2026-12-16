@@ -51,7 +51,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use tcl_registry::frame_effect::FrameLevel;
 
-use super::upvar_info::{compose_frame, ir_frame_level, lower_frame_body, selected_frame_context};
+use super::upvar_info::{
+    UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
+};
 
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
@@ -67,6 +69,39 @@ use crate::var_observability::{State, stmt_gen};
 pub(super) struct BodySubstitutions<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
+    links: Option<CallerLinks<'a>>,
+}
+
+/// The composed caller-frame summaries of every procedure, which name the
+/// caller's variables a call writes through the callee's `upvar` link
+/// (`bump ::g` writes `::g` when `bump` does `upvar 1 $name v; incr v`).
+#[derive(Clone, Copy)]
+pub(super) struct CallerLinks<'a> {
+    pub(super) upvar_procs: &'a HashMap<String, UpvarInfo>,
+    pub(super) proc_params: &'a HashMap<String, Vec<String>>,
+}
+
+impl CallerLinks<'_> {
+    fn extend(
+        self,
+        names: &mut Vec<String>,
+        target: &crate::command_binding::ResolvedCommandTarget,
+        words: tcl_registry::InvocationWords<'_>,
+    ) {
+        if target.registry_backed {
+            return;
+        }
+        let Some(info) = self.upvar_procs.get(&target.command) else {
+            return;
+        };
+        let params = self
+            .proc_params
+            .get(&target.command)
+            .map_or(&[][..], Vec::as_slice);
+        // A computed name argument stays the caller-frame barrier's
+        // (`dynamic_names`), as a computed `set $n v` in the body does.
+        names.extend(info.caller_side_effects(words.arguments(), params).defs);
+    }
 }
 
 impl<'a> BodySubstitutions<'a> {
@@ -74,7 +109,41 @@ impl<'a> BodySubstitutions<'a> {
         Self {
             registry,
             entries: FxHashMap::default(),
+            links: None,
         }
+    }
+
+    fn with_links(
+        registry: &'a tcl_registry::CommandRegistry,
+        links: Option<CallerLinks<'a>>,
+    ) -> Self {
+        Self {
+            links,
+            ..Self::new(registry)
+        }
+    }
+
+    /// The caller-frame variables `stmt`'s calls write through a callee's
+    /// link: its own invocation's and those of the commands it substitutes.
+    fn linked_writes(
+        &mut self,
+        stmt: &Statement,
+        aliases: &ModuleCommandBindings,
+        namespace: &str,
+    ) -> Vec<String> {
+        let mut names = Vec::new();
+        let Some(links) = self.links else {
+            return names;
+        };
+        aliases.for_each_resolved_invocation(stmt, namespace, |target, words| {
+            links.extend(&mut names, target, words);
+        });
+        for words in self.get(stmt).all_commands() {
+            aliases.for_each_resolved_command_words(words, namespace, |target, invocation| {
+                links.extend(&mut names, target, invocation);
+            });
+        }
+        names
     }
 
     pub(super) fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
@@ -167,7 +236,7 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
-    detect_global_write_procs_observing_bodies(module, registry, aliases, |_, _, _| {})
+    detect_global_write_procs_observing_bodies(module, registry, aliases, None, |_, _, _| {})
 }
 
 /// Share each original procedure's recovered substitutions with the
@@ -176,6 +245,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
     module: &'m Module,
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
+    links: Option<CallerLinks<'_>>,
     mut observe_body: impl FnMut(&'m String, &'m crate::ir::Procedure, &mut BodySubstitutions<'_>),
 ) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
@@ -193,7 +263,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
     let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     for (qname, proc) in &entries {
-        let mut substitutions = BodySubstitutions::new(registry);
+        let mut substitutions = BodySubstitutions::with_links(registry, links);
         let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
             &proc.body,
             &mut substitutions,
@@ -869,13 +939,14 @@ fn collect_write_targets(
     let registry = substitutions.registry;
     for stmt in &script.statements {
         if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
-            let (targets, opaque) = own_write_targets(
+            let (mut targets, opaque) = own_write_targets(
                 stmt,
                 registry,
                 aliases,
                 command_namespace,
                 substitutions.get(stmt),
             );
+            targets.extend(substitutions.linked_writes(stmt, aliases, command_namespace));
             info.opaque_global_frame |= opaque;
             for target in targets {
                 let target = normalise_var_name(&target);
