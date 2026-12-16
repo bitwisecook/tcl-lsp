@@ -237,3 +237,30 @@ catch {dict gamma sample}
         .collect();
     assert_eq!(unknown, [5, 9, 12, 15], "{diag:?}");
 }
+
+#[test]
+fn opaque_dict_dispatch_does_not_prove_map_keys() {
+    let source = r"proc ::replacement {args} { return {size ::tcl::dict::size} }
+proc ::dict_unknown {args} { return {::replacement} }
+proc ::value {key} { return $key }
+set redirects {replace ::replacement}
+namespace ensemble configure ::dict -map $redirects
+namespace ensemble configure ::dict -map [dict replace {} alpha ::value]
+catch {dict alpha sample}
+namespace ensemble configure ::dict -map [::tcl::dict::replace $redirects beta ::value]
+dict beta sample
+namespace ensemble configure ::dict -map [dict replace {} gamma ::value]
+catch {dict gamma sample}
+namespace ensemble configure ::dict -map {size ::tcl::dict::size} -unknown ::dict_unknown
+namespace ensemble configure ::dict -map [dict replace {} delta ::value]
+catch {dict delta sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [6, 10, 13], "{diag:?}");
+}
