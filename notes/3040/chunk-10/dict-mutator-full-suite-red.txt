@@ -1,0 +1,22 @@
+2242-test lsort_option_abbreviation ... ok
+2243-
+2244-failures:
+2245-
+2246:---- dict_set stdout ----
+2247-
+2248-thread 'dict_set' (860818) panicked at rust/tcl-vm/tests/cmd_collections_e2e.rs:382:5:
+2249-assertion `left == right` failed
+2250-  left: "wrong # args: should be \"::tcl::dict::set dictVarName key ?key ...? value\""
+2251- right: "wrong # args: should be \"dict set dictVarName key ?key ...? value\""
+2252-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2253-
+2254:---- dict_unset stdout ----
+2255-
+2256-thread 'dict_unset' (860819) panicked at rust/tcl-vm/tests/cmd_collections_e2e.rs:401:5:
+2257-assertion `left == right` failed
+2258-  left: "wrong # args: should be \"::tcl::dict::unset dictVarName key ?key ...?\""
+2259- right: "wrong # args: should be \"dict unset dictVarName key ?key ...?\""
+2260-
+2261-
+2262-failures:
+2263-    dict_set
