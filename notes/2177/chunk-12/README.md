@@ -12,6 +12,8 @@ The release-less optimiser previously folded `regsub -start 2147483648 . abc X` 
 
 Both local gates passed at `56f563db8`, including all 30 smoke tests. The standalone runtime suite passed 1,059 tests. The multi-crate Rust run reached two failures in the independent CLI issue-report tests for outside-workspace edges. Fresh CLI binaries from `2ecf049ad` and `56f563db8` both return a null reason for the same two reports under automatic root discovery in Cloud. Explicit `--root .` returns `outsideWorkspace` in both builds. [Baseline and control](report-baseline-control.json) [Chunk 15 report evidence](../../2593/chunk15/README.md)
 
+[PR #3049](https://github.com/bitwisecook/tcl-lsp/pull/3049) targets `rust` from `1087e1f89`, which merges `32922c361`. Both local gates passed again on that exact head, with 30 smoke tests. The targeted registry, iRule-test, TclVM, regex and shared command Rust suites passed 1,662 tests.
+
 ## Commands
 
 From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.

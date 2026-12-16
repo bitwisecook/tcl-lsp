@@ -11,3 +11,5 @@ The TclVM `INCR_*` stack-operand handlers now pass the `Value` to the existing `
 The audit's prior `codex/audit-2933-number-read` ref is absent from GitHub and GitHub returns 422 for `4e5c766bc`. The current branch is [codex/2.2.8-12-2933](https://github.com/bitwisecook/tcl-lsp/tree/codex/2.2.8-12-2933). The runtime work uses S1 `NumberRead` and keeps the existing optimiser witness intact. The C231 rewrite behaviour remains with chunk 04.
 
 Commit `8e8411f48` adds a fail-first file and stdin transcript vector. The exploratory file-mode products differ on TclVM 8.4, 9.0 and 9.1 and on standalone for all five pins once the invalid operand controls are included. The fixture and all ten native expectations are pushed.
+
+Standalone commit `b665a159c` passes all seven exact operand-order and error-frame rows after a fresh rebuild. The complete Tcl 8.5 and 8.6 vectors agree. The Tcl 8.4 held-long and Tcl 9 local-immediate results remain open. [Candidate transcripts](standalone-operand-candidate.jsonl)
