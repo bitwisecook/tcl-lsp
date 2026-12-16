@@ -1,0 +1,19 @@
+# C86 external autoload index paths in issue reports
+
+Chunk 15 started from `rust` `2ecf049ad298577b935e6de13dbcb55c83ddc4e9`. The external-autoload replay changes from #2853 are already on that branch.
+
+## Fresh baseline
+
+A workspace file appended an absolute sibling directory to `auto_path` and invoked `external_probe`. The sibling directory contained a `tclIndex` mapping that command to `external.tcl`. A fresh `tcl report --root <workspace>` emitted the full absolute index path in both `loadTree.edges[].tclIndex` and the Markdown load tree. The target was already relative to the index directory. A separate `tcl_probe.py diag --require-fresh --show-suppressed --json` returned a fresh binary verdict and CLI exit 0.
+
+The report regression on `95e765848` failed at the absolute index assertion with Cargo exit 101. The fixture pins the workspace root because the managed Cloud sandbox puts a `.git` mount marker in `/tmp`. The command below builds the real `tcl` binary and exercises the report and replay entry points.
+
+```sh
+cargo test --locked -p tcl-cli --test report replay_keeps_the_identity_of_an_outside_autoload_target -- --exact
+```
+
+All five shells provisioned by `make ensure-tcl-deps` ran the external-autoload fixture. Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 each printed `loaded`, wrote no stderr and exited 0.
+
+## Candidate
+
+The candidate `fa850d9e4` on `codex/2.2.8-15-2593` fingerprints external index paths at the shared report boundary. The representation retains relative workspace paths and home-relative paths. The controls cover verbatim Tcl source, unchanged replay and a changed index-relative target with the same basename. Verification and both local gates are in progress.

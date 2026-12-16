@@ -898,9 +898,10 @@
   },
   {
     "key": "C86",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "External autoload index paths can bypass issue-report path redaction",
-    "evidence": "A fresh CLI report emits the complete absolute `loadTree.edges[].tclIndex` when it falls outside the workspace and home. The report contract requires outside path metadata to be relative or redacted. Keep the written source separate from normalisation of metadata. Add a privacy guard alongside the #2593 external-target replay check without collapsing distinct targets."
+    "evidence": "A fresh CLI report emits the complete absolute `loadTree.edges[].tclIndex` when it falls outside the workspace and home. The report contract requires outside path metadata to be relative or redacted. Keep the written source separate from normalisation of metadata. Add a privacy guard alongside the #2593 external-target replay check without collapsing distinct targets. Chunk 15 reproduced the absolute metadata on a fresh build of rust 2ecf049ad. The focused regression failed first on 95e765848. Candidate fa850d9e4 is pushed to codex/2.2.8-15-2593. See notes/2593/chunk15/README.md.",
+    "github_issue": 2593
   },
   {
     "key": "P50",
