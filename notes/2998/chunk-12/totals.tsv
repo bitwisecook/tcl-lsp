@@ -20,35 +20,35 @@ pin	suite	C_pass_skip_fail	TclVM_pass_skip_fail
 8.5.19	tm	21/0/0	16/0/5
 8.5.19	utf	113/12/0	no summary
 8.5.19	utfext	missing	missing
-8.5.19	util	2146/132/0	timeout
+8.5.19	util	2146/132/0	2141/132/5
 8.6.18	autoMkindex	10/1/0	1/1/9
 8.6.18	binary	638/79/0	583/80/54
 8.6.18	encoding	85/18/0	no summary
 8.6.18	env	22/4/0	12/4/10
 8.6.18	init	36/0/0	33/0/3
-8.6.18	pkgMkIndex	25/2/0	timeout
+8.6.18	pkgMkIndex	25/2/0	18/8/1
 8.6.18	tcltest	125/2/0	no summary
 8.6.18	tm	21/0/0	18/0/3
 8.6.18	utf	129/369/0	119/369/10
 8.6.18	utfext	missing	missing
-8.6.18	util	2147/144/0	timeout
+8.6.18	util	2147/144/0	2143/144/4
 9.0.4	autoMkindex	10/1/0	1/1/9
-9.0.4	binary	660/90/0	timeout
+9.0.4	binary	660/90/0	611/91/48
 9.0.4	encoding	208/24/0	no summary
-9.0.4	env	26/6/0	timeout
-9.0.4	init	36/0/0	timeout
-9.0.4	pkgMkIndex	25/2/0	timeout
+9.0.4	env	26/6/0	16/6/10
+9.0.4	init	36/0/0	33/0/3
+9.0.4	pkgMkIndex	25/2/0	19/8/0
 9.0.4	tcltest	125/2/0	no summary
 9.0.4	tm	21/0/0	18/0/3
 9.0.4	utf	148/251/0	138/251/10
 9.0.4	utfext	0/842/0	no summary
-9.0.4	util	310/152/0	timeout
+9.0.4	util	310/152/0	306/152/4
 9.0.5	autoMkindex	10/1/0	1/1/9
 9.0.5	binary	661/92/0	611/93/49
 9.0.5	encoding	209/24/0	no summary
 9.0.5	env	29/6/0	19/6/10
 9.0.5	init	36/0/0	33/0/3
-9.0.5	pkgMkIndex	25/2/0	timeout
+9.0.5	pkgMkIndex	25/2/0	19/8/0
 9.0.5	tcltest	132/2/0	no summary
 9.0.5	tm	21/0/0	18/0/3
 9.0.5	utf	148/251/0	138/251/10
