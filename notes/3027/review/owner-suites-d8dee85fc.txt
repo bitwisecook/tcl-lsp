@@ -1,0 +1,4 @@
+workspace: 3493 passed, 0 failed, 0 ignored across 97 targets
+standalone: 1039 passed, 0 failed, 0 ignored across 30 targets
+test vm_coroutines_run_on_wasm32 ... ok
+test vm_wasm_crate_runs_coroutines_via_abi ... ok
