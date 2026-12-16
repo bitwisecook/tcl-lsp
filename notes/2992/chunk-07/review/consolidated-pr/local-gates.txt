@@ -1,0 +1,42 @@
+Head f559526d87e22ee843817ba124fa7f1dd8b7abde
+make rust-check: exit 0
+ok: 12 tracked Cargo.lock file(s) match their manifests
+targeted Cargo smoke ownership contract passed
+registry-axes: OK (7826 vocabulary word(s), 24 file(s) clean, 77 site(s) waived, 833 site(s) pinned across 141 ratcheted file(s))
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+audit-option-surface: OK (114 probed options all declared in the registry, 0 tracked gap(s))
+sslictcl-data: source data is valid and offline-readable
+ok: every xtask gate is reachable from xtask-check
+
+make prep-pr: exit 0, 30 smoke tests, clean tracked tree
+smoke_explore_reports_summary_for_tiny_snippet
+compilation_unit::smoke::smoke_compile_canonical_snippet
+tests::smoke_registration_marshals_words_and_results
+embedded::tests::smoke_bundled_tcl_has_balanced_top_level_commands
+lexer::tests::smoke_lex_canonical_snippet
+hover::tests::smoke_find_word_span_extracts_word_under_cursor
+hover::tests::smoke_find_var_at_position_recognises_dollar_ref
+registry::tests::smoke_lookup_set_command
+guard::tests::smoke_identity_is_checked_at_issue_and_validation
+expr::parser::tests::smoke_cst_round_trip
+interp::family_b_tests::smoke_eval_canonical_snippet
+smoke_recovery_known_commands
+smoke_a_command_created_mid_script_is_callable_by_the_next_statement
+smoke_pkga_round_trips_through_the_vm
+smoke_a_pack_program_cannot_load_or_reach_a_shimmed_command
+smoke_completion_binary_exists
+diagnostics_delivery_smoke::catch_body_diagnostics_are_delivered
+diagnostics_delivery_smoke::code_lens_resolve_returns_show_references_command
+definition_smoke::definition_smoke
+completion_smoke::completion_smoke
+diagnostics_delivery_smoke::pull_capable_client_still_gets_push_by_default
+document_symbols_smoke::document_symbol_includes_append_lappend_vars
+document_symbols_smoke::document_symbol_smoke
+folding_smoke::folding_smoke
+diagnostics_delivery_smoke::push_only_client_still_receives_one_push
+inlay_hint_smoke::inlay_hints_default_off_returns_empty_list
+hover_smoke::hover_smoke
+hover_smoke::hover_on_a_tk_document_resolves_a_tk_command
+signature_help_smoke::signature_help_smoke
+diagnostics_delivery_smoke::rapid_edits_deliver_diagnostics_in_version_order_without_loss
+PR head 7e136e07a19f1570c0d4c3f80929699dedb0562c adds disjoint rust sync 8fd3a9191 under Q05.5.

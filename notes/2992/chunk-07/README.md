@@ -121,3 +121,13 @@ the expected unavailable-option error on Tcl 8.5.19.
 Fresh settled LSP on `f559526d8` also passed the abbreviation and
 empty-query control on Tcl 8.5–9.1 and the parameter control on Tcl
 8.6–9.1. [Release-profile results](review/configure-model/green/)
+
+Both local gates passed with all 30 smoke tests on `f559526d8`. Fresh
+CLI and settled LSP passed all four exact profile pairs and all eight
+additional product controls. [Local gates](review/consolidated-pr/local-gates.txt)
+· [Exact profile results](review/consolidated-pr/final-review-exact.txt)
+· [Control results](review/consolidated-pr/final-review-controls.txt)
+
+[PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) now carries
+`7e136e07a` with the disjoint #3063 sync. Both earlier review threads
+are resolved, and exact-head CI and re-review are in progress.
