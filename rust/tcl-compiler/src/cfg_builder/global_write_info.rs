@@ -170,6 +170,10 @@ pub struct GlobalWriteInfo {
     /// instead of trusting [`Self::names`] — otherwise O102 forwards a stale
     /// global constant straight across the call.
     pub opaque_global_frame: bool,
+    /// The names among [`Self::names`] only a call writes, through the
+    /// callee's `upvar 1` link to a name argument (`bump ::g`, #2410). The
+    /// interprocedural transfer states those from the callee's summary.
+    pub linked: BTreeSet<String>,
 }
 
 impl GlobalWriteInfo {
@@ -183,6 +187,17 @@ impl GlobalWriteInfo {
         let old_len = self.names.len();
         let old_observed_len = self.observed.len();
         let old_opaque = self.opaque_global_frame;
+        // A name stays linked only while no side writes it of its own.
+        let own =
+            |info: &Self, name: &String| info.names.contains(name) && !info.linked.contains(name);
+        let linked: BTreeSet<String> = self
+            .linked
+            .iter()
+            .chain(&other.linked)
+            .filter(|name| !own(self, name) && !own(other, name))
+            .cloned()
+            .collect();
+        self.linked = linked;
         self.names.extend(other.names.iter().cloned());
         self.observed.extend(other.observed.iter().cloned());
         self.opaque_global_frame |= other.opaque_global_frame;
@@ -939,38 +954,31 @@ fn collect_write_targets(
     let registry = substitutions.registry;
     for stmt in &script.statements {
         if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
-            let (mut targets, opaque) = own_write_targets(
+            let (targets, opaque) = own_write_targets(
                 stmt,
                 registry,
                 aliases,
                 command_namespace,
                 substitutions.get(stmt),
             );
-            targets.extend(substitutions.linked_writes(stmt, aliases, command_namespace));
             info.opaque_global_frame |= opaque;
-            for target in targets {
-                let target = normalise_var_name(&target);
-                if let Some(outers) = renamed_aliases.targets.get(target) {
-                    for outer in outers {
-                        insert_outer_name(&mut info.names, outer);
-                    }
-                }
-                if renamed_aliases.opaque_locals.contains(target) {
-                    info.opaque_global_frame = true;
-                }
-                for outer in &renamed_aliases.dynamic_local_targets {
-                    insert_outer_name(&mut info.names, outer);
-                }
-                info.opaque_global_frame |= renamed_aliases.dynamic_local_opaque;
-                // A `::`-qualified target is outer-scope by its spelling
-                // alone, with no `global`, `variable` or `upvar` in the body:
-                // `set y [incr ::hits]` writes the global `hits` (#2214).
-                if !renamed_aliases.targets.contains_key(target)
-                    && !renamed_aliases.opaque_locals.contains(target)
-                    && (target.starts_with("::")
-                        || state.get(target).is_some_and(|f| f.writes_outer_scope()))
-                {
-                    insert_outer_name(&mut info.names, target);
+            let mut own = BTreeSet::new();
+            for target in &targets {
+                info.opaque_global_frame |=
+                    record_outer_target(target, state, renamed_aliases, &mut own);
+            }
+            let mut linked = BTreeSet::new();
+            for target in substitutions.linked_writes(stmt, aliases, command_namespace) {
+                info.opaque_global_frame |=
+                    record_outer_target(&target, state, renamed_aliases, &mut linked);
+            }
+            for name in own {
+                info.linked.remove(&name);
+                info.names.insert(name);
+            }
+            for name in linked {
+                if info.names.insert(name.clone()) {
+                    info.linked.insert(name);
                 }
             }
         } else if matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. }) {
@@ -998,6 +1006,35 @@ fn collect_write_targets(
 /// call site applies the summary's names as its own definitions, and a
 /// definition of `::hits` alone leaves the caller's `hits` forwarding a
 /// stale constant across the call.
+/// Record the outer names a write to `target` reaches into `names`, and
+/// answer whether it may reach any global.
+fn record_outer_target(
+    target: &str,
+    state: &State,
+    renamed_aliases: &OuterAliasProjection,
+    names: &mut BTreeSet<String>,
+) -> bool {
+    let target = normalise_var_name(target);
+    if let Some(outers) = renamed_aliases.targets.get(target) {
+        for outer in outers {
+            insert_outer_name(names, outer);
+        }
+    }
+    for outer in &renamed_aliases.dynamic_local_targets {
+        insert_outer_name(names, outer);
+    }
+    // A `::`-qualified target is outer-scope by its spelling alone, with no
+    // `global`, `variable` or `upvar` in the body: `set y [incr ::hits]`
+    // writes the global `hits` (#2214).
+    if !renamed_aliases.targets.contains_key(target)
+        && !renamed_aliases.opaque_locals.contains(target)
+        && (target.starts_with("::") || state.get(target).is_some_and(|f| f.writes_outer_scope()))
+    {
+        insert_outer_name(names, target);
+    }
+    renamed_aliases.opaque_locals.contains(target) || renamed_aliases.dynamic_local_opaque
+}
+
 fn insert_outer_name(names: &mut BTreeSet<String>, name: &str) {
     if let Some(relative) = name.strip_prefix("::")
         && !relative.is_empty()
