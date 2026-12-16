@@ -17,3 +17,9 @@ All five shells provisioned by `make ensure-tcl-deps` ran the external-autoload 
 ## Candidate
 
 The candidate `fa850d9e4` on `codex/2.2.8-15-2593` fingerprints external index paths at the shared report boundary. The representation retains relative workspace paths and home-relative paths. The controls cover verbatim Tcl source, unchanged replay and a changed index-relative target with the same basename. Verification and both local gates are in progress.
+
+## Candidate replay results
+
+On `fa850d9e4`, all 15 CLI report tests, 19 server report unit tests and 5 stdio issue-report tests passed. A direct fresh CLI report kept the outside index and target relationship through `targetBase: "tclIndex"`, emitted the fingerprint, carried one workspace source node and replayed with exit 0 and `no differences`. The real VS Code 1.151.0 report also matched every CLI bundle field apart from `generatedAt`, on a run that also exercised the #2995 profile fix.
+
+The branch merged current `rust` `e0ab8f2b7` as `8f805fc8a` before local gates. No issue-report path changed upstream in that range.

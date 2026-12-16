@@ -18,3 +18,7 @@ puts [f 1]
 ```
 
 The strengthened native regression failed at the missing private profile on `5188d8f25`. Candidate `c8c85aaa1` on `codex/2.2.8-15-2995` passed the test. The emulator's caller config matched byte for byte, the two optimiser commands agreed in output and stderr, and caller cache, index and state directories received no files. The two CLI runs used their own cache directories during that control.
+
+All 14 native multi-folder tests passed with empty caller cache and state paths. The combined export and CLI/editor issue-report parity run also passed both selected tests. The extension formatting and partition checks passed, and the nine watchdog tests passed.
+
+The full SpecTcl library test repeated with eight threads and passed all 259 tests, including the two earlier full-lib race witnesses. The full suite's positive executable cache tests can still initialise the existing `executable-index-key` in the supplied XDG cache, as recorded under #2547. The default bundled fallback child left its supplied cache absent.
