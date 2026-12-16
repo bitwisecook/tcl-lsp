@@ -104,3 +104,16 @@ options, and only accepts new keys from an unexpanded assignment.
 All six focused integration tests passed at `0cab27d40`. Fresh settled
 LSP probes gave W001 on zero-based lines 5 and 10 only on each Tcl
 8.5–9.1 profile. [Green product receipts](review/expanded-map/green/)
+
+The independent follow-up showed that an empty option expansion can be a
+query, that option prefixes are legal on the configure operation and
+that leading parameters change the subcommand position. Red tests at
+`2669c4e95` reproduced both diagnostic differences. The consolidated
+revision `f559526d8` uses the shared configure-option resolver and expires
+only the map evidence a write can change. Opaque additions stay
+conservative. Eight focused tests pass on that revision.
+
+The abbreviation and empty-query fixture passed on all seven native
+pins. The parameter control passed on all six supporting releases, with
+the expected unavailable-option error on Tcl 8.5.19.
+[Fail-first and fixed tests](review/configure-model/) · [Native abbreviation cases](review/configure-model/abbreviated-native.tsv) · [Native parameter cases](review/configure-model/parameters-native.tsv)

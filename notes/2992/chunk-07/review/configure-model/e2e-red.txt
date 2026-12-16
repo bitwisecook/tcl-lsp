@@ -1,0 +1,30 @@
+running 8 tests
+
+thread 'issue2992_ensembles::abbreviated_ensemble_configuration_sets_and_queries_the_dict_map' (248015) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:187:5:
+assertion `left == right` failed: [Object {"range": Object {"start": Object {"line": Number(4), "character": Number(5)}, "end": Object {"line": Number(4), "character": Number(10)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(6), "character": Number(0)}, "end": Object {"line": Number(6), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(6), "character": Number(12)}, "end": Object {"line": Number(6), "character": Number(17)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(8), "character": Number(5)}, "end": Object {"line": Number(8), "character": Number(10)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(10), "character": Number(0)}, "end": Object {"line": Number(10), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(10), "character": Number(12)}, "end": Object {"line": Number(10), "character": Number(17)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(2), "character": Number(55)}, "end": Object {"line": Number(2), "character": Number(61)}}, "severity": Number(3), "code": String("S100"), "source": String("tcl-lsp"), "message": String("variable 'saved' has string intrep but 'dict' expects dict (argument 2)")}]
+  left: [4, 6, 8, 10]
+ right: [6, 10]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test issue2992_ensembles::dict_map_configure_uses_the_visible_builtin ... ok
+test issue2992_ensembles::abbreviated_ensemble_configuration_sets_and_queries_the_dict_map ... FAILED
+test issue2992_ensembles::deferred_dict_map_does_not_hide_ambiguous_subcommand ... ok
+test issue2992_ensembles::dict_map_query_keeps_installed_pairs_c242 ... ok
+
+thread 'issue2992_ensembles::ensemble_parameters_change_dict_map_dispatch' (248089) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:209:5:
+assertion `left == right` failed: [Object {"range": Object {"start": Object {"line": Number(4), "character": Number(0)}, "end": Object {"line": Number(4), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(8), "character": Number(0)}, "end": Object {"line": Number(8), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(8), "character": Number(12)}, "end": Object {"line": Number(8), "character": Number(17)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(2), "character": Number(55)}, "end": Object {"line": Number(2), "character": Number(61)}}, "severity": Number(3), "code": String("S100"), "source": String("tcl-lsp"), "message": String("variable 'saved' has string intrep but 'dict' expects dict (argument 2)")}]
+  left: [8]
+ right: [4, 8]
+test issue2992_ensembles::ensemble_parameters_change_dict_map_dispatch ... FAILED
+test issue2992_ensembles::dict_map_respects_explicit_ensemble_subcommands ... ok
+test issue2992_ensembles::expanded_ensemble_configuration_expires_dict_map_evidence ... ok
+test issue2992_ensembles::dict_map_update_and_restore_c242 ... ok
+
+failures:
+
+failures:
+    issue2992_ensembles::abbreviated_ensemble_configuration_sets_and_queries_the_dict_map
+    issue2992_ensembles::ensemble_parameters_change_dict_map_dispatch
+
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 1873 filtered out; finished in 5.42s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
