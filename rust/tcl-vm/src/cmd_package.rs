@@ -963,6 +963,28 @@ mod tests {
     }
 
     #[test]
+    fn loader_identity_is_rebuilt_when_the_release_pin_changes() {
+        let mut vm = Vm::new();
+        vm.set_runtime_version(TclVersion::V9_0);
+        for (version, script) in [("1.2+platform", "original"), ("1.2.0+other", "replacement")] {
+            assert!(package(&mut vm, &["ifneeded", "q", version, script]).is_ok());
+        }
+        assert_eq!(vm.package_ifneeded("q", "1.2"), Some("replacement"));
+        assert_eq!(vm.package_ifneeded_versions("q"), ["1.2+platform"]);
+
+        vm.set_runtime_version(TclVersion::V8_6);
+        assert_eq!(vm.package_ifneeded("q", "1.2"), None);
+        assert!(vm.package_ifneeded_versions("q").is_empty());
+        assert!(package(&mut vm, &["ifneeded", "q", "1.2", "compatible"]).is_ok());
+        assert_eq!(vm.package_ifneeded("q", "1.2.0"), Some("compatible"));
+        assert_eq!(vm.package_ifneeded_versions("q"), ["1.2"]);
+
+        vm.set_runtime_version(TclVersion::V9_0);
+        assert_eq!(vm.package_ifneeded("q", "1.2+new"), Some("compatible"));
+        assert_eq!(vm.package_ifneeded_versions("q"), ["1.2+platform"]);
+    }
+
+    #[test]
     fn package_commands_apply_the_pinned_plus_suffix_policy() {
         let mut tcl8 = Vm::new();
         tcl8.set_runtime_version(TclVersion::V8_6);

@@ -979,6 +979,27 @@ mod tests {
     }
 
     #[test]
+    fn loader_identity_is_rebuilt_when_the_release_pin_changes() {
+        leak_free(|i| {
+            i.set_runtime_version(TclVersion::V9_0);
+            run(i, b"package ifneeded q 1.2+platform original; package ifneeded q 1.2.0+other replacement");
+            assert_eq!(run(i, b"package ifneeded q 1.2"), b"replacement");
+            assert_eq!(run(i, b"package versions q"), b"1.2+platform");
+
+            i.set_runtime_version(TclVersion::V8_6);
+            assert_eq!(run(i, b"package ifneeded q 1.2"), b"");
+            assert_eq!(run(i, b"package versions q"), b"");
+            run(i, b"package ifneeded q 1.2 compatible");
+            assert_eq!(run(i, b"package ifneeded q 1.2.0"), b"compatible");
+            assert_eq!(run(i, b"package versions q"), b"1.2");
+
+            i.set_runtime_version(TclVersion::V9_0);
+            assert_eq!(run(i, b"package ifneeded q 1.2+new"), b"compatible");
+            assert_eq!(run(i, b"package versions q"), b"1.2+platform");
+        });
+    }
+
+    #[test]
     fn package_versions_use_the_pinned_shared_release_policy() {
         leak_free(|i| {
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
