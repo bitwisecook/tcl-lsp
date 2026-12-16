@@ -293,7 +293,7 @@ jobs:
                   lsp_wasm_changed=true ;;
               esac
               case "$f" in
-                rust/bigip-report-gen/frontend/* | rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
+                rust/bigip-report-gen/assets/* | rust/bigip-report-gen/frontend/* | rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
                   web_frontends_changed=true ;;
               esac
               case "$f" in
