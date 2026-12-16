@@ -1,0 +1,3 @@
+package require tcltest
+::tcltest::test exits {} -body {while {1} {break}; list $missing} -returnCodes error -match glob -result {can't read "missing": no such variable}
+::tcltest::cleanupTests

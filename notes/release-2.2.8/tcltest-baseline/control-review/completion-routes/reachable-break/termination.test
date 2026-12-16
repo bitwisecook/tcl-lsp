@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::test
+test repeats {} -body {while {1} {continue}; list $neverReached}
+::tcltest::test exits {} -body {while {1} {break}; list $missing}
