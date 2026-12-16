@@ -1699,11 +1699,17 @@ impl ImportScan {
             self.imported.remove(&(into, tail));
         }
         self.defined.retain(|(namespace, _)| !within(namespace));
-        self.export_patterns.retain(|namespace, _| !within(namespace));
+        self.export_patterns
+            .retain(|namespace, _| !within(namespace));
         let mut gone: Vec<String> = gone.into_iter().collect();
         gone.sort();
         for qualified in gone {
-            map.record_qualified_slot(&self.namespace_indices, &qualified, FactBinding::Deleted, at);
+            map.record_qualified_slot(
+                &self.namespace_indices,
+                &qualified,
+                FactBinding::Deleted,
+                at,
+            );
         }
     }
 

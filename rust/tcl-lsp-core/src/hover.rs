@@ -4697,8 +4697,9 @@ rename ::n::fmt2 {}
             before.value
         );
         for (line, character) in [(5, 25), (6, 9)] {
-            let after = hover(source, line, character, &analysis, None)
-                .unwrap_or_else(|| panic!("no hover on the renamed procedure at {line}:{character}"));
+            let after = hover(source, line, character, &analysis, None).unwrap_or_else(|| {
+                panic!("no hover on the renamed procedure at {line}:{character}")
+            });
             assert!(
                 after.value.contains("proc ::n::fmt2 {args}"),
                 "{line}:{character}: {}",
