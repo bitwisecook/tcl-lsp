@@ -1,0 +1,50 @@
+[
+  {
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"return-list-control.tcl\" line 2)\n",
+    "exit": 1,
+    "version": "8.4.20"
+  },
+  {
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"return-list-control.tcl\" line 2)\n",
+    "exit": 1,
+    "version": "8.5.19"
+  },
+  {
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "version": "8.6.16"
+  },
+  {
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "version": "8.6.18"
+  },
+  {
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "version": "9.0.4"
+  },
+  {
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "version": "9.0.5"
+  },
+  {
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "version": "9.1b0"
+  },
+  {
+    "stdout": "1\n",
+    "stderr": "",
+    "exit": 0,
+    "version": "9.1.0"
+  }
+]

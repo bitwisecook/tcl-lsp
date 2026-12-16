@@ -1,0 +1,209 @@
+[
+  {
+    "case": "return-done",
+    "profile": "tcl8.6",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-done.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-done",
+    "profile": "tcl9.0",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-done.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-done",
+    "profile": "tcl9.1",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-done.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-list-control",
+    "profile": "tcl8.6",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-list-control.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-list-control",
+    "profile": "tcl9.0",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-list-control.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-list-control",
+    "profile": "tcl9.1",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-list-control.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-error",
+    "profile": "tcl8.6",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-error.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-error",
+    "profile": "tcl9.0",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-error.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  },
+  {
+    "case": "return-error",
+    "profile": "tcl9.1",
+    "classes": [
+      "Mother",
+      "class"
+    ],
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "return-error.tcl",
+          "line0": 10,
+          "col0": 23,
+          "end_line0": 10,
+          "end_col0": 39,
+          "text": "${NSPACE}::class"
+        }
+      ]
+    }
+  }
+]
