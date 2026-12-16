@@ -463,7 +463,7 @@ impl CodegenCtx<'_> {
                     super::helpers::SubstPart::EscapedLit(text) => {
                         self.push_escaped_word(text, true);
                     }
-                    super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
+                    super::helpers::SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
                 }
             }

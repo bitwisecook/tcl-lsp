@@ -203,6 +203,14 @@ fn expr_cases() -> Vec<Case> {
             "2\nR\n",
             Some("R\nR\n"),
         ),
+        (
+            expr(
+                "set i 0; while {$i < 2} {incr i; if {$i == 1} {r}; \
+                 set y [expr {1+1}]; puts y=$y}; puts done",
+            ),
+            "y=2\ny=R\ndone\n",
+            Some("y=R\ny=R\ndone\n"),
+        ),
         // In a procedure the loop is compiled into its body.
         (
             expr("proc p {} {foreach i {1 2} {if {$i == 1} {r}; puts [expr {1+1}]}}; p"),
@@ -341,19 +349,36 @@ set ::q 0
 trace add variable ::q read read_q
 ";
     let cases = [
-        ("puts [list [set ::q] [expr {1+1}]]", "run", true),
-        ("set y [list [set ::q] [expr {1+1}]]; puts $y", "run", true),
-        ("set y [list [set ::q] [expr {1+1}]]", "puts [run]", false),
+        ("puts [list [set ::q] [expr {1+1}]]", "run", true, "0 "),
+        (
+            "set y [list [set ::q] [expr {1+1}]]; puts $y",
+            "run",
+            true,
+            "0 ",
+        ),
+        (
+            "set y [list [set ::q] [expr {1+1}]]",
+            "puts [run]",
+            false,
+            "0 ",
+        ),
+        (
+            "puts [format %s%s [set ::q] x[expr {1+1}]]",
+            "run",
+            true,
+            "0x",
+        ),
     ];
-    for (index, (body, call, has_invoke)) in cases.into_iter().enumerate() {
+    for (index, (body, call, has_invoke, prefix)) in cases.into_iter().enumerate() {
         let source = format!("{setup}proc run {{}} {{{body}}}\n{call}");
         for version in TclVersion::ALL {
-            let expected =
+            let result =
                 if version == TclVersion::V8_5 || (has_invoke && version > TclVersion::V8_5) {
-                    "TRACE\n0 hijack\n"
+                    "hijack"
                 } else {
-                    "TRACE\n0 2\n"
+                    "2"
                 };
+            let expected = format!("TRACE\n{prefix}{result}\n");
             if let Some(output) = oracle(version, 1_000 + index, &source) {
                 assert_eq!(output, expected, "tclsh {version:?}: {body}");
             }

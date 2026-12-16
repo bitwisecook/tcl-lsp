@@ -168,7 +168,13 @@ fn advance_wide_jumps<S: BuildHasher>(
     for (index, destination) in redirects {
         // Other bytecode, including loop exits and START_CMD, can use the
         // original label as a continuation. Only redirect this jump.
-        let label = format!("advanced_jump_{destination}");
+        let mut label = format!("advanced_jump_{destination}");
+        while labels
+            .get(&label)
+            .is_some_and(|&index| index != destination)
+        {
+            label.push('_');
+        }
         labels.insert(label.clone(), destination);
         instrs[index].operands[0] = Operand::Label(label);
     }
