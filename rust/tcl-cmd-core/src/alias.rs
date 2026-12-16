@@ -76,7 +76,7 @@ impl<P> AliasTokens<P> {
     pub fn record(&mut self, written: &[u8], generation: u64, prefix: P) -> Vec<u8> {
         let mut token = written.to_vec();
         while self.by_token.contains_key(&token) {
-            token.splice(..0, [b':', b':']);
+            token.splice(..0, *b"::");
         }
         self.order.insert(&token);
         self.by_generation.insert(generation, token.clone());
