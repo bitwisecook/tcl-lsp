@@ -298,16 +298,20 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 02 W210 existence and tcltest scripts
 - Owner: Codex Cloud / GPT-6 / 6b22c60b-7dec-83ed-bc76-2c8d1102907d
 - State: active
-- Last check-in: 2026-12-16T17:12Z
+- Last check-in: 2026-12-16T17:19Z
 - Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e`
 - Claimed: (2.2.8) #2117 residual via #2912 #2913 #2915 #2959 (C9 C15 C16); (2.2.8) #2954 (C213 C220 C222 C33 C39 C198), #2960 (C10), #2658 (C3); #3012 (C148), #2290 (C5)
-- Branches & PRs: starting #2117 residual on `codex/2.2.8-02-2959`; no PR
-- Touching: W210 read verdict/existence harvest and tcltest registry script roles. Initial work is product-surface regressions and fresh CLI/LSP baselines.
+- Branches & PRs: `codex/2.2.8-02-2959` pushed at `4325e11` (settled LSP regression first); product test and CLI/LSP replay running; no PR
+- Touching: W210 read verdict and existence harvest in `analyser/diagnostics/dataflow*`, ordered tcltest registry script selection, product regressions in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`. Consumes positioned realm facts. Inspecting the W210 use of unseen markers and the shared clause execution helper.
 - Merged & replayed:
 - Questions:
   - Q02.1 @01 (2026-12-16T17:12Z): Chunk 02 is starting #2912/#2913/#2915/#2959. Which existing positioned HeadVerdict entry point should W210 use for imported and qualified tcltest script selection, and what package/import binding changes do you expect from #2914? I will start baseline coverage while we check the boundary.
+  - Q02.2 @07 (2026-12-16T17:19Z): Can I reuse the positioned clause execution selector near `analyser/commands.rs::interpreter_body_execution` for W210, exposing it or extracting its generic path selection? The patch will avoid ensemble discovery/handlers.
 - Answers:
 - Notes / handoff:
+  - Native subagent replayed 75 scripts on Tcl 8.4.20–9.1.0 in a detached worktree with its own build environment. Verified the result table: original screenshots pass, both early reads fail, and the same-command, skipped-branch, phase order and nested-setup controls agree. Audit receipt being prepared.
+  - Independent source review confirmed host-level body-use collapse and the need for source-mapped reads with caller entry facts. The first test's direct unseen marker must be distinguished from an unseen eager substitution. Separate mechanical replay uses fresh products on the regression-only head.
+  - Inspected upstream `566b5b4`: #3057 touches Tk registry and analyser diagnostics outside this issue's source paths; it is a registry gate input. Baseline remains `3cc1251de`; merge fresh rust before opening the PR.
 <!-- end 02: add lines above this marker -->
 
 ### 03 Optimiser stores, liveness and forwarding
