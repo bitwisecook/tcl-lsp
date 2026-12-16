@@ -2245,7 +2245,7 @@
   },
   "2065": {
     "status": "reproduced",
-    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. The dedicated fresh `b4b4b817b` build reproduces both qualified procedure cases and the bare-alias placement case C244. All four fail-first tests reproduce the binding errors. Candidate `9caf26245` passes all 31 realm tests and 15 original diagnostic pairs. The 40-row extension still draws W138 at CLI 3:32 and LSP 2:31 for an implicitly created parent namespace and shows the global alias hover for a namespace-local procedure. The implicit-parent regression failed as expected. The hover test needed a compile-only correction at `9a938605d`; its assertions are unchanged and its retry is queued. The editor-only W123 gap from the move control is tracked under #973. [Evidence](notes/2065/README.md).",
+    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. The dedicated fresh `b4b4b817b` build reproduces both qualified procedure cases and the bare-alias placement case C244. Candidate `9caf26245` passes all 31 realm tests and 15 original diagnostic pairs. The 40-row extension still draws W138 at CLI 3:32 and LSP 2:31 for an implicitly created parent namespace and shows the global alias hover for a namespace-local procedure. Both added regressions failed for those conditions. Candidate `9986a693a` records implicit parent tables and uses the resolved command and positioned alias binding for hover. Its fresh run follows the Tk candidate. The editor-only W123 gap from the move control is tracked under #973. [Evidence](notes/2065/README.md).",
     "owner": "2.2.8 audit, codex/audit-2065-qualified-realm"
   },
   "973": {
