@@ -55,7 +55,7 @@ impl Facts {
             }
         } else {
             self.places.retain(|element, _| {
-                !split_element_ref(element).is_some_and(|(array, _)| array == name)
+                split_element_ref(element).is_none_or(|(array, _)| array != name)
             });
         }
         self.places.insert(name, fact);
@@ -238,7 +238,7 @@ impl Reads<'_> {
         }
         let config = self.analyser.lexer_config();
         for component in
-            word_parts::decompose_spanned(text.as_bytes(), SubstFlags::compiled_word(), config)
+            word_parts::decompose_spanned(text.as_bytes(), SubstFlags::default(), config)
         {
             let Ok(start) = u32::try_from(component.start) else {
                 return;
@@ -424,6 +424,14 @@ impl Reads<'_> {
             let args_ref: Vec<_> = (0..args.len())
                 .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
                 .collect();
+            if let Some(start) = self
+                .registry
+                .frame_effect(call.canonical_command)
+                .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
+                && let Some([word]) = args.get(start..)
+            {
+                self.script_word(word, 0, flow, depth);
+            }
             let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
             for index in crate::ir_helpers::in_frame_expression_arg_indices(
                 call.canonical_command,
@@ -638,21 +646,6 @@ fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
         .collect()
 }
 
-fn eager_command(word: &WordExpr) -> bool {
-    match word {
-        WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
-        WordExpr::Template { parts, .. } => parts.iter().any(|part| {
-            matches!(
-                part,
-                WordPart::CommandSubstitution { .. } | WordPart::Opaque { .. }
-            )
-        }),
-        WordExpr::Variable { spelling, .. } => spelling.contains('['),
-        WordExpr::Expand { word, .. } => eager_command(word),
-        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } => false,
-    }
-}
-
 pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
@@ -691,7 +684,7 @@ pub(super) fn collect(
             };
             // A lexical verdict cannot account for command table effects
             // during the host's own substitutions.
-            if args.iter().any(eager_command) {
+            if args.iter().any(WordExpr::may_substitute_command) {
                 continue;
             }
             let Some(lookup) = resolved_head(analyser, head, base) else {

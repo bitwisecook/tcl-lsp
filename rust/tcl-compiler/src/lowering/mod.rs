@@ -3507,6 +3507,12 @@ impl<'r> Lowerer<'r> {
                 .registry
                 .get(&target)
                 .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+            && !self
+                .cmd_tokens(seg)
+                .word_exprs
+                .iter()
+                .skip(1)
+                .any(WordExpr::may_substitute_command)
         {
             role_cmd.clone_from(&target);
             canonical = Some(target);
