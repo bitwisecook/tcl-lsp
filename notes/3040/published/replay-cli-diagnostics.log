@@ -1,0 +1,14 @@
+binary   /workspace/tcl-lsp-chunk-10-3040/target/debug/tcl  mtime 2026-12-16T19:49:35Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-16T18:43:38Z)
+run      /workspace/tcl-lsp-chunk-10-3040/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/builtin-dict-ensemble.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+tmp/chunk-10/builtin-dict-ensemble.tcl  tcl9.0   10:56       9:55        info      S100           variable 'saved' has string intrep but 'dict' expects dict (argument 2)
+tmp/chunk-10/builtin-dict-ensemble.tcl  tcl9.0   11:24       10:23       warning   W001           Unknown subcommand 'audit_value' for 'dict'
+tmp/chunk-10/builtin-dict-ensemble.tcl  tcl9.0   13:22       12:21       hint      W302           catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+tmp/chunk-10/builtin-dict-ensemble.tcl  tcl9.0   13:34       12:33       warning   W001           Unknown subcommand 'audit_value' for 'dict'
+tmp/chunk-10/builtin-dict-ensemble.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+tmp/chunk-10/builtin-dict-ensemble.tcl  tcl9.0   1         4            1           5
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

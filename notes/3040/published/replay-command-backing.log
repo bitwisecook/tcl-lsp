@@ -1,0 +1,4 @@
+   Compiling xtask v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 13.78s
+     Running `target/debug/xtask command-backing --check`
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
