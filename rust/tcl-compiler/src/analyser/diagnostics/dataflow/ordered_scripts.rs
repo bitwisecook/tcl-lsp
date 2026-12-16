@@ -492,9 +492,12 @@ impl Reads<'_> {
             return;
         };
         if let Some(case) = self.registry.get(&lookup).and_then(|spec| spec.case_list) {
-            self.complete &= self
+            if self
                 .case_scripts(case, &call, args, tokens, flow, depth)
-                .is_some();
+                .is_none()
+            {
+                self.complete = false;
+            }
         } else if self.try_scripts(&call, args, flow, depth).is_none() {
             self.clauses(&call, args, flow, depth);
         }
@@ -579,7 +582,8 @@ impl Reads<'_> {
         } else {
             let selected = literal_selection(self.registry, call.canonical_command, &words, None)?;
             if let Some(body) = selected_case_body(&selected, inline.len())? {
-                self.script_word(&args[inline.get(body)?.body_index], 0, flow, depth);
+                let index = inline.get(body)?.body_index?;
+                self.script_word(args.get(index)?, 0, flow, depth);
             }
         }
         Some(())
