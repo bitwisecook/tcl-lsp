@@ -35,6 +35,17 @@ use tcl_syntax::value::ValueOps;
 use crate::error::CmdError;
 use crate::namespace::TclStringHashOrder;
 
+/// The variable operand and remaining usage for keyed dict mutations.
+#[must_use]
+pub fn mutation_usage(release: tcl_dialect::TclVersion, operands: &str) -> String {
+    let variable = if release < tcl_dialect::TclVersion::V8_6 {
+        "varName"
+    } else {
+        "dictVarName"
+    };
+    format!("{variable} {operands}")
+}
+
 /// Re-word a list-codec parse failure as the dict failure C reports.
 ///
 /// `SetDictFromAny` uses the same element grammar with the type strings

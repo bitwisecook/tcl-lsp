@@ -172,6 +172,11 @@ fn dict_wrong_args(interp: &mut Interp, argv: &[*mut TclObj], suffix: &[u8]) -> 
     interp.wrong_args(&usage)
 }
 
+fn mutation_wrong_args(interp: &mut Interp, argv: &[*mut TclObj], operands: &str) -> Code {
+    let usage = tcl_cmd_core::dict::mutation_usage(interp.runtime_version(), operands);
+    dict_wrong_args(interp, argv, usage.as_bytes())
+}
+
 fn create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let rest = &argv[2..];
     if rest.len() % 2 != 0 {
@@ -463,7 +468,7 @@ fn store_dict(interp: &mut Interp, name: &[u8], target: *mut TclObj, is_new: boo
 /// `dict append dictVarName key ?value ...?` — string-append to the key's value.
 fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return dict_wrong_args(interp, argv, b"dictVarName key ?value ...?");
+        return mutation_wrong_args(interp, argv, "key ?value ...?");
     }
     let name = obj_bytes(argv[2]);
     let key = argv[3];
@@ -492,7 +497,7 @@ fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict lappend dictVarName key ?value ...?` — list-append to the key's value.
 fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return dict_wrong_args(interp, argv, b"dictVarName key ?value ...?");
+        return mutation_wrong_args(interp, argv, "key ?value ...?");
     }
     let name = obj_bytes(argv[2]);
     let key = argv[3];
@@ -534,7 +539,7 @@ fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `wrapping_add`.
 fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 || argv.len() > 5 {
-        return dict_wrong_args(interp, argv, b"dictVarName key ?increment?");
+        return mutation_wrong_args(interp, argv, "key ?increment?");
     }
     let name = obj_bytes(argv[2]);
     let key = argv[3];
@@ -595,7 +600,7 @@ fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// dicts along the path as needed.
 fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 5 {
-        return dict_wrong_args(interp, argv, b"dictVarName key ?key ...? value");
+        return mutation_wrong_args(interp, argv, "key ?key ...? value");
     }
     let name = obj_bytes(argv[2]);
     let keys = &argv[3..argv.len() - 1];
@@ -727,7 +732,7 @@ fn dict_path_set(
 /// nested) key path from the dict held by the variable.
 fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return dict_wrong_args(interp, argv, b"dictVarName key ?key ...?");
+        return mutation_wrong_args(interp, argv, "key ?key ...?");
     }
     let name = obj_bytes(argv[2]);
     let keys = &argv[3..];

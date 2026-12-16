@@ -875,6 +875,8 @@ pub(crate) struct PendingControl {
     /// builtin that reads its words as that compiled command does takes it
     /// at entry.
     pub(crate) release_compiled: Option<tcl_bytecode::ReleaseCompiled>,
+    /// Source words for an `INVOKE_REPLACE` command's arity message.
+    pub(crate) ensemble_usage: Option<crate::exec::EnsembleUsage>,
     /// Words an unknown-command handler's invocation adds before the words
     /// that missed, for the procedure activation it is about to start.
     pub(crate) handler_words: usize,

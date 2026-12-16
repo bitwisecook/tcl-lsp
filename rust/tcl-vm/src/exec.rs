@@ -343,6 +343,24 @@ pub(crate) struct CatchReq {
     pub(crate) evaluates_word: bool,
 }
 
+/// Original command words replaced by an ensemble implementation.
+pub(crate) struct EnsembleUsage {
+    args_address: usize,
+    source: Vec<Value>,
+    removed: usize,
+}
+
+impl EnsembleUsage {
+    /// A nested dispatch has a different argument vector and its own usage.
+    pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
+        (self.args_address == args.as_ptr() as usize).then(|| {
+            Value::list(self.source[..self.removed].to_vec())
+                .to_str()
+                .to_string()
+        })
+    }
+}
+
 /// A `subst` deferred to the explicit stack: the template plus its three
 /// substitution switches. Parked in `Vm.pending.subst` by `cmd_subst` and drained
 /// into a subst activation (see [`Frame::subst`]), so a `yield` inside a `[…]`
@@ -5200,9 +5218,8 @@ impl Vm {
             // implementation word on top. The first `opnd` original words (e.g.
             // `string equal`) are replaced by the popped implementation
             // (`::tcl::string::equal`); the effective command is
-            // `impl + words[opnd..]`. (The ensemble error-message rewrite C does
-            // via `TclInitRewriteEnsemble` is omitted — only the dispatch
-            // matters for execution.)
+            // `impl + words[opnd..]`. Keep the replaced words available for a
+            // native implementation's arity error (C's `TclInitRewriteEnsemble`).
             Op::INVOKE_REPLACE => {
                 let objc = usize::try_from(imm0(instr)).unwrap_or(0);
                 let opnd = usize::try_from(imm_at(instr, 1)).unwrap_or(0);
@@ -5219,11 +5236,17 @@ impl Vm {
                 let _entered_range = f.take_entered_command();
                 let mut rewritten = Vec::with_capacity(objc.saturating_sub(opnd) + 1);
                 rewritten.push(repl);
-                if opnd < words.len() {
-                    rewritten.extend_from_slice(&words[opnd..]);
-                }
+                let removed = opnd.min(words.len());
+                rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                match self.dispatch_words_in_unit(f, &rewritten, None, None) {
+                let outer_usage = self.pending.ensemble_usage.replace(EnsembleUsage {
+                    args_address: rewritten[1..].as_ptr() as usize,
+                    source: words,
+                    removed,
+                });
+                let outcome = self.dispatch_words_in_unit(f, &rewritten, None, None);
+                self.pending.ensemble_usage = outer_usage;
+                match outcome {
                     Ok(Some(call)) => return call,
                     Ok(None) => {}
                     Err(c) => {

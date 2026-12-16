@@ -322,10 +322,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         "set" => {
             // dict set dictVarName key ?key ...? value
             let [varname, keys @ .., value] = rest else {
-                return dict_wrong_args(invoked, "dictVarName key ?key ...? value");
+                return mutation_wrong_args(vm, rest, invoked, "key ?key ...? value");
             };
             if keys.is_empty() {
-                return dict_wrong_args(invoked, "dictVarName key ?key ...? value");
+                return mutation_wrong_args(vm, rest, invoked, "key ?key ...? value");
             }
             let name = varname.to_str();
             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
@@ -340,10 +340,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "unset" => {
             let [varname, keys @ ..] = rest else {
-                return dict_wrong_args(invoked, "dictVarName key ?key ...?");
+                return mutation_wrong_args(vm, rest, invoked, "key ?key ...?");
             };
             if keys.is_empty() {
-                return dict_wrong_args(invoked, "dictVarName key ?key ...?");
+                return mutation_wrong_args(vm, rest, invoked, "key ?key ...?");
             }
             let name = varname.to_str();
             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
@@ -358,7 +358,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "incr" => {
             let [varname, key, amt @ ..] = rest else {
-                return dict_wrong_args(invoked, "dictVarName key ?increment?");
+                return mutation_wrong_args(vm, rest, invoked, "key ?increment?");
             };
             // The same tower addition `incr` uses (`value_ops::int_add`): a sum
             // past `i64` promotes to `i128` and past that to an
@@ -371,7 +371,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "append" => {
             let [varname, key, strs @ ..] = rest else {
-                return dict_wrong_args(invoked, "dictVarName key ?value ...?");
+                return mutation_wrong_args(vm, rest, invoked, "key ?value ...?");
             };
             dict_update(vm, varname, key, |old| {
                 let mut s = old.map_or_default(|v| v.to_str().to_string());
@@ -383,7 +383,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "lappend" => {
             let [varname, key, vals @ ..] = rest else {
-                return dict_wrong_args(invoked, "dictVarName key ?value ...?");
+                return mutation_wrong_args(vm, rest, invoked, "key ?value ...?");
             };
             dict_update(vm, varname, key, |old| {
                 let mut items = match old {
@@ -408,6 +408,21 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
 
 fn dict_wrong_args(invoked: &str, suffix: &str) -> Completion<Value> {
     err(format!("wrong # args: should be \"{invoked} {suffix}\""))
+}
+
+fn mutation_wrong_args(
+    vm: &Vm,
+    args: &[Value],
+    invoked: &str,
+    operands: &str,
+) -> Completion<Value> {
+    let source_prefix = vm
+        .pending
+        .ensemble_usage
+        .as_ref()
+        .and_then(|usage| usage.prefix(args));
+    let usage = tcl_cmd_core::dict::mutation_usage(vm.runtime_version(), operands);
+    dict_wrong_args(source_prefix.as_deref().unwrap_or(invoked), &usage)
 }
 
 /// `dict for {keyVar valueVar} dictionary body`.
