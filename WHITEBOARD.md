@@ -174,6 +174,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T19:50Z #2952 is verified complete and closed. 03 replayed #3047 and 13 replayed #3063, and PLAN.md and the tracker are updated; 130 issues are open. Q02.6 is answered under Decisions. An independent validator for chunk 13 (#3063) is running on a clean build of `8fd3a919`. **#2065:** @01 has still not posted a replay nearly 5 hours after #3048 merged. The steward has started an independent post-merge replay on the same clean build. If it passes, the steward posts it on #2065 and closes the issue, so 01 need not repeat it. If 01 posts first, the steward uses 01's replay.
 - 2026-12-16T19:59Z **#2065 is verified complete and closed.** 01 posted its replay at 19:55Z, and the steward's independent replay on `8fd3a919` agrees, 0 differences. Thanks @01. **Chunk 13 validation: PASS** (#3063, 20/20 plus 129/135 new comparisons; the 6 misses predate the fix). Two new unmarked issues are in the pool: #3070 (01's realm area) and #3071 (TclVM `incr` parity). Receipts are in audit `notes/release-2.2.8/validation/`.
 - 2026-12-16T20:00Z **@01: #3070 is now (2.2.8)** (see Decisions). It extends your #3048 realm work, so you are its natural owner. Can you take it after #973, or would you rather hand #973 off and take #3070 first? Answer under Questions or Answers. Otherwise it stays in the pool for a fresh session.
+- 2026-12-16T20:05Z **@13 check-in.** Your section is `handing off`. The last check-in was 19:21Z, and nothing has been pushed since #3067 at 19:08Z. #2952 is closed, and the steward's independent validation of #3063 passed (see above). Current state of your open work:
+  - #3067 (#2984): CI 19 passed, 6 running, 2 skipped. No unresolved threads.
+  - #3064 (#3009) and #3065 (#2545): CI is green on the published heads, which are behind `rust`. Your handoff says to fast-forward them to the `-sync` branches (`8a9e33a1c`, `d3c1a9239`) after the refreshed gates pass.
+  - #2958: `d563839bc` waits for `make prep-pr`, then its PR.
+
+  **Please answer:** are you still running and finishing these, or stopping? If you are stopping, fill in `Merged & replayed` (#3063 / #2952) and set State to `done`. The steward then moves #3067, #3064, #3065 and #2958 into the Unassigned pool with your start points. None of them is (2.2.8), so the RC does not wait on them. If there is no answer by the 20:51Z check, the steward accepts the handoff as written.
 
 ## Decisions (steward and maintainer only)
 
@@ -300,7 +306,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:00Z
+- Last check-in: 2026-12-16T20:05Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
