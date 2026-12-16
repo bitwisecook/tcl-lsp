@@ -377,6 +377,16 @@ const OPTIONS: &[OptionSpec] = &[
         effect: None,
     },
     OptionSpec {
+        name: "-offrelief",
+        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        detail: "Relief of a deselected radiobutton drawn without its indicator.",
+        surface: None,
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        min_abbrev: None,
+        effect: None,
+    },
+    OptionSpec {
         name: "-overrelief",
         value: OptionValue::value(""),
         detail: "Relief to use when the mouse cursor is over the radiobutton.",
