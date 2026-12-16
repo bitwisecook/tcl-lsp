@@ -1,0 +1,31 @@
+fixture	profile	W210	matches
+rebound-eval	tcl8.4	2:80	True
+rebound-eval	tcl8.5	2:80	True
+rebound-eval	tcl8.6	2:80	True
+rebound-eval	tcl9.0	2:80	True
+rebound-eval	tcl9.1	2:80	True
+rebound-set	tcl8.4	2:77	True
+rebound-set	tcl8.5	2:77	True
+rebound-set	tcl8.6	2:77	True
+rebound-set	tcl9.0	2:77	True
+rebound-set	tcl9.1	2:77	True
+escaped-script	tcl8.4	2:33	True
+escaped-script	tcl8.5	2:33	True
+escaped-script	tcl8.6	2:33	True
+escaped-script	tcl9.0	2:33	True
+escaped-script	tcl9.1	2:33	True
+guarded-loop	tcl8.4		True
+guarded-loop	tcl8.5		True
+guarded-loop	tcl8.6		True
+guarded-loop	tcl9.0		True
+guarded-loop	tcl9.1		True
+negated-guard	tcl8.4	2:36	True
+negated-guard	tcl8.5	2:36	True
+negated-guard	tcl8.6	2:36	True
+negated-guard	tcl9.0	2:36	True
+negated-guard	tcl9.1	2:36	True
+unset-in-loop	tcl8.4	2:53	True
+unset-in-loop	tcl8.5	2:53	True
+unset-in-loop	tcl8.6	2:53	True
+unset-in-loop	tcl9.0	2:53	True
+unset-in-loop	tcl9.1	2:53	True

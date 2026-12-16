@@ -20,3 +20,8 @@ and other-frame controls remain in the suite.
 
 [Native verdicts](results.tsv) · [Native transcripts](transcripts.json) ·
 [Before](regression-before.log) · [After](regression-after.log)
+
+A fresh CLI replay at `61b16a98` matched the native verdict in all
+30 fixture and profile combinations, with zero suppressed warnings.
+The two guarded and mutated frame controls still distinguish the
+actual evaluation order. [Five-profile CLI results](product/results.tsv)
