@@ -7207,6 +7207,9 @@ impl Analyser {
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
             match registry.invocation_completion(seg.name(), &args, dialect) {
                 InvocationCompletion::ReturnsResult(_) => {
+                    // The operand words are substituted before `return`
+                    // runs: `return [error stop]` never returns (C246).
+                    self.substitutions_complete_normally(qname, &seg, depth, stack)?;
                     return Some(ProcBodyCompletion::ReturnsNormally);
                 }
                 InvocationCompletion::Terminates => return None,
@@ -7254,6 +7257,64 @@ impl Analyser {
             }
         }
         Some(ProcBodyCompletion::FallsThrough)
+    }
+
+    /// Prove that every command substitution in `seg`'s words completes
+    /// normally, so the command itself runs. A substituted script that
+    /// terminates or returns, or that the registry cannot place, abstains.
+    fn substitutions_complete_normally(
+        &mut self,
+        qname: &str,
+        seg: &SegmentedCommand,
+        depth: u32,
+        stack: &mut Vec<String>,
+    ) -> Option<()> {
+        use tcl_registry::registry::InvocationCompletion;
+
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            return None;
+        }
+        let groups: Vec<Token> = seg
+            .all_tokens
+            .iter()
+            .filter(|tok| tok.kind == TokenType::Cmd)
+            .copied()
+            .collect();
+        if groups.is_empty() {
+            return Some(());
+        }
+        let registry = self.registry.clone()?;
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        for group in groups {
+            let inner = {
+                let sm = Self::source_map(
+                    &self.source,
+                    &self.cached_line_index,
+                    self.cached_line_index_source_len,
+                );
+                let descended = descend_token(&sm, group, self.lexer_config());
+                segments_from_tree(descended.tree(), &sm)
+            };
+            for inner_seg in inner {
+                let args: Vec<&str> = inner_seg.args().iter().map(String::as_str).collect();
+                match registry.invocation_completion(inner_seg.name(), &args, dialect) {
+                    InvocationCompletion::FallsThrough => {
+                        self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
+                    }
+                    InvocationCompletion::Unknown if registry.get(inner_seg.name()).is_none() => {
+                        self.static_user_proc_completes_normally(
+                            qname,
+                            &inner_seg,
+                            depth + 1,
+                            stack,
+                        )?;
+                    }
+                    _ => return None,
+                }
+            }
+        }
+        Some(())
     }
 
     fn known_factory_invocation_falls_through(&self, caller: &str, seg: &SegmentedCommand) -> bool {
