@@ -199,7 +199,10 @@ fn opt_keeps_the_stores_that_make_the_implicit_result() {
             assert!(optimised.contains(kept), "tclsh{series}:\n{optimised}");
         }
         let optimised = rewrite_behaves_alike(control, series, &tclsh);
-        assert!(!optimised.contains("set u 1"), "tclsh{series}:\n{optimised}");
+        assert!(
+            !optimised.contains("set u 1"),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 
