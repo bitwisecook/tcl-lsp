@@ -1,0 +1,86 @@
+cargo test --locked --no-fail-fast -p tcl-lsp-core at f6f5b8d127dbc0d0deadce6cdb7103a2989eba30
+
+     Running unittests src/lib.rs (target/debug/build/tcl-lsp-core/db8e61d14f29a9ec/out/tcl_lsp_core-db8e61d14f29a9ec)
+test result: ok. 2403 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.35s
+     Running tests/are_tokenizer_consistency.rs (target/debug/build/tcl-lsp-core/bda98ef09916cbdf/out/are_tokenizer_consistency-bda98ef09916cbdf)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/authoring_dialect_completion.rs (target/debug/build/tcl-lsp-core/388efe8d19269996/out/authoring_dialect_completion-388efe8d19269996)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+     Running tests/bigip_code_actions.rs (target/debug/build/tcl-lsp-core/8e02aeba79ade17f/out/bigip_code_actions-8e02aeba79ade17f)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/call_hierarchy.rs (target/debug/build/tcl-lsp-core/9188cd4b463fd9b5/out/call_hierarchy-9188cd4b463fd9b5)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/code_actions_depth.rs (target/debug/build/tcl-lsp-core/e081d164e3fac8e8/out/code_actions_depth-e081d164e3fac8e8)
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+     Running tests/command_prefix_integration.rs (target/debug/build/tcl-lsp-core/324d967bc7131b85/out/command_prefix_integration-324d967bc7131b85)
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s
+     Running tests/command_table_mutation.rs (target/debug/build/tcl-lsp-core/081453986804d870/out/command_table_mutation-081453986804d870)
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.60s
+     Running tests/completion_residual.rs (target/debug/build/tcl-lsp-core/3e6223ee1d7386d3/out/completion_residual-3e6223ee1d7386d3)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+     Running tests/datagroup_residual.rs (target/debug/build/tcl-lsp-core/60f729f28d2bfb37/out/datagroup_residual-60f729f28d2bfb37)
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/docstring.rs (target/debug/build/tcl-lsp-core/796c43c4fbc8f720/out/docstring-796c43c4fbc8f720)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+     Running tests/file_ops_bigip_residual.rs (target/debug/build/tcl-lsp-core/37f3368df62dac74/out/file_ops_bigip_residual-37f3368df62dac74)
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/folding.rs (target/debug/build/tcl-lsp-core/d4bbe6f700783371/out/folding-d4bbe6f700783371)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+     Running tests/force_import_shadow_consumers.rs (target/debug/build/tcl-lsp-core/aba121c0358fb3f3/out/force_import_shadow_consumers-aba121c0358fb3f3)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+     Running tests/formatting_engine_residual.rs (target/debug/build/tcl-lsp-core/bd10c8c0e077dd83/out/formatting_engine_residual-bd10c8c0e077dd83)
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+     Running tests/formatting_keywords.rs (target/debug/build/tcl-lsp-core/eee89e59ba472f94/out/formatting_keywords-eee89e59ba472f94)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+     Running tests/hover_completion.rs (target/debug/build/tcl-lsp-core/42316bda1d8cc563/out/hover_completion-42316bda1d8cc563)
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+     Running tests/hover_residual.rs (target/debug/build/tcl-lsp-core/0e91090f0d2e7b45/out/hover_residual-0e91090f0d2e7b45)
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+     Running tests/inlay_hints.rs (target/debug/build/tcl-lsp-core/a2a49b4c90ea1aeb/out/inlay_hints-a2a49b4c90ea1aeb)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+     Running tests/lsp_core_residual.rs (target/debug/build/tcl-lsp-core/5ede84a3a7f9243d/out/lsp_core_residual-5ede84a3a7f9243d)
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/lsp_edit_workspace.rs (target/debug/build/tcl-lsp-core/970ccc5cce01db65/out/lsp_edit_workspace-970ccc5cce01db65)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+     Running tests/lsp_lens_links_symbols.rs (target/debug/build/tcl-lsp-core/a8c929fc8da0a6f8/out/lsp_lens_links_symbols-a8c929fc8da0a6f8)
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+     Running tests/lsp_navigation.rs (target/debug/build/tcl-lsp-core/2d7fb0be9ed87370/out/lsp_navigation-2d7fb0be9ed87370)
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+     Running tests/lsp_providers.rs (target/debug/build/tcl-lsp-core/645be9c76471dbbf/out/lsp_providers-645be9c76471dbbf)
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+     Running tests/mathfunc_and_word_recognition.rs (target/debug/build/tcl-lsp-core/5def19d7dd95f67d/out/mathfunc_and_word_recognition-5def19d7dd95f67d)
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+     Running tests/minify_residual.rs (target/debug/build/tcl-lsp-core/a3ad8e86f8ea58c9/out/minify_residual-a3ad8e86f8ea58c9)
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.75s
+     Running tests/name_resolution.rs (target/debug/build/tcl-lsp-core/ff66d421357b55f5/out/name_resolution-ff66d421357b55f5)
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+     Running tests/namespace_exports_in_force.rs (target/debug/build/tcl-lsp-core/d9c5e422cc6efabf/out/namespace_exports_in_force-d9c5e422cc6efabf)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.51s
+     Running tests/oo_mro_parity.rs (target/debug/build/tcl-lsp-core/c861f1416eb910a7/out/oo_mro_parity-c861f1416eb910a7)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+     Running tests/references_rename.rs (target/debug/build/tcl-lsp-core/f5f9457a076af500/out/references_rename-f5f9457a076af500)
+test result: ok. 99 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s
+     Running tests/references_residual.rs (target/debug/build/tcl-lsp-core/e9dddb5fbef24466/out/references_residual-e9dddb5fbef24466)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+     Running tests/selection_range.rs (target/debug/build/tcl-lsp-core/1c831972c9c422d4/out/selection_range-1c831972c9c422d4)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+     Running tests/semantic_tokens.rs (target/debug/build/tcl-lsp-core/79e6e73f17afa475/out/semantic_tokens-79e6e73f17afa475)
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/semantic_tokens_residual.rs (target/debug/build/tcl-lsp-core/1ac3ab916f151774/out/semantic_tokens_residual-1ac3ab916f151774)
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+     Running tests/stub_arg_roles.rs (target/debug/build/tcl-lsp-core/97b1e041abb74710/out/stub_arg_roles-97b1e041abb74710)
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+     Running tests/tcloo_class_member_refs.rs (target/debug/build/tcl-lsp-core/19058ea18086cb33/out/tcloo_class_member_refs-19058ea18086cb33)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+     Running tests/tcloo_dispatch_refs.rs (target/debug/build/tcl-lsp-core/e428cc055d9f660f/out/tcloo_dispatch_refs-e428cc055d9f660f)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+     Running tests/tcloo_object_methods.rs (target/debug/build/tcl-lsp-core/eca0226d93ae961d/out/tcloo_object_methods-eca0226d93ae961d)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+     Running tests/tcloo_relation_definition.rs (target/debug/build/tcl-lsp-core/b3e43ae88f72527b/out/tcloo_relation_definition-b3e43ae88f72527b)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+     Running tests/tcloo_self_dispatch_completion.rs (target/debug/build/tcl-lsp-core/8cecc5ff18a953da/out/tcloo_self_dispatch_completion-8cecc5ff18a953da)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+     Running tests/var_scan_agreement.rs (target/debug/build/tcl-lsp-core/22b4b34b6e22bdf9/out/var_scan_agreement-22b4b34b6e22bdf9)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+   Doc-tests tcl_lsp_core
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
