@@ -42,11 +42,9 @@
 //! assert_eq!(extract_salt("$M$iP$rr0su9oHn9J9p1t3nRzydA==").unwrap(), "iP");
 //! ```
 
-// `aes` 0.9 moved off `generic-array` onto `hybrid-array`'s `Array`, and split
-// the block transforms out of `BlockEncrypt`/`BlockDecrypt` into
-// `BlockCipherEncrypt`/`BlockCipherDecrypt`. Same operations, new names.
 use aes::cipher::array::Array;
-use aes::cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
+use aes::cipher::common::InnerInit;
+use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyInit, block_padding::Pkcs7};
 use aes::{Aes128, Aes192, Aes256};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
@@ -70,8 +68,7 @@ impl std::fmt::Display for F5MkuError {
 
 impl std::error::Error for F5MkuError {}
 
-/// An AES cipher keyed for one of the three supported key lengths, exposing both
-/// block transforms (ECB needs encrypt and decrypt).
+/// The AES key sizes accepted by the `SecureVault` envelope.
 enum Aes {
     A128(Box<Aes128>),
     A192(Box<Aes192>),
@@ -79,24 +76,38 @@ enum Aes {
 }
 
 impl Aes {
-    fn encrypt_block(&self, block: &[u8; BLOCK_SIZE]) -> [u8; BLOCK_SIZE] {
-        let mut b = Array(*block);
+    fn encrypt(self, data: &[u8]) -> Vec<u8> {
         match self {
-            Aes::A128(c) => c.encrypt_block(&mut b),
-            Aes::A192(c) => c.encrypt_block(&mut b),
-            Aes::A256(c) => c.encrypt_block(&mut b),
+            Self::A128(cipher) => {
+                ecb::Encryptor::inner_init(*cipher).encrypt_padded_vec::<Pkcs7>(data)
+            }
+            Self::A192(cipher) => {
+                ecb::Encryptor::inner_init(*cipher).encrypt_padded_vec::<Pkcs7>(data)
+            }
+            Self::A256(cipher) => {
+                ecb::Encryptor::inner_init(*cipher).encrypt_padded_vec::<Pkcs7>(data)
+            }
         }
-        b.into()
     }
 
-    fn decrypt_block(&self, block: &[u8; BLOCK_SIZE]) -> [u8; BLOCK_SIZE] {
-        let mut b = Array(*block);
-        match self {
-            Aes::A128(c) => c.decrypt_block(&mut b),
-            Aes::A192(c) => c.decrypt_block(&mut b),
-            Aes::A256(c) => c.decrypt_block(&mut b),
+    fn decrypt(self, data: &[u8]) -> Result<Vec<u8>, F5MkuError> {
+        if data.is_empty() || !data.len().is_multiple_of(BLOCK_SIZE) {
+            return Err(F5MkuError(
+                "ciphertext length is not a multiple of the AES block size".to_owned(),
+            ));
         }
-        b.into()
+        match self {
+            Self::A128(cipher) => {
+                ecb::Decryptor::inner_init(*cipher).decrypt_padded_vec::<Pkcs7>(data)
+            }
+            Self::A192(cipher) => {
+                ecb::Decryptor::inner_init(*cipher).decrypt_padded_vec::<Pkcs7>(data)
+            }
+            Self::A256(cipher) => {
+                ecb::Decryptor::inner_init(*cipher).decrypt_padded_vec::<Pkcs7>(data)
+            }
+        }
+        .map_err(|_| F5MkuError("invalid PKCS#7 padding (wrong master key?)".to_owned()))
     }
 }
 
@@ -115,8 +126,7 @@ pub fn encrypt(plaintext: &str, f5mku: &str, salt: Option<&str>) -> Result<Strin
     let salt_bytes = resolve_salt(salt)?;
     let mut data = salt_bytes.clone();
     data.extend_from_slice(plaintext.as_bytes());
-    let padded = pkcs7_pad(&data);
-    let body = ecb_encrypt(&cipher, &padded);
+    let body = cipher.encrypt(&data);
     Ok(format_ciphertext(&salt_bytes, &body))
 }
 
@@ -131,7 +141,7 @@ pub fn encrypt(plaintext: &str, f5mku: &str, salt: Option<&str>) -> Result<Strin
 pub fn decrypt(ciphertext: &str, f5mku: &str) -> Result<String, F5MkuError> {
     let parsed = deconstruct_ciphertext(ciphertext)?;
     let cipher = load_key(f5mku)?;
-    let decrypted = pkcs7_unpad(&ecb_decrypt(&cipher, &parsed.ciphertext)?)?;
+    let decrypted = cipher.decrypt(&parsed.ciphertext)?;
     let stripped = strip_salt(&decrypted, &parsed.salt)?;
     String::from_utf8(stripped).map_err(|e| F5MkuError(format!("decrypted text is not UTF-8: {e}")))
 }
@@ -212,53 +222,6 @@ fn resolve_salt(salt: Option<&str>) -> Result<Vec<u8>, F5MkuError> {
         }
         Some(s) => Ok(s.as_bytes().to_vec()),
     }
-}
-
-fn ecb_encrypt(cipher: &Aes, data: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(data.len());
-    for block in data.as_chunks::<BLOCK_SIZE>().0 {
-        out.extend_from_slice(&cipher.encrypt_block(block));
-    }
-    out
-}
-
-fn ecb_decrypt(cipher: &Aes, data: &[u8]) -> Result<Vec<u8>, F5MkuError> {
-    if data.is_empty() || !data.len().is_multiple_of(BLOCK_SIZE) {
-        return Err(F5MkuError(
-            "ciphertext length is not a multiple of the AES block size".to_owned(),
-        ));
-    }
-    let mut out = Vec::with_capacity(data.len());
-    for block in data.as_chunks::<BLOCK_SIZE>().0 {
-        out.extend_from_slice(&cipher.decrypt_block(block));
-    }
-    Ok(out)
-}
-
-fn pkcs7_pad(data: &[u8]) -> Vec<u8> {
-    let pad = BLOCK_SIZE - (data.len() % BLOCK_SIZE); // 1..=16
-    let pad_byte = u8::try_from(pad).expect("pad is in 1..=16");
-    let mut out = data.to_vec();
-    out.extend(std::iter::repeat_n(pad_byte, pad));
-    out
-}
-
-fn pkcs7_unpad(data: &[u8]) -> Result<Vec<u8>, F5MkuError> {
-    let Some(&pad) = data.last() else {
-        return Err(F5MkuError("empty plaintext after decryption".to_owned()));
-    };
-    let pad = usize::from(pad);
-    if !(1..=BLOCK_SIZE).contains(&pad)
-        || data.len() < pad
-        || data[data.len() - pad..]
-            .iter()
-            .any(|&b| usize::from(b) != pad)
-    {
-        return Err(F5MkuError(
-            "invalid PKCS#7 padding (wrong master key?)".to_owned(),
-        ));
-    }
-    Ok(data[..data.len() - pad].to_vec())
 }
 
 fn strip_salt(plaintext: &[u8], salt: &[u8]) -> Result<Vec<u8>, F5MkuError> {
