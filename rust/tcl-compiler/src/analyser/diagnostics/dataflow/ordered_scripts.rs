@@ -22,7 +22,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{SourceMap, Span, word_parts};
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
 use tcl_registry::spec::OrderedCallerScripts;
-use tcl_registry::value_transfer::{AnalysisTier, BindingKind, Existence};
+use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
 use tcl_registry::{
     ArgRole, ClauseTiming, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords,
     ResolvedInvocation, Traits,
@@ -33,16 +33,18 @@ use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::expr_ast::ExprNode;
+use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
+use crate::tcl_expr_eval::{EdgeFacts, PlaceFact};
 
 #[derive(Clone, Default)]
 struct Facts {
     places: FxHashMap<String, Existence>,
     opaque: bool,
+    dispatch_uncertain: bool,
 }
 
 impl Facts {
@@ -75,6 +77,12 @@ impl Flow {
             stopped: None,
         }
     }
+}
+
+#[derive(Default)]
+struct Condition {
+    truth: Option<bool>,
+    edges: EdgeFacts,
 }
 
 struct Reads<'a> {
@@ -131,7 +139,32 @@ impl Reads<'_> {
         *current = Facts {
             places,
             opaque: current.opaque || incoming.opaque,
+            dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
         };
+    }
+
+    fn refine_existence(&self, flow: &mut Option<Facts>, edge: &[PlaceFact]) {
+        let [
+            PlaceFact {
+                place,
+                fact: FactView::Domain(DomainFact::Existence(expected)),
+                ..
+            },
+        ] = edge
+        else {
+            return;
+        };
+        let Some(facts) = flow.as_mut() else { return };
+        match (self.at(facts, place), expected) {
+            (Existence::Bound(_), Existence::Unbound)
+            | (Existence::Unbound, Existence::Bound(_)) => {
+                *flow = None;
+            }
+            (Existence::Pending | Existence::MayBound, _) => {
+                facts.places.insert(place.clone(), *expected);
+            }
+            _ => {}
+        }
     }
 
     fn read(&mut self, flow: &mut Flow, name: &str, span: Span) {
@@ -306,23 +339,34 @@ impl Reads<'_> {
         }
     }
 
-    fn expression(&mut self, word: &WordExpr, flow: &mut Flow, depth: u32) -> Option<bool> {
-        use crate::tcl_expr_eval::{ConditionReading, FoldPolicy, constant_condition};
+    fn expression(&mut self, word: &WordExpr, flow: &mut Flow, depth: u32) -> Condition {
+        use crate::tcl_expr_eval::{
+            ConditionReading, FoldPolicy, condition_edge_facts, constant_condition,
+        };
         use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
 
         let WordExpr::BracedLiteral { text, source } = word else {
-            return None;
+            return Condition::default();
         };
         let base = source.span.start() + 1;
         let expr = crate::parse_expr_for_profile(text, self.registry.profile());
         let policy = FoldPolicy::from_registry(self.registry);
         let config = self.analyser.lexer_config();
+        let dispatch_uncertain = flow
+            .normal
+            .as_ref()
+            .is_none_or(|facts| facts.opaque || facts.dispatch_uncertain);
+        let bracket = predicate_bracket_offset(&expr);
         let trusted = |head: &str| {
-            self.analyser
-                .head_identities
-                .resolve(head, base)
-                .spec_name()
-                == head
+            !dispatch_uncertain
+                && matches!(
+                    self.analyser.head_identities.verdict_at(
+                        head,
+                        base + bracket.map_or(0, |start| start + 1),
+                    ),
+                    HeadVerdict::Builtin(target)
+                        if target.trim_start_matches("::") == head.trim_start_matches("::")
+                )
         };
         let reading = ConditionReading {
             registry: self.registry,
@@ -387,7 +431,26 @@ impl Reads<'_> {
             }
             false
         });
-        constant_condition(&expr, policy)
+        let mut edges = EdgeFacts::default();
+        if bracket.is_some()
+            && flow
+                .normal
+                .as_ref()
+                .is_some_and(|facts| !facts.opaque && !facts.dispatch_uncertain)
+        {
+            let facts = condition_edge_facts(&expr, reading);
+            if let ([on_true], [on_false]) = (&facts.on_true[..], &facts.on_false[..])
+                && on_true.place == on_false.place
+                && tcl_syntax::naming::is_bare_var_name(&on_true.place)
+                && !tcl_syntax::naming::is_qualified(on_true.place.as_bytes())
+            {
+                edges = facts;
+            }
+        }
+        Condition {
+            truth: constant_condition(&expr, policy),
+            edges,
+        }
     }
 
     fn command(&mut self, words: &[WordExpr], flow: &mut Flow, depth: u32) {
@@ -396,7 +459,7 @@ impl Reads<'_> {
             return;
         };
         let Some(lookup) = resolved_head(self.analyser, head, 0) else {
-            self.join(&mut flow.stopped, flow.normal.clone());
+            self.unknown_command(flow);
             return;
         };
         let values = arguments(args);
@@ -406,11 +469,18 @@ impl Reads<'_> {
             .registry
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
-            self.join(&mut flow.stopped, flow.normal.clone());
+            self.unknown_command(flow);
             return;
         };
         self.clauses(&call, args, flow, depth);
         self.effects(&call, args, flow);
+    }
+
+    fn unknown_command(&self, flow: &mut Flow) {
+        if let Some(facts) = flow.normal.as_mut() {
+            facts.dispatch_uncertain = true;
+        }
+        self.join(&mut flow.stopped, flow.normal.clone());
     }
 
     fn clauses(
@@ -452,19 +522,21 @@ impl Reads<'_> {
             let expression = clause
                 .operand(ArgRole::Expr)
                 .and_then(|index| args.get(index));
-            let condition = expression.and_then(|word| self.expression(word, flow, depth));
+            let condition = expression.map_or_else(Condition::default, |word| {
+                self.expression(word, flow, depth)
+            });
             let Some(word) = clause
                 .operand(ArgRole::Body)
                 .and_then(|index| args.get(index))
             else {
-                loop_condition = condition;
+                loop_condition = condition.truth;
                 continue;
             };
             if clause.timing == ClauseTiming::LoopFixture(tcl_registry::LoopPhase::Next) {
                 loop_next = Some(word);
                 continue;
             }
-            if condition.or(loop_condition) == Some(false)
+            if condition.truth.or(loop_condition) == Some(false)
                 || (clause.timing == ClauseTiming::PerIteration && list_loop_runs == Some(false))
             {
                 continue;
@@ -476,6 +548,8 @@ impl Reads<'_> {
             if clause.timing == ClauseTiming::PerIteration {
                 self.bind_loop_names(call, &mut body);
             } else if clause.timing == ClauseTiming::Selected {
+                self.refine_existence(&mut body.normal, &condition.edges.on_true);
+                self.refine_existence(&mut flow.normal, &condition.edges.on_false);
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body);
             }
             self.script_word(word, 0, &mut body, depth);
@@ -492,7 +566,7 @@ impl Reads<'_> {
                 ClauseTiming::Selected => {
                     self.join(&mut alternative, body.normal);
                     self.join(&mut flow.stopped, body.stopped);
-                    if condition == Some(true) || clause.is_default {
+                    if condition.truth == Some(true) || clause.is_default {
                         flow.normal = None;
                         break;
                     }
@@ -612,6 +686,8 @@ impl Reads<'_> {
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
+        facts.dispatch_uncertain |= call.state_transitions().command_resolution_impact()
+            != tcl_registry::CommandResolutionImpact::None;
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;
@@ -677,6 +753,20 @@ impl Reads<'_> {
         if let Some(index) = phases.cleanup {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
+    }
+}
+
+fn predicate_bracket_offset(mut expr: &ExprNode) -> Option<u32> {
+    while let ExprNode::Unary {
+        op: UnaryOp::Not | UnaryOp::WordNot,
+        operand,
+    } = expr
+    {
+        expr = operand;
+    }
+    match expr {
+        ExprNode::Command { start, .. } => Some(*start),
+        _ => None,
     }
 }
 

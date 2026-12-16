@@ -2728,8 +2728,16 @@ mod undescribed_script_word_bindings_no_false_w210 {
     #[test]
     fn tcltest_body_reads_follow_positioned_existence_guards() {
         for (setup, body, expected) in [
-            ("", "if {[info exists absent]} {list $absent} else {set absent 1}", 0),
-            ("", "if {![::info exists absent]} {set absent 1} else {list $absent}", 0),
+            (
+                "",
+                "if {[info exists absent]} {list $absent} else {set absent 1}",
+                0,
+            ),
+            (
+                "",
+                "if {![::info exists absent]} {set absent 1} else {list $absent}",
+                0,
+            ),
             ("", "if {![info exists absent]} {list $absent}", 1),
             (
                 "rename ::info ::oldinfo\nproc ::info {args} {return 1}",
