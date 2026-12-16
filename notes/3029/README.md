@@ -42,3 +42,9 @@ tclsh9.0 "$fixture"
 The full `tcl-cmd-core` and TclVM suites passed on `d01313a67` with 2,002 tests, including WASM coroutine coverage. All 1,037 standalone tests passed, including idle delivery of a destructor error. Fresh products matched [28 of 30 pinned executions](pr-3054-comparison.txt) by stdout, stderr and status. Both legacy option refusals retained the runtimes' existing advertised option lists. The freshly built Tcl 9.0 command-line probe reported zero diagnostics with `--require-fresh --show-suppressed`.
 
 [PR #3054](https://github.com/bitwisecook/tcl-lsp/pull/3054) targets `rust` from `56a15c77d`. That head merges `2ae591305` under whiteboard decision Q15.1. The upstream changes leave the C235 owners and declared gate inputs untouched. The PR carries the full `d01313a67` verification and runs CI on the updated base. Review and merged replay are pending.
+
+## Interpreter-tree event pump
+
+The [PR review](https://github.com/bitwisecook/tcl-lsp/pull/3054#discussion_r4948264355) found that parent `update` missed the child's background errors. Both products failed the new five-pin [control script](review/child_background_events.tcl) at `f31b5a1ca`. The [pinned transcript](review/child_background_events.expect) covers bidirectional pumping, per-interpreter event-ID visibility, cancellation and pending callbacks across a bare `after ms`.
+
+The work branch `codex/2.2.8-10-3029-review` shares timer and idle order across the tree and routes each event back to its registration interpreter. Interpreter-local operations still resolve only the origin's own events. The default background handler remains selected at idle delivery, and implicit TclVM object teardown uses the same reporting queue. The refreshed five-pin parity harnesses and focused TclVM event tests passed at `fe3e15648`. Refreshed release gates are pending.

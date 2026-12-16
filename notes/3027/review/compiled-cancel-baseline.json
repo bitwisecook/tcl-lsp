@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-try 1 original NONE {0 0 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "proc-literal 1 canceled {TCL CANCEL IUNWIND canceled} {0 0 0}\nproc-script-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 0 1 {} {1 1 0}\nproc-try 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "proc-literal 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-script-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {1 1 0}\nproc-ordinary 0 1 {} {1 1 0}\nproc-try 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-try 1 original NONE {0 0 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "proc-literal 1 canceled {TCL CANCEL IUNWIND canceled} {0 0 0}\nproc-script-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 0 1 {} {1 1 0}\nproc-try 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "proc-literal 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-script-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {1 1 0}\nproc-ordinary 0 1 {} {1 1 0}\nproc-try 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_catch.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "proc-literal 1 original NONE {0 0 0}\nproc-script-var 1 original NONE {0 0 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 1 original NONE {0 0 0}\nproc-try 1 original NONE {0 0 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "proc-literal 1 canceled {TCL CANCEL IUNWIND canceled} {0 0 0}\nproc-script-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}\nproc-ordinary 0 1 {} {1 1 0}\nproc-try 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "proc-literal 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-script-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\ndirect 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\nproc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {1 1 0}\nproc-ordinary 0 1 {} {1 1 0}\nproc-try 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]
