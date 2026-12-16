@@ -1,0 +1,17 @@
+running 1 test
+
+thread 'issue2992_ensembles::redirected_dict_replace_does_not_prove_map_keys' (295402) panicked at rust/tcl-lsp-server/tests/e2e/issue2992_ensembles.rs:235:5:
+assertion `left == right` failed: [Object {"range": Object {"start": Object {"line": Number(5), "character": Number(0)}, "end": Object {"line": Number(5), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(6), "character": Number(42)}, "end": Object {"line": Number(6), "character": Number(62)}}, "severity": Number(2), "code": String("W143"), "source": String("tcl-lsp"), "message": String("'::tcl::dict::replace' is a private Tcl implementation namespace; use the public ensemble command instead — e.g. 'dict replace'.")}, Object {"range": Object {"start": Object {"line": Number(9), "character": Number(0)}, "end": Object {"line": Number(9), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(9), "character": Number(12)}, "end": Object {"line": Number(9), "character": Number(17)}}, "severity": Number(2), "code": String("W001"), "source": String("tcl-lsp"), "message": String("Unknown subcommand 'alpha' for 'dict'")}, Object {"range": Object {"start": Object {"line": Number(10), "character": Number(42)}, "end": Object {"line": Number(10), "character": Number(62)}}, "severity": Number(2), "code": String("W143"), "source": String("tcl-lsp"), "message": String("'::tcl::dict::replace' is a private Tcl implementation namespace; use the public ensemble command instead — e.g. 'dict replace'.")}, Object {"range": Object {"start": Object {"line": Number(12), "character": Number(0)}, "end": Object {"line": Number(12), "character": Number(5)}}, "severity": Number(4), "code": String("W302"), "source": String("tcl-lsp"), "message": String("catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result")}, Object {"range": Object {"start": Object {"line": Number(6), "character": Number(63)}, "end": Object {"line": Number(6), "character": Number(69)}}, "severity": Number(3), "code": String("S100"), "source": String("tcl-lsp"), "message": String("variable 'saved' has string intrep but '::tcl::dict::replace' expects dict (argument 1)")}]
+  left: [9]
+ right: [5, 9, 12]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test issue2992_ensembles::redirected_dict_replace_does_not_prove_map_keys ... FAILED
+
+failures:
+
+failures:
+    issue2992_ensembles::redirected_dict_replace_does_not_prove_map_keys
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1881 filtered out; finished in 1.41s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

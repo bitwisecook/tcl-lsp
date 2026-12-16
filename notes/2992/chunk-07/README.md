@@ -131,3 +131,20 @@ additional product controls. [Local gates](review/consolidated-pr/local-gates.tx
 [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) now carries
 `7e136e07a` with the disjoint #3063 sync. Both earlier review threads
 are resolved, and exact-head CI and re-review are in progress.
+
+## Redirected dictionary operation review control
+
+[Review of PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061#discussion_r4951597253)
+found that a literal map can redirect `dict replace` even when the
+`dict` head is the original builtin. The regression at `ade0984f8`
+failed before the fix. Its direct and abbreviated replacement calls
+omitted W001 after the replacement procedure installed a map with only
+`size`. The positive control calls the qualified dictionary implementation
+to install a real new key.
+
+Revision `32eff28c9` checks possible redirects before trusting registry
+dictionary semantics. The setter's value is evaluated against the earlier
+configuration, including when a call contains two map options. All nine
+focused tests pass. All seven native Tcl pins agree on the denied calls
+and on dispatch through the real replacement result.
+[Fail-first and green tests](review/redirected-replace/) · [Native results](review/redirected-replace/native.tsv)

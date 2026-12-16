@@ -1,0 +1,13 @@
+running 9 tests
+test issue2992_ensembles::deferred_dict_map_does_not_hide_ambiguous_subcommand ... ok
+test issue2992_ensembles::dict_map_query_keeps_installed_pairs_c242 ... ok
+test issue2992_ensembles::dict_map_configure_uses_the_visible_builtin ... ok
+test issue2992_ensembles::abbreviated_ensemble_configuration_sets_and_queries_the_dict_map ... ok
+test issue2992_ensembles::dict_map_respects_explicit_ensemble_subcommands ... ok
+test issue2992_ensembles::expanded_ensemble_configuration_expires_dict_map_evidence ... ok
+test issue2992_ensembles::ensemble_parameters_change_dict_map_dispatch ... ok
+test issue2992_ensembles::redirected_dict_replace_does_not_prove_map_keys ... ok
+test issue2992_ensembles::dict_map_update_and_restore_c242 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1873 filtered out; finished in 4.81s
+
