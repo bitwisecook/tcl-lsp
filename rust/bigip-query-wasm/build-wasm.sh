@@ -17,9 +17,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Build the wasm32 query engine and vendor the artifacts into the f5report
-# Python package, so `f5report` can embed a live in-browser query console
-# without needing the wasm toolchain at report-generation time.
+# Build the wasm32 query engine and its JavaScript glue for release packaging.
 #
 # Requires: rustup wasm32-unknown-unknown target, a WASM-capable C compiler
 # (`make ensure-rust-deps` provisions one), wasm-bindgen-cli (matching the
@@ -29,14 +27,20 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../../scripts/dev/wasm-cc-env.sh
 . "$here/../../scripts/dev/wasm-cc-env.sh"
-vendor="$here/../bigip-report-gen/assets"
+dist="$here/dist"
+mkdir -p "$dist"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
 wasm_cc_prepare
-echo "==> cargo build --target wasm32-unknown-unknown --release"
-( cd "$here" && cargo build --target wasm32-unknown-unknown --release )
-wasm="$here/target/wasm32-unknown-unknown/release/bigip_query_wasm.wasm"
+target="${CARGO_TARGET_DIR:-"$here/target"}"
+case "$target" in
+    /*) ;;
+    *) target="$PWD/$target" ;;
+esac
+echo "==> cargo build --locked --target wasm32-unknown-unknown --release"
+( cd "$here" && cargo build --locked --target-dir "$target" --target wasm32-unknown-unknown --release )
+wasm="$target/wasm32-unknown-unknown/release/bigip_query_wasm.wasm"
 
 echo "==> wasm-bindgen (no-modules)"
 wasm-bindgen "$wasm" --out-dir "$out" --target no-modules --no-typescript
@@ -82,8 +86,8 @@ print("    patched")
 PY
 
 echo "==> wasm-opt -Os"
-wasm-opt -Os "$out/bigip_query_wasm_bg.wasm" -o "$vendor/f5query_wasm_bg.wasm"
-cp "$out/bigip_query_wasm.js" "$vendor/f5query_wasm.js"
+wasm-opt -Os "$out/bigip_query_wasm_bg.wasm" -o "$dist/f5query_wasm_bg.wasm"
+cp "$out/bigip_query_wasm.js" "$dist/f5query_wasm.js"
 
-echo "==> vendored:"
-ls -la "$vendor"/f5query_wasm*
+echo "==> generated:"
+ls -la "$dist"/f5query_wasm*
