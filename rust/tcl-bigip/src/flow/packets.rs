@@ -22,6 +22,7 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use indexmap::IndexMap;
+use pcap_parser::pcap::{parse_pcap_frame, parse_pcap_frame_be, parse_pcap_header};
 
 use super::model::{Flow, FlowKey};
 use crate::error::BigipError;
@@ -30,15 +31,6 @@ use crate::f5_trailer::{
 };
 use crate::pcap_remap::{find_ip_offset, ipv6_l4_locator};
 use crate::pcapng::{self, BLOCK_TYPE_EPB, BLOCK_TYPE_IDB, BLOCK_TYPE_SHB};
-
-/// libpcap global-header magics → big-endian flag (we don't need the ns flag).
-fn pcap_magic_big_endian(magic: u32) -> Option<bool> {
-    match magic {
-        0xA1B2_C3D4 | 0xA1B2_3C4D => Some(false), // little-endian on-disk
-        0xD4C3_B2A1 | 0x4D3C_B2A1 => Some(true),  // big-endian on-disk
-        _ => None,
-    }
-}
 
 /// Yield `(linktype, packet_bytes)` for every packet in *data*.
 fn iter_pcap_packets(data: &[u8]) -> Result<Vec<(u16, Vec<u8>)>, BigipError> {
@@ -53,37 +45,26 @@ fn iter_pcap_packets(data: &[u8]) -> Result<Vec<(u16, Vec<u8>)>, BigipError> {
 }
 
 fn iter_libpcap(data: &[u8]) -> Vec<(u16, Vec<u8>)> {
-    let mut out: Vec<(u16, Vec<u8>)> = Vec::new();
-    if data.len() < 24 {
-        return out;
-    }
-    let magic = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
-    let Some(big_endian) = pcap_magic_big_endian(magic) else {
-        // The CLI surfaces an unrecognised magic at the call site as
-        // `error: pcap: unrecognised magic ...`; here a bad magic simply
-        // yields no packets.
-        return out;
+    let Ok((mut remaining, header)) = parse_pcap_header(data) else {
+        return Vec::new();
     };
-    let rd_u32 = |b: &[u8], off: usize| -> u32 {
-        let arr = [b[off], b[off + 1], b[off + 2], b[off + 3]];
-        if big_endian {
-            u32::from_be_bytes(arr)
-        } else {
-            u32::from_le_bytes(arr)
-        }
-    };
-    let linktype = (rd_u32(data, 20) & 0xFFFF) as u16;
-    let mut cursor = 24usize;
-    while cursor + 16 <= data.len() {
-        let incl_len = rd_u32(data, cursor + 8) as usize;
-        let body_start = cursor + 16;
-        if data.len() - body_start < incl_len {
-            return out;
-        }
-        out.push((linktype, data[body_start..body_start + incl_len].to_vec()));
-        cursor = body_start + incl_len;
+    if header.is_modified_format() {
+        return Vec::new();
     }
-    out
+    let linktype =
+        u16::try_from(header.network.0 & 0xFFFF).expect("PCAP link type is masked to 16 bits");
+    let parse_frame = if header.is_bigendian() {
+        parse_pcap_frame_be
+    } else {
+        parse_pcap_frame
+    };
+    let mut packets = Vec::new();
+    // Analysis retains all complete records before a truncated tail.
+    while let Ok((next, packet)) = parse_frame(remaining) {
+        packets.push((linktype, packet.data.to_vec()));
+        remaining = next;
+    }
+    packets
 }
 
 fn iter_pcapng(data: &[u8]) -> Result<Vec<(u16, Vec<u8>)>, BigipError> {
