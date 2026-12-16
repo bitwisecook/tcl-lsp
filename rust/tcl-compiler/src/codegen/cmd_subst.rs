@@ -1177,7 +1177,7 @@ impl CodegenCtx<'_> {
     /// Returns `true` if the pattern matched and the bytecode was
     /// emitted.
     pub fn try_list_expand_concat(&mut self, value: &str) -> bool {
-        if self.plain_command_dispatch {
+        if self.plain_command_dispatch || !self.vm_release().compiles_expanded_list_concat() {
             return false;
         }
         let Some(inner) = value
@@ -1214,9 +1214,11 @@ impl CodegenCtx<'_> {
             return false;
         };
         self.require_command_binding(&binding);
+        let start = self.instructions.len();
         self.load_var(names[0]);
         self.load_var(names[1]);
         self.emit(Op::LIST_CONCAT, vec![]);
+        self.stamp_substitution_error_info(start, value, None, None);
         true
     }
 

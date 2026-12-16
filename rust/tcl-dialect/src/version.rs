@@ -954,6 +954,12 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Tcl 8.6 and later compile two expanded `list` words to `listConcat`.
+    #[must_use]
+    pub const fn compiles_expanded_list_concat(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether an error's `(file "…" line N)` frame marks a path cut at 150
     /// bytes with `...`. 8.4 cuts it silently (`%.150s`, `tclIOUtil.c`).
     #[must_use]
