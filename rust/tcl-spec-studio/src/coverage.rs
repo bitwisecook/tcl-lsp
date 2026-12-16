@@ -518,7 +518,7 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("expected_completion", Surface::Key("expected_completion")),
     f(
         "ordered_caller_scripts",
-        Surface::Excluded("a native resolver selects the caller-frame script sequence"),
+        Surface::Key("ordered_caller_scripts"),
     ),
 ];
 
