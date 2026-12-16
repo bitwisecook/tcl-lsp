@@ -1012,6 +1012,9 @@ pub struct InterpState {
     cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
     /// The frame whose inline exception range consumes an ordinary cancellation.
     cancellation_handler_frame: Cell<Option<usize>>,
+    /// A nested compiled range bypassed its handler and is returning through
+    /// the same bytecode unit, even if it consumed the ordinary cancel flag.
+    skip_inline_handlers: Cell<bool>,
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
     /// The `source` script stack (`info script` — the file being sourced).
@@ -1512,6 +1515,7 @@ impl Interp {
             recursion_limit: Cell::new(RECURSION_LIMIT),
             cancellation: RefCell::default(),
             cancellation_handler_frame: Cell::new(None),
+            skip_inline_handlers: Cell::new(false),
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
             )),
@@ -8001,27 +8005,37 @@ impl Interp {
         body: *mut TclObj,
         literal_if_compiled: Option<bool>,
     ) -> (Code, bool) {
+        let depth = self.cmd_frames.borrow().len();
         let frame = (literal_if_compiled == Some(true)).then(|| {
-            let depth = self.cmd_frames.borrow().len();
             let shares_frame = depth > 0 && self.in_proc() && self.arg_loc(body).is_some();
             depth + usize::from(!shares_frame)
         });
-        let previous = self.cancellation_handler_frame.replace(frame);
+        let enclosing = self.cancellation_handler_frame.replace(frame);
+        let saved_skip = self.skip_inline_handlers.replace(false);
         let code = self.eval_control_body(body);
-        self.cancellation_handler_frame.set(previous);
-        let loop_cancellation =
-            if literal_if_compiled.is_some() && matches!(code, Code::Break | Code::Continue) {
-                self.poll_cancellation()
-            } else {
-                None
-            };
-        if let Some(canceled) = loop_cancellation {
-            return (canceled, true);
+        let nested_skip = self.skip_inline_handlers.replace(saved_skip);
+        self.cancellation_handler_frame.set(enclosing);
+
+        let completion = if literal_if_compiled.is_some() && code != Code::Ok {
+            let loop_cancellation = matches!(code, Code::Break | Code::Continue)
+                .then(|| self.poll_cancellation())
+                .flatten();
+            loop_cancellation.map_or_else(
+                || {
+                    (
+                        code,
+                        nested_skip || self.cancellation.borrow_mut().skip_exception_handler(),
+                    )
+                },
+                |canceled| (canceled, true),
+            )
+        } else {
+            (code, false)
+        };
+        if completion.1 && enclosing == Some(depth) {
+            self.skip_inline_handlers.set(true);
         }
-        let skip_handler = code != Code::Ok
-            && literal_if_compiled.is_some()
-            && self.cancellation.borrow_mut().skip_exception_handler();
-        (code, skip_handler)
+        completion
     }
 
     /// Evaluate an inline **control-command body** (`if`/`while`/`for`/`foreach`/
