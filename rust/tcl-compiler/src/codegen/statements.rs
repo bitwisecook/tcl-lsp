@@ -1074,7 +1074,7 @@ impl CodegenCtx<'_> {
         self.emit_word_from_source(a, braced, None);
     }
 
-    fn emit_word_from_source(&mut self, a: &str, braced: bool, word: Option<&WordExpr>) {
+    pub(super) fn emit_word_from_source(&mut self, a: &str, braced: bool, word: Option<&WordExpr>) {
         if braced {
             self.push_lit_verbatim(a);
         } else if a.contains('\\') && !has_unescaped_subst(a) {

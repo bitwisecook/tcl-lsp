@@ -515,6 +515,7 @@ fn dis_specialises_catch_bodies_list_commands_and_nested_expressions() {
     let source = r"proc caught_value {x} {set rc [catch {set q $x}]}
 proc caught_condition {x} {if {[catch {set q $x}]} {}}
 proc listed_exists {} {list [info exists pub]}
+proc listed_exists_value {} {set y [list [info exists pub]]}
 proc listed {x} {list $x}
 proc indexed {x} {lindex $x 0}
 proc expression_word {x} {puts [expr $x+1]}
@@ -553,9 +554,16 @@ proc expression_braced {x} {puts [expr {$x+1}]}
                 "{dialect}: {body:?}"
             );
         }
-        for name in ["listed", "listed_exists"] {
+        for name in ["listed", "listed_exists", "listed_exists_value"] {
             let body = instructions(name);
             assert!(body.contains(&"list 1"), "{dialect}: {body:?}");
+            if name != "listed" {
+                assert_eq!(
+                    body.iter().any(|op| op.starts_with("existScalar")),
+                    dialect != "tcl8.4",
+                    "{dialect}: {body:?}"
+                );
+            }
         }
         let indexed = instructions("indexed");
         let index_op = if dialect == "tcl8.4" {

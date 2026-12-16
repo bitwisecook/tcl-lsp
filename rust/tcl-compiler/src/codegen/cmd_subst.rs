@@ -1453,14 +1453,9 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[(String, bool)],
     ) -> Option<InlineCodegenHookId> {
-        if self.plain_command_dispatch {
-            return None;
-        }
         let arg_refs: Vec<&str> = args.iter().map(|(arg, _)| arg.as_str()).collect();
-        let resolved =
-            self.registry
-                .resolve_call(cmd, &arg_refs, self.registry.own_surface_query())?;
-        names_builtin(cmd, resolved.spec.name).then_some(resolved.inline_codegen_hook?)
+        self.inline_codegen_resolution(cmd, &arg_refs)
+            .map(|(hook, _)| hook)
     }
 
     /// `args` with the subcommand word of `cmd`, an ensemble, spelt as the
@@ -1550,6 +1545,9 @@ impl CodegenCtx<'_> {
             return None;
         }
         let hook = resolved.inline_codegen_hook?;
+        if hook == InlineCodegenHookId::InfoExists && !self.vm_release().compiles_info_exists() {
+            return None;
+        }
         // As `registry_codegen_hook`: the `alias_of` target's identity, and
         // the claim behind it, where the hook is the target's own; the
         // command's own name otherwise.
@@ -1661,9 +1659,7 @@ impl CodegenCtx<'_> {
         // invoke would discard it.
         match hook {
             InlineCodegenHookId::List if !inline_args.is_empty() => {
-                self.emit_inline_list(&inline_args, |index| {
-                    tokens.and_then(|tokens| tokens.substitution_site(index + 1))
-                });
+                self.emit_inline_list(&inline_args, tokens);
             }
             InlineCodegenHookId::Lindex if inline_args.len() >= 2 => {
                 self.emit_inline_lindex(&inline_args);
@@ -1937,7 +1933,12 @@ impl CodegenCtx<'_> {
                 self.emit_string_is_generic(cmd, &binding, &args[1..]);
             }
             Some((InlineCodegenHookId::List, _)) if !args.is_empty() && !text.contains("{*}") => {
-                self.emit_inline_list(args, |index| sites.get(index + 1).copied().flatten());
+                self.emit_inline_list(
+                    args,
+                    tokens.filter(|tokens| {
+                        tokens.spells(parts.iter().map(|(word, _)| word.as_str()))
+                    }),
+                );
             }
             Some((InlineCodegenHookId::Array, _)) if args.len() >= 2 => {
                 self.emit_inline_array(args);
@@ -2484,14 +2485,14 @@ impl CodegenCtx<'_> {
         );
     }
 
-    fn emit_inline_list(
-        &mut self,
-        args: &[(String, bool)],
-        substitution_site: impl Fn(usize) -> Option<Span>,
-    ) {
+    fn emit_inline_list(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
         self.used_inline_cmd_subst = true;
         for (index, (word, braced)) in args.iter().enumerate() {
-            self.emit_cmd_subst_arg_at(word, *braced, substitution_site(index));
+            if let Some(source) = tokens.and_then(|tokens| tokens.words().get(index + 1)) {
+                self.emit_word_from_source(word, *braced, Some(source));
+            } else {
+                self.emit_cmd_subst_arg(word, *braced);
+            }
         }
         self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
     }

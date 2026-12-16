@@ -943,6 +943,12 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// `info exists` uses an ordinary command invocation in Tcl 8.4.
+    #[must_use]
+    pub const fn compiles_info_exists(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// Does a compiled `tailcall` push the current namespace (`nsCurrent`)
     /// in the command word's place? 9.1's `TclCompileTailcallCmd` does
     /// (`OP(NS_CURRENT)`, `generic/tclCompCmdsSZ.c`); earlier releases push
