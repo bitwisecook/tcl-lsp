@@ -6,6 +6,10 @@ Fresh TclVM and standalone builds at `2ecf049ad298577b935e6de13dbcb55c83ddc4e9` 
 
 The fail-first fixture and native expectations are at `d1b1c1cd9` on [the chunk branch](https://github.com/bitwisecook/tcl-lsp/tree/codex/2.2.8-12-2177/rust/tcl-vm/tests/data/tclsh_parity). The first candidate at `1c222b0f7` matched all 98 file-mode comparisons against the seven pins. The Tcl 9 `case` control compares error identity, stdout and exit status, since the launchers render the stack differently.
 
+The TclVM file and stdin parity suite and the standalone file parity suite passed. Both products also matched all 90 capture-and-replacement rows in the five current pins. [Full runtime results](runtime-candidate.jsonl) [Capture fixture](c63-captures.tcl)
+
+The release-less optimiser previously folded `regsub -start 2147483648 . abc X` to `abc`. On Tcl 8.4–8.6 the same command prints `Xbc`, since the index wraps negative and is reset to zero. The test at `ab9d65635` keeps the oversized operand and still folds `-start 1` to `aXc`. Both release-less and corresponding-release output preserved stdout, stderr and exit status in all 14 native comparisons. [Optimiser fixture](optimiser-offset.tcl) [Before/after results](optimiser-candidate.jsonl)
+
 ## Commands
 
 From the product worktree, set the shell directory to the workspace-local Tcl binaries and run the builds in sequence.

@@ -1,0 +1,5 @@
+puts [regexp -start 2147483648 -indices -inline {} abc]
+puts [regexp -start 5 -indices -inline {} abc]
+puts [list [catch {regsub -start end-1 . abc X} result] $result]
+puts [regsub -start 2147483648 . abc X]
+puts [regsub -start 1 . abc X]
