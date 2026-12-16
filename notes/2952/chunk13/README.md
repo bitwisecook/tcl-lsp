@@ -51,3 +51,7 @@ Refreshed `make rust-check` and `make prep-pr` passed at `ddae38d18`,
 including all 30 smoke tests. [PR #3063](https://github.com/bitwisecook/tcl-lsp/pull/3063)
 opened at `09befec46` after merging `rust` `e48bf4fc3` under Q05.5.
 GitHub CI, review and the clean merge replay remain pending.
+
+Repeat the TclVM comparison with `python3 replay-2952.py /path/to/tclvm
+--reference /path/to/reference-bin`. The reference directory contains the
+five manifest-pinned `tclsh<major.minor>` binaries.

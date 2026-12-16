@@ -57,3 +57,7 @@ and nested index failures. The full local gates and merged replay remain.
 [Focused tests](2958-revised-candidate-tests.log) ·
 [Pinned replay](2958-revised-candidate-replay.txt) ·
 [Fresh CLI probe](2958-revised-candidate-fresh-probe.json)
+
+Repeat the TclVM comparison with `python3 replay-2958.py /path/to/tclvm
+--reference /path/to/reference-bin`. The reference directory contains the
+five manifest-pinned `tclsh<major.minor>` binaries.
