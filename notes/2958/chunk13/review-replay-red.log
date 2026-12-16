@@ -1,0 +1,72 @@
+Tcl 8.4 catch-rebind
+0 ORIGINAL
+0 ORIGINAL
+Tcl 8.4 list-entry
+NEW
+NEW
+Tcl 8.5 catch-rebind
+0 NEW
+0 ORIGINAL
+Tcl 8.5 list-entry
+NEW
+X
+Tcl 8.6 catch-rebind
+0 NEW
+0 ORIGINAL
+Tcl 8.6 list-entry
+X
+X
+Tcl 8.6 list-yield
+PAUSE
+preRESUMEpost
+cannot yield: C stack busy
+    while executing
+"yield PAUSE"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"coroutine co p"
+    invoked from within
+"puts [coroutine co p]"
+    (file "tmp/chunk-13/2958-list-yield.tcl" line 2)
+Tcl 9.0 catch-rebind
+0 NEW
+0 ORIGINAL
+Tcl 9.0 list-entry
+X
+X
+Tcl 9.0 list-yield
+PAUSE
+preRESUMEpost
+cannot yield: C stack busy
+    while executing
+"yield PAUSE"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"coroutine co p"
+    invoked from within
+"puts [coroutine co p]"
+    (file "tmp/chunk-13/2958-list-yield.tcl" line 2)
+Tcl 9.1 catch-rebind
+0 NEW
+0 ORIGINAL
+Tcl 9.1 list-entry
+X
+X
+Tcl 9.1 list-yield
+PAUSE
+preRESUMEpost
+cannot yield: C stack busy
+    while executing
+"yield PAUSE"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"coroutine co p"
+    invoked from within
+"puts [coroutine co p]"
+    (file "tmp/chunk-13/2958-list-yield.tcl" line 2)

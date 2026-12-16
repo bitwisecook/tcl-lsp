@@ -53,3 +53,14 @@ another. Concurrent load rose from 4.9 to 7.0 against a four-CPU quota. The
 wall-clock comparison does not establish a speed change. A review follow-up
 at `432cb3ff6` retains Jim's lenient binding decoding and adds a guard test.
 [Benchmark transcript](p51-initial-bench.txt) · [Workload](chunk13_try_compile.rs)
+
+At `432cb3ff6` the registry typed-arm check, all 23 compiler control-flow
+unit tests including Jim's binding-count guard, and all 112 TclVM control
+cases passed. The final benchmark ran five interleaved pairs per release
+and mode. The Tcl 9.1 ordinary workload's paired process-CPU median was
+6.67% lower, and all five pairs were lower. Every other workload had
+pairs in both directions. The ordinary medians were 15.71% higher in Tcl
+8.6 and 21.18% higher in Tcl 9.0. Inline medians were 3.71% higher in 8.6,
+1.60% lower in 9.0, and 3.46% lower in 9.1. Concurrent builds and the spread
+across pairs limit the comparison. The reduction in parsing is structural.
+[Final measurements](p51-final-bench.txt)

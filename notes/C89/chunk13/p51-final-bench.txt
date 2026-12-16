@@ -1,0 +1,66 @@
+pair=1 baseline cpu_ms=984.060 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1217.912
+pair=1 candidate cpu_ms=1392.940 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=628.195
+pair=2 candidate cpu_ms=668.499 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=694.472
+pair=2 baseline cpu_ms=1305.315 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1588.473
+pair=3 baseline cpu_ms=665.907 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1124.119
+pair=3 candidate cpu_ms=944.184 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1586.172
+pair=4 candidate cpu_ms=704.436 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=922.099
+pair=4 baseline cpu_ms=1157.854 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1186.957
+pair=5 baseline cpu_ms=1185.151 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=2284.141
+pair=5 candidate cpu_ms=1371.297 tcl8.6 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=2845.223
+tcl8.6 ordinary paired_cpu_change_pct median=+15.71 min=-48.79 max=+41.79
+pair=1 baseline cpu_ms=3271.640 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=5813.129
+pair=1 candidate cpu_ms=2970.068 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3519.474
+pair=2 candidate cpu_ms=2878.443 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=5201.497
+pair=2 baseline cpu_ms=2178.243 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2783.496
+pair=3 baseline cpu_ms=2111.012 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2322.953
+pair=3 candidate cpu_ms=2534.725 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4276.856
+pair=4 candidate cpu_ms=2158.183 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3447.548
+pair=4 baseline cpu_ms=2249.462 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4032.600
+pair=5 baseline cpu_ms=2662.485 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4633.443
+pair=5 candidate cpu_ms=2761.337 tcl8.6 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=5844.571
+tcl8.6 inline paired_cpu_change_pct median=+3.71 min=-9.22 max=+32.15
+pair=1 baseline cpu_ms=812.603 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1540.545
+pair=1 candidate cpu_ms=661.995 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=898.539
+pair=2 candidate cpu_ms=849.919 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=842.261
+pair=2 baseline cpu_ms=686.711 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=652.212
+pair=3 baseline cpu_ms=785.659 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=781.037
+pair=3 candidate cpu_ms=952.076 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=605.613
+pair=4 candidate cpu_ms=636.223 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=608.261
+pair=4 baseline cpu_ms=997.554 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1281.121
+pair=5 baseline cpu_ms=440.471 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=739.146
+pair=5 candidate cpu_ms=696.366 tcl9.0 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=1360.007
+tcl9.0 ordinary paired_cpu_change_pct median=+21.18 min=-36.22 max=+58.10
+pair=1 baseline cpu_ms=2442.456 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4820.139
+pair=1 candidate cpu_ms=2180.048 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4467.697
+pair=2 candidate cpu_ms=2232.143 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3137.907
+pair=2 baseline cpu_ms=2327.216 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3463.690
+pair=3 baseline cpu_ms=2091.372 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2425.168
+pair=3 candidate cpu_ms=2095.066 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3668.993
+pair=4 candidate cpu_ms=2169.311 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4117.092
+pair=4 baseline cpu_ms=1998.802 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3354.298
+pair=5 baseline cpu_ms=1274.143 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2733.220
+pair=5 candidate cpu_ms=1253.698 tcl9.0 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2498.819
+tcl9.0 inline paired_cpu_change_pct median=-1.60 min=-10.74 max=+8.53
+pair=1 baseline cpu_ms=442.796 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=991.441
+pair=1 candidate cpu_ms=413.251 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=725.493
+pair=2 candidate cpu_ms=412.138 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=682.815
+pair=2 baseline cpu_ms=472.134 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=780.242
+pair=3 baseline cpu_ms=404.528 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=377.288
+pair=3 candidate cpu_ms=400.098 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=403.683
+pair=4 candidate cpu_ms=400.080 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=431.116
+pair=4 baseline cpu_ms=436.801 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=516.619
+pair=5 baseline cpu_ms=401.176 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=358.901
+pair=5 candidate cpu_ms=398.473 tcl9.1 ordinary commands=30 compiles=15 guarded=30 beginCatch=0 wall_ms=376.254
+tcl9.1 ordinary paired_cpu_change_pct median=-6.67 min=-12.71 max=-0.67
+pair=1 baseline cpu_ms=1418.275 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2025.307
+pair=1 candidate cpu_ms=1164.218 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=1285.159
+pair=2 candidate cpu_ms=1738.309 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=1959.536
+pair=2 baseline cpu_ms=2157.736 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=2240.881
+pair=3 baseline cpu_ms=2084.447 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3017.314
+pair=3 candidate cpu_ms=2322.037 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3740.181
+pair=4 candidate cpu_ms=2481.466 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3607.781
+pair=4 baseline cpu_ms=2548.724 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=4277.334
+pair=5 baseline cpu_ms=2329.805 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3235.184
+pair=5 candidate cpu_ms=2249.307 tcl9.1 inline commands=30 compiles=15 guarded=0 beginCatch=90 wall_ms=3154.052
+tcl9.1 inline paired_cpu_change_pct median=-3.46 min=-19.44 max=+11.40

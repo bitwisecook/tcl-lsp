@@ -28,3 +28,13 @@ expression substitutions use `exprStk` and the read-trace rebind control
 now agrees. A fresh TclVM matched all ten pinned runtime runs for stdout,
 stderr and exit status. `tcl_probe.py diag --require-fresh --show-suppressed`
 succeeded for all five dialected CLI checks. [Product candidate](product-candidate.txt)
+
+Independent review found four regressions in the first candidate. The
+catch body can see `set` rebound before its typed local store. A composite
+list argument can yield across its command substitution. Tcl 8.5 looks
+up a non-procedure `list` after its arguments have run. Dynamic and nested
+index failures carry `TCL VALUE INDEX`. The preceding candidate returned
+`0 ORIGINAL`, rejected the coroutine with `cannot yield: C stack busy`,
+returned `X` for an 8.5 command whose new implementation returns `NEW`,
+and lost the index error code. It also chose an immediate for `end` and
+`-1` in Tcl 8.5. [Pinned runtime differences](review-replay-red.log)
