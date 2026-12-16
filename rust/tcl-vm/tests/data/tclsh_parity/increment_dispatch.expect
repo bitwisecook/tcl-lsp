@@ -1,0 +1,70 @@
+==== 8.4 file ====
+direct -8
+read 0
+dynamic 0
+trace 0
+compiled -8 -8 -8 0
+operands {1 {integer value too large to represent} 1} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "2.5"} 1}
+==== 8.4 stdin ====
+direct -8
+read -8
+dynamic 0
+trace 0
+compiled -8 -8 -8 0
+operands {1 {integer value too large to represent} 1} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "2.5"} 1}
+==== 8.5 file ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 8.5 stdin ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 8.6 file ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 8.6 stdin ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled 9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 9.0 file ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 9.0 stdin ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 9.1 file ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
+==== 9.1 stdin ====
+direct 9223372036854775808
+read 9223372036854775808
+dynamic 9223372036854775808
+trace 9223372036854775808
+compiled -9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808
+operands {0 100000000000000000004} {1 {expected integer but got "x"} 0} {1 {expected integer but got "abc"} 1} {1 {expected integer but got "x"} 0}
