@@ -56,6 +56,8 @@ definite writes in the surrounding CFG. Dynamic script text widens the
 script's existence state. The clause grammar supplies handler-local bindings.
 Conditional bindings and unresolved aliases widen the affected place.
 An opaque write widens the frame after its eager words have been read.
+An immediate caller-frame body without an execution plan also widens the
+frame, once the invocation's eager words and by-name operands have been read.
 The walk reuses the expression owner's edge facts for a positioned, trusted
 existence query about one local. A command that may change dispatch ends that
 proof. A literal list-loop body runs only when a list is nonempty. The walk
