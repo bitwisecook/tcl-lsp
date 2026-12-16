@@ -1,0 +1,6 @@
+running 3 tests
+test diagnostics::namespace_ensemble_configure_genuinely_unknown_tk_subcommand_still_fires_w001_end_to_end ... ok
+test diagnostics::namespace_ensemble_configure_splice_onto_tk_suppresses_w001_end_to_end ... ok
+test definition::tk_ensemble_configure_splice_resolves_to_the_real_target_not_a_decoy ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1882 filtered out; finished in 0.80s

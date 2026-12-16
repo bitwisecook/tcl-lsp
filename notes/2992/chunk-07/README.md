@@ -186,3 +186,10 @@ operation reached through the default map. Both LSP regressions failed at
 follow-up `3d78d9ae8` checks the positioned backing binding and the
 configure option before trusting the ensemble invocation.
 [Fail-first tests](review/backing-prefix/fail-first.txt) · [Disabled-prefix Tcl replay](review/backing-prefix/prefix-native.tsv) · [Rebound-backing Tcl replay](review/backing-prefix/backing-native.tsv)
+
+Clippy flagged the number of booleans in the dispatch state. The public
+revision `3cccd14af2b8402e9a30c9f190e3425a2ce59d2d` represents a map write
+and its proven keys together. Both local gates passed, including all 30
+Rust smokes. All twelve focused cases, three Tk integration controls and
+sixteen fresh CLI/settled LSP pairs passed on that revision.
+[Local gates](review/backing-prefix/local-gates.txt) · [Exact replay](review/backing-prefix/key-state-final-exact.txt) · [Control replay](review/backing-prefix/key-state-final-controls.txt) · [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49891580992)
