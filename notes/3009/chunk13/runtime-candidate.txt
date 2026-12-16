@@ -1,0 +1,239 @@
+c129-return-error.tcl Tcl 8.4 native=0 product=0 MATCH
+k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    while executing
+"expr {$n/0}"
+    (procedure "d" line 1)
+    invoked from within
+"d 1"
+c129-return-error.tcl Tcl 8.5 native=0 product=0 MATCH
+k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    while executing
+"expr {$n/0}"
+    (procedure "d" line 1)
+    invoked from within
+"d 1"
+c129-return-error.tcl Tcl 8.6 native=0 product=0 MATCH
+k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    while executing
+"expr {$n/0}"
+    (procedure "d" line 1)
+    invoked from within
+"d 1"
+c129-return-error.tcl Tcl 9.0 native=0 product=0 MATCH
+k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    while executing
+"expr {$n/0}"
+    (procedure "d" line 1)
+    invoked from within
+"d 1"
+c129-return-error.tcl Tcl 9.1 native=0 product=0 MATCH
+k 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+{d 1} 1 {divide by zero} {ARITH DIVZERO {divide by zero}}
+divide by zero
+    while executing
+"expr {$n/0}"
+    (procedure "d" line 1)
+    invoked from within
+"d 1"
+c133-earlier-word-format.tcl Tcl 8.4 native=0 product=0 MATCH
+2
+c133-earlier-word-format.tcl Tcl 8.5 native=0 product=0 MATCH
+hijack
+c133-earlier-word-format.tcl Tcl 8.6 native=0 product=0 MATCH
+hijack
+c133-earlier-word-format.tcl Tcl 9.0 native=0 product=0 MATCH
+hijack
+c133-earlier-word-format.tcl Tcl 9.1 native=0 product=0 MATCH
+hijack
+c133-earlier-word-value.tcl Tcl 8.4 native=0 product=0 MATCH
+{} 2
+c133-earlier-word-value.tcl Tcl 8.5 native=0 product=0 MATCH
+{} hijack
+c133-earlier-word-value.tcl Tcl 8.6 native=0 product=0 MATCH
+{} hijack
+c133-earlier-word-value.tcl Tcl 9.0 native=0 product=0 MATCH
+{} hijack
+c133-earlier-word-value.tcl Tcl 9.1 native=0 product=0 MATCH
+{} hijack
+c133-read-trace-put.tcl Tcl 8.4 native=0 product=0 MATCH
+TRACE
+0 2
+c133-read-trace-put.tcl Tcl 8.5 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-put.tcl Tcl 8.6 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-put.tcl Tcl 9.0 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-put.tcl Tcl 9.1 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-stringcat.tcl Tcl 8.4 native=1 product=1 MATCH
+TRACE
+c133-read-trace-stringcat.tcl Tcl 8.5 native=1 product=1 MATCH
+TRACE
+c133-read-trace-stringcat.tcl Tcl 8.6 native=0 product=0 MATCH
+TRACE
+0hijack
+c133-read-trace-stringcat.tcl Tcl 9.0 native=0 product=0 MATCH
+TRACE
+0hijack
+c133-read-trace-stringcat.tcl Tcl 9.1 native=0 product=0 MATCH
+TRACE
+0hijack
+c133-read-trace-value.tcl Tcl 8.4 native=0 product=0 MATCH
+TRACE
+0 2
+c133-read-trace-value.tcl Tcl 8.5 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-value.tcl Tcl 8.6 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-value.tcl Tcl 9.0 native=0 product=0 MATCH
+TRACE
+0 hijack
+c133-read-trace-value.tcl Tcl 9.1 native=0 product=0 MATCH
+TRACE
+0 hijack
+c166-eval-in-proc.tcl Tcl 8.4 native=0 product=0 MATCH
+y=2
+y=R
+done
+c166-eval-in-proc.tcl Tcl 8.5 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-in-proc.tcl Tcl 8.6 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-in-proc.tcl Tcl 9.0 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-in-proc.tcl Tcl 9.1 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-top-level.tcl Tcl 8.4 native=0 product=0 MATCH
+y=2
+y=R
+done
+c166-eval-top-level.tcl Tcl 8.5 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-top-level.tcl Tcl 8.6 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-top-level.tcl Tcl 9.0 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-eval-top-level.tcl Tcl 9.1 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-procedure.tcl Tcl 8.4 native=0 product=0 MATCH
+y=2
+y=2
+done
+c166-procedure.tcl Tcl 8.5 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-procedure.tcl Tcl 8.6 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-procedure.tcl Tcl 9.0 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-procedure.tcl Tcl 9.1 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level-while.tcl Tcl 8.4 native=0 product=0 MATCH
+y=2
+y=R
+done
+c166-top-level-while.tcl Tcl 8.5 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level-while.tcl Tcl 8.6 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level-while.tcl Tcl 9.0 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level-while.tcl Tcl 9.1 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level.tcl Tcl 8.4 native=0 product=0 MATCH
+y=2
+y=R
+done
+c166-top-level.tcl Tcl 8.5 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level.tcl Tcl 8.6 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level.tcl Tcl 9.0 native=0 product=0 MATCH
+y=R
+y=R
+done
+c166-top-level.tcl Tcl 9.1 native=0 product=0 MATCH
+y=R
+y=R
+done
+55/55 matched

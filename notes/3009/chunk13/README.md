@@ -38,3 +38,19 @@ compile-debug trace. [Native layout and runtime summary](summary.txt)
 [Product red test](3009-product-regressions-red.log) ·
 [Runtime baseline receipts](3009-runtime-baseline.txt) ·
 [Layout witnesses](layout.tcl)
+
+## Candidate replay
+
+Fresh `tcl` and `tclvm` binaries at `7d6776834` matched all 55 native
+executions for folded and dynamic expression errors, nested command replay
+and retained argument values, and foreach and while continuation. Each
+comparison checked stdout, stderr and process exit status. Tcl 8.4 still
+runs the original bindings for its release. Tcl 8.5–9.1 execute the
+replacement binding after one trace, and both while iterations complete.
+[Candidate executions](runtime-candidate.txt)
+
+All 114 CLI, compiler corpus and VM tests passed on that candidate. An
+existing Tcl 9.1 layout regression keeps the now-deterministic generated
+fore​ach labels stable across process launches. The rerun of the Rust gate
+uses `71e7e0d88`, which moves the blank-next predicate out of `lower_for`
+to satisfy Clippy's function-length limit.
