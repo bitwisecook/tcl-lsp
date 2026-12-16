@@ -2719,9 +2719,8 @@ impl Vm {
     }
 
     pub(crate) fn finish_cancellation(&mut self) {
-        self.pending
-            .cancellation
-            .finish_evaluation(self.pending.evaluation_depth);
+        let remaining_depth = self.pending.evaluation_depth;
+        self.pending.cancellation.finish_evaluation(remaining_depth);
     }
 
     pub(crate) fn poll_cancellation(&mut self) -> Option<Completion<Value>> {
