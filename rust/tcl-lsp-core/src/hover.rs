@@ -351,27 +351,9 @@ fn command_declaration_hover_at(
     if let Some(proc_def) = crate::definition::proc_declaration_at(analysis, cursor_offset) {
         return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
-    let namespace = crate::definition::namespace_context_at(
-        &analysis.global_scope,
-        cursor_offset,
-        &analysis.namespace_overrides,
-    );
-    let called_hover = |proc_def: &ProcDef| {
-        let renamed = crate::definition::renamed_procedure_name(
-            analysis,
-            &namespace,
-            word,
-            cursor_offset,
-            proc_def,
-        );
-        Hover::markdown(proc_hover_text_named(
-            proc_def,
-            renamed.as_deref().unwrap_or(&proc_def.qualified_name),
-        ))
-    };
     if let Some(proc_def) = crate::definition::resolved_indirect_head_proc(analysis, cursor_offset)
     {
-        return Some(called_hover(proc_def));
+        return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
     let invocation = crate::definition::invocation_head_at(analysis, cursor_offset)?;
     if let Some(qualified) = invocation.resolved_qualified_name.as_deref()
@@ -388,6 +370,21 @@ fn command_declaration_hover_at(
         }
         return Some(Hover::markdown(format!("**Alias** \u{2192} `{target}`")));
     }
+    let namespace = crate::definition::namespace_context_at(
+        &analysis.global_scope,
+        cursor_offset,
+        &analysis.namespace_overrides,
+    );
+    if let Some((name, proc_def)) = crate::definition::renamed_procedure_at(
+        analysis,
+        source,
+        &namespace,
+        word,
+        cursor_offset,
+        ctx,
+    ) {
+        return Some(Hover::markdown(proc_hover_text_named(proc_def, &name)));
+    }
     let proc_def = crate::definition::resolve_called_proc(
         analysis,
         source,
@@ -396,7 +393,7 @@ fn command_declaration_hover_at(
         cursor_offset,
         ctx,
     )?;
-    Some(called_hover(proc_def))
+    Some(Hover::markdown(proc_hover_text(proc_def)))
 }
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the
@@ -4701,7 +4698,7 @@ rename ::n::fmt2 {}
         );
         for (line, character) in [(5, 25), (6, 9)] {
             let after = hover(source, line, character, &analysis, None)
-                .expect("hover on the renamed procedure");
+                .unwrap_or_else(|| panic!("no hover on the renamed procedure at {line}:{character}"));
             assert!(
                 after.value.contains("proc ::n::fmt2 {args}"),
                 "{line}:{character}: {}",

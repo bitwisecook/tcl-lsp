@@ -523,7 +523,15 @@ fn indirect_definition_target(
     cursor_off: u32,
     word: &str,
 ) -> Option<tcl_lexer::Span> {
-    let hop = command_indirection(analysis, word, cursor_off)?;
+    let Some(hop) = command_indirection(analysis, word, cursor_off) else {
+        let namespace = namespace_context_at(
+            &analysis.global_scope,
+            cursor_off,
+            &analysis.namespace_overrides,
+        );
+        return renamed_procedure_at(analysis, source, &namespace, word, cursor_off, ctx)
+            .map(|(_, proc_def)| proc_def.name_span);
+    };
     let registry = crate::registry_for_dialect(&analysis.dialect);
     if let Some(proc_def) = resolve_called_proc(
         analysis,
@@ -1883,48 +1891,61 @@ fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: 
         .any(|&at| indirection::in_effect(analysis, at, cursor_off))
 }
 
-/// The name `word` reaches `proc_def` under at `call_off` when an in-effect
-/// `rename` moved the procedure there, or `None` when the call names the
-/// procedure's own declaration. After `rename ::n::format ::n::fmt2`, a
-/// `fmt2` in `n` runs the procedure as `::n::fmt2`.
-pub(crate) fn renamed_procedure_name(
+/// The procedure a call of `word` in `namespace` runs through an in-effect
+/// `rename`, with the name it runs under. After `rename ::n::format
+/// ::n::fmt2`, a `fmt2` in `n` runs the `::n::format` declaration as
+/// `::n::fmt2`. The renamed command is looked up as Tcl does: the first
+/// candidate that holds a command decides.
+pub(crate) fn renamed_procedure_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+    ctx: CallResolution<'_>,
+) -> Option<(String, &'a tcl_compiler::analyser::ProcDef)> {
+    let (name, hop) = namespaced_rename_hop(analysis, namespace, word, call_off)?;
+    let registry = crate::registry_for_dialect(&analysis.dialect);
+    let proc_def = resolve_called_proc(
+        analysis,
+        source,
+        "::",
+        &hop.target,
+        call_off,
+        ctx.with_registry(registry),
+    )?;
+    let captured = analysis
+        .proc_def_in_effect_at(&proc_def.qualified_name, hop.resolve_at)
+        .unwrap_or(proc_def);
+    Some((name, captured))
+}
+
+/// The rename destination `word` names from `namespace` at `call_off`, and
+/// the chain it starts.
+fn namespaced_rename_hop(
     analysis: &AnalysisResult,
     namespace: &str,
     word: &str,
     call_off: u32,
-    proc_def: &tcl_compiler::analyser::ProcDef,
-) -> Option<String> {
-    let declared = tcl_syntax::naming::normalise_qualified_name(&proc_def.qualified_name);
+) -> Option<(String, indirection::Indirection)> {
     let path = analysis
         .namespace_paths
         .get(namespace)
         .map_or(&[][..], Vec::as_slice);
-    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
-        .into_iter()
-        .map(|candidate| tcl_syntax::naming::normalise_qualified_name(&candidate))
-        .find(|key| {
-            *key != declared
-                && analysis
-                    .rename_offsets
-                    .get(key)
-                    .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
-                && rename_chain_reaches(analysis, key, &declared)
-        })
-}
-
-/// Whether following `renamed_commands` back from `name` reaches `declared`.
-fn rename_chain_reaches(analysis: &AnalysisResult, name: &str, declared: &str) -> bool {
-    let mut current = name.to_owned();
-    for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
-        let Some(old) = analysis.renamed_commands.get(&current) else {
-            return false;
-        };
-        current = tcl_syntax::naming::normalise_qualified_name(old);
-        if current == declared {
-            return true;
+    for candidate in tcl_syntax::naming::command_resolution_candidates(namespace, path, word) {
+        let key = tcl_syntax::naming::normalise_qualified_name(&candidate);
+        if analysis
+            .rename_offsets
+            .get(&key)
+            .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
+        {
+            return command_indirection(analysis, &key, call_off).map(|hop| (key, hop));
+        }
+        if analysis.all_procs.contains_key(&key) {
+            return None;
         }
     }
-    false
+    None
 }
 
 /// What a `namespace import` makes of a qualified command name at a call.
