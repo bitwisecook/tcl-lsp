@@ -3463,6 +3463,30 @@ fn invocation_may_select_evaluated_body(facts: &tcl_registry::InvocationFacts) -
     ) || (!facts.arg_roles_complete && !facts.traits.contains(tcl_registry::Traits::DEFERS_BODY))
 }
 
+pub(crate) fn may_establish_alias_trace(
+    transition: &StateTransition,
+    traits: tcl_registry::Traits,
+) -> bool {
+    use tcl_registry::{TraceTarget, TraceTransition};
+
+    match transition {
+        StateTransition::Trace(TraceTransition::Add {
+            target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
+            ..
+        }) => true,
+        StateTransition::Widen(widening) => {
+            widening
+                .domains
+                .contains(&StateTransitionDomain::ExecutionTraces)
+                || (traits.contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
+                    && widening
+                        .domains
+                        .contains(&StateTransitionDomain::VariableTraces))
+        }
+        _ => false,
+    }
+}
+
 fn apply_declared_binding_transitions(
     facts: &tcl_registry::InvocationFacts,
     bindings: &mut ModuleCommandBindings,
@@ -3486,28 +3510,9 @@ fn apply_declared_binding_transitions(
             if from.literal().is_none_or(|from| bindings.may_be_unbound(from, namespace)))
     });
     for fact in transitions.facts() {
-        use tcl_registry::{TraceTarget, TraceTransition};
-
         if let Some(trace) = alias_trace
             && !trace.get()
-            && match &fact.transition {
-                StateTransition::Trace(TraceTransition::Add {
-                    target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
-                    ..
-                }) => true,
-                StateTransition::Widen(widening) => {
-                    widening
-                        .domains
-                        .contains(&StateTransitionDomain::ExecutionTraces)
-                        || (facts
-                            .traits
-                            .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
-                            && widening
-                                .domains
-                                .contains(&StateTransitionDomain::VariableTraces))
-                }
-                _ => false,
-            }
+            && may_establish_alias_trace(&fact.transition, facts.traits)
         {
             trace.set(true);
         }

@@ -111,6 +111,17 @@ fn loop_selected_caller_writes_keep_opaque_actuals_2960() {
     assert_eq!(w210(&empty), HashSet::from(["x".to_owned()]));
 }
 
+#[test]
+fn loop_selected_caller_writes_use_the_first_formal_binding_2960() {
+    let helper =
+        "proc init {names names value} {foreach name $names {upvar $name cell; set cell $value}}";
+    let bound = format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $first}}\n");
+    let missing =
+        format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $second}}\n");
+    assert!(w210(&bound).is_empty());
+    assert_eq!(w210(&missing), HashSet::from(["second".to_owned()]));
+}
+
 // A proc that upvar-writes a by-name out-parameter.
 
 /// The ticklecharts `setdef` / `estruct` shape: `upvar 1 $name local` plus a

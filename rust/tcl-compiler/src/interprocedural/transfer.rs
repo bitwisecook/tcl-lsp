@@ -248,6 +248,7 @@ pub(crate) struct ModuleProcedures<'a> {
     procedures: &'a HashMap<String, crate::ir::Procedure>,
     redefined: &'a HashSet<String>,
     mutations: &'a ModuleCommandMutations,
+    has_body_units: bool,
     projection: &'a ProcBindingTrustProjection,
     word_rules: WordValueRules,
     /// The finished summaries, by qualified name.
@@ -367,6 +368,12 @@ impl<'a> ModuleProcedures<'a> {
         .then_some(self.mutations)
     }
 
+    pub(crate) fn top_level_is_trace_free(&self) -> bool {
+        self.procedures.is_empty()
+            && !self.has_body_units
+            && !self.mutations.alias_write_may_be_traced()
+    }
+
     /// The module's procedures with their summaries computed: a procedure
     /// whose summary needs a lattice run only at the deep tier, where its
     /// existence rung runs.
@@ -380,6 +387,7 @@ impl<'a> ModuleProcedures<'a> {
             procedures: &inputs.ir.procedures,
             redefined: &inputs.ir.redefined_procedures,
             mutations: inputs.mutations,
+            has_body_units: !inputs.ir.body_units.is_empty(),
             projection: inputs.projection,
             word_rules: WordValueRules::of_dialect_name(inputs.ir.dialect.as_deref()),
             summaries: RefCell::new(HashMap::new()),
@@ -414,6 +422,7 @@ impl<'a> ModuleProcedures<'a> {
             procedures: &cu.ir_module.procedures,
             redefined: &cu.ir_module.redefined_procedures,
             mutations: &cu.command_mutations,
+            has_body_units: !cu.body_units.is_empty() || !cu.methods.is_empty(),
             projection: &cu.caller_scope.proc_binding_trust,
             word_rules: WordValueRules::of_dialect_name(cu.ir_module.dialect.as_deref()),
             summaries: RefCell::new(cu.transfers.0.clone()),

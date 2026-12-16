@@ -1,8 +1,8 @@
 # W210 read verdict: one decision per read
 
 W210 warns that a read may find its variable absent. W213 warns that an
-`unset` without `-nocomplain` may find no variable to destroy. Both are one
-question about one read, and one function answers it:
+`unset` without `-nocomplain` may find no variable to destroy.
+For reads represented in the CFG, both use
 `Analyser::read_verdict` in
 `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs`.
 
@@ -37,6 +37,34 @@ read the chains record and every name a `return` value reads, puts each to
 the verdict, and anchors the diagnostics: W210 once per variable at its
 earliest statement read, else at its first `return` read; W213 at each
 destroying read.
+
+## Caller-frame scripts
+
+The registry can select an ordered script sequence for a resolved
+invocation. The tcltest spec supplies the setup, body and cleanup positions
+for its positional and option forms. The option form uses the last occurrence
+of each phase. The analyser resolves imported and qualified names through
+the positioned command binding.
+
+`ordered_scripts` starts from the caller's existence facts at the call site.
+It follows eager words before the scripts, the body after normal setup
+completion, and cleanup from the states that reach it. Each reported read
+carries its source span. The emitter includes these reads in the same W210
+selection as CFG reads, replacing the collapsed uses at the projected call.
+The host can skip a test, so writes inside the scripts do not become
+definite writes in the surrounding CFG. Dynamic script text widens the
+script's existence state. The clause grammar supplies handler-local bindings.
+Conditional bindings and unresolved aliases widen the affected place.
+An opaque write widens the frame after its eager words have been read.
+The walk reuses the expression owner's edge facts for a positioned, trusted
+existence query about one local. A command that may change dispatch ends that
+proof. A literal list-loop body runs only when a list is nonempty. The walk
+applies a conditional loop's true edge at body entry and its false edge to
+the skipped-entry route. Reachable breaks carry their own existence facts.
+An isolated top-level script can omit the normal successor of a direct
+continuation loop when the lexical termination check proves repetition.
+This proof also requires trace absence from the module and the selected
+scripts. Another test host or a cleanup phase leaves trace presence unknown.
 
 ## The rules, in order
 

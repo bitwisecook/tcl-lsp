@@ -2706,6 +2706,319 @@ mod undescribed_script_word_bindings_no_false_w210 {
         }
     }
 
+    #[test]
+    fn a_tcltest_list_loop_retains_early_exit_and_empty_controls() {
+        for (items, body) in [
+            ("{}", "puts $unreachable; set last $it"),
+            ("{1 2 3}", "break; set last $it"),
+            ("{1 2 3}", "if {$it} {set last $it}"),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test one {{a test}} -body {{\n\
+                 foreach it {items} {{{body}}}\n\
+                 list $last\n}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), 1, "{src}: {warnings:?}");
+            assert!(warnings[0].0.contains("last"), "{src}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_body_reads_follow_positioned_existence_guards() {
+        for (setup, body, expected) in [
+            (
+                "",
+                "if {[info exists absent]} {list $absent} else {set absent 1}",
+                0,
+            ),
+            (
+                "",
+                "if {![::info exists absent]} {set absent 1} else {list $absent}",
+                0,
+            ),
+            ("", "if {![info exists absent]} {list $absent}", 1),
+            (
+                "rename ::info ::oldinfo\nproc ::info {args} {return 1}",
+                "if {[info exists absent]} {list $absent}",
+                1,
+            ),
+            (
+                "",
+                "rename ::info ::oldinfo; proc ::info {args} {return 1}; if {[info exists absent]} {list $absent}",
+                1,
+            ),
+        ] {
+            let src = format!(
+                "package require tcltest\n{setup}\n\
+                 ::tcltest::test guarded {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+            assert!(
+                warnings.iter().all(|(m, _, _)| m.contains("absent")),
+                "{src}: {warnings:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn tcltest_uses_literal_condition_values() {
+        for (body, expected) in [
+            ("if 0 {list $absent}; return ok", 0),
+            ("if 1 {set found 1}; list $found", 0),
+            ("if 0 {set found 1}; list $found", 1),
+            ("if 1 {list $absent}", 1),
+        ] {
+            let source = format!(
+                "package require tcltest\n::tcltest::test literal {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&source, D, "W210");
+            assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_widens_computed_writes_after_eager_reads() {
+        for (body, expected) in [
+            ("set key k; set a($key) 1; list $a(k)", 0),
+            ("set key k; list $a(k); set a($key) 1", 1),
+        ] {
+            let src = format!(
+                "package require tcltest\n::tcltest::test computed {{}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_dictionary_bindings_without_key_facts_stay_unknown() {
+        for (dictionary, early, expected) in [
+            ("{k 1}", "", 0),
+            ("{other 1}", "", 0),
+            ("{k 1}", "list $item", 1),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test dict-bound {{}} -body {{\n\
+                     set d {dictionary}\n\
+                     {early}\n\
+                     dict update d k item {{list $item}}\n}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_does_not_treat_unresolved_aliases_as_unset() {
+        for (body, expected) in [
+            ("set ::known 1; upvar #0 ::known linked; list $linked", 0),
+            ("list $linked; upvar #0 ::known linked", 1),
+        ] {
+            let src =
+                format!("package require tcltest\n::tcltest::test linked {{}} -body {{{body}}}\n");
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_guards_the_zero_iteration_route() {
+        for (commands, expected) in [("set found 1", 0), ("break; set found 1", 1)] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test guarded {{}} -body {{\n\
+                     while {{![info exists found]}} {{{commands}}}\n\
+                     list $found\n}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_loop_reads_follow_the_entry_guard() {
+        for head in ["test", "::tcltest::test"] {
+            for (body, expected) in [
+                ("while {[info exists x]} {list $x; break}", 0),
+                ("for {} {[info exists x]} {} {list $x; break}", 0),
+                ("while {![info exists x]} {list $x; break}", 1),
+                (
+                    "set x 1; while {[info exists x]} {unset x; list $x; break}",
+                    1,
+                ),
+            ] {
+                let src = format!(
+                    "package require tcltest\nnamespace import ::tcltest::test\n\
+                     {head} guard {{}} -body {{{body}}}\n"
+                );
+                let warnings = of_code(&src, D, "W210");
+                assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+                assert!(
+                    warnings
+                        .iter()
+                        .all(|(message, _, _)| message.contains("'x'")),
+                    "{src}: {warnings:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn tcltest_reads_after_a_loop_require_a_reachable_exit() {
+        for (completion, w210, w241) in [("continue", 0, 1), ("break", 1, 0)] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test looping {{}} -body {{while {{1}} {{{completion}}}; list $x}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), w210, "{src}: {warnings:?}");
+            assert_eq!(count(&src, D, "W241"), w241, "{src}");
+        }
+    }
+
+    #[test]
+    fn tcltest_keeps_a_break_reached_on_a_later_iteration() {
+        let src = "proc stop {} {return -code break}\n\
+                   package require tcltest\n\
+                   ::tcltest::test looping {} -body {\n\
+                       unset -nocomplain first\n\
+                       while {1} {if {[info exists first]} {stop}; set first 1}\n\
+                       list $missing\n\
+                   }\n";
+        let warnings = of_code(src, D, "W210");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].0.contains("'missing'"), "{warnings:?}");
+    }
+
+    #[test]
+    fn tcltest_keeps_a_break_returned_by_an_execution_trace() {
+        let src = "package require tcltest\n\
+                   ::tcltest::test traced {} -setup {\n\
+                       set ::n 0\n\
+                       trace add execution continue enter {apply {{cmd op} {\n\
+                           if {[incr ::n] == 2} {return -code break}\n\
+                       }}}\n\
+                   } -body {\n\
+                       while {1} {continue}; list $missing\n\
+                   }\n";
+        let warnings = of_code(src, D, "W210");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].0.contains("'missing'"), "{warnings:?}");
+    }
+
+    #[test]
+    fn tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test() {
+        let src = "package require tcltest\n\
+                   ::tcltest::test install {} -body {\n\
+                       set ::n 0\n\
+                       trace add execution continue enter {apply {{cmd op} {\n\
+                           if {[incr ::n] == 2} {return -code break}\n\
+                       }}}\n\
+                   }\n\
+                   ::tcltest::test later {} -body {while {1} {continue}; list $missing}\n";
+        let warnings = of_code(src, D, "W210");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].0.contains("'missing'"), "{warnings:?}");
+    }
+
+    #[test]
+    fn tcltest_scripts_keep_bindings_on_selected_control_paths() {
+        for (body, expected) in [
+            (
+                "foreach item {1 2} {set found $item; break}; list $found",
+                0,
+            ),
+            (
+                "foreach item {1 2} {set found $item; continue}; list $found",
+                0,
+            ),
+            (
+                "foreach item {1 2} {break; set found $item}; list $found",
+                1,
+            ),
+            (
+                "try {error fail} on error {} {set found 1} finally {list $found}",
+                0,
+            ),
+            (
+                "try {set unused 1} on error {} {set found 1} finally {list $found}",
+                1,
+            ),
+            (
+                "switch -- x x {set found 1} default {set found 2}; list $found",
+                0,
+            ),
+            (
+                "switch -- x {x {set found 1} default {set found 2}}; list $found",
+                0,
+            ),
+            ("switch -- x x {list $found} default {set found 2}", 1),
+            ("switch -- x y {list $found} default {set found 2}", 0),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test path {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+            assert!(
+                warnings.iter().all(|(m, _, _)| m.contains("found")),
+                "{src}: {warnings:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn tcltest_reports_reads_around_uncertain_dispatch() {
+        for (body, name) in [
+            ("switch $missing {default {}}", "missing"),
+            (
+                "set selector a; switch $selector {default {}}; list $missing",
+                "missing",
+            ),
+            (
+                "rename error saved_error; proc error args {return ok}; \
+                 try {error fail} on error {} {set handled 1} finally {list $handled}",
+                "handled",
+            ),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test path {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), 1, "{src}: {warnings:?}");
+            assert!(warnings[0].0.contains(name), "{src}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn tcltest_keeps_initial_loop_entry_and_opaque_caller_scripts() {
+        for (body, expected) in [
+            ("while {1} {set found 1; break}; list $found", 0),
+            ("while {0} {set found 1}; list $found", 1),
+            ("while {1} {break; set found 1}; list $found", 1),
+            ("for {} {1} {} {set found 1; break}; list $found", 0),
+            ("eval {set found} 1; list $found", 0),
+            ("list $found; eval {set found} 1", 1),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test path {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+            assert!(
+                warnings.iter().all(|(m, _, _)| m.contains("found")),
+                "{src}: {warnings:?}"
+            );
+        }
+    }
+
     /// The control: a name the word never binds is still a read of this
     /// frame, because an unknown command may `uplevel` the script.
     #[test]
