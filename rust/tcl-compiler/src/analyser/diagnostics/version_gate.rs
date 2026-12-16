@@ -1032,7 +1032,10 @@ impl Analyser {
     /// `None` = no floor is resolvable (an unpinned package required without
     /// a version, or a permissive profile with no core version) — the
     /// standing "no version known ⇒ do not gate" case.
-    fn axis_floor(&self, axis: VersionGateAxis) -> Option<(String, String)> {
+    pub(in crate::analyser) fn axis_floor(
+        &self,
+        axis: VersionGateAxis,
+    ) -> Option<(String, String)> {
         match axis {
             VersionGateAxis::Package(package) => {
                 self.package_version_floor(package).map(|(floor, source)| {
