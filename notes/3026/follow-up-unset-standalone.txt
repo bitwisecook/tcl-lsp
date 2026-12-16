@@ -1,0 +1,3 @@
+explicit 1 {can't unset "explicit(shell)": no such variable} {} {{unset recordUnset}}
+search 1 {couldn't find search "s-1-explicit"}
+whole {} 0

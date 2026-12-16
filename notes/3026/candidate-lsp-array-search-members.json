@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-worktrees/3026/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:14:02Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/codegen/cmd_subst.rs",
+    "newest_source_mtime": "2026-12-16T19:08:59Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/scratch/tcl-lsp-11/controls",
+  "file": "array-search-members.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}
