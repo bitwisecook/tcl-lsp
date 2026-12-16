@@ -1357,13 +1357,11 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
 /// Each row is `(catalogue name, what the sources actually say)`. Two
 /// kinds live here:
 ///
-/// - **Namespace prefixes.** `tcl::chan`, `tcl::transform`,
-///   `fileutil::magic`, `grammar::me`, `page::util`, `page::util::norm`,
-///   `bench::out` and `pt` are the *common prefix* of a family of real
-///   packages (`tcl::chan::fifo` 1.1, `fileutil::magic::rt` 3.1, …), not
-///   packages themselves. A `package require tcl::chan` fails; the
-///   catalogue nonetheless files those commands under the prefix, so
-///   W120 currently nags for a require that cannot be written.
+/// - **Namespace prefixes.** `grammar::me`, `page::util`,
+///   `page::util::norm`, `bench::out` and `pt` prefix families of real
+///   packages such as `bench::out::text` and `pt::ast`. Tcl has no package
+///   declaration for those prefixes. The catalogue still files some commands
+///   under the prefixes, so W120 can suggest an unavailable package.
 /// - **Documentation identities.** `pt_export_api` and `pt_import_api`
 ///   are doctools *manpage* names for plugin interfaces
 ///   (`pt/pt_to_api.man`, `pt/pt_from_api.man`), never `package provide`d
