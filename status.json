@@ -2233,8 +2233,8 @@
     "note": "Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. Queued for engine parity. [Repro](notes/2936/controls/interp-cancel-control.tcl) 2026-12-16 chunk 10: red at b35ac2a91 on fresh 2ecf049ad. Candidate 0e3be977e matches Tcl 8.6.18, 9.0.5 and 9.1.0 in 24 fresh runtime comparisons. Both engines still refuse on 8.4.20 and 8.5.19. Candidate on codex/2.2.8-10-3027, local gates pending. [Receipt](notes/3027/README.md)"
   },
   "3029": {
-    "status": "reproduced",
-    "note": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. Queued for engine parity. [Repro](notes/2936/controls/default-bgerror-control.tcl)"
+    "status": "behaviour verified",
+    "note": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. Queued for engine parity. [Repro](notes/2936/controls/default-bgerror-control.tcl) 2026-12-16 chunk 10: red at 439e41bb3 on fresh 2ecf049ad. Candidate ab9984f6b passes all 19 focused tests and matches 28 of 30 pinned executions. The remaining two preserve Tcl 8.4 refusal and legacy delivery with the existing shorter option lists. Candidate on codex/2.2.8-10-3029, local gates pending. [Receipt](notes/3029/README.md)"
   },
   "3039": {
     "status": "reproduced",

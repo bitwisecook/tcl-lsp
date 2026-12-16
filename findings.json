@@ -2076,9 +2076,9 @@
   {
     "key": "C235",
     "github_issue": 3029,
-    "status": "reproduced",
+    "status": "behaviour verified",
     "title": "Match Tcl background-error delivery for default and custom handlers",
-    "evidence": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. [Repro](notes/2936/controls/default-bgerror-control.tcl)"
+    "evidence": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. [Repro](notes/2936/controls/default-bgerror-control.tcl) 2026-12-16 chunk 10: red at 439e41bb3 on fresh 2ecf049ad. Candidate ab9984f6b passes all 19 focused tests and matches 28 of 30 pinned executions. The remaining two preserve Tcl 8.4 refusal and legacy delivery with the existing shorter option lists. Candidate on codex/2.2.8-10-3029, local gates pending. [Receipt](notes/3029/README.md)"
   },
   {
     "key": "C236",

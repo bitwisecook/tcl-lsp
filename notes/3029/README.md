@@ -1,0 +1,34 @@
+# #3029 / C235 background-error delivery
+
+The [reported control](../2936/controls/default-bgerror-control.tcl) failed on fresh builds from `2ecf049ad298577b935e6de13dbcb55c83ddc4e9`. On Tcl 8.5–9.1 TclVM returned the default prefix and called the legacy procedure, but omitted the second event with a configured handler. The standalone runtime returned an empty default prefix and omitted the first event. Both fail-first tests at `439e41bb3` failed at the expected callback assertions. The standalone build used the pinned Tcl 9.0.5 libtommath sources.
+
+The candidate at `ab9984f6b` schedules reports as an internal idle event, keeps the event's return options, and delivers each report through the handler selected at delivery time. The default handler publishes the error globals and calls `bgerror` with the message. Custom prefixes receive the message and return-options value. The Tcl 8.4 control continues to call the legacy procedure.
+
+## Candidate execution comparisons
+
+The fresh binaries ran the [reported control](../2936/controls/default-bgerror-control.tcl), [prefix/options and child controls](bgerror-variants.tcl), and [idle ordering control](bgerror-idle.tcl) against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Of 30 comparisons, 28 matched byte for byte, including stderr and exit status. The remaining two are the Tcl 8.4 exact report, where each runtime gives its pre-existing shorter invalid-option list, then prints the same `default-delivery {{default first}}` with exit 0 and empty stderr.
+
+The report prints this on 8.5–9.1.
+
+```text
+default-query 0 ::tcl::Bgerror
+default-delivery {{default first}}
+custom-query record
+custom-delivery {{default first} {custom second 1}}
+```
+
+All 15 focused TclVM event tests and all four focused standalone event tests passed on the candidate.
+
+## Replay
+
+From the product worktree, use the reference binaries from `make ensure-tcl-deps`. Confirm each shell's `info patchlevel` before using it. Build the product binaries with an isolated target directory and the same pinned libtommath sources.
+
+```sh
+source scripts/dev/agent-build-env.sh
+cargo build --locked -p tcl-vm-cli --bin tclvm
+TCL_TOMMATH_DIR="$PWD/tmp/tcl9.0.5/libtommath" \
+    cargo build --locked --manifest-path runtime/rust/Cargo.toml --example run_script
+tclsh9.0 "$fixture"
+"$CARGO_TARGET_DIR/debug/tclvm" --tcl-version 9.0 "$fixture"
+"$CARGO_TARGET_DIR/debug/examples/run_script" --quiet --tcl-version 9.0 "$fixture"
+```
