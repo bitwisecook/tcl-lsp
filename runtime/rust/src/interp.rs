@@ -3312,7 +3312,7 @@ impl Interp {
     pub(crate) fn codegen_activation_leave(&mut self, code: Code) {
         let depth = self.eval_depth.get().saturating_sub(1);
         self.eval_depth.set(depth);
-        self.cancellation.borrow_mut().finish_evaluation(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         self.finish_outermost_eval(code);
     }
 
@@ -8062,7 +8062,7 @@ impl Interp {
         self.proc_body.set(outer_proc_body);
         let depth = self.eval_depth.get() - 1;
         self.eval_depth.set(depth);
-        self.cancellation.borrow_mut().finish_evaluation(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         last
     }
 
@@ -8974,7 +8974,7 @@ impl Interp {
         };
         self.cancellation
             .borrow_mut()
-            .finish_evaluation(self.eval_depth.get());
+            .finish_evaluation(self.eval_depth.get() == 0);
         self.charge_result(code)
     }
 

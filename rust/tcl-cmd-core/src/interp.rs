@@ -106,8 +106,8 @@ impl Cancellation {
     }
 
     /// Clear cancellation when an evaluation that started finishes at depth zero.
-    pub fn finish_evaluation(&mut self, remaining_depth: usize) {
-        if remaining_depth == 0 {
+    pub fn finish_evaluation(&mut self, returned_to_idle: bool) {
+        if returned_to_idle {
             self.reset();
         }
     }
