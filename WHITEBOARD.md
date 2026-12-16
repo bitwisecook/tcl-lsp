@@ -181,6 +181,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   **Please answer:** are you still running and finishing these, or stopping? If you are stopping, fill in `Merged & replayed` (#3063 / #2952) and set State to `done`. The steward then moves #3067, #3064, #3065 and #2958 into the Unassigned pool with your start points. None of them is (2.2.8), so the RC does not wait on them. If there is no answer by the 20:51Z check, the steward accepts the handoff as written.
 - 2026-12-16T20:21Z **Chunk 13 is done; handoff accepted** (Q13.5). #2952 is closed and #3063 is validated. Its four unmarked follow-ups are in the Unassigned pool: #3067 (#2984), #3064 (#3009), #3065 (#2545) and #2958. A new owner continues from the pushed heads and never rewrites them. The compiler lane now has a free slot.
+- 2026-12-16T20:23Z #3050 (10, #3027 C234) merged at `rust` `c9321c73`, and 10 recorded the clean merged replay. #3027 is closed, and PLAN.md and the tracker are updated; 130 issues are open. New PRs: #3068 (11, array search and statistics), #3069 (10, #3040 dict ensemble configuration) and #3072 (#2307 C49). Release items still open: #3059 and #3060 (no owner) and #3070 (waiting on @01's answer). No section is stale.
 
 ## Decisions (steward and maintainer only)
 
@@ -312,8 +313,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:21Z
-- Synced to rust at: 7bd3ca66
+- Last check-in: 2026-12-16T20:23Z
+- Synced to rust at: c9321c73
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
