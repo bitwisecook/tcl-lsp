@@ -1223,6 +1223,7 @@ impl Analyser {
     pub(super) fn check_inline_definition_word_count(
         &mut self,
         cmd_name: &str,
+        at: u32,
         (args, arg_tokens): (&[String], &[Token]),
         expanded: &[bool],
     ) {
@@ -1233,7 +1234,7 @@ impl Analyser {
             .resolve_analyser_hook(cmd_name, args)
             .and_then(TclOoDefinitionSide::for_hook)
             .or_else(|| {
-                self.defines_positional_tcloo_class(cmd_name)
+                self.defines_positional_tcloo_class(cmd_name, at)
                     .then_some(TclOoDefinitionSide::Class)
             })
         else {

@@ -4793,7 +4793,7 @@ impl Analyser {
                     })
                     .map(|resolved| resolved.hook)
                     .or_else(|| {
-                        self.defines_positional_tcloo_class(seg.name())
+                        self.defines_positional_tcloo_class(seg.name(), seg.span.start())
                             .then_some(Hook::OoDefine)
                     })?;
                 Some((seg.clone(), hook))
