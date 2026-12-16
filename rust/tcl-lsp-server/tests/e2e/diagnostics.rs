@@ -198,6 +198,32 @@ fn w140_marks_interpreter_paths_inside_command_substitutions_2911() {
 }
 
 #[test]
+fn w140_preserves_child_interpreters_after_protected_substitutions_2911() {
+    let mut lsp = Lsp::tcl();
+    for (source, expected) in [
+        (
+            "set arr(child) ok; puts [list $arr([interp create child])]; \
+             puts [interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "interp create child; set code [catch {interp delete missing child}]; \
+             puts [interp eval child {set x 1}]",
+            &[],
+        ),
+        (
+            "interp create child; set code [catch {interp delete child missing}]; \
+             puts [interp eval child {set x 1}]",
+            &[((0, 87), (0, 92))],
+        ),
+    ] {
+        let diagnostics = lsp.open_ready(&unique_uri("tcl"), source);
+        let ranges: Vec<_> = with_code(&diagnostics, "W140").iter().map(diag_range).collect();
+        assert_eq!(ranges, expected, "{source}");
+    }
+}
+
+#[test]
 fn e208_marks_the_invalid_regex_fragment_in_utf16() {
     let src = r#"regexp {é😀hello(abc} input
 regexp "before\[after" input

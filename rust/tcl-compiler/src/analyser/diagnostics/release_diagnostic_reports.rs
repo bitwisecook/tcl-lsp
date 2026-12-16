@@ -892,6 +892,71 @@ fn w140_checks_the_cell_removed_before_a_protected_read_2911() {
     assert!(w140_lines(present).is_empty(), "{present}");
 }
 
+#[test]
+fn w140_visits_array_index_substitutions_before_the_read_2911() {
+    for (source, expected) in [
+        (
+            "set arr(child) ok; puts [list $arr([interp create child])]; \
+             puts [interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "set arr(other) ok; catch {puts [list $arr([interp create child])]}; \
+             puts [interp eval child {set x 1}]",
+            &[],
+        ),
+        (
+            "interp create child; set arr() ok; catch {puts [list $arr([interp delete child])]}; \
+             puts [interp eval child {set x 1}]",
+            &[1],
+        ),
+        (
+            r#"interp create child; catch {list "$arr([interp delete child])"}; puts [interp eval child {set x 1}]"#,
+            &[1],
+        ),
+        (
+            r#"interp create child; catch {list "$arr($missing[interp delete child])"}; puts [interp eval child {set x 1}]"#,
+            &[],
+        ),
+        (
+            "interp create child; catch {puts [list $arr($nested([interp delete child]))]}; \
+             puts [interp eval child {set x 1}]",
+            &[1],
+        ),
+        (
+            "interp create child; catch {puts [list $arr($nested(k)[interp delete child])]}; \
+             puts [interp eval child {set x 1}]",
+            &[],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_requires_earlier_delete_targets_to_complete_2911() {
+    for (setup, targets, expected) in [
+        ("", "missing child", &[][..]),
+        ("interp create other;", "other other child", &[]),
+        ("if {0} {interp create other};", "other child", &[]),
+        ("interp create other;", "other child", &[1]),
+        ("if {1} {interp create other};", "other child", &[1]),
+        ("", "child missing", &[1]),
+        ("", "{} child", &[]),
+        (
+            "interp create other; if {[llength $argv]} {interp delete other};",
+            "other child",
+            &[],
+        ),
+    ] {
+        let source = format!(
+            "interp create child; {setup} set code [catch {{interp delete {targets}}}]; \
+             puts [interp eval child {{set x 1}}]"
+        );
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]
