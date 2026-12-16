@@ -2233,5 +2233,47 @@
     "status": "reproduced",
     "title": "Literal value-position `[incr a(k)]` compiles to `incrScalarImm` on a local named `a(k)`, C Tcl uses `incrArrayImm`",
     "evidence": "Bytecode only; `info locals`, `upvar 0 a(k)`, `unset a` and a missing element all match. Found by the steward's independent chunk 13 validation on clean `rust` `8fd3a919`; present on the pre-#3063 first parent too. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+  },
+  {
+    "key": "C258",
+    "github_issue": 3073,
+    "status": "reproduced",
+    "title": "`interp cancel -unwind` of an idle child is used up by the first eval; C 8.6–9.1 keep it in force",
+    "evidence": "`interp create c; interp cancel -unwind c` then three `c eval`s: C fails all three with `eval unwound`; TclVM and standalone fail only the first. New behaviour since #3050 (the option was refused before). Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  {
+    "key": "C259",
+    "github_issue": 3074,
+    "status": "reproduced",
+    "title": "Standalone runtime: a child's background error loses its `while executing` errorInfo frame",
+    "evidence": "`interp create c; c eval {after 0 {error x}}; update`. Path added by #3054; TclVM matches C. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  {
+    "key": "C260",
+    "github_issue": 3074,
+    "status": "reproduced",
+    "title": "Both runtimes: \"error in background error handler\" report omits the handler-call frame",
+    "evidence": "`proc h {m o} {error boom}; interp bgerror {} h; after 0 {error first}; update`: C includes `invoked from within \"h first {…}\"`. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  {
+    "key": "C261",
+    "github_issue": 3074,
+    "status": "reproduced",
+    "title": "Both runtimes drop queued background reports after the handler deletes its interp; C prints \"attempt to call eval in deleted interpreter\"",
+    "evidence": "stderr only, low severity; fixture bg06. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  {
+    "key": "C262",
+    "github_issue": 3074,
+    "status": "reproduced",
+    "title": "TclVM child command lacks the `bgerror` subcommand",
+    "evidence": "`interp create c; c bgerror` is refused as a bad option. Predates #3054; related to #2275. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  {
+    "key": "C263",
+    "github_issue": 3074,
+    "status": "reproduced",
+    "title": "Non-error completion codes from `after` scripts are not reported in either runtime",
+    "evidence": "`after 0 {break}; update`: C reports `invoked \"break\" outside of a loop`. Predates #3054. Found by the steward's independent chunk 10 validation on clean `rust` `c9321c73`. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
   }
 ]

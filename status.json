@@ -2272,5 +2272,15 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent chunk 13 validation of #3063 on `rust` `8fd3a919`. TclVM `incr` parity gaps that predate #3063 (the first-parent build shows the same): C253 Tcl 8.4 top-level 32-bit wrap, C254 Tcl 8.6 errorCode `TCL VALUE INTEGER`, C255 Tcl 8.4 errorInfo for a literal missing array element, C256 Tcl 8.4 invalid-octal suffix, C257 literal `[incr a(k)]` bytecode (`incrScalarImm` vs `incrArrayImm`). Unmarked for 2.2.8. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+  },
+  "3073": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent chunk 10 validation of #3050 on `rust` `c9321c73`. C258. Also notes two pre-existing gaps (parent -errorinfo frame; 8.4/8.5 refusal errorCode). [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+  },
+  "3074": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent chunk 10 validation of #3054 on `rust` `c9321c73`. C259–C263. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
   }
 }
