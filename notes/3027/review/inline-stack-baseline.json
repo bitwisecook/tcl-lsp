@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "inline 0 1 {0 0 1 1 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 0 1 {0 0 1 1 0}\nnested-try 0 1 {0 0 1 1 1}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "inline 0 1 {0 0 1 1 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 0 1 {0 0 1 1 0}\nnested-try 0 1 {0 0 1 1 1}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "inline 0 1 {0 0 1 1 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 0 1 {0 0 1 1 0}\nnested-try 0 1 {0 0 1 1 1}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "inline 0 1 {0 0 1 1 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 0 {1 1 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 0 1 {0 0 1 1 0}\nnested-try 0 1 {0 0 1 1 1}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "tmp/chunk-10/interp_cancel_inline_stack.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "inline 1 original {0 0 0 0 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 1 original {0 0 0 0 0}\nnested-try 1 original {0 0 0 0 0}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "inline 0 1 {0 0 1 1 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 1 {0 0 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 0 1 {0 0 1 1 0}\nnested-try 0 1 {0 0 1 1 1}\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "inline 0 1 {0 0 1 1 0}\nseparate-proc 0 1 {0 0 1 1 0}\nseparate-eval 0 0 {1 1 1 1 0}\nouter-invoked 0 1 {0 0 1 1 0}\nloop 0 1 {0 0 1 1 0}\nnested-try 0 1 {0 0 1 1 1}\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]
