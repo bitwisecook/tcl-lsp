@@ -6532,6 +6532,33 @@ fn same_frame_alias_word_order_end_to_end_2658() {
     assert!(on_line(&diags, "W210").contains(&4), "{:?}", codes(&diags));
 }
 
+#[test]
+fn computed_trace_subcommands_guard_same_frame_alias_proof_2658() {
+    let mut lsp = Lsp::tcl();
+    for registration in [
+        "trace $operation execution set leave clear_target",
+        "list [trace $operation execution set leave clear_target]",
+        "interp alias {} installTrace {} trace\ninstallTrace $operation execution set leave clear_target",
+        "interp alias {} installTrace {} trace\nlist [installTrace $operation execution set leave clear_target]",
+    ] {
+        let src = format!(
+            "proc clear_target {{args}} {{upvar 1 target target; unset -nocomplain target}}\n\
+             set operation add\n{registration}\n\
+             proc p {{}} {{\n    upvar 0 target alias\n    puts [list [set alias 7] $target]\n}}\np\n"
+        );
+        let read_line = src
+            .lines()
+            .position(|line| line.contains("$target"))
+            .unwrap();
+        let diags = lsp.open_ready(&unique_uri("tcl"), &src);
+        assert!(
+            on_line(&diags, "W210").contains(&i64::try_from(read_line).unwrap()),
+            "{src}: {:?}",
+            codes(&diags)
+        );
+    }
+}
+
 /// A helper whose caller-frame script spells the one name it writes
 /// (`uplevel 1 [list set from 1]`) may set `from` in its caller and nothing
 /// else, so a read of a name nobody sets after the call is still one before
