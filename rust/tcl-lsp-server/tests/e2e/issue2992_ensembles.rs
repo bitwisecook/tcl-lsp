@@ -138,3 +138,27 @@ catch {dict beta sample}
         .collect();
     assert_eq!(unknown, [6, 8, 12], "{diag:?}");
 }
+
+#[test]
+fn expanded_ensemble_configuration_expires_dict_map_evidence() {
+    let source = r"proc ::value {key} { return $key }
+set saved [namespace ensemble configure ::dict -map]
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+dict alpha sample
+namespace ensemble configure ::dict -map $saved {*}{}
+catch {dict alpha sample}
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+dict alpha sample
+set options [list -map $saved]
+namespace ensemble configure ::dict {*}$options
+catch {dict alpha sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [5, 10], "{diag:?}");
+}
