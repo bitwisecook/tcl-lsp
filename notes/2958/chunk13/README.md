@@ -19,3 +19,12 @@ A read trace rebinds `expr` after it was entered. Pinned Tcl uses the initial
 binding once. Baseline TclVM 8.5–9.1 switches to the replacement on the
 first call. Tcl 8.4 keeps the initial binding on both calls. [Native layouts](normalized.txt)
 [Runtime witnesses](replay.txt) · [Product red test](product-red.log)
+
+Candidate `247489ebb` passed 15 CLI tests and both compiler corpora. The
+catch bodies store their existing local slots directly. Both statement and
+value `list` forms preserve the inner `info exists` decision, and the index
+form uses the release's stack or immediate instruction. Unbraced one-word
+expression substitutions use `exprStk` and the read-trace rebind control
+now agrees. A fresh TclVM matched all ten pinned runtime runs for stdout,
+stderr and exit status. `tcl_probe.py diag --require-fresh --show-suppressed`
+succeeded for all five dialected CLI checks. [Product candidate](product-candidate.txt)

@@ -1,0 +1,112 @@
+release-availability Tcl 8.4 native=0 vm=0 MATCH
+8.4 1 {invalid command name "try"} no no
+release-availability Tcl 8.5 native=0 vm=0 MATCH
+8.5 1 {invalid command name "try"} no no
+release-availability Tcl 8.6 native=0 vm=0 MATCH
+8.6 0 yes yes yes
+release-availability Tcl 9.0 native=0 vm=0 MATCH
+9.0 0 yes yes yes
+release-availability Tcl 9.1 native=0 vm=0 MATCH
+9.1 0 yes yes yes
+c89-finally-guards Tcl 8.6 native=0 vm=0 MATCH
+malformed_on 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+malformed_trap 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+finally_ok 1 body 1 {BODY CODE} {}
+finally_error 1 cleanup 1 {FINAL CODE} {BODY CODE}
+c89-finally-guards Tcl 9.0 native=0 vm=0 MATCH
+malformed_on 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+malformed_trap 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+finally_ok 1 body 1 {BODY CODE} {}
+finally_error 1 cleanup 1 {FINAL CODE} {BODY CODE}
+c89-finally-guards Tcl 9.1 native=0 vm=0 MATCH
+malformed_on 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+malformed_trap 1 {unmatched open brace in list} 0 {TCL VALUE LIST BRACE} {}
+finally_ok 1 body 1 {BODY CODE} {}
+finally_error 1 cleanup 1 {FINAL CODE} {BODY CODE}
+validation-order Tcl 8.6 native=0 vm=0 DIFFER
+--- tclsh/stdout
++++ tclvm/stdout
+@@ -1,12 +1,12 @@
+ bad-on-vs-later-type 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-vs-later-trap-pattern 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+-good-on-vs-later-type 1 {bad handler type "bad_clause": must be finally, on, or trap} no no no {TCL LOOKUP INDEX {handler type} bad_clause}
+-bad-trap-pattern-vs-bad-vars 1 bad\ prefix\ 'PREFIX\ \{rest':\ must\ be\ a\ list no no no {TCL OPERATION TRY TRAP EXNFORMAT}
+-bad-on-code-vs-bad-vars 1 {bad completion code "unknown_code": must be ok, error, return, break, continue, or an integer} no no no {TCL RESULT ILLEGAL_CODE}
++good-on-vs-later-type 1 {bad handler type "bad_clause": must be finally, on, or trap} no no no NONE
++bad-trap-pattern-vs-bad-vars 1 bad\ prefix\ 'PREFIX\ \{rest':\ must\ be\ a\ list no no no NONE
++bad-on-code-vs-bad-vars 1 {bad completion code "unknown_code": must be ok, error, return, break, continue, or an integer} no no no NONE
+ bad-trap-unmatched 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-unmatched 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-fallthrough 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+-good-on-fallthrough 1 {last non-finally clause must not have a body of "-"} no no no {TCL OPERATION TRY BADFALLTHROUGH}
++good-on-fallthrough 1 {last non-finally clause must not have a body of "-"} no no no NONE
+ empty-names-control 0 {0 0} yes yes yes {}
+ one-name-control 0 {body 0} yes yes yes {}
+ two-names-control 0 {body {BODY CODE}} yes yes yes {}
+validation-order Tcl 9.0 native=0 vm=0 DIFFER
+--- tclsh/stdout
++++ tclvm/stdout
+@@ -1,12 +1,12 @@
+ bad-on-vs-later-type 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-vs-later-trap-pattern 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+-good-on-vs-later-type 1 {bad handler type "bad_clause": must be finally, on, or trap} no no no {TCL LOOKUP INDEX {handler type} bad_clause}
+-bad-trap-pattern-vs-bad-vars 1 bad\ prefix\ 'PREFIX\ \{rest':\ must\ be\ a\ list no no no {TCL OPERATION TRY TRAP EXNFORMAT}
+-bad-on-code-vs-bad-vars 1 {bad completion code "unknown_code": must be ok, error, return, break, continue, or an integer} no no no {TCL RESULT ILLEGAL_CODE}
++good-on-vs-later-type 1 {bad handler type "bad_clause": must be finally, on, or trap} no no no NONE
++bad-trap-pattern-vs-bad-vars 1 bad\ prefix\ 'PREFIX\ \{rest':\ must\ be\ a\ list no no no NONE
++bad-on-code-vs-bad-vars 1 {bad completion code "unknown_code": must be ok, error, return, break, continue, or an integer} no no no NONE
+ bad-trap-unmatched 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-unmatched 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-fallthrough 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+-good-on-fallthrough 1 {last non-finally clause must not have a body of "-"} no no no {TCL OPERATION TRY BADFALLTHROUGH}
++good-on-fallthrough 1 {last non-finally clause must not have a body of "-"} no no no NONE
+ empty-names-control 0 {0 0} yes yes yes {}
+ one-name-control 0 {body 0} yes yes yes {}
+ two-names-control 0 {body {BODY CODE}} yes yes yes {}
+validation-order Tcl 9.1 native=0 vm=0 DIFFER
+--- tclsh/stdout
++++ tclvm/stdout
+@@ -1,12 +1,12 @@
+ bad-on-vs-later-type 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-vs-later-trap-pattern 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+-good-on-vs-later-type 1 {bad handler type "bad_clause": must be finally, on, or trap} no no no {TCL LOOKUP INDEX {handler type} bad_clause}
+-bad-trap-pattern-vs-bad-vars 1 bad\ prefix\ 'PREFIX\ \{rest':\ must\ be\ a\ list no no no {TCL OPERATION TRY TRAP EXNFORMAT}
+-bad-on-code-vs-bad-vars 1 {bad completion code "unknown_code": must be ok, error, return, break, continue, or an integer} no no no {TCL RESULT ILLEGAL_CODE}
++good-on-vs-later-type 1 {bad handler type "bad_clause": must be finally, on, or trap} no no no NONE
++bad-trap-pattern-vs-bad-vars 1 bad\ prefix\ 'PREFIX\ \{rest':\ must\ be\ a\ list no no no NONE
++bad-on-code-vs-bad-vars 1 {bad completion code "unknown_code": must be ok, error, return, break, continue, or an integer} no no no NONE
+ bad-trap-unmatched 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-unmatched 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+ bad-on-fallthrough 1 {unmatched open brace in list} no no no {TCL VALUE LIST BRACE}
+-good-on-fallthrough 1 {last non-finally clause must not have a body of "-"} no no no {TCL OPERATION TRY BADFALLTHROUGH}
++good-on-fallthrough 1 {last non-finally clause must not have a body of "-"} no no no NONE
+ empty-names-control 0 {0 0} yes yes yes {}
+ one-name-control 0 {body 0} yes yes yes {}
+ two-names-control 0 {body {BODY CODE}} yes yes yes {}
+c89-test-first Tcl 8.6 native=0 vm=0 MATCH
+1 {unmatched open brace in list} no
+2 boom yes
+malformed_on 1 {unmatched open brace in list} no 0 {TCL VALUE LIST BRACE}
+malformed_unselected 1 {unmatched open brace in list} no 0
+malformed_trap 1 {unmatched open brace in list} no 0 no
+trap_finally_control 0 {boom 0} yes 0 yes
+over_two_control 0 {boom 0} yes 0
+malformed_literal 1 {unmatched open brace in list} no 0
+c89-test-first Tcl 9.0 native=0 vm=0 MATCH
+1 {unmatched open brace in list} no
+2 boom yes
+malformed_on 1 {unmatched open brace in list} no 0 {TCL VALUE LIST BRACE}
+malformed_unselected 1 {unmatched open brace in list} no 0
+malformed_trap 1 {unmatched open brace in list} no 0 no
+trap_finally_control 0 {boom 0} yes 0 yes
+over_two_control 0 {boom 0} yes 0
+malformed_literal 1 {unmatched open brace in list} no 0
+c89-test-first Tcl 9.1 native=0 vm=0 MATCH
+1 {unmatched open brace in list} no
+2 boom yes
+malformed_on 1 {unmatched open brace in list} no 0 {TCL VALUE LIST BRACE}
+malformed_unselected 1 {unmatched open brace in list} no 0
+malformed_trap 1 {unmatched open brace in list} no 0 no
+trap_finally_control 0 {boom 0} yes 0 yes
+over_two_control 0 {boom 0} yes 0
+malformed_literal 1 {unmatched open brace in list} no 0

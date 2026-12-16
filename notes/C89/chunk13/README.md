@@ -19,3 +19,17 @@ the variable list. An earlier malformed variable list wins over a later
 invalid keyword, later malformed pattern or terminal `-`. A valid list
 may have zero, one, two or three elements and only the first two are bound.
 The 14 native runs exit 0 with empty stderr. [Replay](replay.txt)
+
+Fresh TclVM `f780b0b83` reproduced the body side effect and subsequent
+missing-variable error. Both product regressions failed before the patch.
+TclVM `b7b258ab3` matches the native exit status, stdout and stderr for
+the eleven release-availability, finally and reported-case comparisons. In
+three additional validation-order comparisons, the ordering and sentinels
+match. Four existing diagnostic error codes for handler keywords, completion
+selectors, trap prefixes and terminal fallthrough still report `NONE`.
+[Baseline](2984-vm-baseline.txt) · [Candidate](2984-vm-candidate.txt)
+
+The TclVM control suite passed 112 tests after the plain test compiler gained
+the procedure-body method. The standalone runtime `cmd_error::tests` suite
+passed 13 tests. This is C89 candidate evidence. P51 measurement and clean
+merge replay are still pending.

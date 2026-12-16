@@ -1,0 +1,126 @@
+Tcl 8.4
+  array-for: status 1, caught 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+    errorCode NONE
+  array-for-procedure: status 1, caught 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+    errorCode NONE
+  array-members: status 0, caught 0 {}
+  list-expand-concat: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-second: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-valid: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-proc-first: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-proc-second: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-proc-valid: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-malformed-first: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+  list-expand-malformed-first-present-second: status 1, caught 1 {extra characters after close-brace}
+    errorCode NONE
+Tcl 8.5
+  array-for: status 1, caught 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+    errorCode {TCL LOOKUP INDEX option for}
+  array-for-procedure: status 1, caught 1 {bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+    errorCode {TCL LOOKUP INDEX option for}
+  array-members: status 0, caught 0 {}
+  list-expand-concat: status 1, caught 1 {can't read "a": no such variable}
+    errorCode NONE
+  list-expand-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode NONE
+  list-expand-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-proc-first: status 1, caught 1 {can't read "a": no such variable}
+    errorCode NONE
+  list-expand-proc-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode NONE
+  list-expand-proc-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-malformed-first: status 1, caught 1 {unmatched open brace in list}
+    errorCode NONE
+  list-expand-malformed-first-present-second: status 1, caught 1 {unmatched open brace in list}
+    errorCode NONE
+  array-for bytecode: (0) push1 0 	# "array" | (2) push1 1 	# "set" | (4) push1 2 	# "a" | (6) push1 3 	# "x 1" | (8) invokeStk1 4 | (10) pop | (11) push1 0 	# "array" | (13) push1 4 	# "for" | (15) push1 5 	# "k v" | (17) push1 2 	# "a" | (19) push1 6 	# " lappend out $v " | (21) invokeStk1 5 | (23) done
+  list-expand-concat bytecode: (0) push1 0 	# "r" | (2) expandStart | (3) push1 1 	# "list" | (5) push1 2 	# "a" | (7) loadScalarStk | (8) expandStkTop 3 | (13) push1 3 	# "b" | (15) loadScalarStk | (16) expandStkTop 4 | (21) invokeExpanded | (22) storeScalarStk | (23) done
+Tcl 8.6
+  array-for: status 1, caught 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+    errorCode {TCL LOOKUP SUBCOMMAND for}
+    errorStack {INNER invokeReplace}
+  array-for-procedure: status 1, caught 1 {unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset}
+    errorCode {TCL LOOKUP SUBCOMMAND for}
+    errorStack {INNER invokeReplace CALL run}
+  array-members: status 0, caught 0 {}
+  list-expand-concat: status 1, caught 1 {can't read "a": no such variable}
+    errorCode {TCL LOOKUP VARNAME a}
+    errorStack {INNER loadStk}
+  list-expand-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL LOOKUP VARNAME b}
+    errorStack {INNER loadStk}
+  list-expand-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-proc-first: status 1, caught 1 {can't read "a": no such variable}
+    errorCode {TCL READ VARNAME}
+    errorStack {INNER loadScalar1 CALL run}
+  list-expand-proc-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL READ VARNAME}
+    errorStack {INNER loadScalar1 CALL run}
+  list-expand-proc-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-malformed-first: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL LOOKUP VARNAME b}
+    errorStack {INNER loadStk}
+  list-expand-malformed-first-present-second: status 1, caught 1 {unmatched open brace in list}
+    errorCode {TCL VALUE LIST BRACE}
+    errorStack {INNER listConcat}
+  array-for bytecode: (0) push1 0 	# "::tcl::array::set" | (2) push1 1 	# "a" | (4) push1 2 	# "x 1" | (6) invokeStk1 3 | (8) pop | (9) startCommand +27 1 	# next cmd at pc 36, 1 cmds start here | (18) push1 3 	# "array" | (20) push1 4 	# "for" | (22) push1 5 	# "k v" | (24) push1 1 	# "a" | (26) push1 6 	# " lappend out $v " | (28) push1 7 	# "::array" | (30) invokeReplace 5 1 | (36) done
+  list-expand-concat bytecode: (0) push1 0 	# "r" | (2) push1 1 	# "a" | (4) loadStk | (5) push1 2 	# "b" | (7) loadStk | (8) listConcat | (9) storeStk | (10) done
+Tcl 9.0
+  array-for: status 0, caught 0 {}
+  array-for-procedure: status 0, caught 0 1
+  array-members: status 0, caught 0 {}
+  list-expand-concat: status 1, caught 1 {can't read "a": no such variable}
+    errorCode {TCL LOOKUP VARNAME a}
+    errorStack {INNER loadStk}
+  list-expand-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL LOOKUP VARNAME b}
+    errorStack {INNER loadStk}
+  list-expand-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-proc-first: status 1, caught 1 {can't read "a": no such variable}
+    errorCode {TCL READ VARNAME}
+    errorStack {INNER loadScalar1 CALL run}
+  list-expand-proc-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL READ VARNAME}
+    errorStack {INNER loadScalar1 CALL run}
+  list-expand-proc-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-malformed-first: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL LOOKUP VARNAME b}
+    errorStack {INNER loadStk}
+  list-expand-malformed-first-present-second: status 1, caught 1 {unmatched open brace in list}
+    errorCode {TCL VALUE LIST BRACE}
+    errorStack {INNER listConcat}
+  array-for bytecode: (0) push1 0 	# "::tcl::array::set" | (2) push1 1 	# "a" | (4) push1 2 	# "x 1" | (6) invokeStk1 3 | (8) pop | (9) startCommand +19 1 	# next cmd at pc 28, 1 cmds start here | (18) push1 3 	# "::tcl::array::for" | (20) push1 4 	# "k v" | (22) push1 1 	# "a" | (24) push1 5 	# " lappend out $v " | (26) invokeStk1 4 | (28) done
+  list-expand-concat bytecode: (0) push1 0 	# "r" | (2) push1 1 	# "a" | (4) loadStk | (5) push1 2 	# "b" | (7) loadStk | (8) listConcat | (9) storeStk | (10) done
+Tcl 9.1
+  array-for: status 0, caught 0 {}
+  array-for-procedure: status 0, caught 0 1
+  array-members: status 0, caught 0 {}
+  list-expand-concat: status 1, caught 1 {can't read "a": no such variable}
+    errorCode {TCL LOOKUP VARNAME a}
+    errorStack {INNER loadStk}
+  list-expand-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL LOOKUP VARNAME b}
+    errorStack {INNER loadStk}
+  list-expand-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-proc-first: status 1, caught 1 {can't read "a": no such variable}
+    errorCode {TCL READ VARNAME}
+    errorStack {INNER loadScalar CALL run}
+  list-expand-proc-second: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL READ VARNAME}
+    errorStack {INNER loadScalar CALL run}
+  list-expand-proc-valid: status 0, caught 0 {x y z {w w}}
+  list-expand-malformed-first: status 1, caught 1 {can't read "b": no such variable}
+    errorCode {TCL LOOKUP VARNAME b}
+    errorStack {INNER loadStk}
+  list-expand-malformed-first-present-second: status 1, caught 1 {unmatched open brace in list}
+    errorCode {TCL VALUE LIST BRACE}
+    errorStack {INNER listConcat}
+  array-for bytecode: (0) push 0 	# "::tcl::array::set" | (5) push 1 	# "a" | (10) push 2 	# "x 1" | (15) invokeStk 3 | (20) pop | (21) startCommand +34 1 	# next cmd at pc 55, 1 cmds start here | (30) push 3 	# "::tcl::array::for" | (35) push 4 	# "k v" | (40) push 1 	# "a" | (45) push 5 	# " lappend out $v " | (50) invokeStk 4 | (55) done
+  list-expand-concat bytecode: (0) push 0 	# "r" | (5) push 1 	# "a" | (10) loadStk | (11) push 2 	# "b" | (16) loadStk | (17) listConcat | (18) storeStk | (19) done

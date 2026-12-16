@@ -1,0 +1,235 @@
+array-for Tcl 8.4 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,4 +1,4 @@
+-bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
++unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset
+     while executing
+ "array for {k v} a { lappend out $v }"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/array-for.tcl" line 2)
+array-for Tcl 8.5 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,4 +1,4 @@
+-bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
++unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset
+     while executing
+ "array for {k v} a { lappend out $v }"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/array-for.tcl" line 2)
+array-for Tcl 8.6 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,4 +1,4 @@
+-unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
++unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset
+     while executing
+ "array for {k v} a { lappend out $v }"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/array-for.tcl" line 2)
+array-for Tcl 9.0 native=0 vm=0 MATCH
+array-for Tcl 9.1 native=0 vm=0 MATCH
+array-for-procedure Tcl 8.4 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,4 +1,4 @@
+-bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
++unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset
+     while executing
+ "array for {k v} a { lappend out $v }"
+     (procedure "run" line 3)
+array-for-procedure Tcl 8.5 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,4 +1,4 @@
+-bad option "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
++unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset
+     while executing
+ "array for {k v} a { lappend out $v }"
+     (procedure "run" line 3)
+array-for-procedure Tcl 8.6 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,4 +1,4 @@
+-unknown or ambiguous subcommand "for": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
++unknown or ambiguous subcommand "for": must be exists, get, names, set, size, or unset
+     while executing
+ "array for {k v} a { lappend out $v }"
+     (procedure "run" line 3)
+array-for-procedure Tcl 9.0 native=0 vm=0 MATCH
+array-for-procedure Tcl 9.1 native=0 vm=0 MATCH
+list-expand-concat Tcl 8.4 native=1 vm=1 MATCH
+list-expand-concat Tcl 8.5 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-concat.tcl" line 1)
+list-expand-concat Tcl 8.6 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-concat.tcl" line 1)
+list-expand-concat Tcl 9.0 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-concat.tcl" line 1)
+list-expand-concat Tcl 9.1 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-concat.tcl" line 1)
+list-expand-second Tcl 8.4 native=1 vm=1 MATCH
+list-expand-second Tcl 8.5 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-second.tcl" line 2)
+list-expand-second Tcl 8.6 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-second.tcl" line 2)
+list-expand-second Tcl 9.0 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-second.tcl" line 2)
+list-expand-second Tcl 9.1 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,4 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
+-    invoked from within
+ "set r [list {*}$a {*}$b]"
+     (file "/workspace/tcl-lsp-chunk-13-native/tmp/2545/list-expand-second.tcl" line 2)
+list-expand-proc-first Tcl 8.4 native=1 vm=1 MATCH
+list-expand-proc-first Tcl 8.5 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 2)
+     invoked from within
+ "run"
+list-expand-proc-first Tcl 8.6 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 2)
+     invoked from within
+ "run"
+list-expand-proc-first Tcl 9.0 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 2)
+     invoked from within
+ "run"
+list-expand-proc-first Tcl 9.1 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "a": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 2)
+     invoked from within
+ "run"
+list-expand-proc-second Tcl 8.4 native=1 vm=1 MATCH
+list-expand-proc-second Tcl 8.5 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 3)
+     invoked from within
+ "run"
+list-expand-proc-second Tcl 8.6 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 3)
+     invoked from within
+ "run"
+list-expand-proc-second Tcl 9.0 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 3)
+     invoked from within
+ "run"
+list-expand-proc-second Tcl 9.1 native=1 vm=1 DIFFER
+--- tclsh/stderr
++++ tclvm/stderr
+@@ -1,6 +1,6 @@
+ can't read "b": no such variable
+     while executing
+-"list {*}$a {*}$b"
++"set r [list {*}$a {*}$b]"
+     (procedure "run" line 3)
+     invoked from within
+ "run"
+list-expand-valid Tcl 8.4 native=1 vm=1 MATCH
+list-expand-valid Tcl 8.5 native=0 vm=0 MATCH
+list-expand-valid Tcl 8.6 native=0 vm=0 MATCH
+list-expand-valid Tcl 9.0 native=0 vm=0 MATCH
+list-expand-valid Tcl 9.1 native=0 vm=0 MATCH

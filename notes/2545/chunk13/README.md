@@ -1,0 +1,20 @@
+# #2545 C24 and C25 baseline
+
+The product is a fresh `3cc1251de` build with `cargo build --locked -p tcl-cli
+-p tcl-vm-cli --bin tcl --bin tclvm`. Reference outputs use Tcl 8.4.20,
+8.5.19, 8.6.18, 9.0.5 and 9.1.0. [Native controls](summary.txt)
+[Fresh product outputs](product-baseline.txt)
+
+C24's codegen availability is already on `rust` via #2875. `array for`
+invokes the public command on 8.5 and the public replacement on 8.6. Only
+Tcl 9.0 and 9.1 invoke its internal implementation. Both TclVM and tclsh
+fail on 8.4–8.6 and succeed on 9.0–9.1. The 8.x runtime diagnostic's
+available-member list still differs, and the 8.4 and 8.5 messages have
+legacy wording in C Tcl. The runtime rows remain with chunk 11.
+
+C25's valid lists and Tcl 8.4 syntax rejection agree. For missing first
+or second variable in 8.5–9.1, the product emits the enclosing `set` in
+place of the nested `list` at top level and in a compiled procedure. The
+native procedure shows the inner list and then the procedure frame. Native
+Tcl 8.5 expands the first list before reading the second variable. Tcl
+8.6 onward read both variables first in compiled procedure bytecode.
