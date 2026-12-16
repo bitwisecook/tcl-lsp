@@ -46,6 +46,7 @@ proc report {x} {
 - Skipped when a variable in the chain is read by live code elsewhere.
 - Skipped when an existence check or an unset observes the stored value — `info exists v`, `array exists v`, `unset v` or `array unset v`, whether it is a command of its own, a condition, or a `[…]` substitution inside another command — because removing the store changes the check's answer or makes the `unset` fail.
 - Skipped at the top level of a file, where another file or an interactive session can still read the variables.
+- Skipped for a store in a script's final command, a nested arm's included. A procedure that runs off the end of its body returns that command's result: `proc p {} {set go 0; incr go}` returns `1`, and without `incr go` it returns `0`. The result of an iRule event handler goes nowhere, so the rule does not apply there.
 
 ## How to disable
 
