@@ -1,6 +1,6 @@
 # Chunk 10 handoff for #3005
 
-The [baseline](baseline.json) records stdout, stderr and process status from TclVM and the standalone native runner built at `ba89ac272`, compared with Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. That head contains C234 on `rust` at `32922c361`. The standalone data here comes from `run_script`. Repeat the native and actual WASM artifact checks where the issue calls for both products.
+The [baseline](baseline.json) records stdout, stderr and process status from TclVM and the standalone native runner built at `ba89ac272`, compared with Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. That head was the C234 candidate based on `rust` at `32922c361`. The [clean C234 merge replay](../../3027/merged/README.md) later verified cancellation on `c9321c731`. The standalone data here comes from `run_script`. Repeat the native and actual WASM artifact checks where the issue calls for both products.
 
 | Finding | Baseline and follow-up |
 | --- | --- |
