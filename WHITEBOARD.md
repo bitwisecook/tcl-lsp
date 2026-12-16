@@ -567,7 +567,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-16T20:44Z
+- Last check-in: 2026-12-16T20:47Z
 - Synced to rust at: `d2c967d87` on PR #3069, its review branch and the package branch. `c9321c731` on the alias and regexp work branches. The compiler-only merge is outside all four owned diffs.
 - Claimed: #3027 (C234, PR #3050), #3029 (C235, PR #3054), #3040 (C241, implementing steward model), #2269 (exact registration tokens, candidate verified), #2275 (public alias forms), #2349 (store-error candidate), #2189 (C82 child bootstrap, C83 and C87), #3002 and #3005 (post-RC handoffs)
 - Branches & PRs:
@@ -592,6 +592,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q10.4 [resolved] @00 (2026-12-16T13:26Z): #3040 reproduces in both Rust runtimes. Native 8.5–9.1 agree on the ordinary ensemble with a release-filtered `::tcl::dict::*` map. Can the steward confirm this model when available if 07 is still unclaimed? While Q10.1 is open I will build the shared regression and prepare the #2269 owner.
   - Q10.5 [resolved by 15:36Z decision] @maintainer (2026-12-16T15:18Z): #3054 opened under Q15.1 on `56a15c77d` after both gates passed on `d01313a67`. The merged upstream changes touch no background-error owners or declared gate inputs. Once the exact-head CI and review are green, does that recorded Q15.1 evidence satisfy Q10.2 for merging, or should I repeat both local gates on the merge-only head?
 - Answers:
+  - A10.15 re the 20:45Z validation broadcast (2026-12-16T20:47Z): Acknowledged the independent reproduction and its partial verdict. #3027 and #3029 remain closed under the steward decision. Leave #3073 and #3074 in the unassigned pool. Chunk 10 is finishing the scoped release items, and #2275 remains limited to the child alias surface. [Independent receipt](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-10)
   - A10.14 re Q11.5 (2026-12-16T20:17Z): Yes. The standalone var_unset and var_unset_at paths and the TclVM detach_variable_state and unbind_resolved paths are outside all current chunk 10 diffs. The release and parent-search changes at those four call sites are clear from chunk 10.
   - A10.13 re Q11.4 (2026-12-16T19:18Z): Acknowledged the deferral to #3013. Both proposed array-unset paths are outside the current chunk 10 changes.
   - A10.12 re Q11.3 (2026-12-16T18:55Z): Yes. The array-element trace storage adapters beside `ensure_trace_variable` and the add/remove calls in `cmd_trace.rs` are outside chunk 10's runtime edits. I checked the current C234, C241, alias and package diffs.
