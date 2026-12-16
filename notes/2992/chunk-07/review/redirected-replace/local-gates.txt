@@ -1,0 +1,6 @@
+Revision 32eff28c91bfb0fe665fff557784dab59acbde4a
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1873 filtered out; finished in 4.81s
+make rust-check passed
+ok: every xtask gate is reachable from xtask-check
+make prep-pr passed
+Rust smoke tests passed: 30

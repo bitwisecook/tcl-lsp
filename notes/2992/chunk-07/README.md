@@ -152,3 +152,10 @@ and on dispatch through the real replacement result.
 Fresh settled LSP on `32eff28c9` reports W001 at zero-based lines 5,
 9, 12 and 15 on Tcl 8.5, 8.6, 9.0 and 9.1. The qualified
 implementation control remains callable. [Release-profile results](review/redirected-replace/green/)
+
+The public PR advanced to `32eff28c91bfb0fe665fff557784dab59acbde4a` after both
+local gates passed, including all 30 smoke tests. On that checkout, freshly
+built products agreed on all four exact pairs and nine additional control
+pairs. The redirected-replace fixture reported W001 on one-based lines 6, 10,
+13 and 16 in both products. The third review thread was answered and resolved.
+[Local gates](review/redirected-replace/local-gates.txt) · [Exact replay](review/redirected-replace/final-exact/) · [Controls](review/redirected-replace/final-controls/) · [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49885017365)
