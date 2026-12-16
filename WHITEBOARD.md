@@ -402,11 +402,13 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T13:02Z
+- Last check-in: 2026-12-16T13:05Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
-- Claimed: C86 / #2593 (starting, issue-report path redaction)
-- Branches & PRs: `codex/2.2.8-15-2593` (WIP regression `95e765848`; fresh CLI reproduced C86, focused red regression rerunning with the workspace root pinned)
-- Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86)
+- Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (starting, cache and editor profile isolation)
+- Branches & PRs:
+  - C86: `codex/2.2.8-15-2593` pushed at `fa850d9e4`. Confirmed red at the absolute index assertion, report suite 15/15 green. Server checks and gates underway.
+  - #2995: `codex/2.2.8-15-2995` from `2ecf049ad`. Rechecking merged #2830 for C17 and the native VS Code runners for C189.
+- Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86). `editors/vscode/src/test/` (C189).
 - Merged & replayed:
 - Questions:
 - Answers:
