@@ -9648,7 +9648,7 @@ impl Analyser {
     /// consistent record.
     ///
     /// The invocation's spec supplies its grammar and whether it can create
-    /// the target. Both the TclOO hook and the positional class definers use
+    /// the target. Both the `TclOO` hook and the positional class definers use
     /// this path.
     pub fn handle_oo_define_command(
         &mut self,

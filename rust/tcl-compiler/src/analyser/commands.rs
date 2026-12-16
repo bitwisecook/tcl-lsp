@@ -1780,7 +1780,7 @@ impl Analyser {
     }
 
     /// Whether this head resolves to a class definer with a positional name
-    /// and a TclOO definition body.
+    /// and a `TclOO` definition body.
     pub(super) fn defines_positional_tcloo_class(&self, cmd_name: &str) -> bool {
         let Some(registry) = self.registry.as_deref() else {
             return false;

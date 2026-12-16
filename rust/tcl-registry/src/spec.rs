@@ -2594,7 +2594,7 @@ fn declares_variable_write(
 }
 
 impl CommandSpec {
-    /// Whether argument zero names a TclOO class the definition script can
+    /// Whether argument zero names a `TclOO` class the definition script can
     /// create or extend, as in the Tcllib class definers.
     #[must_use]
     pub fn defines_positional_tcloo_class(&self) -> bool {
