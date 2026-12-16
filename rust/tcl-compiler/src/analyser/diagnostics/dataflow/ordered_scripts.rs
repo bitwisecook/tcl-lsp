@@ -490,8 +490,90 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
-        self.clauses(&call, args, flow, depth);
+        if self.try_scripts(&call, args, flow, depth).is_none() {
+            self.clauses(&call, args, flow, depth);
+        }
         self.effects(&call, args, flow);
+    }
+
+    fn try_scripts(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<()> {
+        use tcl_registry::registry::TryClauseKind;
+        use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink, HandlerMatch};
+
+        if call.semantics.lowering_hook != Some(tcl_registry::hooks::LoweringHookId::Try) {
+            return None;
+        }
+        let arguments = call.words.arguments();
+        let literals: Vec<_> = (0..args.len())
+            .map(|index| arguments.literal_at(index))
+            .collect::<Option<_>>()?;
+        let shape = self.registry.try_control_invocation(
+            call.canonical_command,
+            &literals,
+            self.registry.own_surface_query(),
+        )?;
+        let (handlers, finally) = match shape.clauses.split_last() {
+            Some((last, handlers)) if last.kind == TryClauseKind::Finally => {
+                (handlers, Some(&args[last.body_index]))
+            }
+            _ => (shape.clauses.as_slice(), None),
+        };
+        let chain = HandlerChain::new(
+            handlers.iter().filter_map(|clause| {
+                Some(HandlerLink {
+                    matches: match clause.kind {
+                        TryClauseKind::On(_) => HandlerMatch::CompletionCode,
+                        TryClauseKind::Trap => HandlerMatch::ErrorCodePrefix,
+                        TryClauseKind::Finally => return None,
+                    },
+                    selector: literals[clause.selector_index?],
+                    falls_through: clause.fallthrough,
+                })
+            }),
+            tcl_syntax::number::Numbers::of_profile(self.registry.profile()),
+        );
+        let mut protected = Flow {
+            normal: flow.normal.take(),
+            ..Flow::default()
+        };
+        self.script_word(&args[shape.body_index], 0, &mut protected, depth);
+        let mut handled = Flow::default();
+        for (code, facts) in completion_paths(protected) {
+            let mut caught = false;
+            for (index, handler) in handlers.iter().enumerate() {
+                if code.is_some_and(|code| chain.misses(index, code)) {
+                    continue;
+                }
+                let mut path = Flow::continuing(facts.clone());
+                self.bind_name_lists(call, handler.variable_list_index, &mut path);
+                let owner = &handlers[chain.owner(index)];
+                self.script_word(&args[owner.body_index], 0, &mut path, depth);
+                self.join(&mut handled.normal, path.normal);
+                self.join_stopped(&mut handled, path.stopped);
+                if code.is_some_and(|code| chain.takes(index, code)) {
+                    caught = true;
+                    break;
+                }
+            }
+            if !caught {
+                self.join_completion(&mut handled, code, Some(facts));
+            }
+        }
+        for (code, facts) in completion_paths(handled) {
+            let mut path = Flow::continuing(facts);
+            if let Some(word) = finally {
+                self.script_word(word, 0, &mut path, depth);
+            }
+            self.join_completion(flow, code, path.normal);
+            self.join_stopped(flow, path.stopped);
+        }
+        Some(())
     }
 
     fn unknown_command(&self, flow: &mut Flow) {
@@ -786,6 +868,13 @@ impl Reads<'_> {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
     }
+}
+
+fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
+    flow.normal
+        .map(|normal| (Some(Code::Ok), normal))
+        .into_iter()
+        .chain(flow.stopped)
 }
 
 fn local_predicate_edges(
