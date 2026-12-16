@@ -2725,6 +2725,36 @@ mod undescribed_script_word_bindings_no_false_w210 {
         }
     }
 
+    #[test]
+    fn tcltest_body_reads_follow_positioned_existence_guards() {
+        for (setup, body, expected) in [
+            ("", "if {[info exists absent]} {list $absent} else {set absent 1}", 0),
+            ("", "if {![::info exists absent]} {set absent 1} else {list $absent}", 0),
+            ("", "if {![info exists absent]} {list $absent}", 1),
+            (
+                "rename ::info ::oldinfo\nproc ::info {args} {return 1}",
+                "if {[info exists absent]} {list $absent}",
+                1,
+            ),
+            (
+                "",
+                "rename ::info ::oldinfo; proc ::info {args} {return 1}; if {[info exists absent]} {list $absent}",
+                1,
+            ),
+        ] {
+            let src = format!(
+                "package require tcltest\n{setup}\n\
+                 ::tcltest::test guarded {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), expected, "{src}: {warnings:?}");
+            assert!(
+                warnings.iter().all(|(m, _, _)| m.contains("absent")),
+                "{src}: {warnings:?}"
+            );
+        }
+    }
+
     /// The control: a name the word never binds is still a read of this
     /// frame, because an unknown command may `uplevel` the script.
     #[test]
