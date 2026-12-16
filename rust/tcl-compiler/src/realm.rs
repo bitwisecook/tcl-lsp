@@ -1855,6 +1855,55 @@ namespace forget test\ntest post\n";
         );
     }
 
+    #[test]
+    fn qualified_relative_heads_prefer_the_local_command_table() {
+        let src = "namespace eval n {\n\
+                       namespace eval tcl::tm {proc path args {return local}}\n\
+                       tcl::tm::path list\n\
+                       ::tcl::tm::path list\n\
+                   }\n\
+                   tcl::tm::path list\n";
+        let map = map_for(src);
+        assert_eq!(
+            resolved_at(&map, src, "tcl::tm::path list"),
+            RealmBinding::Rebound,
+            "the relative qualified call finds its local implementation"
+        );
+        assert_eq!(
+            resolved_at(&map, src, "::tcl::tm::path list"),
+            RealmBinding::Command("unchanged"),
+            "the rooted call still finds the catalogue command"
+        );
+        let outside = u32::try_from(src.rfind("tcl::tm::path list").unwrap()).unwrap();
+        assert_eq!(
+            map.resolve("tcl::tm::path", outside),
+            RealmBinding::Command("tcl::tm::path"),
+            "the local declaration leaves the global table alone"
+        );
+    }
+
+    #[test]
+    fn qualified_deletion_restores_the_global_fallback() {
+        let src = "namespace eval n {}\n\
+                   proc ::n::format args {return local}\n\
+                   namespace eval n {format %b 1}\n\
+                   rename ::n::format {}\n\
+                   namespace eval n {format %d 5}\n";
+        let map = map_for(src);
+        assert_eq!(
+            resolved_at(&map, src, "format %b 1"),
+            RealmBinding::Rebound,
+            "the local command owns calls until its deletion"
+        );
+        assert_eq!(
+            resolved_at(&map, src, "format %d 5"),
+            RealmBinding::Command("unchanged"),
+            "the deleted local slot falls through to global format"
+        );
+        let after = u32::try_from(src.len()).unwrap();
+        assert_eq!(map.verdict_at("::n::format", after), HeadVerdict::Unknown);
+    }
+
     /// The shadow is keyed by namespace, not by body: a later block re-opening
     /// the same namespace sees it, a nested one does not.
     #[test]
