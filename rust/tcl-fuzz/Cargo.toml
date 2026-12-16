@@ -69,5 +69,9 @@ bpf-tcl-ir = { path = "../bpf-tcl-ir" }
 # features (component-model, async, gc, cache, …) are off.
 wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "runtime", "gc-drc"] }
 
+[target.'cfg(unix)'.dependencies]
+# Drain both child pipes under the same wall-clock deadline as the process.
+nix = { version = "0.32", default-features = false, features = ["fs", "poll"] }
+
 [lints]
 workspace = true

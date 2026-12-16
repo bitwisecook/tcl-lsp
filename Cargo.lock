@@ -5380,6 +5380,7 @@ dependencies = [
  "bpf-tcl-codegen",
  "bpf-tcl-ir",
  "clap",
+ "nix 0.32.0",
  "serde",
  "serde_json",
  "tcl-bytecode",
