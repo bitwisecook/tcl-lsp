@@ -1,0 +1,8 @@
+cargo-deny	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814853199
+lsp-e2e	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814857983
+pr-gate	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814857106
+python	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814851711
+runtime-rust-tests	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814855226
+rust-tests	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814856790
+rust-tests-heavy	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814924880
+test-ext	SUCCESS	https://github.com/bitwisecook/tcl-lsp/actions/runs/49899348159/job/153814859065

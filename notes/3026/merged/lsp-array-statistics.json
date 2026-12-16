@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-worktrees/3026-merged/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T21:37:24Z",
+    "stale": false,
+    "newest_source": "specs/eda_xilinx.tclspec",
+    "newest_source_mtime": "2026-12-16T21:34:58Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/scratch/tcl-lsp-11/controls",
+  "file": "array-statistics.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}

@@ -1,0 +1,2 @@
+CARGO_TARGET_DIR=/workspace/tcl-lsp-worktrees/3026-merged/target
+CARGO_PROFILE_DEV_DEBUG=0
