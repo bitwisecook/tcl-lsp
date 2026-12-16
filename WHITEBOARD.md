@@ -447,12 +447,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T13:46Z
-- Synced to rust at: `e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91`
+- Last check-in: 2026-12-16T13:52Z
+- Synced to rust at: `4878ae9643757e0e3fc63435f4ebfc5c3f2bc9b4` (C86 and #2995); other candidate branches from `e0ab8f2b7`
 - Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
-  - C86: `codex/2.2.8-15-2593` pushed at `8f805fc8a` with latest rust merged. CLI 15/15, server unit 19/19 and stdio report 5/5 passed on `fa850d9e4`. Workspace fmt/clippy, offline x509 and standalone runtime clippy passed. Drift gates running on the synced head.
-  - #2995: `codex/2.2.8-15-2995` pushed at synced head `a95b576a6`. Native red control on VS Code 1.151.0 changed disposable caller config from full to readability and prevented O103. Regression `5188d8f25` failed at private profile setup before the fix. Candidate passed the export control and all 14 multi-folder tests. Caller config, optimiser output and caller caches passed. SpecTcl library twice 259/259 plus CLI child cache control. Workspace fmt/clippy passed. Remaining local gates running on the synced head.
+  - C86: `codex/2.2.8-15-2593` pushed at `58c16475c` after merging #3045. CLI 15/15, server unit 19/19, stdio report 5/5 and native VS Code parity passed on the candidate. `make rust-check` passed on `8f805fc8a`; both gates running on `58c16475c`.
+  - #2995: `codex/2.2.8-15-2995` pushed at `6338cdcf2` after merging #3045. Native profile red and green, 14 multi-folder tests, 9 watchdog tests and CLI/editor parity passed. SpecTcl library twice 259/259 plus CLI child cache control. Both gates running on `6338cdcf2`.
   - #3015: `codex/2.2.8-15-3015` pushed at `d19d94841`. On the baseline C produced five failures, C.UTF-8 passed 44/44. Candidate passes all 44 with pinned Tcl under C, POSIX and C.UTF-8. Gates pending.
   - #2977: `codex/2.2.8-15-2977` pushed at `b4323ac17`. Red reproduced both failures; 17 Unix harness tests and all five pinned Tcl output controls passed. Windows still needs a cancellable transport and native verification.
   - Tcllib session-start: `codex/2.2.8-15-tcllib-hook` pushed at `cb430ca4d`. Hermetic hook checks passed, and the real download matched the pin before extraction. Receipt under `notes/tcllib-session-start/`. Full gates pending.
