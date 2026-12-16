@@ -59,6 +59,7 @@ set saved [namespace ensemble configure ::dict -map]
 catch {dict alpha sample}
 namespace ensemble configure ::dict -map [::dict repla $saved alpha {::value A} beta {::value B}]
 namespace ensemble configure ::dict -map
+if {0} {namespace ensemble configure ::dict -map $saved}
 puts [list [dict alpha sample] [dict beta sample]]
 namespace ensemble configure ::dict -map $saved
 puts [list [catch {dict alpha sample}] [catch {dict beta sample}]]
@@ -70,5 +71,5 @@ puts [list [catch {dict alpha sample}] [catch {dict beta sample}]]
         .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
         .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(unknown, [2, 7, 7], "{diag:?}");
+    assert_eq!(unknown, [2, 8, 8], "{diag:?}");
 }

@@ -1027,6 +1027,10 @@ pub struct Analyser {
     /// ...` → target) is still flagged, mirroring a literal call to the
     /// target.
     pub ensemble_command_maps: HashMap<String, HashMap<String, String>>,
+    /// Literal keys contributed by a dictionary replacement in the current
+    /// load-time ensemble map assignment. W001 consumes these while walking
+    /// the load script. An opaque assignment expires the previous proof.
+    pub(super) ensemble_overlay_keys: HashMap<String, HashSet<String>>,
     /// Vars where ``oo::objdefine`` was applied — the per-instance
     /// method table may extend the class definition.
     pub objdefined_vars: HashSet<String>,
@@ -1938,6 +1942,7 @@ impl Analyser {
             class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
+            ensemble_overlay_keys: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),
             export_word_references: HashSet::new(),

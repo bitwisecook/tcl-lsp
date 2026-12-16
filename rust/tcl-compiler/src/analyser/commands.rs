@@ -2225,7 +2225,12 @@ impl Analyser {
                 false
             }
             Hook::NamespaceEnsemble => {
-                self.handle_namespace_ensemble(args, arg_tokens, scope_path);
+                self.handle_namespace_ensemble(
+                    args,
+                    arg_tokens,
+                    (arg_single, words.expanded),
+                    scope_path,
+                );
                 false
             }
             Hook::InterpAlias => {
