@@ -1,0 +1,4 @@
+2026-12-16T21:06:58.7340412Z FAIL: Error Recovery (short-form unterminated quote / brace) well-formed empty and short delimiters stay silent
+2026-12-16T21:06:58.7341070Z   well-formed "set x \"\"\n" flagged a recovery error: [W211,E203]
+2026-12-16T21:08:04.9705028Z       [31mAssertionError [ERR_ASSERTION]: well-formed "set x \"\"\n" flagged a recovery error: [W211,E203][0m
+2026-12-16T21:08:05.9435018Z Failed to run tests: TestRunFailedError: Test run failed with code 1

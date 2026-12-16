@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T20:05:56Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-16T20:00:19Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-ext-delimiter.MvS9rl",
+  "file": "well-formed.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "well-formed.tcl",
+        "line0": 0,
+        "col0": 4,
+        "end_line0": 0,
+        "end_col0": 5,
+        "text": "x",
+        "line1": 1,
+        "col1": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'x' is set but never used"
+      }
+    ]
+  }
+}
