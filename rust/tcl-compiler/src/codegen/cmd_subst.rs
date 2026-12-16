@@ -1358,9 +1358,7 @@ impl CodegenCtx<'_> {
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd_text) => {
-                        self.emit_inline_cmd_subst(cmd_text);
-                    }
+                    SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => {
                         self.load_var(name);
                     }
@@ -1392,7 +1390,7 @@ impl CodegenCtx<'_> {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
+                    SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
             }
