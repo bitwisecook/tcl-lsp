@@ -231,9 +231,9 @@
   {
     "key": "C17",
     "github_issue": 2995,
-    "status": "reproduced",
+    "status": "behaviour verified",
     "title": "Default test pack cache still writes into the user cache",
-    "evidence": "A child running only the bundled fallback test wrote nine .pack files to an emulated user cache and left its own scratch directory. The old PID-named cache path is gone. Track user-cache isolation and cleanup together with #2547."
+    "evidence": "A child running only the bundled fallback test wrote nine .pack files to an emulated user cache and left its own scratch directory. The old PID-named cache path is gone. Track user-cache isolation and cleanup together with #2547. Chunk 15 reran the full 259-test SpecTcl library suite from rust 2ecf049ad. The exact fallback child and thread-local redirect controls passed on the merged #2830 implementation. CLI child verification is running. See notes/2995/chunk15/README.md."
   },
   {
     "key": "C18",
@@ -1739,9 +1739,9 @@
   {
     "key": "C189",
     "github_issue": 2995,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "The VS Code extension tests write the developer's real global config.ini, which then changes tcl opt's default profile",
-    "evidence": "Found by group 13 (2026-12-09). editors/vscode/src/test/commandExecution.test.ts 'tcl-lsp.exportConfig returns configuration object' runs the real server with no XDG_CONFIG_HOME isolation (the Rust e2e harness sets it in tests/e2e/common/mod.rs), so export_config_command writes ~/.config/tcl-lsp/config.ini with the editor's settings, including [optimiser] profile = readability. Afterwards `tcl opt` without --profile on any file reads that global profile and drops O103: `proc f {a} {return shadowed}; puts [f 1]` stays unfolded until the file is removed, then folds (documented default full). Seen after a test-ext partition run at 01:15Z; the stray file is kept at the group 13 scratchpad. Not filed yet."
+    "evidence": "Found by group 13 (2026-12-09). editors/vscode/src/test/commandExecution.test.ts 'tcl-lsp.exportConfig returns configuration object' runs the real server with no XDG_CONFIG_HOME isolation (the Rust e2e harness sets it in tests/e2e/common/mod.rs), so export_config_command writes ~/.config/tcl-lsp/config.ini with the editor's settings, including [optimiser] profile = readability. Afterwards `tcl opt` without --profile on any file reads that global profile and drops O103: `proc f {a} {return shadowed}; puts [f 1]` stays unfolded until the file is removed, then folds (documented default full). Seen after a test-ext partition run at 01:15Z; the stray file is kept at the group 13 scratchpad. Not filed yet. Chunk 15 reproduced the overwrite and O103 profile change using VS Code 1.151.0, with a disposable caller profile. The editor regression failed first on 5188d8f25 and passed on c8c85aaa1. The caller profile, optimiser output and caller caches passed the focused controls. See notes/2995/chunk15/README.md."
   },
   {
     "key": "C190",

@@ -1,0 +1,20 @@
+# C17 and C189 profile isolation
+
+The chunk 15 baseline is `rust` `2ecf049ad298577b935e6de13dbcb55c83ddc4e9`. This is a follow-up to #2547 and #2302, which landed in #2830 at `fff765e348`.
+
+## Pack cache
+
+`cargo test --locked -p tcl-spectcl --lib` passed all 259 tests in the #2995 worktree. This included the child-process fallback that explicitly removes inherited pack-cache overrides and checks for writes to its emulated user cache and temporary directory. The thread-local redirect and templated-pack replay controls also passed. The CLI child control is running.
+
+## Native VS Code export
+
+A local VS Code 1.151.0 native test host on an isolated Xorg display ran the existing `tcl-lsp.exportConfig returns configuration object` test against an emulated caller profile. The fresh local server and CLI came from the C86 worktree at `fa850d9e4`, which leaves the export and optimiser implementation at the baseline revision.
+
+The original test passed but overwrote the emulated caller `config.ini` and changed the optimiser profile from `full` to `readability`. A regular `tcl opt --dialect tcl8.6 profile.tcl` folded the call to `puts shadowed` before the editor test and kept `puts [f 1]` afterward.
+
+```tcl
+proc f {a} {return shadowed}
+puts [f 1]
+```
+
+The strengthened native regression failed at the missing private profile on `5188d8f25`. Candidate `c8c85aaa1` on `codex/2.2.8-15-2995` passed the test. The emulator's caller config matched byte for byte, the two optimiser commands agreed in output and stderr, and caller cache, index and state directories received no files. The two CLI runs used their own cache directories during that control.
