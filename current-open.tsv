@@ -3,7 +3,6 @@
 3060	False E003 on create for Tcllib virtual-channel classes
 3059	Issue reports keep the absolute path of a definition outside the workspace and home
 3040	TclVM cannot configure the built-in dict ensemble
-3027	Implement interp cancel in TclVM and the standalone runtime
 3026	Implement Tcl array search subcommands in both runtimes
 3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
 3018	[audit C196] Require whole-unit call evidence for native integer parameter proofs
