@@ -396,3 +396,104 @@ fn unknowable_interpreter_target_publishes_nothing() {
     );
     assert!(codes.is_empty(), "{codes:?}");
 }
+
+fn assert_widget_word(lsp: &mut Lsp, uri: &str, source: &str, word: &str, available: bool) {
+    let (line, column) = source
+        .lines()
+        .enumerate()
+        .find_map(|(line, text)| text.find(word).map(|column| (line, column + 1)))
+        .expect("fixture contains the widget word");
+    let line = u32::try_from(line).unwrap();
+    let column = u32::try_from(column).unwrap();
+    let hover = hover_text(&lsp.hover(uri, line, column));
+    let is_option = word.starts_with('-');
+    let documents_word = if is_option {
+        hover.contains(&format!("`{word}`"))
+    } else {
+        hover.contains("**method**") && hover.contains(&format!(" {word}`"))
+    };
+    assert_eq!(
+        documents_word,
+        available || is_option,
+        "{word} in {source:?}, hover: {hover:?}",
+    );
+    assert_eq!(
+        hover.contains("Not available in the active dialect"),
+        is_option && !available,
+        "{word} in {source:?}, hover: {hover:?}",
+    );
+    let labels = completion_labels(&lsp.completion(uri, line, column));
+    assert_eq!(
+        labels.iter().any(|label| label == word),
+        available,
+        "{word} in {source:?}",
+    );
+}
+
+#[test]
+fn classic_tk_release_canvas_and_menu_methods() {
+    let mut lsp = Lsp::tcl();
+    let cases = [
+        ("canvas .c\n.c rotate 1 0 0 45", "rotate", "tcl9.0"),
+        ("canvas .c\n.c imove 1 0 2 3", "imove", "tcl8.6"),
+        ("canvas .c\n.c image photo", "image", "tcl9.0"),
+        ("menu .m\n.m id 0", "id", "tcl9.0"),
+        ("canvas .c\n.c move 1 2 3", "move", "tcl8.4"),
+    ];
+    for dialect in ["tcl9.1", "tcl9.0", "tcl8.6", "tcl8.5", "tcl8.4"] {
+        for (body, method, since) in cases {
+            let uri = unique_uri("tcl");
+            let source = format!("# tcl-dialect: {dialect}\npackage require Tk\n{body}\n");
+            let diagnostics = lsp.open_ready(&uri, &source);
+            let available = dialect >= since;
+            let unknown_method = diagnostics.iter().any(|diagnostic| {
+                matches!(diagnostic["code"].as_str(), Some("W001" | "W135"))
+                    && diagnostic["range"]["start"]["line"] == 3
+            });
+            assert_ne!(unknown_method, available, "{source:?}: {diagnostics:?}");
+            assert_widget_word(&mut lsp, &uri, &source, method, available);
+            lsp.close_document(&uri);
+        }
+    }
+}
+
+#[test]
+fn classic_tk_release_constructor_options() {
+    let mut lsp = Lsp::tcl();
+    let cases = [
+        ("frame .f -backgroundimage bg", "-backgroundimage", "tcl9.0"),
+        ("frame .f -tile 1", "-tile", "tcl9.0"),
+        (
+            "panedwindow .p -proxybackground red",
+            "-proxybackground",
+            "tcl8.5",
+        ),
+        (
+            "panedwindow .p -proxyborderwidth 1",
+            "-proxyborderwidth",
+            "tcl8.5",
+        ),
+        ("panedwindow .p -proxyrelief flat", "-proxyrelief", "tcl8.5"),
+        ("radiobutton .r -offrelief flat", "-offrelief", "tcl8.4"),
+    ];
+    for dialect in ["tcl9.1", "tcl9.0", "tcl8.6", "tcl8.5", "tcl8.4"] {
+        for (body, option, since) in cases {
+            let uri = unique_uri("tcl");
+            let source = format!("# tcl-dialect: {dialect}\npackage require Tk\n{body}\n");
+            let diagnostics = lsp.open_ready(&uri, &source);
+            let available = dialect >= since;
+            assert!(
+                !diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic["code"] == "TK1003"),
+                "{source:?}: {diagnostics:?}",
+            );
+            let gated = diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic["code"] == "W136");
+            assert_ne!(gated, available, "{source:?}: {diagnostics:?}");
+            assert_widget_word(&mut lsp, &uri, &source, option, available);
+            lsp.close_document(&uri);
+        }
+    }
+}

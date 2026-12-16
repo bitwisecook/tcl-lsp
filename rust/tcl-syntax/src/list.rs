@@ -219,6 +219,9 @@ pub struct Element {
     /// may be `literal` too (when it happens to contain no backslash), but
     /// that is a property of the one value, not of the shape.
     pub braced: bool,
+    /// Whether the source contains a line continuation in this element.
+    /// An outer braced script word can collapse it before the list is read.
+    pub has_continuation: bool,
     /// Resume offset for the next [`find_element`] call.
     pub next: usize,
 }
@@ -251,6 +254,7 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
     let mut open_braces: usize = 0;
     let mut in_quotes = false;
     let mut literal = true;
+    let mut has_continuation = false;
     let braced = bytes[pos] == b'{';
 
     let elem_start = match bytes[pos] {
@@ -314,12 +318,14 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
                     literal = false;
                 }
                 if pos + 1 < len {
+                    let continuation = bytes[pos + 1] == b'\n';
+                    has_continuation |= continuation;
                     // `\<newline>` outside braces is the line-continuation
                     // escape: C `TclParseBackslash` collapses it AND the
                     // following run of spaces/tabs into a single space, so that
                     // whitespace belongs to the element and must not terminate
                     // it — `split_list("a\\\n b")` is one element `a b`, not two.
-                    if open_braces == 0 && bytes[pos + 1] == b'\n' {
+                    if open_braces == 0 && continuation {
                         pos += 2;
                         while pos < len && matches!(bytes[pos], b' ' | b'\t') {
                             pos += 1;
@@ -354,6 +360,7 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
         value: elem_start..elem_start + size,
         literal,
         braced,
+        has_continuation,
         next: pos,
     }))
 }

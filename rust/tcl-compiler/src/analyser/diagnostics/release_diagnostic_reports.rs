@@ -454,6 +454,509 @@ fn w140_lines(source: &str) -> Vec<usize> {
     whole
 }
 
+#[test]
+fn w140_tracks_interpreter_evals_inside_command_substitutions_2911() {
+    for (source, expected) in [
+        (
+            "interp eval missingA {set x 1}\n\
+             set v [interp eval missingB {set x 1}]\n\
+             puts [interp eval missingC {set x 1}]\n",
+            &[1, 2, 3][..],
+        ),
+        (
+            "proc p {} { puts [interp eval vectorCoreChild {set x 1}] }; p\n",
+            &[1],
+        ),
+        (
+            "proc New {} {interp create child}\nputs [interp eval child {set x 1}]\n",
+            &[2],
+        ),
+        (
+            "puts [interp create child; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [interp eval {} {interp create child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [catch {interp create child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [if 1 {interp create child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        ("puts [interp eval [interp create child] {set x 1}]\n", &[]),
+        (
+            "puts [interp eval [interp create parent] {interp create child}]\n\
+             puts [interp eval {parent child} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [interp eval child {set x 1}; interp create child]\n",
+            &[1],
+        ),
+        (
+            "interp create child\nputs [interp delete child; interp eval child {set x 1}]\n",
+            &[2],
+        ),
+        (
+            "interp create child\n\
+             puts [if 0 {interp delete child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create child\nif {0 && [interp delete child]} {}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create parent\ninterp eval parent {interp create child}\n\
+             if {0 && [interp eval parent {interp delete child}]} {}\n\
+             puts [interp eval {parent child} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "proc interp {args} {return 1}\nputs [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        ("puts [interp eval {} {set x 1}]\n", &[]),
+        ("puts [interp eval { } {set x 1}]\n", &[]),
+        (
+            "interp create parent\n\
+             puts [interp eval parent {interp create child; interp eval child {set x 1}}]\n\
+             puts [interp eval {parent child} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create parent\ninterp create child\n\
+             puts [interp eval parent {interp eval child {set x 1}}]\n",
+            &[3],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_preserves_standalone_interpreter_deletions_2911() {
+    for deletion in [
+        "if {1} {interp delete child}",
+        "catch {interp delete child}",
+    ] {
+        let source =
+            format!("interp create child\n{deletion}\ninterp eval child {{set x VALUE}}\n");
+        assert_eq!(w140_lines(&source), [3], "{source}");
+    }
+}
+
+#[test]
+fn w140_sees_interpreter_created_in_later_argument_2911() {
+    let source = "puts [interp eval child [if 1 {interp create child; list set x 1}]]\n";
+    assert_eq!(w140_lines(source), [], "{source}");
+
+    let skipped = "puts [interp eval child [if 0 {interp create child; list set x 1}]]\n";
+    assert_eq!(w140_lines(skipped), [1], "{skipped}");
+}
+
+#[test]
+fn w140_sees_interpreter_created_in_braced_condition_2911() {
+    let source = "puts [if {[interp create child] ne \"\"} {interp eval child {set x 1}}]\n";
+    assert_eq!(w140_lines(source), [], "{source}");
+}
+
+#[test]
+fn w140_preserves_interpreter_when_protected_script_stops_before_deletion_2911() {
+    for (body, expected) in [
+        ("error early; interp delete child", &[][..]),
+        ("interp delete child; error late", &[3][..]),
+    ] {
+        let source = format!(
+            "interp create child\nset status [catch {{{body}}}]\n\
+             puts [interp eval child {{set x VALUE}}]\n"
+        );
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_definite_deletion_ends_conditional_creation_2911() {
+    for (source, expected) in [
+        (
+            "if 1 {interp create child}; interp delete child; interp eval child {set x 1}",
+            &[1][..],
+        ),
+        (
+            "catch {interp create child}\ninterp delete child\ninterp eval child {set x 1}\n",
+            &[3][..],
+        ),
+        (
+            "if 1 {interp create child}\nputs [interp eval child {set x 1}]\n\
+             interp delete child\nputs [interp eval child {set x 1}]\n",
+            &[4][..],
+        ),
+        (
+            "if 1 {interp create child}\ninterp delete child\n\
+             catch {interp create child}\nputs [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "if 1 {interp create child}\nif 0 {interp delete child}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "if 1 {interp create child}\nproc Remove {} {interp delete child}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "if 1 {interp create child}\ninterp delete child\n\
+             proc New {} {interp create child}\nNew\nputs [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_standalone_protected_body_can_stop_before_deletion_2911() {
+    let create = "if 1 {interp create child}; ";
+    let read = "; puts [interp eval child {set x 1}]";
+    for (body, expected) in [
+        ("catch {error early; interp delete child}", &[][..]),
+        ("catch {interp delete child; error later}", &[1][..]),
+        ("catch {if 0 {interp delete child}}", &[][..]),
+        (
+            "catch {\n# leading comment\ninterp delete child\n}",
+            &[4][..],
+        ),
+        ("catch {catch {error early; interp delete child}}", &[][..]),
+        (
+            "catch {error early; interp delete child}; interp delete child",
+            &[1][..],
+        ),
+        (
+            "try {error early; interp delete child} on error {} {}",
+            &[][..],
+        ),
+        (
+            "try {interp delete child; error later} on error {} {}",
+            &[1][..],
+        ),
+        ("catch {list [error early] [interp delete child]}", &[][..]),
+        ("catch {list [interp delete child] [error later]}", &[1][..]),
+        (
+            "catch {list \"[error early] [interp delete child]\"}",
+            &[][..],
+        ),
+        ("catch {list [error early; interp delete child]}", &[][..]),
+        ("catch {interp delete child [error early]}", &[][..]),
+        (
+            "set code [catch {list [error early] [interp delete child]}]",
+            &[][..],
+        ),
+    ] {
+        let source = format!("{create}{body}{read}");
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+    let direct = "interp create child; catch {error early; interp delete child}; \
+                  puts [interp eval child {set x 1}]";
+    assert!(w140_lines(direct).is_empty(), "{direct}");
+}
+
+#[test]
+fn w140_tracks_protected_word_fragments_in_order_2911() {
+    let create = "if 1 {interp create child}; ";
+    let read = "; puts [interp eval child {set x 1}]";
+    for (body, expected) in [
+        (
+            r#"catch {list "prefix$missing [interp delete child]"}"#,
+            &[][..],
+        ),
+        (
+            r#"set code [catch {list "prefix$missing [interp delete child]"}]"#,
+            &[][..],
+        ),
+        (
+            r#"catch {list "prefix [interp delete child] $missing"}"#,
+            &[1][..],
+        ),
+        (
+            r#"catch {list "prefix\$missing [interp delete child]"}"#,
+            &[1][..],
+        ),
+        ("catch {list {$missing} [interp delete child]}", &[1][..]),
+        ("catch {list $missing [interp delete child]}", &[][..]),
+        (r#"catch {"prefix$missing" [interp delete child]}"#, &[][..]),
+        (
+            r#"set a(other) 1; catch {list "prefix$a(missing) [interp delete child]"}"#,
+            &[][..],
+        ),
+        (
+            r#"set missing present; list "prefix$missing [interp delete child]""#,
+            &[1][..],
+        ),
+    ] {
+        let source = format!("{create}{body}{read}");
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
+    let create = "interp create child; ";
+    let read = "; puts [interp eval child {set x 1}]";
+    for (middle, expected) in [
+        (
+            "proc Reset {} {set ignored [interp delete child]; interp create child}",
+            &[][..],
+        ),
+        (
+            "proc Reset {} {interp delete child; interp create child}",
+            &[][..],
+        ),
+        (
+            "proc Remove {} {set ignored [interp delete child]}",
+            &[][..],
+        ),
+        (
+            "proc Reset {} {set ignored [interp delete child]; interp create child}; Reset",
+            &[][..],
+        ),
+        ("set ignored [interp delete child]", &[1][..]),
+    ] {
+        let source = format!("{create}{middle}{read}");
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+    let sibling = "interp create child; proc Remove {} {set ignored [interp delete child]}; \
+                   proc Read {} {puts [interp eval child {set x 1}]}; Read";
+    assert!(w140_lines(sibling).is_empty(), "{sibling}");
+}
+
+#[test]
+fn w140_follows_selected_case_list_bodies_in_substitutions_2911() {
+    for (source, expected) in [
+        (
+            "puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- a {b {set y 0} default {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- a {a - b {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- a a {interp create child}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -glob -- ab {a* {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -regexp -- abc {{^a} {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- b {a {interp create child}}; interp eval child {set x 1}]",
+            &[1][..],
+        ),
+        (
+            "puts [switch -- a {a {set y 0} b {interp create child}}; interp eval child {set x 1}]",
+            &[1][..],
+        ),
+        (
+            "puts [switch -- a {{interp create child} {set y 0} default {set y 1}}; \
+             interp eval child {set x 1}]",
+            &[1][..],
+        ),
+        (
+            "interp create child\n\
+             puts [switch -- a {a {interp delete child}}; interp eval child {set x 1}]",
+            &[2][..],
+        ),
+        (
+            "interp create child\n\
+             puts [switch -- b {a {interp delete child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "proc switch {args} {return ok}\n\
+             puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]",
+            &[2][..],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_selects_case_list_patterns_with_escapes_2911() {
+    let unselected = r"puts [switch -- a {a\? {interp create child}}; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(unselected), [1], "{unselected}");
+    let deletion = r"interp create child
+puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(deletion), [2], "{deletion}");
+}
+
+#[test]
+fn w140_visits_substitutions_after_a_variable_fragment_2911() {
+    let create =
+        r#"set prefix ""; puts $prefix[interp create child]; puts [interp eval child {set x 1}]"#;
+    assert!(w140_lines(create).is_empty(), "{create}");
+    let delete = r#"interp create child; set prefix ""; puts $prefix[interp delete child]; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(delete), [1], "{delete}");
+    let skipped = "interp create child; catch {puts $missing[interp delete child]}; \
+                   puts [interp eval child {set x 1}]";
+    assert!(w140_lines(skipped).is_empty(), "{skipped}");
+}
+
+#[test]
+fn w140_follows_concatenated_scripts_in_substitutions_2911() {
+    let create = "puts [eval {interp create} child; interp eval child {set x 1}]";
+    assert!(w140_lines(create).is_empty(), "{create}");
+    let delete = "interp create child; \
+                  puts [eval {interp delete} child; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(delete), [1], "{delete}");
+    let shadowed = "proc eval {args} {return {}}; \
+                    puts [eval {interp create} child; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
+}
+
+#[test]
+fn w140_uses_tcl_concatenation_at_script_word_boundaries_2911() {
+    let lines = "puts [eval {interp create\n} child; interp eval child {set x 1}]";
+    assert!(w140_lines(lines).is_empty(), "{lines}");
+    let comment =
+        "puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(comment), [2], "{comment}");
+    let interior =
+        "puts [eval {# skip this line\ninterp create} child; interp eval child {set x 1}]";
+    assert!(w140_lines(interior).is_empty(), "{interior}");
+    let split = r#"puts [eval "interp create {{" "child}}"; interp eval {{   child}} {set x 1}]"#;
+    assert_eq!(w140_lines(split), [1], "{split}");
+}
+
+#[test]
+fn w140_follows_a_substitution_after_a_protected_read_2911() {
+    let present = r#"set prefix ""; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert!(w140_lines(present).is_empty(), "{present}");
+    let absent = "catch {puts $missing[interp create child]}; puts [interp eval child {set x 1}]";
+    assert_eq!(w140_lines(absent), [1], "{absent}");
+    let deleted = r#"set prefix ""; unset prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted), [1], "{deleted}");
+    let deleted_global = r#"set prefix ""; unset ::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted_global), [1], "{deleted_global}");
+    let deleted_by_name = r#"set prefix ""; set key prefix; unset $key; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted_by_name), [1], "{deleted_by_name}");
+    let deleted_in_word = r#"set prefix ""; catch {puts $prefix[unset prefix]$prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted_in_word), [1], "{deleted_in_word}");
+    let skipped = "interp create child; catch {puts $missing[interp delete child]}; \
+                   puts [interp eval child {set x 1}]";
+    assert!(w140_lines(skipped).is_empty(), "{skipped}");
+}
+
+#[test]
+fn w140_uses_the_resolved_nested_script_head_2911() {
+    let renamed = "rename eval run; puts [run {interp create child}]; \
+                   puts [interp eval child {set x 1}]";
+    assert!(w140_lines(renamed).is_empty(), "{renamed}");
+    let joined = "rename eval run; puts [run {interp create} child]; \
+                  puts [interp eval child {set x 1}]";
+    assert!(w140_lines(joined).is_empty(), "{joined}");
+    let deleted = "rename eval run; interp create child; puts [run {interp delete child}]; \
+                   puts [interp eval child {set x 1}]";
+    assert_eq!(w140_lines(deleted), [1], "{deleted}");
+    let shadowed = "proc eval {args} {return {}}; puts [eval {interp create child}]; \
+                    puts [interp eval child {set x 1}]";
+    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
+}
+
+#[test]
+fn w140_checks_the_cell_removed_before_a_protected_read_2911() {
+    let root_alias = r#"set prefix ""; unset :::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(root_alias), [1], "{root_alias}");
+    let root_relative = r#"set ::prefix ""; unset prefix; catch {puts ${::prefix}[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(root_relative), [1], "{root_relative}");
+    let aliased = r#"proc p {} {global prefix; set prefix ""; unset ::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}; p"#;
+    assert_eq!(w140_lines(aliased), [1], "{aliased}");
+    let namespace = r#"namespace eval demo {set prefix ""; unset ::demo::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}"#;
+    assert_eq!(w140_lines(namespace), [1], "{namespace}");
+    let present = r#"namespace eval demo {set prefix ""; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}"#;
+    assert!(w140_lines(present).is_empty(), "{present}");
+}
+
+#[test]
+fn w140_visits_array_index_substitutions_before_the_read_2911() {
+    for (source, expected) in [
+        (
+            "set arr(child) ok; puts [list $arr([interp create child])]; \
+             puts [interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "set arr(other) ok; catch {puts [list $arr([interp create child])]}; \
+             puts [interp eval child {set x 1}]",
+            &[],
+        ),
+        (
+            "interp create child; set arr() ok; catch {puts [list $arr([interp delete child])]}; \
+             puts [interp eval child {set x 1}]",
+            &[1],
+        ),
+        (
+            r#"interp create child; catch {list "$arr([interp delete child])"}; puts [interp eval child {set x 1}]"#,
+            &[1],
+        ),
+        (
+            r#"interp create child; catch {list "$arr($missing[interp delete child])"}; puts [interp eval child {set x 1}]"#,
+            &[],
+        ),
+        (
+            "interp create child; catch {puts [list $arr($nested([interp delete child]))]}; \
+             puts [interp eval child {set x 1}]",
+            &[1],
+        ),
+        (
+            "interp create child; catch {puts [list $arr($nested(k)[interp delete child])]}; \
+             puts [interp eval child {set x 1}]",
+            &[],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_requires_earlier_delete_targets_to_complete_2911() {
+    for (setup, targets, expected) in [
+        ("", "missing child", &[][..]),
+        ("interp create other;", "other other child", &[]),
+        ("if {0} {interp create other};", "other child", &[]),
+        ("interp create other;", "other child", &[1]),
+        ("if {1} {interp create other};", "other child", &[1]),
+        ("", "child missing", &[1]),
+        ("", "{} child", &[]),
+        (
+            "interp create other; if {[llength $argv]} {interp delete other};",
+            "other child",
+            &[],
+        ),
+    ] {
+        let source = format!(
+            "interp create child; {setup} set code [catch {{interp delete {targets}}}]; \
+             puts [interp eval child {{set x 1}}]"
+        );
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]

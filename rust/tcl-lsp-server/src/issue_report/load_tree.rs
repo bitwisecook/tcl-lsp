@@ -150,6 +150,7 @@ struct ReadFile {
 pub(super) struct Walker<'a> {
     backend: &'a Backend,
     root: PathBuf,
+    home: Option<PathBuf>,
     /// The root with its symlinks followed: what a file's real path must
     /// lie under to be read.
     real_root: PathBuf,
@@ -196,6 +197,7 @@ impl<'a> Walker<'a> {
         Self {
             backend,
             root,
+            home: super::redact::home_dir(),
             real_root,
             include_libraries,
             cap: NODE_CAP,
@@ -782,7 +784,9 @@ impl<'a> Walker<'a> {
     /// Follow an autoload edge and retain the resolver's index path as its basis.
     async fn reach_indexed_path(&mut self, mut edge: Value, path: &Path, reach: &mut Reach<'_>) {
         let index = self.tcl_index(path).await.map(|p| lexically_normalise(&p));
-        edge["tclIndex"] = json!(index.as_deref().map(Path::display).map(|p| p.to_string()));
+        edge["tclIndex"] = json!(index.as_deref().map(|path| {
+            super::redact::autoload_index_path(path, &self.root, self.home.as_deref())
+        }));
         self.reach_path_with_index(edge, path, index.as_deref(), reach)
             .await;
     }

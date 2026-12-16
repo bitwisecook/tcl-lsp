@@ -25,12 +25,11 @@
 //!
 //! - An eval inside a procedure or method body runs at call time, so a
 //!   creation anywhere in the document may precede it.
-//! - A load-time eval has already seen every load-time creation before it.
-//!   A creation inside a procedure body counts only when the procedure may
-//!   run before the eval: when the load may run it there, by name or through
-//!   a call no name shows ([`EagerInvocations::may_run_from`], structural
-//!   component S19), or when a reference the walk recorded to it, or to a
-//!   procedure that calls it, sits before the eval ([`StoredRuns`]).
+//! - A load-time eval has already seen earlier unconditional creations. A
+//!   conditional creation can count when it precedes the eval with no
+//!   definite deletion in between. A creation inside a procedure body can
+//!   count when it may run before the eval, through an eager invocation
+//!   ([`EagerInvocations::may_run_from`]) or a stored procedure name ([`StoredRuns`]).
 //!
 //! Tcl 8.6.18 and 9.0.5 both fail `proc New {} {interp create c}` followed
 //! by a load-time `interp eval c {}`: a creator nobody calls creates nothing.
@@ -42,7 +41,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 use crate::analyser::Analyser;
-use crate::analyser::state::PendingInterpEval;
+use crate::analyser::state::{PendingInterpEval, PossibleInterpCreation};
 use crate::analyser::types::{Diagnostic, Severity};
 use crate::interprocedural::EagerInvocations;
 
@@ -90,24 +89,28 @@ impl Analyser {
         }
         self.possible_interp_creates
             .get(&site.key)
-            .is_some_and(|offsets| {
-                offsets.iter().any(|&off| {
-                    self.creator_may_run_before(off, site.span.start(), invocations, stored)
+            .is_some_and(|creations| {
+                creations.iter().any(|&creation| {
+                    self.creator_may_run_before(creation, site, invocations, stored)
                 })
             })
     }
 
-    /// Whether the body holding the creation at `create_off` may have run
-    /// before the load-time offset `site`.
+    /// Whether the creation may reach the load-time eval.
     fn creator_may_run_before(
         &self,
-        create_off: u32,
-        site: u32,
+        creation: PossibleInterpCreation,
+        site: &PendingInterpEval,
         invocations: Option<&EagerInvocations>,
         stored: &StoredRuns<'_>,
     ) -> bool {
-        let Some(definition) = self.result.enclosing_definition_qualified_name(create_off) else {
-            return true;
+        let eval_at = site.evaluated_arguments_at;
+        let Some(definition) = self
+            .result
+            .enclosing_definition_qualified_name(creation.offset)
+        else {
+            return creation.offset < eval_at
+                && creation.load_deletion_epoch == site.load_deletion_epoch;
         };
         // Only a procedure has a load order here; a method body stays possible.
         if !self.result.all_procs.contains_key(definition) {
@@ -118,8 +121,8 @@ impl Analyser {
         };
         invocations
             .may_run_from(definition)
-            .is_some_and(|from| from < site)
-            || stored.may_start_before(definition, site)
+            .is_some_and(|from| from < eval_at)
+            || stored.may_start_before(definition, eval_at)
     }
 }
 

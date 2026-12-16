@@ -203,6 +203,92 @@ fn opt_keeps_the_stores_that_make_the_implicit_result() {
     }
 }
 
+/// #2952: a read-modify-write whose variable or array name is computed reads
+/// whatever cell the name selects, so every earlier store stays. A computed
+/// whole-value write reads nothing, and an unused store before it still goes.
+#[test]
+fn computed_name_read_modify_write_keeps_earlier_stores() {
+    let programs = [
+        (
+            "8.4",
+            "proc p {n} { set a(x) 1; puts [incr $n] }\np a(x)\n",
+            "2\n",
+            Some("set a(x) 1"),
+        ),
+        (
+            "8.4",
+            "proc p {k} { set a(x) 1; set name a; puts [incr ${name}($k)] }\np x\n",
+            "2\n",
+            Some("set a(x) 1"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v 1; incr $n; puts done }\np v\n",
+            "done\n",
+            Some("set v 1"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v a; puts [lappend $n b] }\np v\n",
+            "a b\n",
+            Some("set v a"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v a; puts [append $n b] }\np v\n",
+            "ab\n",
+            Some("set v a"),
+        ),
+        (
+            "8.5",
+            "proc p {n} { set d {k 1}; puts [dict incr $n k] }\np d\n",
+            "k 2\n",
+            Some("set d {k 1}"),
+        ),
+        (
+            "8.5",
+            "proc p {n} { set d {k 1}; puts [dict set $n j 2] }\np d\n",
+            "k 1 j 2\n",
+            Some("set d {k 1}"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set u 1; set $n 2; puts done }\np v\n",
+            "done\n",
+            None,
+        ),
+    ];
+    for (first, source, printed, kept) in programs {
+        for (series, tclsh) in tclshs_from(first) {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "tclsh{series}: {source}\n{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                printed.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            match kept {
+                Some(store) => assert!(optimised.contains(store), "{series}:\n{optimised}"),
+                None => assert!(!optimised.contains("set u 1"), "{series}:\n{optimised}"),
+            }
+
+            let warnings = diagnostics_at(source, &format!("tcl{series}"), &[]);
+            assert_eq!(
+                warnings.iter().any(|(_, _, code)| code == "W211"),
+                kept.is_none(),
+                "{series}: {source}\n{warnings:?}",
+            );
+        }
+    }
+}
+
 /// #2214: a `::`-qualified global a nested `incr` writes is a
 /// global write in its procedure's summary, so `set hits 0` and `puts
 /// $hits` around `bump`'s `[incr ::hits]` are both kept — the program
