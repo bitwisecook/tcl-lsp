@@ -21,3 +21,15 @@
 #![forbid(unsafe_code)]
 
 pub use bigip_archive::*;
+
+pub mod paths;
+pub use paths::{
+    DEFAULT_PASSPHRASE_ENV, LoadedConfig, PassphraseOptions, PathError, load_paths, read_path,
+    resolve_passphrase,
+};
+
+/// UCS reader and the CLI's convention for supplying a passphrase.
+pub mod ucs {
+    pub use bigip_archive::ucs::*;
+    pub use bigip_archive_input::DEFAULT_PASSPHRASE_ENV;
+}

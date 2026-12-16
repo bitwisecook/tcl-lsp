@@ -28,7 +28,9 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-bigip-archive = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-archive" }
+bigip-archive = { path = "../.deps/bigip-archive-rs/crates/bigip-archive" }
+bigip-archive-input = { path = "../.deps/bigip-archive-rs/crates/bigip-archive-input" }
+bigip-conf-tree = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-conf-tree" }
 
 [dev-dependencies]
 temp-env = "0.3"
