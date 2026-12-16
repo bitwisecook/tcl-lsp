@@ -846,9 +846,12 @@ pub(crate) struct ProcedureBodyDispatch {
     pub(crate) deferred: bool,
 }
 
-/// Deferred control requests handed from builtins to the explicit VM stack.
+/// Control state shared by the interpreter's evaluations.
 #[derive(Default)]
 pub(crate) struct PendingControl {
+    cancellation: tcl_cmd_core::interp::Cancellation,
+    /// Active evaluations in this interpreter, including native re-entry.
+    pub(crate) evaluation_depth: usize,
     /// Body deferred by `eval`/`uplevel`/`apply` to the explicit stack.
     pub(crate) eval: Option<crate::exec::EvalReq>,
     /// Catch body whose completion is absorbed by the catch epilogue.
@@ -1444,8 +1447,6 @@ pub struct InterpState {
     /// channels are isolated. A child is reachable both here and as a command
     /// (`Command::ChildInterp`) in this interp.
     children: HashMap<String, InterpId>,
-    cancellation: tcl_cmd_core::interp::Cancellation,
-    pub(crate) evaluation_depth: usize,
     /// Whether this interp is safe (`interp create -safe` / `interp issafe`).
     is_safe: bool,
     /// Per-interp recursion bound (`interp recursionlimit`), default
@@ -2467,8 +2468,6 @@ impl InterpState {
             children: HashMap::new(),
             is_safe: false,
             recursion_limit: RECURSION_LIMIT,
-            cancellation: tcl_cmd_core::interp::Cancellation::default(),
-            evaluation_depth: 0,
             hidden_commands: HashMap::new(),
             hidden_command_generations: HashMap::new(),
             hidden_imported_commands: HashMap::new(),
@@ -2674,8 +2673,8 @@ impl Vm {
         message: Vec<u8>,
     ) -> Completion<Value> {
         self.in_interp(id, |target| {
-            target.cancellation.request(unwind, message);
-            target.update_descendant_cancellations(|state| state.cancellation.mark(unwind));
+            target.pending.cancellation.request(unwind, message);
+            target.update_descendant_cancellations(|state| state.pending.cancellation.mark(unwind));
         });
         if id == self.cur
             && let Some(completion) = self.poll_cancellation()
@@ -2695,27 +2694,27 @@ impl Vm {
         }
     }
 
-    /// ChildEval resets the flags of idle descendants before running the target.
+    /// `ChildEval` resets the flags of idle descendants before running the target.
     pub(crate) fn reset_idle_descendant_cancellations(&mut self) {
         self.update_descendant_cancellations(|state| {
-            if state.evaluation_depth == 0 {
-                state.cancellation.reset();
+            if state.pending.evaluation_depth == 0 {
+                state.pending.cancellation.reset();
             }
         });
     }
 
     pub(crate) fn cancellation_unwinding(&self) -> bool {
-        self.cancellation.unwinding()
+        self.pending.cancellation.unwinding()
     }
 
     pub(crate) fn finish_cancellation_unwind(&mut self) {
-        if self.evaluation_depth == 0 && self.cancellation_unwinding() {
-            self.cancellation.reset();
+        if self.pending.evaluation_depth == 0 && self.cancellation_unwinding() {
+            self.pending.cancellation.reset();
         }
     }
 
     pub(crate) fn poll_cancellation(&mut self) -> Option<Completion<Value>> {
-        let (message, code) = self.cancellation.error()?;
+        let (message, code) = self.pending.cancellation.error()?;
         let completion = crate::command::err_with_code(
             String::from_utf8_lossy(message),
             &String::from_utf8_lossy(&code),

@@ -1565,9 +1565,9 @@ impl Vm {
     /// `eval`/OO-method boundary (`cannot yield: C stack busy`).
     fn drive(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         self.activation_depth += 1;
-        self.evaluation_depth += 1;
+        self.pending.evaluation_depth += 1;
         let exit = self.drive_loop(acts, mode);
-        self.evaluation_depth -= 1;
+        self.pending.evaluation_depth -= 1;
         self.finish_cancellation_unwind();
         self.activation_depth -= 1;
         exit
