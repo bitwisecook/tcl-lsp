@@ -1,0 +1,100 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T18:29:38Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/optimiser/code_sinking.rs",
+    "newest_source_mtime": "2026-12-16T18:27:26Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/c242",
+  "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 6,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+        "line0": 4,
+        "col0": 55,
+        "end_line0": 4,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 5,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+        "line0": 6,
+        "col0": 0,
+        "end_line0": 6,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 7,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+        "line0": 6,
+        "col0": 12,
+        "end_line0": 6,
+        "end_col0": 17,
+        "text": "alpha",
+        "line1": 7,
+        "col1": 13,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      },
+      {
+        "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+        "line0": 8,
+        "col0": 3,
+        "end_line0": 8,
+        "end_col0": 5,
+        "text": "{1",
+        "line1": 9,
+        "col1": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '1' is always true; the alternate branch is unreachable"
+      },
+      {
+        "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+        "line0": 9,
+        "col0": 0,
+        "end_line0": 9,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 10,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "dict_map_configure_uses_the_visible_builtin.tcl",
+        "line0": 9,
+        "col0": 12,
+        "end_line0": 9,
+        "end_col0": 17,
+        "text": "alpha",
+        "line1": 10,
+        "col1": 13,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      }
+    ]
+  }
+}

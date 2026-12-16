@@ -75,9 +75,14 @@ restriction orderings, the empty-list reset and the final map restoration.
 Candidate `7f195597d` tracks whether the assigned subcommand list can
 restrict the map. A query leaves the restriction in effect, and a definite
 empty list restores map-based lookup. Review branch `d5f131090` includes the
-disjoint optimiser merge from `e48bf4fc3` and is running focused and local
-gate validation before the PR update.
+disjoint optimiser merge from `e48bf4fc3` and passed both local gates with all 30 smoke tests. [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) now uses that exact head. The [first review thread](https://github.com/bitwisecook/tcl-lsp/pull/3061#discussion_r4950744583) is resolved.
 
 All five focused integration tests passed on `d5f131090`. Fresh settled
 LSP probes reported W001 exactly on zero-based lines 6, 8 and 12 on all
 four Tcl profiles. [Green product receipts](review/explicit-subcommands-green/)
+
+A fresh rebuild of the revised PR head passed all four fresh
+exact CLI/settled LSP pairs and the five product control pairs, including
+the explicit subcommand restriction. [Exact positions](review/updated-pr/updated-pr-exact.txt)
+· [Control results](review/updated-pr/updated-pr-controls.txt)
+· [Local gates](review/updated-pr/local-gates.txt)

@@ -1,0 +1,5 @@
+Tcl 8.4 CLI and settled LSP: ten W002 diagnostics, zero W001
+Tcl 9.0 CLI and settled LSP: W001 before addition and after restoration
+Tcl 9.0 CLI and settled LSP: W001 after each reachable restoration
+Tcl 9.0 CLI and settled LSP: W145 for the ambiguous call
+Tcl 9.0 CLI and settled LSP: W001 when explicit subcommands block the added keys
