@@ -460,6 +460,29 @@ fn expanded_list_load_errors_name_the_inner_command() {
     );
 }
 
+#[test]
+fn expanded_list_checks_its_operands_in_release_order() {
+    let script = r"proc run {} {
+    set a [format %c 123]
+    set r [list {*}$a {*}$b]
+}
+catch run result
+puts $result
+";
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        ("unmatched open brace in list\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("can't read \"b\": no such variable\n", "", 0),
+    );
+}
+
 /// A `return -code error` reaching the file is settled at top level and
 /// logs the `return` command.
 #[test]
