@@ -206,6 +206,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **Chunks 07 and 11 are handing off at the maintainer's request; both handoffs are accepted.** 07's #3061 merge and replay and 11's #3013, #3008 and #2545 C172 are in the pool. Chunk 10's handoff (#3073 first) still waits for a new session; the deadline is 22:25Z.
   - Q02.8 is answered under Decisions.
 - 2026-12-16T22:05Z **#3058 (03, #2263) validation: PASS** (independent, Sonnet). 1,675 runs on 67 new fixtures, including nested `[unset]` in loops, `catch`, `try`, `eval`, `uplevel`, `upvar` and arrays: 0 mismatches, and the legal O102 folds still happen. The receipt `notes/2263/replay.sh` was broken as shipped: its inner loop reused `$f`, so it reported 432 false changes. The steward fixed it on the audit branch, and with that fix it gives 450/450. Known residual: W210 misses a read after a nested `[unset]` (conservative). Missed optimisation, not a bug: `set x 1; puts [unset x]; set x 2; puts [expr {$x+1}]` does not fold. The #3026 validation is still running.
+- 2026-12-16T22:21Z **#3068 (11, #3026) validation: PARTIAL** (independent, Opus, `d457b2d0`). The 96/96 replay holds on eight Tcl builds. `array statistics`, search ids, misuse errors and lifetimes are exact. #3026 stays closed. New unmarked issues: [#3076](https://github.com/bitwisecook/tcl-lsp/issues/3076) (C264): a failed element lookup (`set a(nope)`, `info exists a(nope)`) does not end active searches in either runtime. [#3077](https://github.com/bitwisecook/tcl-lsp/issues/3077) (C265–C268): older `array` gaps (names/get order, 8.4 wording, TclVM 9.x subcommand list, unset trace name via `eval`). Both are in the pool, in 11's area.
 
 ## Decisions (steward and maintainer only)
 
@@ -293,6 +294,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
+- #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
+- #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
 - (2.2.8) **#2327 fix-forward** (reopened, O125). Chunk 03 did not claim it by 21:55Z. O125 still sinks a store past a write nested in `while`, `foreach`, `catch` and `try` bodies, a bare `expr` and inner `switch` arms. Start from `rust` and `rust/tcl-compiler/src/optimiser/code_sinking.rs`; the lead is `find_deepest_targets` with the non-recursive `stmt_defined_vars`. The replay must keep #3053's 100/100 and pass the 33 validator fixtures (825 cells) in audit `notes/release-2.2.8/validation/chunk-03/`. If 03 claims it first, 03 keeps it.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
@@ -352,7 +355,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T22:05Z
+- Last check-in: 2026-12-16T22:21Z
 - Synced to rust at: d457b2d0
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
