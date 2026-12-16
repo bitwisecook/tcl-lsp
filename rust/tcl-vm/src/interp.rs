@@ -3168,11 +3168,16 @@ impl Vm {
                 continue;
             }
             let key = spec.name.strip_prefix("::").unwrap_or(spec.name);
-            if !matches!(self.commands.get(key), Some(Command::Builtin(_)))
-                || self
+            let shipped = match self.commands.get(key) {
+                Some(Command::Builtin(_)) => self
                     .builtin_identity_for_key(key)
-                    .is_none_or(|identity| identity.trim_start_matches("::") != key)
-            {
+                    .is_some_and(|identity| identity.trim_start_matches("::") == key),
+                Some(Command::Ensemble(token)) => {
+                    self.shipped_ensemble_identity(token) == Some(key)
+                }
+                _ => false,
+            };
+            if !shipped {
                 continue;
             }
             let Some(generation) = self.visible_command_generation(key).copied() else {
@@ -3221,6 +3226,9 @@ impl Vm {
     /// what it did before.
     fn attested_identities(&self, name: &str) -> Option<BTreeSet<GuardIdentity>> {
         let key = self.resolve_command_fqn(self.current_ns(), name)?;
+        if let Some(Command::Ensemble(token)) = self.commands.get(&key) {
+            self.shipped_ensemble_identity(token)?;
+        }
         let generation = *self.visible_command_generation(&key)?;
         self.guarded_commands
             .attested
@@ -5124,6 +5132,36 @@ impl Vm {
             .is_some_and(|generation| self.guarded_commands.host.contains(generation))
     }
 
+    /// An ensemble can stand in for its registry command while the live map
+    /// and each target still use their shipped implementations.
+    fn shipped_ensemble_identity(
+        &self,
+        token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
+    ) -> Option<&'static str> {
+        let identity = token.shipped_name()?;
+        if !token.has_shipped_config() || token.is_deleted() {
+            return None;
+        }
+        let config = token.config_for(self.runtime_version());
+        config
+            .map
+            .iter()
+            .all(|(_, prefix)| {
+                let [target] = prefix.as_slice() else {
+                    return false;
+                };
+                let name = target.to_str();
+                let key = name.trim_start_matches("::");
+                matches!(self.commands.get(key), Some(Command::Builtin(_)))
+                    && !self.is_host_builtin(key)
+                    && self
+                        .builtin_identity_for_key(key)
+                        .is_some_and(|name| name.trim_start_matches("::") == key)
+                    && !self.command_has_execution_trace(&CommandSidecarKey::visible(key))
+            })
+            .then_some(identity)
+    }
+
     /// Whether every executable namespace recorded by a bare function agrees
     /// with the namespace in which an embedder wants to admit it.
     ///
@@ -5177,22 +5215,8 @@ impl Vm {
                             .is_some_and(|found| found == binding.identity);
                 }
                 Some(Command::Ensemble(token)) => {
-                    return token.shipped_name() == Some(binding.identity.as_str())
-                        && token.has_shipped_config()
-                        && token.config_for(self.runtime_version()).map.iter().all(
-                            |(_, prefix)| {
-                                let name = prefix[0].to_str();
-                                let key = name.trim_start_matches("::");
-                                matches!(self.commands.get(key), Some(Command::Builtin(_)))
-                                    && !self.is_host_builtin(key)
-                                    && self.builtin_identity_for_key(key).is_some_and(|identity| {
-                                        identity.trim_start_matches("::") == key
-                                    })
-                                    && !self.command_has_execution_trace(
-                                        &CommandSidecarKey::visible(key),
-                                    )
-                            },
-                        );
+                    return self.shipped_ensemble_identity(token)
+                        == Some(binding.identity.as_str());
                 }
                 Some(Command::Object(_)) => {
                     return self

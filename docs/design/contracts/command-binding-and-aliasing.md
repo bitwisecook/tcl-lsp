@@ -143,7 +143,8 @@ later. Its initial map comes from the registry's subcommands for the active
 release and points to the `::tcl::dict::*` implementations. The TclVM
 compiled `dict for` and `dict map` paths check the live ensemble and target
 before using the built-in loop. A configured target otherwise runs through
-ordinary ensemble dispatch.
+ordinary ensemble dispatch. The same check keeps intrinsic guards tied to
+the shipped map and its live backing commands.
 
 ## AOT compiler implications — the binding lattice
 
