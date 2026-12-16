@@ -1010,6 +1010,8 @@ impl Analyser {
         );
         let read_frame = dataflow::ReadFrame {
             initial_global,
+            top_level_is_trace_free: module
+                .is_some_and(crate::interprocedural::ModuleProcedures::top_level_is_trace_free),
             global_aliases: &global_aliases,
             defined_vars: &defined,
             scope_aliases: observed.scope_aliases(),

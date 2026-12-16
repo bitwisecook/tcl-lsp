@@ -1573,7 +1573,10 @@ fn prepared_command_trust(
     let (bindings, registry) = (&prepared.context.3, options.registry);
     (
         crate::command_binding::scan_module_command_mutations_with_bindings(
-            ir_module, registry, bindings,
+            ir_module,
+            registry,
+            bindings,
+            prepared.alias_trace,
         )
         .with_document_declarations(tcl_registry::model::DocumentCommandSurface::new(
             registry,

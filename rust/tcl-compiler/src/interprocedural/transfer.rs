@@ -351,6 +351,10 @@ pub(crate) struct RerunStance<'s> {
 }
 
 impl<'a> ModuleProcedures<'a> {
+    pub(crate) fn top_level_is_trace_free(&self) -> bool {
+        self.procedures.is_empty() && !self.mutations.alias_write_may_be_traced()
+    }
+
     /// The module's procedures with their summaries computed: a procedure
     /// whose summary needs a lattice run only at the deep tier, where its
     /// existence rung runs.

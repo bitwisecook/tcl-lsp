@@ -1595,6 +1595,7 @@ impl ModuleCommandBindings {
             // A variable fact, which the source scan owns.
             precision_written: PrecisionWrites::Unwritten,
             assignment_trace: AssignmentTrace::Absent,
+            alias_trace: AssignmentTrace::Absent,
         }
     }
 
@@ -3462,6 +3463,30 @@ fn invocation_may_select_evaluated_body(facts: &tcl_registry::InvocationFacts) -
     ) || (!facts.arg_roles_complete && !facts.traits.contains(tcl_registry::Traits::DEFERS_BODY))
 }
 
+pub(crate) fn may_establish_alias_trace(
+    transition: &StateTransition,
+    traits: tcl_registry::Traits,
+) -> bool {
+    use tcl_registry::{TraceTarget, TraceTransition};
+
+    match transition {
+        StateTransition::Trace(TraceTransition::Add {
+            target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
+            ..
+        }) => true,
+        StateTransition::Widen(widening) => {
+            widening
+                .domains
+                .contains(&StateTransitionDomain::ExecutionTraces)
+                || (traits.contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
+                    && widening
+                        .domains
+                        .contains(&StateTransitionDomain::VariableTraces))
+        }
+        _ => false,
+    }
+}
+
 fn apply_declared_binding_transitions(
     facts: &tcl_registry::InvocationFacts,
     bindings: &mut ModuleCommandBindings,
@@ -3485,28 +3510,9 @@ fn apply_declared_binding_transitions(
             if from.literal().is_none_or(|from| bindings.may_be_unbound(from, namespace)))
     });
     for fact in transitions.facts() {
-        use tcl_registry::{TraceTarget, TraceTransition};
-
         if let Some(trace) = alias_trace
             && !trace.get()
-            && match &fact.transition {
-                StateTransition::Trace(TraceTransition::Add {
-                    target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
-                    ..
-                }) => true,
-                StateTransition::Widen(widening) => {
-                    widening
-                        .domains
-                        .contains(&StateTransitionDomain::ExecutionTraces)
-                        || (facts
-                            .traits
-                            .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
-                            && widening
-                                .domains
-                                .contains(&StateTransitionDomain::VariableTraces))
-                }
-                _ => false,
-            }
+            && may_establish_alias_trace(&fact.transition, facts.traits)
         {
             trace.set(true);
         }
@@ -5087,6 +5093,7 @@ pub struct ModuleCommandMutations {
     precision_written: PrecisionWrites,
     /// The module registers an execution trace that can intercept a store.
     assignment_trace: AssignmentTrace,
+    alias_trace: AssignmentTrace,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -5180,6 +5187,11 @@ impl ModuleCommandMutations {
 
     pub(crate) const fn assignment_may_be_traced(&self) -> bool {
         matches!(self.assignment_trace, AssignmentTrace::Possible)
+    }
+
+    /// Whether a normally completing alias write can run a trace callback.
+    pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
+        matches!(self.alias_trace, AssignmentTrace::Possible) || self.assignment_may_be_traced()
     }
 
     /// Whether any command-table mutation has a dynamic source or target.
@@ -5374,6 +5386,7 @@ impl ModuleCommandMutations {
             opaque_namespaces: std::collections::HashSet::new(),
             precision_written: PrecisionWrites::MayBeWritten,
             assignment_trace: AssignmentTrace::Possible,
+            alias_trace: AssignmentTrace::Possible,
         }
     }
 
@@ -5400,6 +5413,7 @@ impl ModuleCommandMutations {
             },
             precision_written: self.precision_written,
             assignment_trace: self.assignment_trace,
+            alias_trace: self.alias_trace,
         }
     }
 
@@ -5518,6 +5532,7 @@ pub struct CommandTrustSnapshot {
     precision_written: PrecisionWrites,
     /// A trace can change whether a typed assignment reaches its store.
     assignment_trace: AssignmentTrace,
+    alias_trace: AssignmentTrace,
 }
 
 impl CommandTrustSnapshot {
@@ -5548,6 +5563,7 @@ impl CommandTrustSnapshot {
             opaque_namespaces: self.opaque_namespaces.iter().cloned().collect(),
             precision_written: self.precision_written,
             assignment_trace: self.assignment_trace,
+            alias_trace: self.alias_trace,
         }
     }
 }
@@ -5976,8 +5992,9 @@ pub fn scan_module_command_mutations(
     ir_module: &crate::ir::Module,
     registry: &CommandRegistry,
 ) -> ModuleCommandMutations {
-    let command_bindings = ModuleCommandBindings::analyse(ir_module, registry);
-    scan_module_command_mutations_with_bindings(ir_module, registry, &command_bindings)
+    let (command_bindings, alias_trace) =
+        ModuleCommandBindings::analyse_with_alias_trace(ir_module, registry);
+    scan_module_command_mutations_with_bindings(ir_module, registry, &command_bindings, alias_trace)
 }
 
 /// Join registry-declared namespace-resolution effects with an already-built
@@ -5992,6 +6009,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     ir_module: &crate::ir::Module,
     registry: &CommandRegistry,
     command_bindings: &ModuleCommandBindings,
+    alias_trace: bool,
 ) -> ModuleCommandMutations {
     let mut names = std::collections::HashSet::new();
     let mut rebound = std::collections::HashSet::new();
@@ -6077,6 +6095,11 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         opaque_namespaces,
         precision_written: module_may_set_precision(ir_module, registry),
         assignment_trace: AssignmentTrace::scan(ir_module),
+        alias_trace: if alias_trace {
+            AssignmentTrace::Possible
+        } else {
+            AssignmentTrace::Absent
+        },
     }
 }
 
@@ -6387,6 +6410,7 @@ mod tests {
             opaque_namespaces: std::iter::once("::ns".to_owned()).collect(),
             precision_written: PrecisionWrites::MayBeWritten,
             assignment_trace: AssignmentTrace::Possible,
+            alias_trace: AssignmentTrace::Possible,
         };
         assert_eq!(every.snapshot().to_mutations(), every);
         let base = ModuleCommandMutations::default();

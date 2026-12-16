@@ -99,6 +99,7 @@ struct Reads<'a> {
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
     complete: bool,
+    may_have_trace: bool,
     work_left: usize,
 }
 
@@ -839,6 +840,7 @@ impl Reads<'_> {
                 let breaking = Self::take_completion(&mut body, Code::Break);
                 // A repeating-loop proof needs the same continuation on every iteration.
                 if only_continues
+                    && !self.may_have_trace
                     && loop_next.is_none()
                     && condition.truth.or(loop_condition.truth) == Some(true)
                     && body
@@ -1089,6 +1091,9 @@ impl Reads<'_> {
         };
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
+        self.may_have_trace |= transitions.facts().iter().any(|fact| {
+            crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
+        });
         facts.dispatch_uncertain |=
             transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
         if writes.opaque_variable_frame {
@@ -1307,7 +1312,8 @@ pub(super) fn collect(
     let Ok(base) = u32::try_from(fu.base_offset) else {
         return projected;
     };
-    let map = analyser.cached_source_map();
+    let mut calls = Vec::new();
+    let mut host_count = 0;
     for &block in frame.considered {
         let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
             continue;
@@ -1327,11 +1333,6 @@ pub(super) fn collect(
             let Some((head, args)) = tokens.word_exprs.split_first() else {
                 continue;
             };
-            // A lexical verdict cannot account for command table effects
-            // during the host's own substitutions.
-            if args.iter().any(WordExpr::may_substitute_command) {
-                continue;
-            }
             let Some(lookup) = resolved_head(analyser, head, base) else {
                 continue;
             };
@@ -1341,6 +1342,12 @@ pub(super) fn collect(
             else {
                 continue;
             };
+            host_count += 1;
+            // A lexical verdict cannot account for command table effects
+            // during the host's own substitutions.
+            if args.iter().any(WordExpr::may_substitute_command) {
+                continue;
+            }
             let values = arguments(args);
             let Some(phases) = select(InvocationArguments::structured(&values)) else {
                 continue;
@@ -1348,38 +1355,46 @@ pub(super) fn collect(
             let Ok(index) = i32::try_from(index) else {
                 continue;
             };
-            let entry = |name: &str| analyser.script_entry_existence(fu, frame, block, index, name);
-            let mut ordered = std::collections::HashMap::new();
-            // Charge every traversal of a source script, including replays
-            // of a finally clause reached by multiple completion paths.
-            let work_left = args
-                .iter()
-                .map(|word| word.source().span.as_range().len())
-                .sum::<usize>()
-                .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
-            let mut reads = Reads {
-                analyser,
-                registry,
-                map: &map,
-                entry: &entry,
-                first: &mut ordered,
-                complete: true,
-                work_left,
-            };
-            reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
-            if reads.complete {
-                for (name, span) in ordered {
-                    first
-                        .entry(name)
-                        .and_modify(|prior| {
-                            if span.start() < prior.start() {
-                                *prior = span;
-                            }
-                        })
-                        .or_insert(span);
-                }
-                projected.insert((block, index));
+            calls.push((block, index, args, phases));
+        }
+    }
+
+    // Other selected scripts may have installed a trace beyond this replay.
+    let trace_possible = !frame.initial_global || !frame.top_level_is_trace_free || host_count != 1;
+    let map = analyser.cached_source_map();
+    for (block, index, args, phases) in calls {
+        let entry = |name: &str| analyser.script_entry_existence(fu, frame, block, index, name);
+        let mut ordered = std::collections::HashMap::new();
+        // Charge every traversal of a source script, including replays
+        // of a finally clause reached by multiple completion paths.
+        let work_left = args
+            .iter()
+            .map(|word| word.source().span.as_range().len())
+            .sum::<usize>()
+            .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
+        let mut reads = Reads {
+            analyser,
+            registry,
+            map: &map,
+            entry: &entry,
+            first: &mut ordered,
+            complete: true,
+            may_have_trace: trace_possible || phases.cleanup.is_some(),
+            work_left,
+        };
+        reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
+        if reads.complete {
+            for (name, span) in ordered {
+                first
+                    .entry(name)
+                    .and_modify(|prior| {
+                        if span.start() < prior.start() {
+                            *prior = span;
+                        }
+                    })
+                    .or_insert(span);
             }
+            projected.insert((block, index));
         }
     }
     projected
