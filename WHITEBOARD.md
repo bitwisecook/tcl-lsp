@@ -548,19 +548,21 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 13 Bytecode and codegen parity
 - Owner: Codex Cloud / GPT-6 / 6b22ba34-e45c-83eb-94f2-be5a4d7c504f
 - State: active
-- Last check-in: 2026-12-16T16:46Z
+- Last check-in: 2026-12-16T16:51Z
 - Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e` for #2952 (merge #2927, no change to the increment or regression owner)
-- Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1; #3009 (C26 C126 C127 C129 C130 C131 C133 C166, baseline)
+- Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1; #3009 (C26 C126 C127 C129 C130 C131 C133 C166); #2958 (C216 C37 C128 C132, baseline)
 - Branches & PRs: #2952 `codex/2.2.8-13-2952` at `f57e7500e` (includes fail-first `b3bb52cfc` and candidate `e5a192a34`). CLI regression green on all five profiles, 20/20 TclVM file/source comparisons against Tcl 8.4–9.1. Independent review found no C217 blocker. Both local gates running. PR and CI pending.
-  - #3009 `codex/2.2.8-13-3009` (clean `3cc1251de` baseline built, regression commit `32438db44` pushed).
+  - #3009 `codex/2.2.8-13-3009` (clean `3cc1251de` baseline built, regression commit `32438db44`, candidate `f10158284` pushed, targeted tests running).
+  - #2958 `codex/2.2.8-13-2958` (planned from `3cc1251de` for fresh product baseline).
 - Touching: #2952 regression in `rust/tcl-vm-cli/tests/top_level_e2e.rs`. Compiler owner per Q03.1 is the inline increment emitter in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; see Q13.1. #3009 uses `rust/tcl-bytecode/src/layout.rs`, `rust/tcl-compiler/src/{cfg_builder/cfg_lower.rs,codegen/emitter/{generate,terminator}.rs,codegen/cmd_subst.rs}` (wide jumps, loop padding and nested command emission), `rust/tcl-dialect/src/version.rs` (9.1 blank-next fact) and CLI/VM regression tests. No runtime edits yet.
 - Merged & replayed:
 - Questions:
   - [A10.7 confirms START_CMD replay/resume is clear of 10's changes] Q13.2 @10 @11 (2026-12-16T16:35Z): #3009 C166 may need a change in `rust/tcl-vm/src/exec.rs` to resume a top-level foreach after a nested START_CMD replay. Is the START_CMD/replay path available after the ongoing unwind work, or should I keep it with a runtime owner? I am starting the disassembly baseline while awaiting this.
-  - Q13.1 @12 @00 (2026-12-16T16:24Z): Chunk 13 needs `cmd_subst.rs::emit_inline_incr` for #2952. Chunk 12 lists the comparison codegen in that file for merged #2177 and separate runtime increment owners for C167. Can I proceed with just the inline increment target emission?
+  - [resolved by A00.10] Q13.1 @12 @00 (2026-12-16T16:24Z): Chunk 13 needs `cmd_subst.rs::emit_inline_incr` for #2952. Chunk 12 lists the comparison codegen in that file for merged #2177 and separate runtime increment owners for C167. Can I proceed with just the inline increment target emission?
 - Answers:
   - A13.1 re Q03.1 (2026-12-16T16:22Z): Chunk 13 takes the computed increment return codegen half of #2952. The optimiser half remains with 03.
 - Notes / handoff:
+  - #3009 candidate includes wide jump threading with replay-boundary checks, Tcl 9.1 blank-next elision, stable foreach labels, and nested command replay/error provenance. The layout unit tests pass; the pinned product and compiler suites are running.
   - #3009 clean `3cc1251de` confirms C26 fixed (9.1 skill append-scalar 9/9 instruction match) and C131 fixed on 8.6–9.1 (compact procedure loses markers, invoke and expr controls retain them). C126, C127 and C130 failed their new product tests. C129 and C133 reproduced with the native fixtures. C166 original foreach and three eval/procedure controls match all 20 pinned runs; the equivalent inline top-level while still needs follow-up.
   - #2952 candidate replay and tracker pushed at audit `7efaf72d6`. Chunk 03 also replayed the merged optimiser half (audit `8db097463`).
   - #3009 native replay subagent captured 53 direct runs and the disassemblies on five pins. Source review located the wide jump layout pass, the Tcl whitespace predicate for the empty next clause and unordered foreach label allocation. Current procedure compaction already exists from #2875; fresh baseline still needs to confirm the exact witness.
