@@ -18,7 +18,7 @@
 
 //! Additional tcllib package commands (non-math sweep).
 //!
-//! Remaining flat commands across many packages (html, ip, sha1/sha2/md5 incremental APIs, grammar, simulation, nettool, cron, zipfile, …), each attributed to its namespace package.
+//! Remaining flat commands across many packages (html, ip, sha1/sha2/md5 incremental APIs, grammar, simulation, nettool, cron, zipfile, …), each attributed to its package provider.
 
 use super::{
     textutil__adjust, textutil__indent, textutil__longestcommonprefix, textutil__tabify,
@@ -379,8 +379,8 @@ const FILEUTIL_CMDS: &[Row] = &[
     ),
 ];
 
-/// The `fileutil::magic` package.
-const FILEUTIL__MAGIC_CMDS: &[Row] = &[(
+/// The `fileutil::magic::filetype` package.
+const FILEUTIL__MAGIC__FILETYPE_CMDS: &[Row] = &[(
     "fileutil::magic::filetype",
     Arity::exact(1),
     &["fileutil::magic::filetype filename"],
@@ -2395,28 +2395,28 @@ const SMTPD_CMDS: &[Row] = &[(
     "Halt the server and release the listening socket.",
 )];
 
-/// The `tcl::chan` package.
-const TCL__CHAN_CMDS: &[Row] = &[
-    (
-        "tcl::chan::core",
-        Arity::exact(1),
-        &["tcl::chan::core objectName"],
-        "This command creates a new channel core object with an associated global Tcl command whose name is objectName.",
-    ),
-    (
-        "tcl::chan::events",
-        Arity::exact(1),
-        &["tcl::chan::events objectName"],
-        "This command creates a new channel event core object with an associated global Tcl command whose name is objectNa",
-    ),
-];
+/// The `tcl::chan::core` package.
+const TCL__CHAN__CORE_CMDS: &[Row] = &[(
+    "tcl::chan::core",
+    Arity::exact(1),
+    &["tcl::chan::core objectName"],
+    "Create a channel core object with the given command name.",
+)];
 
-/// The `tcl::transform` package.
-const TCL__TRANSFORM_CMDS: &[Row] = &[(
+/// The `tcl::chan::events` package.
+const TCL__CHAN__EVENTS_CMDS: &[Row] = &[(
+    "tcl::chan::events",
+    Arity::exact(1),
+    &["tcl::chan::events objectName"],
+    "Create a channel event core object with the given command name.",
+)];
+
+/// The `tcl::transform::core` package.
+const TCL__TRANSFORM__CORE_CMDS: &[Row] = &[(
     "tcl::transform::core",
     Arity::exact(1),
     &["tcl::transform::core objectName"],
-    "This command creates a new transform core object with an associated global Tcl command whose name is objectName.",
+    "Create a transform core object with the given command name.",
 )];
 
 /// The `term::ansi::code::attr` package.
@@ -2868,8 +2868,8 @@ const GROUPS: &[(&str, &[Row])] = &[
     ),
     ("doctools::toc", DOCTOOLS__TOC_CMDS),
     ("fileutil", FILEUTIL_CMDS),
-    ("fileutil::magic", FILEUTIL__MAGIC_CMDS),
     ("fileutil::magic::cgen", FILEUTIL__MAGIC__CGEN_CMDS),
+    ("fileutil::magic::filetype", FILEUTIL__MAGIC__FILETYPE_CMDS),
     ("fileutil::magic::rt", FILEUTIL__MAGIC__RT_CMDS),
     ("ftp", FTP_CMDS),
     ("grammar::fa::op", GRAMMAR__FA__OP_CMDS),
@@ -2906,8 +2906,9 @@ const GROUPS: &[(&str, &[Row])] = &[
     ("simulation::montecarlo", SIMULATION__MONTECARLO_CMDS),
     ("simulation::random", SIMULATION__RANDOM_CMDS),
     ("smtpd", SMTPD_CMDS),
-    ("tcl::chan", TCL__CHAN_CMDS),
-    ("tcl::transform", TCL__TRANSFORM_CMDS),
+    ("tcl::chan::core", TCL__CHAN__CORE_CMDS),
+    ("tcl::chan::events", TCL__CHAN__EVENTS_CMDS),
+    ("tcl::transform::core", TCL__TRANSFORM__CORE_CMDS),
     ("term::ansi::code::attr", TERM__ANSI__CODE__ATTR_CMDS),
     ("term::ansi::code::ctrl", TERM__ANSI__CODE__CTRL_CMDS),
     ("term::ansi::code::macros", TERM__ANSI__CODE__MACROS_CMDS),
