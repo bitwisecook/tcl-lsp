@@ -5,7 +5,7 @@ issue	github_state	state_reason	labels	audit_status
 1710	closed	completed	enhancement,compiler	verified complete
 1796	closed	completed	bug,compiler,tclvm	verified complete
 1956	open		bug,compiler	investigating
-2065	open	reopened	bug,compiler	candidate ready
+2065	closed	completed	bug,compiler	verified complete
 2117	closed	completed	bug,compiler	deferred
 2118	closed	completed	bug,compiler	verified complete
 2119	closed	completed	bug,compiler,lsp	verified complete
@@ -550,3 +550,4 @@ issue	github_state	state_reason	labels	audit_status
 3040	open		bug	reproduced
 3059	open		bug,cli,lsp	reproduced
 3060	open		bug,registry	reproduced
+3070	open		bug,compiler	reproduced

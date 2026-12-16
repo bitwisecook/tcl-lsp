@@ -2247,7 +2247,7 @@
   },
   "2065": {
     "status": "verified complete",
-    "note": "Reopened for C243–C244. Fixed by PR #3048, merged as `2ae59130`. A clean-build replay on `rust` `8fd3a919` reproduces all 15 original and 40 namespace product rows and the five-pin native output exactly. The move control's editor W123 split stays with #973. [Evidence](notes/2065/README.md#post-merge-replay-on-rust-8fd3a919) [PR #3048](https://github.com/bitwisecook/tcl-lsp/pull/3048)",
+    "note": "Reopened for C243–C244. Fixed by PR #3048, merged as `2ae59130`. A clean-build replay on `rust` `8fd3a919` reproduces all 15 original and 40 namespace product rows and the five-pin native output exactly. The move control's editor W123 split stays with #973. [Evidence](notes/2065/README.md#post-merge-replay-on-rust-8fd3a919) [PR #3048](https://github.com/bitwisecook/tcl-lsp/pull/3048) Steward independent validation on the same build matched with 0 differences; issue closed 2026-12-16. [Chunk 01 replay](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7783789174) [Validation](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7783843948)",
     "owner": "2.2.8 chunk 01, claude/nifty-mendel-d6v4fz"
   },
   "973": {
@@ -2262,5 +2262,10 @@
   "3060": {
     "status": "reproduced",
     "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md)"
+  },
+  "3070": {
+    "status": "reproduced",
+    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Unmarked for 2.2.8. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)",
+    "owner": "unassigned"
   }
 }

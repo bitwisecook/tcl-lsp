@@ -10,7 +10,8 @@ Use the saved evidence to establish a current baseline for older observations an
 | --- | --- | --- |
 | [#1655](https://github.com/bitwisecook/tcl-lsp/issues/1655) | C246 | Prove bound scripts and return completion before recording Clay factories |
 | [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956) | [Tcllib class navigation](1956/README.md) | Resolve Tcllib class definition commands through the shared binding |
-| [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) | C243, C244 | Resolve qualified procedures and globally installed bare aliases in the shared realm |
+| [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) | C243, C244 | Verified complete and closed: #3048 at `2ae59130`. Follow-up [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) (C250–C252) |
+| [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) | C250, C251, C252 | Realm ignores `namespace import` and `namespace delete`; hover keeps the old name after a qualified `rename` |
 | [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) | [Package and import controls](2914/README.md) | Resolve a local procedure installed after a package load or namespace import |
 | [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
 | [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |

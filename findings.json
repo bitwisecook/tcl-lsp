@@ -2177,5 +2177,26 @@
     "status": "reproduced",
     "title": "False E003 on create for Tcllib virtual-channel classes",
     "evidence": "The independent chunk 09 validation on clean `rust` `566b5b4c` found it, and the steward reproduced it. `::tcl::chan::core create ::AuditCore` and the matching `tcl::chan::events` and `tcl::transform::core` calls draw E003 at CLI 5:36, 6:40 and 7:46 on Tcl 8.6–9.1, because the registry rows declare `Arity::exact(1)`. Tcl 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 exit 0. [Repro](notes/3060/README.md)"
+  },
+  {
+    "key": "C250",
+    "github_issue": 3070,
+    "status": "reproduced",
+    "title": "A call that resolves to a `namespace import`ed procedure still gets W138 for the builtin it shadows",
+    "evidence": "Tcl 8.4/8.5: `namespace eval n {namespace import ::lib::format; puts [format %b 5]}` prints `imported`; tcl diag reports W138 at CLI 7:18 (LSP 6:17). Same with a global `namespace import -force` (CLI 6:14, 7:32). Hover shows `::lib::format`. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
+  },
+  {
+    "key": "C251",
+    "github_issue": 3070,
+    "status": "reproduced",
+    "title": "After `namespace delete`, the deleted namespace's procedure still shadows the builtin",
+    "evidence": "Tcl 8.4/8.5: after `proc ::n::format`, `namespace delete n`, `namespace eval n {catch {format %b 5}}` returns 1 (builtin); no W138 at CLI 5:25 (LSP 4:23). Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
+  },
+  {
+    "key": "C252",
+    "github_issue": 3070,
+    "status": "reproduced",
+    "title": "Hover and definition show the old name after a qualified `rename`",
+    "evidence": "After `rename ::n::format ::n::fmt2`, hover on `fmt2` at LSP 5:25 (0-based) shows `proc ::n::format {args}`; expected `::n::fmt2`. Diagnostics are correct. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
   }
 ]
