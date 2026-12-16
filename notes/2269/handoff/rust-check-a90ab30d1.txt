@@ -1,0 +1,68 @@
+    Finished `dev` profile [unoptimized] target(s) in 14m 53s
+    Finished `dev` profile [unoptimized] target(s) in 3m 14s
+    Finished `test` profile [unoptimized] target(s) in 5m 47s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+    Finished `dev` profile [unoptimized] target(s) in 2m 14s
+ok: check-host-lockfiles controls pass
+ok: 12 tracked Cargo.lock file(s) match their manifests
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized] target(s) in 6m 01s
+    Finished `dev` profile [unoptimized] target(s) in 1.21s
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+    Finished `dev` profile [unoptimized] target(s) in 0.37s
+    Finished `dev` profile [unoptimized] target(s) in 0.80s
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+    Finished `dev` profile [unoptimized] target(s) in 0.77s
+    Finished `dev` profile [unoptimized] target(s) in 0.32s
+    Finished `dev` profile [unoptimized] target(s) in 0.32s
+    Finished `dev` profile [unoptimized] target(s) in 0.29s
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+    Finished `dev` profile [unoptimized] target(s) in 0.60s
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+    Finished `dev` profile [unoptimized] target(s) in 0.34s
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+    Finished `dev` profile [unoptimized] target(s) in 0.29s
+    Finished `dev` profile [unoptimized] target(s) in 0.46s
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+    Finished `dev` profile [unoptimized] target(s) in 0.24s
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+    Finished `dev` profile [unoptimized] target(s) in 0.52s
+    Finished `dev` profile [unoptimized] target(s) in 0.30s
+    Finished `dev` profile [unoptimized] target(s) in 0.38s
+    Finished `dev` profile [unoptimized] target(s) in 0.49s
+    Finished `dev` profile [unoptimized] target(s) in 0.47s
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+    Finished `dev` profile [unoptimized] target(s) in 1.01s
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+ok: _self_test_finds_a_plain_export
+ok: _self_test_finds_an_unsafe_export
+ok: _self_test_finds_an_export_behind_an_intervening_attribute
+ok: _self_test_finds_an_export_behind_several_intervening_attributes
+ok: _self_test_does_not_attach_no_mangle_across_real_code
+ok: _self_test_classifies_a_prefixless_real_api_name_as_api
+ok: _self_test_doc_rows_handle_a_combined_heading_cell
+ok: _self_test_doc_rows_ignore_tables_before_subsystems
+ok: _self_test_tcl_source_stays_unconfigured_when_trees_are_present
+ok: _self_test_tcl_source_env_var_opts_in_explicitly
+ok: _self_test_tcl_source_explicit_flag_wins_over_env_var
+ok: _self_test_a_leg_declares_the_shared_part_and_its_own
+ok: _self_test_a_major_version_selects_the_eight_dot_x_branch
+ok: _self_test_neither_host_takes_the_else_branch
+ok: _self_test_the_directives_the_header_could_use_are_read
+ok: _self_test_an_expression_the_header_does_not_write_is_an_error
+ok: _self_test_an_unbalanced_conditional_is_an_error
+ok: _self_test_compare_names_both_directions_of_drift
+ok: _self_test_shim_exports_are_the_export_names
+ok: _self_test_the_shipped_header_has_the_two_legs_it_documents
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+ok: every xtask gate is reachable from xtask-check

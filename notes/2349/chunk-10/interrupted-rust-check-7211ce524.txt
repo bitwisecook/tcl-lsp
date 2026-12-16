@@ -1,0 +1,44 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+==> Checking top-level Rust workspace (fmt + clippy)
+    Finished `dev` profile [unoptimized] target(s) in 18m 31s
+==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)
+    Finished `dev` profile [unoptimized] target(s) in 8m 53s
+    Finished `test` profile [unoptimized] target(s) in 4m 53s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+==> Checking runtime/rust (fmt + clippy)
+    Finished `dev` profile [unoptimized] target(s) in 1m 31s
+ok: check-host-lockfiles controls pass
+ok: 12 tracked Cargo.lock file(s) match their manifests
+==> Checking C Tcl reference toolchain ownership
+    Finished `test` profile [unoptimized] target(s) in 2.10s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+==> Checking SpecTcl compatibility path ownership
+==> Checking pr-gate overlap and fail-closed wiring
+==> Checking standalone runtime CI path ownership
+==> Checking Python CI path and cache ownership
+==> Checking self-hosted Rust test scheduling
+==> Checking persistent Tank Cargo target safety
+==> Checking root Rust test path ownership
+==> Checking native LSP e2e archive path ownership
+==> Checking native lsp-e2e archive/partition scheduling
+==> Checking exact-tree green-result reuse
+==> Checking monitoring workflow triggers
+==> Checking targeted Cargo smoke ownership
