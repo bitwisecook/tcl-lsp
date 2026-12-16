@@ -481,8 +481,8 @@ impl UpvarInfo {
         }
         if !self.caller_name_lists.is_empty() {
             if call_args.exact_argv_len() == Some(params.len()) {
-                for (index, param) in params.iter().enumerate() {
-                    if self.caller_name_lists.contains(param) {
+                for param in &self.caller_name_lists {
+                    if let Some(index) = params.iter().position(|name| name == param) {
                         project_caller_name_list(
                             &mut effects,
                             call_args.literal_at(index),
