@@ -72,3 +72,7 @@ python3 ../../3009/chunk13/replay.py C89 /path/to/tclvm --reference /path/to/ref
 ```
 
 This repeats all eleven scoped comparisons. `validation-order.tcl` preserves the separate baseline diagnostic-code differences for examination.
+
+`make rust-check` passed at `432cb3ff6073aeec4f9ecd3a3f5f0b6fb80f2a39`.
+The branch then merged current `rust` `e48bf4fc3` at `a7f7f7dda`
+with no changes in the touched paths.

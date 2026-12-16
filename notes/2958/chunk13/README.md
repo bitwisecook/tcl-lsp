@@ -61,3 +61,5 @@ and nested index failures. The full local gates and merged replay remain.
 Repeat the TclVM comparison with `python3 replay-2958.py /path/to/tclvm
 --reference /path/to/reference-bin`. The reference directory contains the
 five manifest-pinned `tclsh<major.minor>` binaries.
+
+`make rust-check` passed at `efc636a871d1efc0bd346e74a7ff97fdfb49d65f`.

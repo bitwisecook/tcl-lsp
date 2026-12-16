@@ -1955,7 +1955,7 @@
   },
   "2958": {
     "status": "partly fixed",
-    "note": "Candidate efc636a87 covers C216, C37, C128 and C132. All 149 focused tests, five fresh CLI probes and 27 pinned TclVM runs passed, including review controls for rebinding, yield and typed index errors. Local gates and merged replay are pending. See [the receipts](notes/2958/chunk13/README.md)."
+    "note": "Candidate efc636a87 covers C216, C37, C128 and C132. All 149 focused tests, five fresh CLI probes and 27 pinned TclVM runs passed, including review controls for rebinding, yield and typed index errors. make rust-check passed on efc636a87. Prep-pr, PR and merged replay are pending. See [the receipts](notes/2958/chunk13/README.md)."
   },
   "2959": {
     "status": "reproduced",
