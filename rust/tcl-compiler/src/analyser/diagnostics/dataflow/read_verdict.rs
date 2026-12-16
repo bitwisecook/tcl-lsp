@@ -161,6 +161,37 @@ struct StartupReadFacts {
 }
 
 impl Analyser {
+    /// The caller's place fact before one invocation's eager words run.
+    /// A name used only by a projected script may have no SSA symbol.
+    pub(super) fn script_entry_existence(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        block: BlockId,
+        index: i32,
+        name: &str,
+    ) -> Existence {
+        use tcl_registry::value_transfer::BindingKind;
+        if frame.params.contains(name)
+            || frame.extra_known_defined.contains(name)
+            || self.startup_read_facts(frame, name, 0, false).readable
+        {
+            return Existence::Bound(BindingKind::Either);
+        }
+        if name.contains("::")
+            || frame.scope_aliases.contains(name)
+            || frame.supp.suppresses(name)
+            || frame.unseen.ran_before_must(&fu.ssa, block, index)
+        {
+            return Existence::Pending;
+        }
+        match place_fact_at(fu, block, index, name) {
+            FactView::Domain(DomainFact::Existence(fact)) => fact,
+            FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
+            _ => Existence::Pending,
+        }
+    }
+
     /// The per-function state for [`Self::read_verdict`].
     pub(in crate::analyser::diagnostics) fn read_state<'a>(
         &self,
