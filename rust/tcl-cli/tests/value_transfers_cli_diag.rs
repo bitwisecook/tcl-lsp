@@ -108,6 +108,36 @@ fn w210_distinguishes_an_existence_query_in_a_frozen_loop_2954() {
     assert_eq!(w210_positions(&value_read, "tcl8.6").len(), 1);
 }
 
+#[test]
+fn w210_keeps_eager_reads_when_script_dispatch_is_uncertain_2954() {
+    let bodies = [
+        r#"puts "[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x""#,
+        r#"puts "[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x""#,
+        r#"puts "[eval set\ unlike\ 1] $x""#,
+    ];
+    let counts = bodies.map(|body| {
+        let source = format!("proc p {{}} {{\n    {body}\n}}\np\n");
+        w210_positions(&source, "tcl8.6").len()
+    });
+    assert_eq!(counts, [1, 1, 1]);
+}
+
+#[test]
+fn w210_carries_the_existence_guard_into_a_frozen_loop_2954() {
+    let source = |condition, body| {
+        format!("proc p {{}} {{\n    while {{{condition}}} {{{body}; break}}\n}}\np\n")
+    };
+    let present = "[info exists x]";
+    let absent = "![info exists x]";
+    assert_eq!(
+        w210_positions(&source(absent, "puts $x"), "tcl8.6").len(),
+        1
+    );
+    let seeded = source(present, "unset x; puts $x").replace("    while", "    set x 1\n    while");
+    assert_eq!(w210_positions(&seeded, "tcl8.6").len(), 1);
+    assert!(w210_positions(&source(present, "puts $x"), "tcl8.6").is_empty());
+}
+
 /// The route tally, read from `tcl explore --show sccp`: two fused
 /// `expr` statements are two expression entries, one nesting a
 /// direct-routed `string length`, so `direct 1 · expression 2 ·
