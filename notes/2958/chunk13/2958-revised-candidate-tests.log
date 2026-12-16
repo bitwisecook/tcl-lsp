@@ -1,0 +1,213 @@
+    Blocking waiting for file lock on build directory
+   Compiling tcl-lexer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lexer)
+   Compiling tcl-syntax v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-syntax)
+   Compiling tcl-runtime-api v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-runtime-api)
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-registry)
+   Compiling tcl-bytecode v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bytecode)
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-sslictcl)
+   Compiling tcl-vm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip)
+   Compiling tcl-pkg-model v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg-model)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-core)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-hooks)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spectcl)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-version)
+   Compiling tcl-pkg v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-pkg)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-db)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-bigip-query)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-explorer)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/f5-xc)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-diagram)
+   Compiling tcl-test-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-test-support)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-cli)
+   Compiling tcl-vm-cli v0.1.0 (/workspace/tcl-lsp-chunk-13-2958/rust/tcl-vm-cli)
+    Finished `test` profile [unoptimized] target(s) in 10m 55s
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/c1fb7d22aff58398/out/compile_verbs-c1fb7d22aff58398)
+
+running 15 tests
+test compwasm_emits_valid_module_header ... ok
+test compwasm_literal_uses_canonical_semantic_argv_plan ... ok
+test compwasm_rejects_removed_backend_selection ... ok
+test compwasm_defaults_to_out_wasm_file ... ok
+test compwasm_dash_o_writes_stdout ... ok
+test dis_blanks_an_empty_for_start_one_nop_per_byte ... ok
+test compwasm_codegen_passes_natively_lower_a_hot_loop ... ok
+test dis_keeps_plain_tcl_free_of_irules_opcodes ... ok
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... ok
+test dis_optimise_folds_constants ... ok
+test dis_renders_bytecode_for_inline_source ... ok
+test dis_lowers_word_operators_for_the_detected_dialect ... ok
+test explore_rejects_codegen_passes_with_serve ... ok
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them has been running for over 60 seconds
+test dis_specialises_catch_bodies_list_commands_and_nested_expressions ... ok
+test dis_gives_catch_and_info_exists_the_slots_c_gives_them ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 241.79s
+
+     Running tests/codegen_golden.rs (target/debug/build/tcl-compiler/3a6a2abe01690401/out/codegen_golden-3a6a2abe01690401)
+
+running 1 test
+test rust_codegen_matches_golden_corpus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.35s
+
+     Running tests/codegen_tclsh_parity.rs (target/debug/build/tcl-compiler/9fe42fd096283471/out/codegen_tclsh_parity-9fe42fd096283471)
+
+running 1 test
+test codegen_corpus_matches_tclsh_or_is_pinned ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.06s
+
+     Running tests/run_script.rs (target/debug/build/tcl-vm/73def779c3621da4/out/run_script-73def779c3621da4)
+
+running 102 tests
+test a_braced_argument_of_an_inlined_command_substitution_keeps_its_braces ... ok
+test a_proc_with_a_different_body_word_compiles_the_body_it_was_given ... ok
+test a_proc_runs_the_body_the_compiler_emitted_for_it ... ok
+test a_value_position_catch_inlines_only_a_single_command_body ... ok
+test a_value_that_is_not_one_whole_command_substitution_still_concatenates ... ok
+test an_inlined_catch_body_expands_a_star_word ... ok
+test an_inlined_catch_body_keeps_the_braces_that_belong_to_its_script ... ok
+test an_inlined_catch_body_substitutes_its_command_name ... ok
+test append_lappend_shared_core ... ok
+test autoloader_installs_unknown_and_reports_miss ... ok
+test braced_array_key_is_literal ... ok
+test binary_format_scan_shared ... ok
+test break_continue_reject_arguments ... ok
+test a_top_level_completion_settles_as_tclsh_reports_it ... ok
+test child_environment_reads_drop_stale_elements ... ok
+test children_share_the_current_system_encoding ... ok
+test commands_dispatch_runs_proc ... ok
+test builtin_errors_publish_their_error_code ... ok
+test compiled_linsert_rejects_bad_index ... ok
+test binary_encode_decode_shared ... ok
+test compiled_lindex_keeps_its_error_code ... ok
+test compiled_lrange_handles_end_plus_n ... ok
+test concat_keeps_backslash_escaped_trailing_space ... ok
+test dict_get_missing_key_errors ... ok
+test compiled_list_index_implements_tcl_lindex_list ... ok
+test dict_toplevel_ensemble ... ok
+test compiled_str_index_and_range_reject_bad_indices ... ok
+test dict_core_helpers ... ok
+test expr_precedence ... ok
+test dict_with_maps_and_reflects ... ok
+test extra_chars_after_close_quote_is_catchable ... ok
+test dynamic_eval_error_info_carries_eval_body_frame ... ok
+test floored_integer_division ... ok
+test incr_and_var_substitution ... ok
+test incr_shared_core ... ok
+test file_path_ops_shared_core ... ok
+test encoding_command ... ok
+test info_and_file_subcommand_prefix_abbreviation ... ok
+test info_level_shared_core ... ok
+test info_complete_shared_core ... ok
+test format_core ... ok
+test inline_cmd_subst_interpolates_dollar_prefixed_word ... ok
+test info_exists_shared_core ... ok
+test integer_arithmetic_promotes_on_overflow ... ok
+test interp_eval_current ... ok
+test lindex_bad_index_errors ... ok
+test ledit_edits_in_place_and_reports_array_miss ... ok
+test invoke_replace_string_ensemble ... ok
+test list_hooks_collapse_nonbraced_backslashes ... ok
+test loop_body_redefining_continue_is_honoured ... ok
+test inline_cmd_subst_review_fixes ... ok
+test list_core_helpers ... ok
+test lrepeat_negative_count_message ... ok
+test lpop_removes_and_returns_element ... ok
+test lset_runtime_builtin ... ok
+test list_operand_error_wording ... ok
+test lsort_shared_comparison ... ok
+test multiline_cmd_subst_in_assignment_keeps_all_args ... ok
+test namespace_current_which_shared_core ... ok
+test lseq_shared ... ok
+test namespace_path_resolves_commands ... ok
+test nan_operand_error_wording ... ok
+test namespace_tail_qualifiers_colon_runs ... ok
+test nested_array_read_in_key_template_substitutes ... ok
+test lset_list_and_flat ... ok
+test opcode_numeric_type ... ok
+test opcode_regexp ... ok
+test opcode_reverse_lindex_multi_str_replace ... ok
+test opcode_numeric_type_splits_integers_by_width_on_8_6 ... ok
+test opcode_str_class ... ok
+test set_expr_puts ... ok
+test raw_backslash_cr_is_data_not_a_line_continuation ... ok
+test string_and_numeric_compare ... ok
+test set_inline_cmd_subst_expand ... ok
+test set_inline_cmd_subst ... ok
+test string_case_replace_insert ... ok
+test mathop_shared ... ok
+test string_cat_and_trim ... ok
+test string_first_last ... ok
+test string_map_three_args_bad_option ... ok
+test string_repeat_bad_count_errors ... ok
+test subst_backslash_escapes_handle_multibyte_and_hex ... ok
+test string_is_boolean_inline_try_cvt_to_boolean ... ok
+test tailcall_13_2_indirect_tailcall_command ... ok
+test string_core_helpers ... ok
+test string_is_classes ... ok
+test tailcall_deferred_control_completion_matrix ... ok
+test tailcall_deferred_each_loop_completion_matrix ... ok
+test tailcall_deferred_yield_matrix ... ok
+test tailcall_exec_trace_timing_and_ownership ... ok
+test the_proc_command_that_runs_is_the_one_whose_body_is_installed ... ok
+test time_command ... ok
+test the_inline_catch_needs_a_braced_body_that_is_only_one_command ... ok
+test trace_type_accepts_unambiguous_abbreviation ... ok
+test traces_fire_ok_error_and_unset ... ok
+test unary_minus_of_two_to_the_63 ... ok
+test unbraced_array_key_decodes_backslashes ... ok
+test while_for_reject_wrong_arg_count ... ok
+test wide_truncates_out_of_range_literals ... ok
+test write_trace_error_info_reaches_triggering_command ... ok
+test tailcall_deferred_script_completion_matrix ... ok
+test tailcall_basic_and_deep ... ok
+
+test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.96s
+
+     Running tests/top_level_e2e.rs (target/debug/build/tcl-vm-cli/127ecf1b4b6ad3e5/out/top_level_e2e-127ecf1b4b6ad3e5)
+
+running 30 tests
+test an_out_of_range_double_string_reads_as_the_release_reads_it ... ok
+test break_after_an_inner_loop_leaves_the_enclosing_loop ... ok
+test a_held_double_is_read_without_its_spelling ... ok
+test a_real_search_reads_tcl_spelling_in_patterns_and_keys ... ok
+test compiled_list_templates_can_suspend_and_resume ... ok
+test compiled_catch_body_revalidates_its_local_store ... ok
+test coroutine_created_at_top_level_settles_as_top_level ... ok
+test double_command_arguments_follow_the_selected_release ... ok
+test file_break_is_an_error ... ok
+test file_error_reports_its_error_info ... ok
+test file_multi_command_substitution_logs_the_statement ... ok
+test file_continue_is_an_error ... ok
+test file_return_code_error_logs_the_return ... ok
+test file_return_level_two_is_a_bad_code ... ok
+test file_return_ends_the_file ... ok
+test incr_reports_a_missing_parent_namespace_as_a_read ... ok
+test file_substitution_errors_log_each_enclosing_command ... ok
+test int64_min_is_spelled_as_each_release_spells_it ... ok
+test int64_min_reads_as_each_release_reads_it ... ok
+test invokehidden_option_table_follows_the_selected_release ... ok
+test invokehidden_uses_the_last_namespace_option_and_restores_the_context ... ok
+test nested_foreach_enters_complex_inner_loop ... ok
+test list_in_an_eval_uses_the_releases_command_entry_rules ... ok
+test negative_dynamic_precision_uses_the_release_format ... ok
+test numeric_read_errors_keep_their_value_representation ... ok
+test tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch ... ok
+test stdin_is_read_a_command_at_a_time ... ok
+test persists_library_compilation_with_release_and_source_identity ... ok
+test variable_miss_at_a_second_index_reports_a_non_array ... ok
+test scf_loader_keeps_nested_source_address_translation ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.31s
+

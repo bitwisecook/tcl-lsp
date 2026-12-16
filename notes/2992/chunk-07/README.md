@@ -58,3 +58,26 @@ Clippy's handler-length check prompted the equivalent receiver setup
 refactor at `3d454d801`. Both local gates passed with all 30 smoke tests and a clean tracked tree. Fresh CLI and settled LSP passed all four exact pairs and four control pairs on that head. [Local gates](final-candidate/local-gates.txt) · [Exact positions](final-candidate/final-candidate-exact.txt) · [Product controls](final-candidate/final-candidate-controls.txt)
 
 [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) opened at `fab730f71` with the disjoint `5fef6418a` background-error merge under Q05.5. Exact-head CI and review are pending.
+
+## PR review control
+
+[PR #3061 review](https://github.com/bitwisecook/tcl-lsp/pull/3061#discussion_r4950744583)
+showed that `-subcommands {size}` can exclude keys from a configured map.
+The fail-first LSP test at `75b47d856` reported only the final restored
+W001 at zero-based line 12. It omitted both calls while the explicit list
+was in force, at lines 6 and 8. The second replacement uses
+`::tcl::dict::replace` because `dict replace` itself is unavailable while
+the ensemble only dispatches `size`. All seven Tcl pins ran the exact
+restriction orderings, the empty-list reset and the final map restoration.
+
+[Fail-first test](review/explicit-subcommands-red.txt) · [Native fixture](review/explicit-subcommands-native.tcl) · [Seven native controls](review/explicit-subcommands-native.tsv)
+
+Candidate `7f195597d` tracks whether the assigned subcommand list can
+restrict the map. A query leaves the restriction in effect, and a definite
+empty list restores map-based lookup. Review branch `d5f131090` includes the
+disjoint optimiser merge from `e48bf4fc3` and is running focused and local
+gate validation before the PR update.
+
+All five focused integration tests passed on `d5f131090`. Fresh settled
+LSP probes reported W001 exactly on zero-based lines 6, 8 and 12 on all
+four Tcl profiles. [Green product receipts](review/explicit-subcommands-green/)

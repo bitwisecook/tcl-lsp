@@ -64,3 +64,11 @@ pairs in both directions. The ordinary medians were 15.71% higher in Tcl
 1.60% lower in 9.0, and 3.46% lower in 9.1. Concurrent builds and the spread
 across pairs limit the comparison. The reduction in parsing is structural.
 [Final measurements](p51-final-bench.txt)
+
+Run the pinned TclVM comparison from this directory.
+
+```sh
+python3 ../../3009/chunk13/replay.py C89 /path/to/tclvm --reference /path/to/reference-bin
+```
+
+This repeats all eleven scoped comparisons. `validation-order.tcl` preserves the separate baseline diagnostic-code differences for examination.

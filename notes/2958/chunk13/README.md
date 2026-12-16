@@ -38,3 +38,26 @@ index failures carry `TCL VALUE INDEX`. The preceding candidate returned
 returned `X` for an 8.5 command whose new implementation returns `NEW`,
 and lost the index error code. It also chose an immediate for `end` and
 `-1` in Tcl 8.5. [Pinned runtime differences](review-replay-red.log)
+
+## Revised candidate
+
+Candidate `efc636a871d1efc0bd346e74a7ff97fdfb49d65f` guards the typed catch
+store with the existing command-entry replay, preserves suspendable list
+word concatenation, follows the release's list entry and index encoding
+rules, and maps the typed list index error into TclVM's completion.
+
+All 149 focused tests passed, including the 15 CLI compile verbs, both
+compiler corpora, 102 TclVM script tests and 30 TclVM CLI tests. The fresh
+CLI diagnostic probe passed on all five release profiles. Fresh TclVM
+matched Tcl 8.4.20–9.1.0 in all 27 applicable runs, comparing stdout,
+stderr, exit status, and the reported result and error code. This includes
+the catch rebinding, list rebinding and suspension controls, and dynamic
+and nested index failures. The full local gates and merged replay remain.
+
+[Focused tests](2958-revised-candidate-tests.log) ·
+[Pinned replay](2958-revised-candidate-replay.txt) ·
+[Fresh CLI probe](2958-revised-candidate-fresh-probe.json)
+
+Repeat the TclVM comparison with `python3 replay-2958.py /path/to/tclvm
+--reference /path/to/reference-bin`. The reference directory contains the
+five manifest-pinned `tclsh<major.minor>` binaries.
