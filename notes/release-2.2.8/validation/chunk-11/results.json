@@ -12,7 +12,7 @@
   }
  },
  "summary": {
-  "fixtures": 21,
+  "fixtures": 23,
   "references": [
    "8.4.20",
    "8.5.19",
@@ -23,11 +23,11 @@
    "9.0.4",
    "9.1b0"
   ],
-  "rows": 336,
-  "comparisons": 672,
+  "rows": 368,
+  "comparisons": 736,
   "matches": {
-   "tclvm": 282,
-   "standalone": 262
+   "tclvm": 298,
+   "standalone": 278
   },
   "mismatched_fixtures": {
    "tclvm": [
@@ -35,7 +35,8 @@
     "10-concurrent.tcl",
     "15-arity.tcl",
     "16-traces.tcl",
-    "17-full-scan.tcl"
+    "17-full-scan.tcl",
+    "22-missing-lookup.tcl"
    ],
    "standalone": [
     "04-modify.tcl",
@@ -44,7 +45,8 @@
     "16-traces.tcl",
     "17-full-scan.tcl",
     "20-uncaught.tcl",
-    "21-uncaught-stats.tcl"
+    "21-uncaught-stats.tcl",
+    "22-missing-lookup.tcl"
    ]
   }
  },
@@ -1016,6 +1018,98 @@
    "standalone_match": true
   },
   {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.4.20",
+   "profile": "8.4",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec=NONE\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec=NONE\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.4.20",
+   "profile": "8.4",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec=NONE\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec=NONE\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.4.20",
+   "profile": "8.4",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec=NONE\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec=NONE\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec=NONE\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.4.20",
+   "profile": "8.4",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec=NONE\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec=NONE\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec=NONE\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
    "fixture": "01-id-format.tcl",
    "patchlevel": "8.5.19",
    "profile": "8.5",
@@ -1982,6 +2076,98 @@
    "standalone_match": true
   },
   {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.5.19",
+   "profile": "8.5",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.5.19",
+   "profile": "8.5",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec=NONE\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.5.19",
+   "profile": "8.5",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.5.19",
+   "profile": "8.5",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec=NONE\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec=NONE\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
    "fixture": "01-id-format.tcl",
    "patchlevel": "8.6.18",
    "profile": "8.6",
@@ -2948,6 +3134,98 @@
    "standalone_match": true
   },
   {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.6.18",
+   "profile": "8.6",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.6.18",
+   "profile": "8.6",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.6.18",
+   "profile": "8.6",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.6.18",
+   "profile": "8.6",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
    "fixture": "01-id-format.tcl",
    "patchlevel": "9.0.5",
    "profile": "9.0",
@@ -3914,6 +4192,98 @@
    "standalone_match": true
   },
   {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.0.5",
+   "profile": "9.0",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.0.5",
+   "profile": "9.0",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.0.5",
+   "profile": "9.0",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.0.5",
+   "profile": "9.0",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
    "fixture": "01-id-format.tcl",
    "patchlevel": "9.1.0",
    "profile": "9.1",
@@ -4875,6 +5245,98 @@
    "standalone": {
     "stdout": "start\n",
     "stderr": "\"v\" isn't an array\n",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.1.0",
+   "profile": "9.1",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.1.0",
+   "profile": "9.1",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.1.0",
+   "profile": "9.1",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.1.0",
+   "profile": "9.1",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
     "status": 0
    },
    "standalone_match": true
@@ -5846,6 +6308,98 @@
    "standalone_match": true
   },
   {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.6.16",
+   "profile": "8.6",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "8.6.16",
+   "profile": "8.6",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.6.16",
+   "profile": "8.6",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "8.6.16",
+   "profile": "8.6",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
    "fixture": "01-id-format.tcl",
    "patchlevel": "9.0.4",
    "profile": "9.0",
@@ -6812,6 +7366,98 @@
    "standalone_match": true
   },
   {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.0.4",
+   "profile": "9.0",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.0.4",
+   "profile": "9.0",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.0.4",
+   "profile": "9.0",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.0.4",
+   "profile": "9.0",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
    "fixture": "01-id-format.tcl",
    "patchlevel": "9.1b0",
    "profile": "9.1",
@@ -7773,6 +8419,98 @@
    "standalone": {
     "stdout": "start\n",
     "stderr": "\"v\" isn't an array\n",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.1b0",
+   "profile": "9.1",
+   "entry": "file",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "22-missing-lookup.tcl",
+   "patchlevel": "9.1b0",
+   "profile": "9.1",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=1 r={couldn't find search \"s-1-a\"} ec={TCL LOOKUP ARRAYSEARCH s-1-a}\ninfo-exists-missing rc=0 r=0\nafter-info rc=1 r={couldn't find search \"s-1-b\"} ec={TCL LOOKUP ARRAYSEARCH s-1-b}\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such element in array} ec={TCL LOOKUP ELEMENT nope}\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": false,
+   "standalone": {
+    "stdout": "read-missing rc=1 r={can't read \"a(nope)\": no such element in array} ec={TCL READ VARNAME}\nafter-read rc=0 r=x\ninfo-exists-missing rc=0 r=0\nafter-info rc=0 r=x\nunset-missing rc=1 r={can't unset \"c(nope)\": no such variable} ec=NONE\nafter-unset rc=0 r=x\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": false
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.1b0",
+   "profile": "9.1",
+   "entry": "file",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "standalone_match": true
+  },
+  {
+   "fixture": "23-lifetimes.tcl",
+   "patchlevel": "9.1b0",
+   "profile": "9.1",
+   "entry": "stdin",
+   "reference": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
+    "status": 0
+   },
+   "tclvm_match": true,
+   "standalone": {
+    "stdout": "loc1 rc=0 r=s-1-l\nloc2 rc=0 r=s-1-l\nnsdel rc=0 r={}\nafter-nsdel rc=1 r={\"::gone::arr\" isn't an array} ec={TCL LOOKUP ARRAY ::gone::arr}\nunset-via-alias rc=0 r={}\nafter-alias rc=1 r={\"g\" isn't an array} ec={TCL LOOKUP ARRAY g}\nadd-via-alias rc=0 r=1\nafter-add rc=1 r={couldn't find search \"s-1-h\"} ec={TCL LOOKUP ARRAYSEARCH s-1-h}\nrename-elem rc=0 r={a 1}\nafter-rewrite rc=0 r=a\nmany rc=0 r=s-26-k\nmany-done rc=0 r=s-2-k\n",
+    "stderr": "",
     "status": 0
    },
    "standalone_match": true
