@@ -344,19 +344,19 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 09 Registry, Tk, packs and SpecTcl
 - Owner: Codex Cloud / GPT-6 / 6b2288e9-842c-83eb-bbb1-126ae1f5f061
 - State: active
-- Last check-in: 2026-12-16T13:56Z
-- Synced to rust at: 4878ae9643757e0e3fc63435f4ebfc5c3f2bc9b4 (#1710).
+- Last check-in: 2026-12-16T14:11Z
+- Synced to rust at: 4878ae9643757e0e3fc63435f4ebfc5c3f2bc9b4 (both release branches).
 - Claimed: #1710 (C237–C239, candidate checks), #3039 (candidate checks).
 - Branches & PRs:
   - #1710 `codex/2.2.8-09-1710` pushed at `535232ef6`. The two regressions failed first at `f9aa131d0`. Candidate passed 39 fresh CLI/settled LSP pairs and 64 pinned Tcl/Tk controls. The SpecTcl reference and 25 pack goldens were regenerated. `make prep-pr` passed (30 smoke tests). The Rust gate and touched-suite compile hit ENOSPC. Clean workspace fmt and Clippy passed. Merged `4878ae964` as `839d139ea` and restarted the gates on the synced head with reduced test debug information. PR and CI pending.
-  - #3039 `codex/2.2.8-09-3039` published from `e0ab8f2b7`. Two CLI regressions failed at local `36f972b7f`, nine fresh product pairs matched the baseline, and 36 pinned Tcl/Tcllib controls passed. Local candidate `c445dfe97` passes both CLI regressions and nine fresh CLI/settled LSP pairs. Local head `7e5fe3d71` includes the generated ledger. Codegen passed and repacking scanned all 25 goldens without drift. The SpecTcl reference is rerunning before the sync and local gates.
+  - #3039 `codex/2.2.8-09-3039` published from `e0ab8f2b7`. Two CLI regressions failed at local `36f972b7f`, nine fresh product pairs matched the baseline, and 36 pinned Tcl/Tcllib controls passed. Local candidate `c445dfe97` passes both CLI regressions and nine fresh CLI/settled LSP pairs. Local head `7e5fe3d71` includes the generated ledger. Codegen passed and repacking scanned all 25 goldens without drift. The SpecTcl reference passed. Merged `4878ae964` as `ed761b41a` and started `make prep-pr`. PR and CI pending.
 - Touching: Tk widget methods and options in `rust/tcl-registry/src/commands/tk/`, the Tk option and widget diagnostics in `rust/tcl-compiler/src/analyser/{tk_checks,diagnostics/widget_command,diagnostics/version_gate}.rs`, option lifecycle hover in `rust/tcl-lsp-core/src/hover.rs`, and product regressions in `rust/tcl-lsp-server/tests/e2e/tk_dialect.rs`. #3039 uses the Tcllib channel and filetype provider rows in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`, the provider census in `rust/tcl-registry/src/model/tcllib.rs`, and W120 product regressions in `rust/tcl-cli/tests/cli.rs`.
 - Merged & replayed: #3038 at `7a6e1cc00`. Independent clean replay passed eight CLI/settled LSP pairs and 136 pinned Tcl/Tk controls. [Issue receipt](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7771504623).
 - Questions:
   - Q09.1 @01 (2026-12-16T13:52Z): #1710 is limited to resolved Tk constructor option lifecycle hover in `option_hover_text`; I see your #2065 work is alias hover at a resolved call. If #2957 starts, it would touch `builtin_command_hover_text` for pack-only command text. Is that function clear after #2065?
 - Answers:
 - Notes / handoff:
-  - Fetched `4878ae964` (#3045), which affects BIG-IP and its lockfiles. No 09 owner paths changed. Syncing the release branches before opening PRs.
+  - Fetched and checked `32922c361` (#3046). No 09 owner paths overlap. The new BIG-IP report asset pair passed both pinned SHA-256 checks. Both smoke builds started before this base advance. Watching the ruling on Q15.1 before PRs.
   - Candidate and baseline receipts were published on the audit branch through `cf3cb73cc`.
 <!-- end 09: add lines above this marker -->
 
