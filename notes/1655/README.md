@@ -43,3 +43,9 @@ In the small metaclass fixture, give `::T::mkdialect` an empty default parent an
 The whole Clay file and the through-create slice were also run with their original helper calls intact, with and without the two parent imports. All 32 native runs agree on the release-specific outcomes. The six TclOO pins print `1 value`, exit 0 and produce empty stderr in both scopes. Tcl 8.4 and 8.5 stop at the package prerequisite.
 
 At `fbd0d6870`, the repeated `clay_prefix_` run passes the normal conditional return and fails the other six regressions at their reported conditions. The known default still cannot select the normal parent branch. Candidate `7b85ad2ad` passes the existing argument bindings to the shared branch selection proof. Its focused run follows the active structural tests. The procedure's bound `eval` and its frame effects remain separate work within the same issue.
+
+## C246 Completion of a return operand in a factory prefix
+
+In the [normal fixture](repros/return-done.tcl), `return done` ends the prefix procedure successfully and the caller creates `::T::D::class`. In the [error fixture](repros/return-error.tcl), `return [error stop]` never returns normally. All six Tcl 8.6–9.1 pins print `1` for the class on the normal path and exit 1 with `stop` before the class creation on the error path. Tcl 8.4 and 8.5 stop at the `oo::class` prerequisite for both fixtures. [16 native results](repros/return-operand-factory-native.json)
+
+An exploratory replay using fresh products from the Tk worktree at `d86dbe7e0` reports both classes in settled LSP on the error path under Tcl 9.0. Both products have empty diagnostics on both fixtures. This is the same prefix completion proof as the bound `eval` cases. Dedicated replay and the fail-first factory regression follow the bound-branch check.

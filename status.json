@@ -2205,7 +2205,7 @@
   },
   "1655": {
     "status": "investigating",
-    "note": "Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 diagnostic pairs agree. The conditional-return test passes with `bb6fa81e8`. A separate corpus reduction isolates the two `apply` calls in the unselected parent branch. All 16 native branch controls agree with their TclOO release floor. At `fbd0d6870`, one regression passed and six failed for the expected limits. The bound branch candidate `7b85ad2ad` awaits the focused test. [Corpus evidence](notes/1655/README.md).",
+    "note": "Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 diagnostic pairs agree. The conditional-return test passes with `bb6fa81e8`. A separate corpus reduction isolates the two `apply` calls in the unselected parent branch. All 16 native branch controls agree with their TclOO release floor. At `fbd0d6870`, one regression passed and six failed for the expected limits. The bound branch candidate `7b85ad2ad` awaits the focused test. C246 covers a prefix that presents a class even when a return operand aborts the caller. [Corpus evidence](notes/1655/README.md).",
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
@@ -2250,7 +2250,7 @@
   },
   "973": {
     "status": "reproduced",
-    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error and run the recreated name. The dedicated `3d9a275b4` worktree has separate index and editor regressions ready for their fresh fail-first run. [Evidence](notes/973/README.md).",
+    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error and run the recreated name. The exploratory replay also shows both products omit W123 before recreation of a proc, alias or class. The dedicated `3d9a275b4` worktree has separate index and editor regressions ready for their fresh fail-first run. [Evidence](notes/973/README.md).",
     "owner": "2.2.8 audit, codex/audit-973-command-lifetime"
   }
 }

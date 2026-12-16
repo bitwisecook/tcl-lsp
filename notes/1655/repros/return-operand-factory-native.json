@@ -1,0 +1,114 @@
+[
+  {
+    "pin": "8.4",
+    "case": "return-done",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"return-done.tcl\" line 2)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.5",
+    "case": "return-done",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"return-done.tcl\" line 2)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.6.16",
+    "case": "return-done",
+    "stdout": "1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.6",
+    "case": "return-done",
+    "stdout": "1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0.4",
+    "case": "return-done",
+    "stdout": "1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.0",
+    "case": "return-done",
+    "stdout": "1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1b0",
+    "case": "return-done",
+    "stdout": "1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "9.1",
+    "case": "return-done",
+    "stdout": "1\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "pin": "8.4",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"return-error.tcl\" line 2)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.5",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"return-error.tcl\" line 2)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.6.16",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"return-error.tcl\" line 14)\n",
+    "status": 1
+  },
+  {
+    "pin": "8.6",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"return-error.tcl\" line 14)\n",
+    "status": 1
+  },
+  {
+    "pin": "9.0.4",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"return-error.tcl\" line 14)\n",
+    "status": 1
+  },
+  {
+    "pin": "9.0",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"return-error.tcl\" line 14)\n",
+    "status": 1
+  },
+  {
+    "pin": "9.1b0",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"return-error.tcl\" line 14)\n",
+    "status": 1
+  },
+  {
+    "pin": "9.1",
+    "case": "return-error",
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"return-error.tcl\" line 14)\n",
+    "status": 1
+  }
+]

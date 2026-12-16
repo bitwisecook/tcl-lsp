@@ -17,7 +17,7 @@
     "pin": "8.4",
     "fixture": "class-retirement",
     "stdout": "",
-    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"/workspace/audit-tooling/audit-973/class-retirement.tcl\" line 1)\n",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"class-retirement.tcl\" line 1)\n",
     "status": 1
   },
   {
@@ -45,7 +45,7 @@
     "pin": "8.5",
     "fixture": "class-retirement",
     "stdout": "",
-    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"/workspace/audit-tooling/audit-973/class-retirement.tcl\" line 1)\n",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::Sample {}\"\n    (file \"class-retirement.tcl\" line 1)\n",
     "status": 1
   },
   {
