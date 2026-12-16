@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**401 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 308 findings.
+**401 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 309 findings.
 
 0 issues have no individual review yet. 112 issues assigned here were open at the latest GitHub check.
 
@@ -24,14 +24,14 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | other chat | 39 |
 | performance test | 34 |
 | investigating | 29 |
+| reproduced | 18 |
 | deferred | 17 |
-| reproduced | 17 |
 | partly fixed | 6 |
 | performance bad | 5 |
 | blocked | 4 |
-| open | 2 |
 | candidate ready | 1 |
 | closed not planned | 1 |
+| open | 1 |
 
 ## Findings added during the audit
 
@@ -346,6 +346,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C244 The realm places an unqualified interpreter alias in the declaration namespace. [Issue #2065](https://github.com/bitwisecook/tcl-lsp/issues/2065). Fresh b4b4b817b CLI and settled LSP report W138 at CLI 5:14 and LSP 4:13 on Tcl 8.4 and 8.5 after a bare alias is created inside namespace eval. Candidate 9caf26245 clears W138 in that fixture. The companion lifetime control still shows global alias hover on the local procedure call across all five profiles. All eight Tcl pins confirm the two command slots and the local procedure after global alias deletion. [Alias fixtures](notes/2065/README.md#c244-global-placement-of-bare-interp-aliases) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7759422288). Fresh 9986a693a shows the local procedure and preserves the global alias hover and the prepended-argument controls.
 - [reproduced] C245 Settled LSP keeps a deleted rename target visible. [Issue #973](https://github.com/bitwisecook/tcl-lsp/issues/973). Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. The chained move control preserves navigation through both live names and exposes stale navigation through both vacated names in the exploratory editor replay. All eight Tcl pins confirm both active calls and both errors. [Exact repro and native controls](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426). All 40 fresh dedicated product pairs are recorded at 94d92d66b. Four index and editor regressions failed at their expected assertions.
 - [reproduced] C246 The factory prefix walk assumes return operands complete normally. [Issue #1655](https://github.com/bitwisecook/tcl-lsp/issues/1655). Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix).
+- [reproduced] C247 S100 at the loop-exit join for a conditionally appended empty braced list. [Issue #940](https://github.com/bitwisecook/tcl-lsp/issues/940). Fresh `7bd3ca663` CLI on Tcl 8.4–9.1 and settled LSP on 8.6 and 9.0 report S100 `merges string and list at control-flow join` at `set ys {}` and `set pts {}` in the reporter's conditional accumulator. The unconditional form and a loop-free conditional `lappend` stay clear, and all five Tcl releases print `{4 6} {{3 4} {5 6}}`. The existing `conditional_list_append_940` regression excludes only S102. [Recheck and controls](notes/release-2.2.8/940/README.md)
 
 ## Added since the initial inventory (146)
 
@@ -483,7 +484,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [investigating] [#3017](https://github.com/bitwisecook/tcl-lsp/issues/3017) [audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing — Tracks C193, C194. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [investigating] [#3018](https://github.com/bitwisecook/tcl-lsp/issues/3018) [audit C196] Require whole-unit call evidence for native integer parameter proofs — Tracks C196. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [reproduced] [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) [audit C93/C99] Preserve subcommand completion in nested executable and array-index positions — Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence.
-- [open] [#940](https://github.com/bitwisecook/tcl-lsp/issues/940) preview version: Considering {} as a list — External report from the v2.1.9 preview. Recheck the exact braced foreach list and the explicit list control in CLI and settled LSP. See the [external reports queue](notes/release-2.2.8/PLAN.md#1-external-reports-people-other-than-the-maintainer).
+- [reproduced] [#940](https://github.com/bitwisecook/tcl-lsp/issues/940) preview version: Considering {} as a list — Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md)
 - [investigating] [#1655](https://github.com/bitwisecook/tcl-lsp/issues/1655) analyser: lift the two remaining abstention limits in clay's factory-prefix walk — Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 diagnostic pairs agree. The conditional-return test passes with `bb6fa81e8`. A separate corpus reduction isolates the two `apply` calls in the unselected parent branch. All 16 native branch controls agree with their TclOO release floor. At `fbd0d6870`, one regression passed and six failed for the expected limits. The focused default-parent regression and its supplied-parent control passed on `7b85ad2ad`. C246 covers a prefix that presents a class even when a return operand aborts the caller. Its test-only commit is `b8534832a`. [Corpus evidence](notes/1655/README.md). Fresh dedicated `b8534832a` reproduces C246 on all three TclOO profiles. Both normal controls pass and the new regression fails at the aborting return operand. Commit `b587326c1` extracts control-arm evaluation to address the Clippy length finding. Its branch publication gates are running.
 - [partly fixed] [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710) Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage — [PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is at `b3ff828f8`. All 11 fresh class, alias and instance controls and all 88 pinned Tcl and Tk comparisons passed. The touched suites passed 17,039 tests and doctests with 12 existing ignores. Both local gates, 30 smoke tests and 32 CI checks passed. The review of the exact head was clean. The fresh merged rust replay passed at 7a6e1cc00, including 136 pinned Tcl and Tk controls and 19 focused Rust regressions. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md) [Verification](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7766719102).
 - [verified complete] [#1796](https://github.com/bitwisecook/tcl-lsp/issues/1796) Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance — [PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) merged at e1dd49daf after green CI and clean re-review. Fresh rust passed all 168 CLI/LSP pairs, 128 TclVM transcripts, 1104 rewrites, six CLI and 52 compiler regressions. Closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/1796#issuecomment-7723651706) [Evidence](notes/2942/README.md).

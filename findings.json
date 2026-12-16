@@ -2155,5 +2155,12 @@
     "status": "reproduced",
     "title": "The factory prefix walk assumes return operands complete normally",
     "evidence": "Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix)."
+  },
+  {
+    "key": "C247",
+    "github_issue": "940",
+    "status": "reproduced",
+    "title": "S100 at the loop-exit join for a conditionally appended empty braced list",
+    "evidence": "Fresh `7bd3ca663` CLI on Tcl 8.4–9.1 and settled LSP on 8.6 and 9.0 report S100 `merges string and list at control-flow join` at `set ys {}` and `set pts {}` in the reporter's conditional accumulator. The unconditional form and a loop-free conditional `lappend` stay clear, and all five Tcl releases print `{4 6} {{3 4} {5 6}}`. The existing `conditional_list_append_940` regression excludes only S102. [Recheck and controls](notes/release-2.2.8/940/README.md)"
   }
 ]

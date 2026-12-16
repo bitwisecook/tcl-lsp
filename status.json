@@ -2201,8 +2201,8 @@
     "note": "Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "940": {
-    "status": "open",
-    "note": "External report from the v2.1.9 preview. Recheck the exact braced foreach list and the explicit list control in CLI and settled LSP. See the [external reports queue](notes/release-2.2.8/PLAN.md#1-external-reports-people-other-than-the-maintainer)."
+    "status": "reproduced",
+    "note": "Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md)"
   },
   "1655": {
     "status": "investigating",
