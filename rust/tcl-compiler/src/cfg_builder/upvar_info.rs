@@ -425,13 +425,17 @@ impl UpvarInfo {
     ///   we pair it positionally with a tail argument at the call
     ///   site (tail start = `params.len() - 1`, since `args` consumes
     ///   the trailing slot in the param list).
+    ///
+    /// This profile-free entry point accepts literal Tcl values and uses the
+    /// unversioned list escape rules. Source-aware calls use their profile's
+    /// escape rules in the structured projection.
     #[must_use]
     pub fn caller_side_defs(&self, call_args: &[String], params: &[String]) -> Vec<String> {
         let words: Vec<_> = call_args.iter().map(String::as_str).collect();
         self.caller_side_effects(
             InvocationArguments::literals(&words),
             params,
-            tcl_lexer::LexerConfig::default().escapes,
+            tcl_dialect::EscapeSyntax::default(),
         )
         .defs
     }
