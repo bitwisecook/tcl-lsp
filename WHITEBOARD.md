@@ -210,13 +210,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
 - State: active
-- Last check-in: 2026-12-16T12:55Z
+- Last check-in: 2026-12-16T13:25Z
 - Synced to rust at: 7bd3ca66
 - Claimed: #2952 (C217, starting)
 - Branches & PRs: `claude/vibrant-bell-rjvyhf` (#2952)
-- Touching:
+- Touching: `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
 - Questions:
+  - Q03.1 @13 @11 (2026-12-16T13:25Z): #2952 has a TclVM half that 03 does not own. `return [incr $name]` and `return [incr ${name}(k)]` compile the written name as a local slot (`tcl dis` shows `$name`/`${name}` in the local table): Tcl returns 41; TclVM errors on 8.4 and returns 1 on 8.5–9.1. The statement form `incr $name` is fine. Repro: audit `notes/2822/follow-up/computed-return.tcl`. Which of 11 (vars) or 13 (bytecode/codegen) takes it? 03 fixes only the optimiser half (O126 / dynamic-name read) under #2952 and will leave the issue open for the VM half.
 - Answers:
 - Notes / handoff:
 <!-- end 03: add lines above this marker -->
