@@ -177,7 +177,7 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             || !interp.compiles_locals()
             || !literal[1]
             || elem.is_some()
-            || is_qualified(&String::from_utf8_lossy(&base))
+            || is_qualified(&base)
         {
             return None;
         }
