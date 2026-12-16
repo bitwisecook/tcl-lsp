@@ -87,6 +87,7 @@ impl CallerLinks<'_> {
         names: &mut Vec<String>,
         target: &crate::command_binding::ResolvedCommandTarget,
         words: tcl_registry::InvocationWords<'_>,
+        escapes: tcl_dialect::EscapeSyntax,
     ) {
         if target.registry_backed {
             return;
@@ -100,7 +101,10 @@ impl CallerLinks<'_> {
             .map_or(&[][..], Vec::as_slice);
         // A computed name argument stays the caller-frame barrier's
         // (`dynamic_names`), as a computed `set $n v` in the body does.
-        names.extend(info.caller_side_effects(words.arguments(), params).defs);
+        names.extend(
+            info.caller_side_effects(words.arguments(), params, escapes)
+                .defs,
+        );
     }
 }
 
@@ -135,12 +139,16 @@ impl<'a> BodySubstitutions<'a> {
         let Some(links) = self.links else {
             return names;
         };
+        let escapes = self
+            .registry
+            .profile()
+            .map_or_else(tcl_dialect::EscapeSyntax::default, |p| p.grammar.escapes);
         aliases.for_each_resolved_invocation(stmt, namespace, |target, words| {
-            links.extend(&mut names, target, words);
+            links.extend(&mut names, target, words, escapes);
         });
         for words in self.get(stmt).all_commands() {
             aliases.for_each_resolved_command_words(words, namespace, |target, invocation| {
-                links.extend(&mut names, target, invocation);
+                links.extend(&mut names, target, invocation, escapes);
             });
         }
         names
