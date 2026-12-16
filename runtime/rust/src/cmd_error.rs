@@ -90,9 +90,6 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if interp.exit_pending() {
         return code;
     }
-    if interp.cancellation_unwinding() {
-        return interp.poll_cancellation().unwrap_or(code);
-    }
     // Snapshot the body's result BEFORE we overwrite the interp result with the
     // catch return value (read the value before clearing the result). `var_set`
     // retains it into the result var, so it survives the later `set_result`.

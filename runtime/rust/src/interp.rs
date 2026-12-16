@@ -7921,9 +7921,7 @@ impl Interp {
         if self.eval_depth.get() != 0 {
             return;
         }
-        if self.cancellation_unwinding() {
-            self.cancellation.borrow_mut().reset();
-        }
+        self.cancellation.borrow_mut().reset();
         // Publish the accumulated trace to the globals so an uncaught error
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
         if code == Code::Error {
@@ -10452,11 +10450,7 @@ impl Interp {
         }
     }
 
-    pub(crate) fn cancellation_unwinding(&self) -> bool {
-        self.cancellation.borrow().unwinding()
-    }
-
-    pub(crate) fn poll_cancellation(&mut self) -> Option<Code> {
+    fn poll_cancellation(&mut self) -> Option<Code> {
         let (message, code) = self
             .cancellation
             .borrow_mut()

@@ -2414,9 +2414,6 @@ impl Vm {
         if self.exit_pending() {
             return comp;
         }
-        if self.cancellation_unwinding() {
-            return self.poll_cancellation().unwrap_or(comp);
-        }
         let opts = self.completion_options_snapshot(&comp);
         let error_meta = (comp.code == Code::Error).then(|| {
             let einfo = opt_get(&opts, "-errorinfo").map_or_else(
@@ -2442,7 +2439,8 @@ impl Vm {
         if let Some((einfo, ecode)) = &error_meta {
             self.publish_error(einfo, ecode);
         }
-        ok(Value::int(comp.code.as_int()))
+        self.poll_cancellation()
+            .unwrap_or_else(|| ok(Value::int(comp.code.as_int())))
     }
 
     /// The error `catch` raises when it cannot store into its result or

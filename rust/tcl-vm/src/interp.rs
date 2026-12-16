@@ -2703,16 +2703,12 @@ impl Vm {
         });
     }
 
-    pub(crate) fn cancellation_unwinding(&self) -> bool {
-        self.pending.cancellation.unwinding()
-    }
-
     pub(crate) fn discard_one_shot_cancellation(&mut self) {
         self.pending.cancellation.discard_once();
     }
 
-    pub(crate) fn finish_cancellation_unwind(&mut self) {
-        if self.pending.evaluation_depth == 0 && self.cancellation_unwinding() {
+    pub(crate) fn finish_cancellation(&mut self) {
+        if self.pending.evaluation_depth == 0 {
             self.pending.cancellation.reset();
         }
     }
@@ -2723,7 +2719,7 @@ impl Vm {
             String::from_utf8_lossy(message),
             &String::from_utf8_lossy(&code),
         );
-        self.finish_cancellation_unwind();
+        self.finish_cancellation();
         Some(completion)
     }
 

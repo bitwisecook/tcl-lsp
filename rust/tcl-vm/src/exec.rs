@@ -1568,7 +1568,7 @@ impl Vm {
         self.pending.evaluation_depth += 1;
         let exit = self.drive_loop(acts, mode);
         self.pending.evaluation_depth -= 1;
-        self.finish_cancellation_unwind();
+        self.finish_cancellation();
         self.activation_depth -= 1;
         exit
     }
@@ -1730,7 +1730,10 @@ impl Vm {
 
     fn drive_loop(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         loop {
-            if let Some(completion) = self.poll_cancellation() {
+            // Catch's result and option stores finish before the command's
+            // successful completion exposes any pending cancellation.
+            let completing_catch = acts.last().and_then(Self::innermost_caught).is_some();
+            if !completing_catch && let Some(completion) = self.poll_cancellation() {
                 if let Some(done) = self.settle_completion(acts, completion) {
                     return RunExit::Done(done);
                 }
@@ -2198,9 +2201,6 @@ impl Vm {
         let Some(pos) = f.catch_ranges.iter().rposition(|r| !r.in_handler) else {
             return Err(c);
         };
-        if self.cancellation_unwinding() {
-            return Err(self.poll_cancellation().unwrap_or(c));
-        }
         if matches!(c.code, Code::Break | Code::Continue) {
             // The faulting instruction sits in an inline loop body iff
             // `loop_targets` has it; the catch range is *inner* to that loop

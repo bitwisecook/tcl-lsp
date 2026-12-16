@@ -79,12 +79,6 @@ impl Cancellation {
         }
     }
 
-    /// Whether the cancellation must pass through handlers in this interpreter.
-    #[must_use]
-    pub fn unwinding(&self) -> bool {
-        self.mode == Some(CancelMode::Unwind)
-    }
-
     /// Consume an ordinary cancellation while preserving an existing exception.
     pub fn discard_once(&mut self) {
         if self.mode == Some(CancelMode::Once) {
