@@ -212,14 +212,16 @@ fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 fn store_regex_variable(vm: &mut Vm, name: &[u8], value: Value) -> Result<(), Completion<Value>> {
     let version = vm.runtime_version();
     let variable = String::from_utf8_lossy(name);
-    if version.regex_store_error_names_variable() {
-        // The legacy wrapper applies to Tcl variable errors. A refusal from
-        // the host's confinement policy keeps its original completion.
-        vm.confine_store(&variable, vm.current_level())?;
-    }
+    // The host's refusal is raised before any variable write or trace.
+    // Keep the store's completion, including its spelling of an array name.
+    let confined = version.regex_store_error_names_variable()
+        && vm.store_confined(&variable, vm.current_level());
     let Err(error) = vm.var_set(&variable, value) else {
         return Ok(());
     };
+    if confined {
+        return Err(error);
+    }
     let Some(message) = tcl_cmd_core::CmdError::regex_variable_store_message(version, name) else {
         return Err(error);
     };
