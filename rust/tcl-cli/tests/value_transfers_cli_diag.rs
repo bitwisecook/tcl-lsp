@@ -81,6 +81,25 @@ fn w210_checks_the_read_at_its_place_in_substitution_order_2954() {
     }
 }
 
+#[test]
+fn w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954() {
+    let before_read = "if {$argc} {set g 1}; foo; puts $g\n";
+    let after_read = "if {$argc} {set g 1}; puts $g; foo\n";
+    let after_unset = "foo; if {$argc} {unset -nocomplain g}; puts $g\n";
+    assert!(w210_positions(before_read, "tcl8.6").is_empty());
+    assert_eq!(w210_positions(after_read, "tcl8.6").len(), 1);
+    assert_eq!(w210_positions(after_unset, "tcl8.6").len(), 1);
+}
+
+#[test]
+fn w210_distinguishes_an_existence_query_in_a_frozen_loop_2954() {
+    let script = "proc p {opt} {\n    if {$opt eq \"m\"} {set x 1}\n    \
+                  while {[set err [gets stdin l]]} { if {[info exists x]} { break } }\n}\n";
+    assert!(w210_positions(script, "tcl8.6").is_empty());
+    let value_read = script.replace("{ break }", "{ break }; puts $x");
+    assert_eq!(w210_positions(&value_read, "tcl8.6").len(), 1);
+}
+
 /// The route tally, read from `tcl explore --show sccp`: two fused
 /// `expr` statements are two expression entries, one nesting a
 /// direct-routed `string length`, so `direct 1 · expression 2 ·
