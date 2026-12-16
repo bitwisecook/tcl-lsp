@@ -2205,12 +2205,12 @@
   },
   "1655": {
     "status": "investigating",
-    "note": "The full Clay corpus records the computed class but omits its factory. Separate native controls show that an early normal return and an empty default script both reach the factory, while either error stops before it. Tcl 8.6–9.1 match these results. The dedicated f95c03d89 worktree has three prepared regressions. The new supplied-script control reproduces Clay's ensemble-map update and prints `1 went value` on all six supported references. The first baseline is queued. [Corpus evidence](notes/1655/README.md).",
+    "note": "The full Clay corpus records the computed class but omits its factory. Separate native controls show that an early normal return and an empty default script both reach the factory, while either error stops before it. Tcl 8.6–9.1 match these results. The supplied-script control reproduces Clay's ensemble-map update and prints `1 went value` on all six supported references. The dedicated `f95c03d89` worktree is building fresh CLI, LSP and TclVM products for the corpus replay and three fail-first regressions. [Corpus evidence](notes/1655/README.md).",
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) remains in review at `d774f32c9`. Fresh `49ad99f01` passed both receiver findings, the earlier controls and the nine TclOO profile replays. Its full compiler suite found one metaclass regression. Fresh CLI and settled LSP reproduce the missing W308 and navigation, and all 16 pinned Tcl controls match. Candidate `0fe07baaf` preserves the instance binding when the class and object share a creation site. Its fresh replay and full checks are queued. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) remains in review at `d774f32c9`. Fresh `49ad99f01` passed both receiver findings and reported one metaclass regression in the compiler suite. Fresh CLI and settled LSP reproduce the missing W308 and navigation, and all 16 pinned Tcl controls match. Candidate `0fe07baaf` preserves the shared creation site and failed the workspace schema compile check. `5a484aeb8` accounts for the local creation offset at the schema boundary. The fresh replay and full checks follow the Clay WASM check. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `47d099b8f` products passed nine Tcllib navigation runs, nine CLI and settled LSP diagnostic comparisons and the Practcl corpus on Tcl 8.6, 9.0 and 9.1. Rename, Code Lens and Call Hierarchy match the cat.tcl and httpd.tcl controls. The shared timing and callback classification regressions passed their focused checks. All 72 pinned native controls, catalogue generation, pack goldens and the callback inventory check passed. The six touched crate suites are running before both local gates. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned native controls and the generated checks. The compiler suite found a WASM framing change in two analysis-plan fixtures. Each stored inline method now uses one prebuilt argv call and saves one runtime source parse. Both emitted bodies preserve their literal bytes, the linked plan oracle tests passed and both fixtures match all six supported Tcl pins. The documented golden regeneration and WASM tier checks follow #1655's fresh factory baseline. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
