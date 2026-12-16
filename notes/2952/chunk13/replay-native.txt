@@ -1,0 +1,155 @@
+Tcl 8.4.20 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh8.4
+computed-return exec status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+computed-return source status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+source-result 0 {}
+computed-return-controls exec status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+computed-return-controls source status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+source-result 0 {}
+Tcl 8.5.19 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh8.5
+computed-return exec status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+computed-return source status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+source-result 0 {}
+computed-return-controls exec status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+computed-return-controls source status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+source-result 0 {}
+Tcl 8.6.18 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh8.6
+computed-return exec status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+computed-return source status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+source-result 0 {}
+computed-return-controls exec status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+computed-return-controls source status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+source-result 0 {}
+Tcl 9.0.5 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh9.0
+computed-return exec status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+computed-return source status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+source-result 0 {}
+computed-return-controls exec status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+computed-return-controls source status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+source-result 0 {}
+Tcl 9.1.0 at /workspace/tcl-lsp-chunk-13-native/tmp/reference-bin/tclsh9.1
+computed-return exec status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+computed-return source status=0 stderr-bytes=0
+scalar 0 41
+element 0 41
+statement 0 41
+literal 0 41
+source-result 0 {}
+computed-return-controls exec status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+computed-return-controls source status=0 stderr-bytes=0
+quoted 0 41
+array-key 0 42
+amount 0 240
+qualified 0 41
+braced 0 41
+escaped 0 41
+ordered 0 45
+order {target amount}
+source-result 0 {}
