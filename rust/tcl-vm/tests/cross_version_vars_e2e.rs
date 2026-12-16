@@ -70,6 +70,10 @@ fn vm_output(src: &str, version: TclVersion) -> String {
     let mut vm = Vm::with_output(Box::new(cap.clone()));
     vm.set_compiler(Box::new(service));
     vm.set_runtime_version(version);
+    let configure = vm
+        .eval_source_directly("fconfigure stdout -encoding utf-8")
+        .expect("configure captured stdout");
+    assert!(configure.code.is_ok(), "{}", configure.result.to_str());
     let _ = vm.run_module(&asm);
     String::from_utf8_lossy(&cap.0.borrow()).trim().to_string()
 }
