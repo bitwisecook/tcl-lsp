@@ -11,6 +11,7 @@ proc-literal 1 original NONE {0 0 0}
 proc-script-var 1 original NONE {0 0 0}
 proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
 proc-ordinary 1 original NONE {0 0 0}
@@ -23,6 +24,7 @@ proc-literal 1 original NONE {0 0 0}
 proc-script-var 1 original NONE {0 0 0}
 proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
 proc-ordinary 1 original NONE {0 0 0}
@@ -35,6 +37,7 @@ proc-literal 1 original NONE {0 0 0}
 proc-script-var 1 original NONE {0 0 0}
 proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
 proc-ordinary 1 original NONE {0 0 0}
@@ -47,6 +50,7 @@ proc-literal 1 original NONE {0 0 0}
 proc-script-var 1 original NONE {0 0 0}
 proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
 proc-ordinary 1 original NONE {0 0 0}
@@ -59,6 +63,7 @@ proc-literal 1 original NONE {0 0 0}
 proc-script-var 1 original NONE {0 0 0}
 proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
 proc-ordinary 1 original NONE {0 0 0}
@@ -71,6 +76,7 @@ proc-literal 1 original NONE {0 0 0}
 proc-script-var 1 original NONE {0 0 0}
 proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
 proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
 proc-ordinary 1 original NONE {0 0 0}

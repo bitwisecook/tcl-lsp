@@ -14,6 +14,7 @@ if {[package vcompare [info tclversion] 8.6] < 0} {
         proc-script-var {proc test {} {global result options; set script {alias unwind}; catch $script result options}; test}
         proc-command-var {proc test {} {global result options; set name catch; $name {alias unwind} result options}; test}
         proc-name-var {proc test {} {global result options; set name result; catch {alias unwind} $name options}; test}
+        proc-traced {proc observe args {}; trace add execution catch enter observe; proc test {} {global result options; catch {alias unwind} result options}; test}
         direct {catch {alias unwind} result options}
         proc-self {proc test {} {global result options; catch {interp cancel -unwind} result options}; test}
         proc-ordinary {proc test {} {global result options; catch {alias ordinary} result options}; test}
