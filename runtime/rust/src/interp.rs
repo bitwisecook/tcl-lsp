@@ -8006,6 +8006,15 @@ impl Interp {
         let previous = self.cancellation_handler_frame.replace(frame);
         let code = self.eval_control_body(body);
         self.cancellation_handler_frame.set(previous);
+        let loop_cancellation =
+            if literal_if_compiled.is_some() && matches!(code, Code::Break | Code::Continue) {
+                self.poll_cancellation()
+            } else {
+                None
+            };
+        if let Some(canceled) = loop_cancellation {
+            return (canceled, true);
+        }
         let skip_handler = code != Code::Ok
             && literal_if_compiled.is_some()
             && self.cancellation.borrow_mut().skip_exception_handler();
@@ -8051,7 +8060,16 @@ impl Interp {
         if inline && self.compiles_locals() {
             self.next_proc_body.set(true);
         }
-        self.eval_unlocated_body(&obj_bytes(body))
+        let handler_frame = self.cancellation_handler_frame.get();
+        let depth = self.cmd_frames.borrow().len();
+        if inline && handler_frame == Some(depth) {
+            // This body gets a location frame while remaining in the same
+            // bytecode unit as the enclosing exception range.
+            self.cancellation_handler_frame.set(Some(depth + 1));
+        }
+        let code = self.eval_unlocated_body(&obj_bytes(body));
+        self.cancellation_handler_frame.set(handler_frame);
+        code
     }
 
     /// Evaluate a located-literal control body that is **inlined** into the

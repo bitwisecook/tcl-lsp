@@ -1978,19 +1978,31 @@ impl Vm {
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
     ) -> Option<Completion<Value>> {
+        let frame = acts.last_mut().expect("activation stack is non-empty");
+        let inline_catch = frame
+            .catch
+            .as_ref()
+            .is_some_and(|ctx| ctx.compiled && !ctx.evaluates_word);
+        let inline_try = frame.try_ctx.as_ref().is_some_and(|ctx| ctx.is_inlined());
+        let loop_cancellation = if matches!(c.code, Code::Break | Code::Continue)
+            && (inline_catch || inline_try || frame.catch_ranges.iter().any(|r| !r.in_handler))
+        {
+            self.poll_cancellation()
+        } else {
+            None
+        };
+        let canceled_loop = loop_cancellation.is_some();
+        let c = loop_cancellation.unwrap_or(c);
         self.log_failed_command(acts.last(), &c);
-        if matches!(c.code, Code::Error | Code::Return | Code::Other(_))
-            && self.skip_canceled_exception_handler()
+        if canceled_loop
+            || (matches!(c.code, Code::Error | Code::Return | Code::Other(_))
+                && self.skip_canceled_exception_handler())
         {
             let frame = acts.last_mut().expect("activation stack is non-empty");
-            if frame
-                .catch
-                .as_ref()
-                .is_some_and(|ctx| ctx.compiled && !ctx.evaluates_word)
-            {
+            if inline_catch {
                 frame.catch = None;
             }
-            if frame.try_ctx.as_ref().is_some_and(|ctx| ctx.is_inlined()) {
+            if inline_try {
                 frame.try_ctx = None;
             }
             return self.unwind(acts, c);

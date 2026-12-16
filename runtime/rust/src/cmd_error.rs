@@ -409,6 +409,7 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 
     let literal_if_compiled = try_compiled_body(interp, argv);
+    let literal_phase = literal_if_compiled.map(|_| true);
     if literal_if_compiled == Some(false) {
         crate::list::read_as_other_type(body);
     }
@@ -460,7 +461,14 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 if body_code == Code::Error {
                     interp.publish_and_reset_error();
                 }
-                outcome_code = interp.eval_control_body(handlers[b].script);
+                let (code, skip_handler) =
+                    interp.eval_exception_body(handlers[b].script, literal_phase);
+                if skip_handler {
+                    // SAFETY: release the options retained for this handler.
+                    unsafe { obj::decr_ref_count(body_opts) };
+                    return code;
+                }
+                outcome_code = code;
                 outcome_result = interp.result_bytes();
                 if outcome_code == Code::Error {
                     // The handler threw over the body's exception: chain it.
@@ -485,9 +493,9 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let prior_opts = completion_options(interp, outcome_code);
         // SAFETY: keep `prior_opts` alive across the finally eval.
         unsafe { obj::incr_ref_count(prior_opts) };
-        let fc = interp.eval_control_body(fin);
+        let (fc, skip_handler) = interp.eval_exception_body(fin, literal_phase);
         if fc != Code::Ok {
-            if fc == Code::Error {
+            if fc == Code::Error && !skip_handler {
                 interp.set_during(prior_opts); // chain the superseded exception
             } else {
                 interp.clear_during(); // a non-error finally exception does not chain
