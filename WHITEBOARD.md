@@ -561,14 +561,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 13 Bytecode and codegen parity
 - Owner: Codex Cloud / GPT-6 / 6b22ba34-e45c-83eb-94f2-be5a4d7c504f
 - State: active
-- Last check-in: 2026-12-16T17:10Z
+- Last check-in: 2026-12-16T17:13Z
 - Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e` for #2952 (merge #2927, no change to the increment or regression owner)
 - Claimed: (2.2.8) #2952 codegen half (C217) per Q03.1; #3009 (C26 C126 C127 C129 C130 C131 C133 C166); #2958 (C216 C37 C128 C132); #2545 (C24 C25 only); #2984 (C89 baseline, P51 after correctness)
-- Branches & PRs: #2952 `codex/2.2.8-13-2952` at `f57e7500e` (includes fail-first `b3bb52cfc` and candidate `e5a192a34`). CLI regression green on all five profiles, 20/20 TclVM file/source comparisons against Tcl 8.4–9.1. Independent review found no C217 blocker. `make rust-check` passed. `make prep-pr` running after repairing the workspace dependencies. PR and CI pending.
-  - #3009 `codex/2.2.8-13-3009` (clean `3cc1251de` baseline built, regression commit `32438db44`, candidate `f10158284` passed 121 focused checks; follow-up `7d6776834` pushed. The while continuation regression passes; the interpolated-word control is rerunning with the emit-value fix).
+- Branches & PRs: #2952 `codex/2.2.8-13-2952` at `f57e7500e` (includes fail-first `b3bb52cfc` and candidate `e5a192a34`). CLI regression green on all five profiles, 20/20 TclVM file/source comparisons against Tcl 8.4–9.1. Independent review found no C217 blocker. `make rust-check` and `make prep-pr` passed on `f57e7500e`. Full touched crate suites are running before opening the PR.
+  - #3009 `codex/2.2.8-13-3009` (clean `3cc1251de` baseline built, regression commit `32438db44`, candidate `f10158284` passed 121 focused checks; follow-up `7d6776834` pushed. All 114 CLI and VM tests passed at `7d6776834`, including both new replay controls. The fresh binary build and Make gates are running).
   - #2958 `codex/2.2.8-13-2958` clean base `3cc1251de`, opcode regression `8ea18c312` red, candidate `fa712a17c` pushed and building.
   - #2545 `codex/2.2.8-13-2545` (fresh `3cc1251de`, test-first `b1fdfec49` pushed). Pinned 8.4–9.1 baseline captured, fresh product build running.
-  - #2984 audit consulted; isolating the C89 tests pending owner coordination.
+  - #2984 `codex/2.2.8-13-2984` from `3cc1251de`. Test-first `f780b0b83` pushed. Fresh build and pre-fix tests in preparation. Pinned Tcl replay and validation order at audit `1a8bab25f`. Runtime parser edit pending owner coordination.
 - Touching: #2952 regression in `rust/tcl-vm-cli/tests/top_level_e2e.rs`. Compiler owner per Q03.1 is the inline increment emitter in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; see Q13.1. #3009 uses `rust/tcl-bytecode/src/layout.rs`, `rust/tcl-compiler/src/{cfg_builder/cfg_lower.rs,codegen/emitter/{generate,terminator}.rs,codegen/cmd_subst.rs}` (wide jumps, loop padding and nested command emission), `rust/tcl-dialect/src/version.rs` (9.1 blank-next fact) and CLI/VM regression tests. For the C166 while residual, #3009 will extend only the implicit replay continuation scan in `rust/tcl-vm/src/exec.rs::tick` under A10.7. Cancellation, exception ranges, and catch settlement stay with 10. #2958 uses `rust/tcl-compiler/src/codegen/{cmd_subst,control_flow,statements}.rs`, the 8.4 lindex width fact in `rust/tcl-dialect/src/version.rs` and CLI compile-verb regression. #2545 C25 uses the shared substitution error-info stamp from `cmd_subst.rs::try_list_expand_concat` and the TclVM CLI regression. #2984 plans to touch handler clause validation before evaluation in `rust/tcl-vm/src/cmd_try.rs` and `runtime/rust/src/cmd_error.rs`, pending Q13.3.
 - Merged & replayed:
 - Questions:
