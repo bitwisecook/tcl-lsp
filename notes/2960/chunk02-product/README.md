@@ -10,3 +10,8 @@ python3 notes/2960/chunk02-product/replay.py --issue 2960 --audit . \
 ```
 
 For alternate product paths, use `--bin-dir`. The runner also accepts `--issue 2658` for the C3 fixtures.
+
+
+## Candidate at 2c6311c
+
+Fresh CLI and settled LSP agree on all ten fixture/profile comparisons. Both surfaces point to the `$msg` read in `a3` on every profile. The CLI position is 18:12 and the zero-based LSP position is 17:11. The matching `a0` control stays clear. The final compiler caller-frame suite passed all 23 cases, and the settled LSP end-to-end case passed on the same implementation. [Candidate results](candidate-results.tsv) · [Binary provenance and input hashes](candidate-provenance.json)
