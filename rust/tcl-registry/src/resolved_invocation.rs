@@ -730,6 +730,15 @@ pub enum DictionaryOverlay {
     Pairs(usize),
 }
 
+/// Dictionary operands and the default backing binding an ensemble call needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedDictionaryOverlay {
+    /// Operands that contribute entries to the result.
+    pub operands: DictionaryOverlay,
+    /// The qualified subcommand backing. A direct invocation has no second binding.
+    pub ensemble_backing: Option<String>,
+}
+
 /// The command (or class) and subcommand (or instance method) descriptors an
 /// invocation resolved to.
 #[derive(Debug, Clone, Copy)]
@@ -879,9 +888,10 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     /// operands of a replacement. Consumers still need to establish the
     /// runtime binding and the literal values of these words.
     #[must_use]
-    pub fn dictionary_overlay(&self) -> Option<DictionaryOverlay> {
+    pub fn dictionary_overlay(&self) -> Option<ResolvedDictionaryOverlay> {
         let spec = self.selected.spec;
-        if spec.implementation_namespace != Some("::tcl::dict") {
+        let namespace = spec.implementation_namespace?;
+        if namespace != "::tcl::dict" {
             return None;
         }
         let (operation, first_operand) = if spec.name == "dict" {
@@ -890,13 +900,18 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
             (spec.name.strip_prefix("::tcl::dict::")?, 0)
         };
         let count = self.words.arguments().len().checked_sub(first_operand)?;
-        match operation {
-            "merge" if count >= 2 => Some(DictionaryOverlay::Dictionary(first_operand + count - 1)),
+        let operands = match operation {
+            "merge" if count >= 2 => DictionaryOverlay::Dictionary(first_operand + count - 1),
             "replace" if count >= 3 && count % 2 == 1 => {
-                Some(DictionaryOverlay::Pairs(first_operand + 1))
+                DictionaryOverlay::Pairs(first_operand + 1)
             }
-            _ => None,
-        }
+            _ => return None,
+        };
+        Some(ResolvedDictionaryOverlay {
+            operands,
+            ensemble_backing: (first_operand > 0)
+                .then(|| tcl_syntax::naming::qualify(namespace, operation)),
+        })
     }
 
     pub(crate) fn new(

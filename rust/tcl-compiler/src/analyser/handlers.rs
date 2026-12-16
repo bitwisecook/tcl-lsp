@@ -4445,15 +4445,34 @@ impl Analyser {
         let call = self.source_call(&head, segment.args(), segment.arg_tokens(), &[]);
         let invocation = call.resolve()?;
         let overlay = invocation.dictionary_overlay()?;
-        if invocation.subcommand.resolved().is_some()
-            && self
+        if let Some(backing) = overlay.ensemble_backing {
+            use crate::realm::RealmBindingFact;
+            use tcl_registry::resolved_invocation::SubcommandResolution;
+
+            if self
+                .head_identities
+                .binding_at(&backing, segment.span.start())
+                != RealmBindingFact::Unchanged
+            {
+                return None;
+            }
+            let configured = self
                 .load_time_ensemble_maps
                 .get(&qualify("::", invocation.canonical_command))
-                .is_some_and(|map| map.map_written || !map.allows_map_evidence())
-        {
-            return None;
+                .is_some_and(|map| {
+                    map.map_written
+                        || !map.allows_map_evidence()
+                        || (map.possibly_prefixless
+                            && matches!(
+                                invocation.subcommand,
+                                SubcommandResolution::UniquePrefix(_)
+                            ))
+                });
+            if configured {
+                return None;
+            }
         }
-        Some((segment, overlay))
+        Some((segment, overlay.operands))
     }
 
     /// Resolve the load-time receiver using the positioned command binding.
@@ -4551,7 +4570,7 @@ impl Analyser {
         {
             self.record_ensemble_overlay(&key, single.then_some(tok));
         }
-        for (option, (value, _, single)) in setters {
+        for (option, (value, tok, single)) in setters {
             match option {
                 ConfigOption::Subcommands | ConfigOption::Parameters => {
                     let clears = self.interpreter_execution == InterpreterExecution::Definite
@@ -4562,6 +4581,17 @@ impl Analyser {
                         map.possibly_parameterised = !clears;
                     } else {
                         map.possibly_restricted = !clears;
+                    }
+                }
+                ConfigOption::Prefixes => {
+                    let enables = single
+                        && !word_substitutes(value, tok)
+                        && tcl_registry::abbrev::resolve_boolean(value) == Some(true);
+                    if !enables || self.interpreter_execution.is_definite() {
+                        self.load_time_ensemble_maps
+                            .entry(key.clone())
+                            .or_default()
+                            .possibly_prefixless = !enables;
                     }
                 }
                 _ => {}

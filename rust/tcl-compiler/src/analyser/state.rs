@@ -134,6 +134,8 @@ pub(super) struct LoadTimeEnsembleMap {
     pub possibly_restricted: bool,
     /// A reachable assignment may place parameter words before the subcommand.
     pub possibly_parameterised: bool,
+    /// A reachable assignment may disable matching abbreviated subcommands.
+    pub possibly_prefixless: bool,
 }
 
 impl LoadTimeEnsembleMap {

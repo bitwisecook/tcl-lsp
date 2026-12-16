@@ -307,7 +307,9 @@ an empty list in a query leaves the recorded keys in force. An opaque
 expansion can expire the keys and change the dispatch options.
 A reachable map write invalidates the default registry dispatch, even when
 its value is opaque. A direct call to the registry-resolved backing command
-can still supply replacement keys.
+can still supply replacement keys. For an ensemble call, the resolved
+backing command must retain its binding and an abbreviated spelling
+requires prefix matching to be in force.
 
 ### 3.5 Nested definitions and body namespaces
 
