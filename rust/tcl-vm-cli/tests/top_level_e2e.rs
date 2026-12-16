@@ -148,6 +148,42 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
 }
 
 #[test]
+fn returned_increment_uses_the_substituted_variable_name() {
+    let script = r"proc scalar {name} {
+    set n 40
+    return [incr $name]
+}
+proc element {name} {
+    set a(k) 40
+    return [incr ${name}(k)]
+}
+proc element_key {key amount} {
+    set a(k) 40
+    return [incr a($key) $amount]
+}
+proc statement {name} {
+    set n 40
+    incr $name
+}
+proc literal {} {
+    set a(k) 40
+    return [incr a(k)]
+}
+proc braced {} {
+    set {$target} 40
+    return [incr {$target}]
+}
+puts [list [scalar n] [element a] [element_key k 1] [statement n] [literal] [braced]]
+";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("41 41 41 41 41 41\n", "", 0),
+    );
+}
+
+#[test]
 fn invokehidden_option_table_follows_the_selected_release() {
     let script = r"set child [interp create]
 $child eval {proc value {} {return ok}}
