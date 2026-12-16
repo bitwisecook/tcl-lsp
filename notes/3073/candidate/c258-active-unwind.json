@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, or target}}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, or transfer}}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 0 {caught {bad option \"cancel\": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, or target}}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "/workspace/tcl-lsp-chunk-10-audit/notes/release-2.2.8/validation/chunk-10/fx/cn12_running_unwind_recovers.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "1 1 {eval unwound}\n2 0 b\n3 0 c\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]

@@ -1,0 +1,4 @@
+24/24 original supported-release comparisons match and 16/16 legacy refusals are preserved.
+70/70 exact stdout, stderr and status matches
+6/6 active unwind recovery comparisons match and 4/4 legacy refusals are preserved.
+30/30 exact stdout, stderr and status matches
