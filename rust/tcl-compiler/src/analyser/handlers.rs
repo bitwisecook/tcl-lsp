@@ -4460,7 +4460,7 @@ impl Analyser {
                 .load_time_ensemble_maps
                 .get(&qualify("::", invocation.canonical_command))
                 .is_some_and(|map| {
-                    map.map_written
+                    map.added_keys.is_some()
                         || !map.allows_map_evidence()
                         || (map.possibly_prefixless
                             && matches!(
@@ -4621,8 +4621,7 @@ impl Analyser {
             .load_time_ensemble_maps
             .entry(key.to_owned())
             .or_default();
-        map.map_written = true;
-        map.added_keys = keys.unwrap_or_default();
+        map.added_keys = Some(keys.unwrap_or_default());
     }
 
     fn replacement_ensemble_map_keys(
