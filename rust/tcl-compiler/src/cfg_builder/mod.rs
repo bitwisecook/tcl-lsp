@@ -862,7 +862,7 @@ impl<'a> CfgBuilder<'a> {
             return;
         };
         let params: &[String] = self.proc_params.get(command).map_or(&[][..], Vec::as_slice);
-        let effects = info.caller_side_effects(words.arguments(), params);
+        let effects = info.caller_side_effects(words.arguments(), params, self.config.escapes);
         combined.opaque_arguments |= effects.opaque;
         combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;

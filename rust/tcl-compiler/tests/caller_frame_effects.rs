@@ -71,6 +71,46 @@ fn w211(src: &str) -> HashSet<String> {
     vars_for(src, "W211")
 }
 
+/// The original #2576 follow-up, with a second run that omits one target.
+#[test]
+fn loop_selected_caller_writes_match_the_actual_list_2960() {
+    let source = r#"proc ldset {varList to default} {
+    foreach var $varList {
+        upvar $var variable
+        set variable $default
+    }
+}
+proc infoErrorProc {body} {
+    ldset {opts msg} -to {}
+
+    foreach line [split $body "\n"] {
+        lappend opts [string trim $line]
+    }
+
+    if {[llength $opts]} {
+        append msg "some text"
+    }
+
+    return $msg
+}
+puts [infoErrorProc "a\nb"]
+puts [infoErrorProc ""]
+"#;
+    assert!(w210(source).is_empty());
+    let missing = source.replace("{opts msg}", "{opts}");
+    assert_eq!(w210(&missing), HashSet::from(["msg".to_owned()]));
+}
+
+#[test]
+fn loop_selected_caller_writes_keep_opaque_actuals_2960() {
+    let helper =
+        "proc init {names value} {foreach name $names {upvar $name cell; set cell $value}}";
+    let dynamic = format!("{helper}\nproc p {{names}} {{init $names 1; return $x}}\n");
+    let empty = format!("{helper}\nproc p {{}} {{init {{}} 1; return $x}}\n");
+    assert!(w210(&dynamic).is_empty());
+    assert_eq!(w210(&empty), HashSet::from(["x".to_owned()]));
+}
+
 // A proc that upvar-writes a by-name out-parameter.
 
 /// The ticklecharts `setdef` / `estruct` shape: `upvar 1 $name local` plus a
