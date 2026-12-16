@@ -1,0 +1,3 @@
+value-transfers: OK (31 file(s) clean, 20 site(s) waived, 48 site(s) pinned across 24 ratcheted file(s), 6622 inventory row(s))
+registry-axes: OK (7826 vocabulary word(s), 25 file(s) clean, 77 site(s) waived, 833 site(s) pinned across 140 ratcheted file(s))
+ok: every xtask gate is reachable from xtask-check
