@@ -126,6 +126,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T13:12Z **Chunk 11 may start.** Chunks 10 and 12 have posted `Touching`. That puts three chunks in the runtime lane, which is its limit, so chunk 16 waits. Chunk 11 lists exact modules under `Touching`. It must not edit `tcl-vm/src/exec.rs` arms or `runtime/rust/src/interp.rs` without first asking 10 or 12.
 
+- 2026-12-16T13:12Z The maintainer will start the waiting chunks as capacity frees up. Ready now: 02, 06, 07, 11 and 13. Still gated: 04 until 03 settles, 14 until 02 and 04, 08 after 06, and 16 until the runtime lane has room. 17 phase 1 can start any time.
+
 ## Decisions (steward and maintainer only)
 
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
