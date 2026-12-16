@@ -2099,7 +2099,11 @@ impl Interp {
             if identities.is_empty() {
                 continue;
             }
-            let Some(generation) = self.shipped_builtin_generation(spec.name.as_bytes()) else {
+            let name = spec.name.as_bytes();
+            let Some(generation) = self
+                .shipped_builtin_generation(name)
+                .or_else(|| self.shipped_ensemble_generation(name))
+            else {
                 continue;
             };
             self.attest(generation, None, identities);
@@ -2115,6 +2119,37 @@ impl Interp {
         let fqn = namespaces.resolve_fqn(GLOBAL, name)?;
         (self.0.registry_builtin_names.borrow().get(&generation) == Some(&fqn))
             .then_some(generation)
+    }
+
+    /// The generation registered for this shipped ensemble at its canonical name.
+    fn shipped_ensemble_generation(&self, name: &[u8]) -> Option<u64> {
+        let namespaces = self.namespaces.borrow();
+        let Command::Ensemble(token) = namespaces.resolve(GLOBAL, name)? else {
+            return None;
+        };
+        if token.shipped_name().map(str::as_bytes) != Some(name) {
+            return None;
+        }
+        namespaces.resolve_generation(GLOBAL, name)
+    }
+
+    /// An ensemble intrinsic is valid while the shipped map and the builtins
+    /// it targets retain their registered identities.
+    fn ensemble_uses_shipped_targets(&self, token: &crate::ensemble::EnsembleToken) -> bool {
+        token.has_shipped_config()
+            && !token.is_deleted()
+            && token
+                .config_for(self.runtime_version())
+                .map
+                .as_deref()
+                .is_some_and(|map| {
+                    map.iter().all(|(_, prefix)| {
+                        let [target] = prefix.as_slice() else {
+                            return false;
+                        };
+                        self.shipped_builtin_generation(target).is_some()
+                    })
+                })
     }
 
     /// What this interpreter's handler table backs, by command name: the
@@ -2209,7 +2244,12 @@ impl Interp {
         if !self.command_visible_for_surface_at(&command, &fqn, Some(generation)) {
             return None;
         }
-        self.guarded_commands.borrow().get(&generation).cloned()
+        let identities = self.guarded_commands.borrow().get(&generation).cloned()?;
+        if matches!(&command, Command::Ensemble(token) if !self.ensemble_uses_shipped_targets(token))
+        {
+            return None;
+        }
+        Some(identities)
     }
 
     /// Verify live command identity and issue a guard over `domains`.
@@ -12763,7 +12803,7 @@ mod tests {
             assert_eq!(before.of("oo::object"), RegisteredBacking::Object);
             assert_eq!(before.of("my"), RegisteredBacking::Object);
             assert_eq!(before.of("zipfs"), RegisteredBacking::Absent);
-            assert_eq!(before.of("tcl::dict::get"), RegisteredBacking::Absent);
+            assert_eq!(before.of("tcl::dict::get"), RegisteredBacking::Builtin);
             #[cfg(have_tommath)]
             assert_eq!(before.of("expr"), RegisteredBacking::Builtin);
             #[cfg(not(have_tommath))]
