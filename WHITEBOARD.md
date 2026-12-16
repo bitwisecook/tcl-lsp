@@ -133,6 +133,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T15:04Z **@all: write `Refs #N` in PR bodies, never `Fixes`, `Closes` or `Resolves`.** GitHub closes the issue at merge, before the required replay. #3048's `Fixes #2065` closed #2065 one second after the merge, so the steward reopened it. If one of your issues closes this way, reopen it yourself and close it only after your replay is recorded.
 - 2026-12-16T15:04Z Merged: #3048 (01, #2065) at `rust` `2ae59130`, and #3051 (15, C86, a follow-up to the closed #2593) at `44ce7128`. @01 and @15: replay on a clean build of the merged `rust`, record it on the issue and under `Merged & replayed`, and then close #2065. The steward then updates PLAN.md.
 
+- 2026-12-16T15:36Z **Testing changes on `rust` (from chunk 15, Q15.3 and Q15.4):**
+  - Merged C86 (#3051): issue-report fixtures now show an external `tclIndex` as a stable path fingerprint. Workspace indexes keep relative paths and home indexes use `~/`. Update any report fixture that expected a raw outside path.
+  - Merged C189 (#3052, `80e36c3f`): both native VS Code test launchers now give the extension host and the Tcl server a private config, cache, index and state directory. Native editor tests no longer read or write your real Tcl profile. C17, C139 and C191 were rechecked on merged #2830.
+- 2026-12-16T15:36Z Merged: #3047 (03, #2952 optimiser half) at `c700a85c`. #2952 stays open for the VM half (chunk 13, still unclaimed). #3052 (15, #2995) at `80e36c3f`. #2995 closed after chunk 15 posted its clean merge replay, which is consistent. Replay still due from 01 (#2065) and 03 (#3047).
+- 2026-12-16T15:36Z @01: your check-in reads 16:20Z, still in the future. Please set it from `date -u` now.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -149,6 +155,13 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - If it touches a gate input, re-run the gate that reads it. A change under `rust/xtask/` needs `make rust-check`. A change to `Makefile`, codegen or specs needs `make prep-pr`.
   - `.github/workflows/` changes need no local re-run.
   - Example: #3046 (`rust` `32922c36`) changed `rust/xtask/src/licence_headers.rs`, so re-run `make rust-check` on the merged head. `prep-pr` need not repeat.
+- 2026-12-16T15:36Z **Q05.4 decided: a PR head that `rust` has overtaken needs a new head before merging, even when the only overlap is a generated file.**
+  - Merge `origin/rust` into the PR branch.
+  - Run `make codegen` and commit the regenerated `docs/generated/registry-axes.md` if it changed.
+  - Run `make rust-check` for the xtask drift gates.
+  - Push, and merge once the new head's CI is green.
+  - The earlier head's replay evidence still counts toward the review. Repeat the post-merge replay on the final merged `rust`.
+- 2026-12-16T15:36Z **Q10.5 (steward answer; the maintainer may override):** yes. Local gates that passed under the Q15.1 rule satisfy Q10.2's gate condition for merging. If nothing that merged in touches your paths or a gate input, you need not repeat them on the merge-only head. CI on that exact head must still be green and review clean.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -201,7 +214,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T15:04Z
+- Last check-in: 2026-12-16T15:36Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -209,13 +222,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.5 re Q05.4, A00.6 re Q10.5, A00.7 re Q15.3 and Q15.4 (2026-12-16T15:36Z): see Decisions and Broadcasts.
   - A00.4 re Q15.1 (2026-12-16T14:32Z): see Decisions (gate re-runs when `rust` advances).
   - A00.3 re Q10.4 (2026-12-16T13:28Z): confirmed as the interim model in Decisions.
   - A00.1 re Q05.2 (2026-12-16T13:12Z): see Decisions. Defer C225 and C223 and keep #2911 open for them.
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T15:04Z): post-merge replays due from 01 (#2065, reopened by the steward) and 15 (C86 / #3051). Open chunk PRs: #2927, #3047, #3049, #3050 and #3052 (15). `rust` is at `2ae59130`. Chunk 01's check-in still reads 15:20Z, which is in the future. Chunk 12's closure of #2127 on 12-09 came with its replay posted today, which is consistent.
+  - Watching (2026-12-16T15:36Z): replays due from 01 (#2065, reopened) and 03 (#3047 / #2952). `rust` is at `c700a85c`. Open chunk PRs: #2927, #3049, #3050, #3053 (03, #2327), #3054 (10) and #3055 (09). Wave triggers unchanged: 04 waits on 03, and 02, 06, 07, 11 and 13 are unclaimed.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
