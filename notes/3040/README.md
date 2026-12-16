@@ -35,3 +35,5 @@ At `1af5c7886`, the full `tcl-cmd-core` and TclVM suites passed 2,001 tests and 
 The full standalone suite found two library-test failures on `1af5c7886`. The new dict ensemble reported correct backing but lacked intrinsic guard attestation, and the backing test still expected `::tcl::dict::get` to be absent. The fail-first rename and retargeting control is pushed at `db313c942` on `5fef6418a`.
 
 At `dfd7b40f4` the standalone guard validates the live shipped map and the identity of each builtin target. The new guard, 787 standalone library tests, and the complete five-pin standalone shell parity harness pass. The backing assertion now checks the registered `::tcl::dict::get` handler. [Fail-first run](chunk-10/dict-attestation-red-db313c942.log) [Test results](chunk-10/standalone-guard-tests.txt)
+
+The synced dict candidate `dfd7b40f4` passed its exact `make rust-check` with zero backing disagreements among 393 core commands. Prep-pr is at the smoke compilation phase. [Rust gate](chunk-10-rust-check-dfd7b40f4.txt)

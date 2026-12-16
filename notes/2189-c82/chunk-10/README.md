@@ -25,3 +25,5 @@ The umbrella issue remains open. PR gates and post-merge replay are still pendin
 On `b00aab04e` with `rust` at `df34b7b46`, all 439 platform, dialect and shared-command tests pass. Both freshly built runtime runners match all 60 stdout, stderr and status comparisons against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
 
 The six controls cover child preference, package-loader identity, unknown callback completion, and the archived C88 callback-and-loader and exact selected/unselected cases. The CLI freshness probe exited 0 with a W214 unused parameter hint in the synthetic handler and three suppressed optimiser entries. [Raw comparisons](pinned-2189-comparison.json) [Fresh CLI probe](fresh-2189-probe.log) [Product hashes](pinned-2189-products.sha256)
+
+The synced package candidate `7b3aba51c` passed `make rust-check` after merging the interpreter-tree background-error change. Both implementations retain the startup snapshot in the child creation path. The incomplete smoke target was cleared to make room for the cancellation owner suites. [Rust gate](rust-check-7b3aba51c.txt)
