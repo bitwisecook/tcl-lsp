@@ -399,15 +399,16 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T12:54Z
+- Last check-in: 2026-12-16T13:02Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: C86 / #2593 (starting, issue-report path redaction)
-- Branches & PRs: `codex/2.2.8-15-2593` (WIP regression `cee940395`; red run provisioning dependencies)
+- Branches & PRs: `codex/2.2.8-15-2593` (WIP regression `95e765848`; fresh CLI reproduced C86, focused red regression rerunning with the workspace root pinned)
 - Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86)
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - The native autoload fixture passed Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 via `make ensure-tcl-deps` with a workspace-local bin directory.
 <!-- end 15: add lines above this marker -->
 
 ### 16 Performance: runtimes and tooling
