@@ -368,6 +368,11 @@ enum StaticScriptOutcome {
     Returns(String),
 }
 
+enum ProcBodyCompletion {
+    FallsThrough,
+    ReturnsNormally,
+}
+
 /// `word` with each `$name` / `${name}` reading one of `params` replaced by
 /// the call site's argument at that parameter's position.
 ///
@@ -7129,13 +7134,13 @@ impl Analyser {
     /// abstain. Calls through a recorded class-factory oracle are ordinary
     /// fallthrough statements when their exported manufacturer layout is
     /// valid; no factory command spelling is known here.
-    fn static_user_proc_call_falls_through(
+    fn static_user_proc_completes_normally(
         &mut self,
         caller: &str,
         seg: &SegmentedCommand,
         depth: u32,
         stack: &mut Vec<String>,
-    ) -> Option<bool> {
+    ) -> Option<()> {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return None;
         }
@@ -7150,50 +7155,77 @@ impl Analyser {
         let actuals: Vec<Option<String>> = seg.args().iter().cloned().map(Some).collect();
         bind_proc_formals(&proc_def.params, &actuals, self.word_rules())?;
         stack.push(qname.clone());
-        let result = self.static_proc_body_falls_through(&qname, proc_def.body_span, depth, stack);
+        let completion = self.static_proc_body_completion(&qname, proc_def.body_span, depth, stack);
         stack.pop();
-        result
+        completion.map(|_| ())
     }
 
-    fn static_proc_body_falls_through(
+    fn static_proc_body_completion(
         &mut self,
         qname: &str,
         body_span: Span,
         depth: u32,
         stack: &mut Vec<String>,
-    ) -> Option<bool> {
+    ) -> Option<ProcBodyCompletion> {
+        use tcl_registry::hooks::LoweringHookId::{If, Switch};
+        use tcl_registry::registry::InvocationCompletion;
+
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            return None;
+        }
         let registry = self.registry.clone()?;
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
         for seg in self.direct_statements_in_span(body_span)? {
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
-            match registry.invocation_completion(
-                seg.name(),
-                &args,
-                Some(self.analysis_context().context().authoring_query()),
-            ) {
-                tcl_registry::registry::InvocationCompletion::ReturnsResult(_) => {
-                    return Some(true);
+            match registry.invocation_completion(seg.name(), &args, dialect) {
+                InvocationCompletion::ReturnsResult(_) => {
+                    return Some(ProcBodyCompletion::ReturnsNormally);
                 }
-                tcl_registry::registry::InvocationCompletion::Terminates => return Some(false),
-                tcl_registry::registry::InvocationCompletion::Unknown => {
+                InvocationCompletion::Terminates => return None,
+                InvocationCompletion::Unknown => {
                     if registry.get(seg.name()).is_some() {
                         return None;
                     }
-                    if self.known_factory_invocation_falls_through(qname, &seg) {
-                        continue;
+                    if !self.known_factory_invocation_falls_through(qname, &seg) {
+                        self.static_user_proc_completes_normally(qname, &seg, depth + 1, stack)?;
                     }
-                    if self.static_user_proc_call_falls_through(qname, &seg, depth + 1, stack)? {
-                        continue;
-                    }
-                    return Some(false);
                 }
-                tcl_registry::registry::InvocationCompletion::FallsThrough => {
+                InvocationCompletion::FallsThrough => {
+                    if matches!(
+                        registry
+                            .resolve_call(seg.name(), &args, dialect)?
+                            .lowering_hook,
+                        Some(If | Switch)
+                    ) {
+                        if registry.control_invocation_valid(seg.name(), &args, dialect)
+                            != Some(true)
+                        {
+                            return None;
+                        }
+                        let controls = self.control_arms_for_segment(&seg);
+                        if !controls.complete {
+                            return None;
+                        }
+                        let completion = self.selected_arms_completion(
+                            &controls.arms,
+                            depth,
+                            |analyser, span, depth| {
+                                analyser.static_proc_body_completion(qname, span, depth, stack)
+                            },
+                        )?;
+                        if matches!(completion, ProcBodyCompletion::ReturnsNormally) {
+                            return Some(completion);
+                        }
+                        continue;
+                    }
                     if !self.static_statement_falls_through(&seg, depth + 1) {
                         return None;
                     }
                 }
             }
         }
-        Some(true)
+        Some(ProcBodyCompletion::FallsThrough)
     }
 
     fn known_factory_invocation_falls_through(&self, caller: &str, seg: &SegmentedCommand) -> bool {
@@ -7244,8 +7276,8 @@ impl Analyser {
                     return true;
                 }
                 return self
-                    .static_user_proc_call_falls_through("", seg, depth + 1, &mut Vec::new())
-                    .unwrap_or(false);
+                    .static_user_proc_completes_normally("", seg, depth + 1, &mut Vec::new())
+                    .is_some();
             }
             _ => return false,
         }
@@ -7341,42 +7373,42 @@ impl Analyser {
             return false;
         }
 
-        self.selected_arms_fall_through(&selected, depth)
+        self.selected_arms_completion(&selected, depth, |analyser, span, depth| {
+            analyser
+                .static_prefix_falls_through(span, span.end(), depth)
+                .then_some(ProcBodyCompletion::FallsThrough)
+        })
+        .is_some()
     }
 
-    /// The `Selected`-arm half of [`Self::static_statement_falls_through`]:
-    /// at most one arm of an `if` / `switch` runs, so control reaches the
-    /// next statement when *that* arm does. An arm whose selection cannot be
-    /// decided is treated as one that may run, which is the same requirement
-    /// a [`ControlArmSemantics::BoundedIteration`] body carries.
-    ///
-    /// [`ControlArmSemantics::BoundedIteration`]: tcl_registry::registry::ControlArmSemantics::BoundedIteration
-    fn selected_arms_fall_through(&mut self, selected: &[ControlArm], depth: u32) -> bool {
+    /// Prove the possible selected arms. With an unknown selection, the
+    /// enclosing script may still reach the next statement.
+    fn selected_arms_completion(
+        &mut self,
+        selected: &[ControlArm],
+        depth: u32,
+        mut prove_arm: impl FnMut(&mut Self, Span, u32) -> Option<ProcBodyCompletion>,
+    ) -> Option<ProcBodyCompletion> {
         let env = std::collections::HashMap::new();
         let mut selected_body = None;
         let mut selection_unknown = false;
         for arm in selected {
             match self.control_body_is_selected("", arm, &env, depth + 1) {
                 Some(true) if selected_body.is_none() => selected_body = Some(arm.body_span),
-                Some(true) => return false,
+                Some(true) => return None,
                 Some(false) => {}
                 None => {
                     selection_unknown = true;
-                    if !self.static_prefix_falls_through(
-                        arm.body_span,
-                        arm.body_span.end(),
-                        depth + 1,
-                    ) {
-                        return false;
-                    }
+                    prove_arm(self, arm.body_span, depth + 1)?;
                 }
             }
         }
         if selection_unknown {
-            return true;
+            return Some(ProcBodyCompletion::FallsThrough);
         }
-        selected_body
-            .is_none_or(|span| self.static_prefix_falls_through(span, span.end(), depth + 1))
+        selected_body.map_or(Some(ProcBodyCompletion::FallsThrough), |span| {
+            prove_arm(self, span, depth + 1)
+        })
     }
 
     /// The placeholder record made by the ordinary walk for `candidate`.
