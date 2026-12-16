@@ -20,10 +20,8 @@
 //!
 //! `case` is `switch`'s obsolete ancestor, present in 8.4 to 8.6 and
 //! removed in 9.0. Like [`crate::switch`], only its **decision** lives
-//! here: which clause's body runs for a subject. The caller reads the
-//! subject, skips the optional `in` word, splits the one-word clause list,
-//! and runs the chosen body itself; today the registry's `case` selection
-//! contract is that caller.
+//! here: which clause's body runs for a subject. The runtimes handle script
+//! evaluation and the registry uses the same selection for value analysis.
 //!
 //! Mirrors C's `Tcl_CaseObjCmd` (`tclCmdAH.c`, the same loop in 8.4.20,
 //! 8.5.19 and 8.6.18): every clause compares with `Tcl_StringMatch`'s
@@ -34,13 +32,44 @@
 //! only once the scan reaches it; and there is no fall-through body — a body
 //! spelled `-` is a command like any other.
 
-use tcl_syntax::glob::string_case_match;
+use tcl_syntax::glob::utf_case_match_in;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 
 /// The spelling of the fallback pattern.
 const DEFAULT: &str = "default";
+
+/// Read a name-stripped `case` invocation and return the selected pattern
+/// and body. Both retain their object representations for the evaluator.
+///
+/// # Errors
+/// Wrong arity, a malformed clause or pattern list, or an unpaired pattern
+/// encountered while selecting a body.
+pub fn body<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<Option<[O::Value; 2]>, CmdError>
+where
+    O::Value: Clone,
+{
+    let [subject, first, rest @ ..] = args else {
+        return Err(CmdError::wrong_args(
+            "case string ?in? ?pattern body ...? ?default body?",
+        ));
+    };
+    let rest = if &*ops.as_str(first) == "in" {
+        rest
+    } else {
+        &args[1..]
+    };
+    let elements;
+    let clauses = if let [list] = rest {
+        elements = ops.list_elements(list)?;
+        &elements
+    } else {
+        rest
+    };
+    Ok(select(ops, subject, clauses)?
+        .map(|index| [clauses[index * 2].clone(), clauses[index * 2 + 1].clone()]))
+}
 
 /// Whether `case` reads the pattern word `pattern` as a list of patterns:
 /// it holds whitespace or a backslash. The whitespace is the six bytes
@@ -67,6 +96,7 @@ where
     O: ValueOps<Value = V>,
 {
     let subject = ops.as_str(value);
+    let model = ops.string_character_model();
     let mut fallback = None;
     for (index, pattern) in clauses.iter().enumerate().step_by(2) {
         if index + 1 == clauses.len() {
@@ -78,14 +108,14 @@ where
             if &*text == DEFAULT {
                 fallback = Some(arm);
             }
-            if string_case_match(&text, &subject, false) {
+            if utf_case_match_in(&text, &subject, false, model) {
                 return Ok(Some(arm));
             }
             continue;
         }
         for element in ops.list_elements(pattern)? {
             let element = ops.as_str(&element);
-            if string_case_match(&element, &subject, false) {
+            if utf_case_match_in(&element, &subject, false, model) {
                 return Ok(Some(arm));
             }
         }

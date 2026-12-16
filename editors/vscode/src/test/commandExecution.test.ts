@@ -26,6 +26,8 @@
  * returning nothing in the editor.
  */
 import * as assert from "assert";
+import * as fs from "fs";
+import * as path from "path";
 import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 import { activate, getDocUri, scaledTimeout } from "./helper";
@@ -422,9 +424,17 @@ suite("LSP Command Execution", () => {
   // -- exportConfig -----------------------------------------------------------
 
   test("tcl-lsp.exportConfig returns configuration object", async () => {
-    const result = (await execLspCommand("tcl-lsp.exportConfig")) as Record<string, unknown> | null;
-    assert.ok(result, "exportConfig should return a result");
-    assert.ok(typeof result === "object", "result should be an object");
+    const userDataDir = process.env.TCL_LSP_TEST_USER_DATA_DIR;
+    assert.ok(userDataDir, "the native runner must supply its private user-data directory");
+
+    const result = (await execLspCommand("tcl-lsp.exportConfig")) as {
+      success: boolean;
+      path: string;
+      contents: string;
+    } | null;
+    assert.ok(result?.success, JSON.stringify(result));
+    assert.strictEqual(result.path, path.join(userDataDir, "tcl-config", "tcl-lsp", "config.ini"));
+    assert.strictEqual(fs.readFileSync(result.path, "utf8"), result.contents);
   });
 
   // -- generateIssueReport ----------------------------------------------------
