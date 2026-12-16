@@ -53,7 +53,7 @@ use crate::signature_scan::types::ParamDef;
 use crate::signature_scan::types::SignatureCommandAlias;
 use crate::value_transfer::{WordForm, literal_selection};
 
-use super::state::{Analyser, InterpPresence};
+use super::state::{Analyser, InterpPresence, InterpreterExecution};
 use super::types::{
     ClassDef, ClassFactory, DefinedSymbol, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
 };
@@ -4245,6 +4245,13 @@ impl Analyser {
         let ensemble_key = configure_target
             .or(explicit_command)
             .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
+        let overlay_key = if is_configure && single_words.get(2) == Some(&true) && unexpanded {
+            args.get(2).zip(arg_tokens.get(2)).and_then(|(name, tok)| {
+                self.load_time_ensemble_key(name, tok.span.start(), scope_path)
+            })
+        } else {
+            None
+        };
 
         let option_specs: Vec<&tcl_registry::hover::OptionSpec> = self
             .registry
@@ -4292,9 +4299,10 @@ impl Analyser {
                         self.record_ensemble_map_option(
                             value,
                             tok,
-                            unexpanded.then_some(single),
+                            single,
                             scope_path,
                             ensemble_key.as_deref(),
+                            overlay_key.as_deref(),
                         );
                     }
                 }
@@ -4328,12 +4336,13 @@ impl Analyser {
         &mut self,
         value: &str,
         tok: Token,
-        single_unexpanded_value: Option<bool>,
+        single_value: bool,
         scope_path: &[usize],
         ensemble_key: Option<&str>,
+        overlay_key: Option<&str>,
     ) {
-        if let Some((key, single)) = ensemble_key.zip(single_unexpanded_value) {
-            self.record_ensemble_overlay(key, single.then_some(tok), scope_path);
+        if let Some(key) = overlay_key {
+            self.record_ensemble_overlay(key, single_value.then_some(tok));
         }
         if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
             self.record_ensemble_map_targets(&text, text_tok, scope_path, ensemble_key);
@@ -4450,25 +4459,42 @@ impl Analyser {
         Some((segment, overlay))
     }
 
-    /// Keep a diagnostic proof for literal replacement keys until the
-    /// next unconditional map write. A saved or otherwise opaque map can
-    /// restore a previous configuration, so the previous proof expires.
-    fn record_ensemble_overlay(
-        &mut self,
-        key: &str,
-        value_tok: Option<Token>,
+    /// Resolve the load-time receiver using the positioned command binding.
+    /// A bare builtin in a namespace falls back to its global name.
+    pub(super) fn load_time_ensemble_key(
+        &self,
+        name: &str,
+        at: u32,
         scope_path: &[usize],
-    ) {
+    ) -> Option<String> {
+        if self.scope_path_in_proc_body(scope_path)
+            || !self.interp_path_stack.is_empty()
+            || self.current_event.is_some()
+            || self.head_identities.binding_at(name, at)
+                != crate::realm::RealmBindingFact::Unchanged
+        {
+            return None;
+        }
+        let rooted = qualify("::", name);
+        let local = self.resolve_command_qualified_name(name, scope_path);
+        (local == rooted || !self.ensemble_namespaces.contains(&local)).then_some(rooted)
+    }
+
+    /// An executable map setter can restore or replace an earlier map.
+    /// Only a definite load-time write supplies new literal keys.
+    fn record_ensemble_overlay(&mut self, key: &str, value_tok: Option<Token>) {
         use tcl_registry::resolved_invocation::DictionaryOverlay;
 
-        if self.conditional_depth != 0
-            || self.control_flow_body_depth != 0
-            || self.scope_path_in_proc_body(scope_path)
-            || !self.interp_path_stack.is_empty()
-        {
+        if self.interpreter_execution == InterpreterExecution::Skipped {
             return;
         }
         self.ensemble_overlay_keys.remove(key);
+        if self.conditional_depth != 0
+            || self.control_flow_body_depth != 0
+            || !self.interpreter_execution.is_definite()
+        {
+            return;
+        }
         let Some((segment, DictionaryOverlay::Pairs(first))) =
             value_tok.and_then(|tok| self.ensemble_dictionary_overlay(tok))
         else {

@@ -295,9 +295,10 @@ namespace, with dynamic elements skipped.
 For W001, the ensemble configure handler also records literal keys contributed
 by a registry-resolved dictionary replacement during a straight-line load
 script. The analyser reads these keys at each subsequent dispatch. Reading
-the map leaves the evidence in force. A later unconditional assignment
+the map leaves the evidence in force. A later assignment that can execute
 expires it, so a saved map restoration falls back to the release-specific
-registry signature.
+registry signature. A bare receiver can reach the global builtin through
+normal namespace command lookup.
 
 ### 3.5 Nested definitions and body namespaces
 

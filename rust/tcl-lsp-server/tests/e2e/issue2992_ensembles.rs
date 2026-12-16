@@ -75,13 +75,16 @@ puts [list [catch {dict alpha sample}] [catch {dict beta sample}]]
 }
 
 #[test]
-fn review_c242_configure_uses_the_visible_builtin() {
+fn dict_map_configure_uses_the_visible_builtin() {
     let source = r"proc ::value {key} { return $key }
 set saved [namespace ensemble configure ::dict -map]
 namespace eval ::probe { namespace ensemble configure dict -map [dict replace $::saved alpha ::value] }
 dict alpha sample
 namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
 namespace eval ::probe { namespace ensemble configure dict -map $::saved }
+catch {dict alpha sample}
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+if {1} {namespace ensemble configure ::dict -map $saved}
 catch {dict alpha sample}
 ";
     let mut lsp = Lsp::tcl();
@@ -91,11 +94,11 @@ catch {dict alpha sample}
         .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
         .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(unknown, [6], "{diag:?}");
+    assert_eq!(unknown, [6, 9], "{diag:?}");
 }
 
 #[test]
-fn review_c242_deferred_map_does_not_hide_ambiguous_subcommand() {
+fn deferred_dict_map_does_not_hide_ambiguous_subcommand() {
     let source = r"proc ::value {key} { return $key }
 proc setup {} { namespace ensemble configure ::dict -map {i ::value} }
 catch {dict i sample}

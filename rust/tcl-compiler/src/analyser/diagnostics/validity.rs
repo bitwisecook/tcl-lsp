@@ -1595,7 +1595,12 @@ impl Analyser {
         if shape_exempt_from_w001(&sig, first_arg) {
             return;
         }
-        if self.statically_mapped_ensemble_subcommand_known(cmd_name, first_arg, scope_path) {
+        if !self.ensemble_overlay_keys.is_empty()
+            && self
+                .load_time_ensemble_key(cmd_name, cmd_tok.span.start(), scope_path)
+                .and_then(|key| self.ensemble_overlay_keys.get(&key))
+                .is_some_and(|keys| keys.contains(first_arg))
+        {
             return;
         }
         // Resolve the word through the shared registry abbreviation API:
@@ -1637,7 +1642,9 @@ impl Analyser {
         // "unknown subcommand". Registry-driven via
         // `CommandSpec::implementation_namespace`, so it applies to any
         // future ensemble that declares one, not just `dict`.
-        if self.dynamic_ensemble_subcommand_known(cmd_name, first_arg) {
+        if self.dynamic_ensemble_subcommand_known(cmd_name, first_arg)
+            || self.statically_mapped_ensemble_subcommand_known(cmd_name, first_arg, scope_path)
+        {
             return;
         }
         self.push_w001_unknown_subcommand(
@@ -1927,12 +1934,6 @@ impl Analyser {
         subcommand_name: &str,
         scope_path: &[usize],
     ) -> bool {
-        let use_overlay = !self.ensemble_overlay_keys.is_empty()
-            && !self.scope_path_in_proc_body(scope_path)
-            && self.interp_path_stack.is_empty();
-        if self.result.ensemble_subcommand_targets.is_empty() && !use_overlay {
-            return false;
-        }
         let ns = self.command_resolution_namespace(scope_path);
         crate::naming::bareword_resolution_candidates(&ns, cmd_name)
             .into_iter()
@@ -1941,11 +1942,6 @@ impl Analyser {
                     .ensemble_subcommand_targets
                     .get(&cand)
                     .is_some_and(|subs| subs.contains_key(subcommand_name))
-                    || (use_overlay
-                        && self
-                            .ensemble_overlay_keys
-                            .get(&cand)
-                            .is_some_and(|subs| subs.contains(subcommand_name)))
             })
     }
 
