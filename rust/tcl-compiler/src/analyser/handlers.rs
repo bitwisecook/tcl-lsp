@@ -53,7 +53,7 @@ use crate::signature_scan::types::ParamDef;
 use crate::signature_scan::types::SignatureCommandAlias;
 use crate::value_transfer::{WordForm, literal_selection};
 
-use super::state::Analyser;
+use super::state::{Analyser, InterpPresence};
 use super::types::{
     ClassDef, ClassFactory, DefinedSymbol, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
 };
@@ -3720,7 +3720,11 @@ impl Analyser {
             super::state::InterpState {
                 safe,
                 load_time,
-                proven_live,
+                presence: if proven_live {
+                    InterpPresence::Proven
+                } else {
+                    InterpPresence::Unproven
+                },
                 path: key,
                 ..Default::default()
             },
@@ -3730,7 +3734,7 @@ impl Analyser {
     fn interp_path_proven_live(&self, key: &str) -> bool {
         self.interpreters
             .values()
-            .any(|state| state.path == key && state.proven_live)
+            .any(|state| state.path == key && state.presence == InterpPresence::Proven)
     }
 
     /// Retire each registry-resolved deletion target in order. Tcl stops
@@ -3782,7 +3786,7 @@ impl Analyser {
         let before = self.interpreters.len();
         self.interpreters.retain(|_, state| {
             if state.path == key {
-                state.proven_live = false;
+                state.presence = InterpPresence::Unproven;
                 !reached || (!load_time && state.load_time)
             } else {
                 if state
@@ -3791,7 +3795,7 @@ impl Analyser {
                     .is_some_and(|suffix| suffix.starts_with(' '))
                 {
                     // Deleting an ancestor can also remove this interpreter.
-                    state.proven_live = false;
+                    state.presence = InterpPresence::Unproven;
                 }
                 true
             }

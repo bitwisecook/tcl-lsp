@@ -3311,7 +3311,7 @@ impl Analyser {
                 let previous_control_body =
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 let enclosing = self.interpreter_execution;
-                let entry = execution.get(&idx).copied().unwrap_or_else(|| {
+                let entry = execution.get(&idx).copied().unwrap_or({
                     if conditional || control_flow || entered_event {
                         InterpreterExecution::Possible
                     } else {
@@ -4847,10 +4847,7 @@ impl Analyser {
                 if start > self.source.len() || end > self.source.len() || start > end {
                     continue;
                 }
-                let fragments = word_fragments
-                    .get(word_index)
-                    .map(Vec::as_slice)
-                    .unwrap_or_default();
+                let fragments = word_fragments.get(word_index).map_or_default(Vec::as_slice);
                 if arg_tok.kind == TokenType::Var {
                     execution = self.collect_variable_word_substitutions(
                         &walk,
