@@ -97,6 +97,12 @@ Follow `CONTINUE.md` and `AGENTS.md` on the audit branch:
 - Fix the smallest shared semantic owner. Command knowledge stays in the registry.
 - For every rewrite, compare stdout, stderr, result and exit status of the original and the rewritten program under each relevant pinned Tcl.
 
+### Subagents
+
+- A chunk agent may use Sonnet or Opus subagents, or its harness's equivalent, as each task needs. Sonnet suits well-scoped mechanical work. Opus suits root-cause analysis, design and independent review.
+- Subagents never claim chunks, edit the board, push or open PRs. The chunk agent does all of that, checks each subagent's report before relying on it, and records the work in its own section.
+- Every subagent that builds gets its own worktree and runs `source scripts/dev/agent-build-env.sh`.
+
 ### Ending or handing off
 
 Before you end a session:

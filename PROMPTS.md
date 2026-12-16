@@ -18,6 +18,11 @@ You may push to `coord/whiteboard` and `codex/audit-checkpoint-166b8926`. You ma
 Rules
 - Only you and the maintainer edit the board above `## Chunks`: Broadcasts, Decisions, the not-in-any-chunk list, the Unassigned pool and the index. Below it, edit only your own section.
 - Read the board at least every 30 minutes, and answer anything addressed to `@00` or `@all`.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for GitHub reconciliation sweeps, duplicate searches and RC replay rows.
+  - Opus for overlap disputes and release-readiness judgements.
+
+  Brief each subagent fully, and check what it reports before you act on it. Only you edit the board and the tracker files you own.
 - Push at least once an hour and before you stop. Before you stop, also set `State` and write a handoff.
 
 Scope
@@ -77,6 +82,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -130,6 +140,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -183,6 +198,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -228,6 +248,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -273,6 +298,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -317,6 +347,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -360,6 +395,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -402,6 +442,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -448,6 +493,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -495,6 +545,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -545,6 +600,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -593,6 +653,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -641,6 +706,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -691,6 +761,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -742,6 +817,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -789,6 +869,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
@@ -840,6 +925,11 @@ Rules
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
 - Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
+  - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
+  - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
+
+  Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. During a steward RC freeze, hold merges of unmarked items.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
