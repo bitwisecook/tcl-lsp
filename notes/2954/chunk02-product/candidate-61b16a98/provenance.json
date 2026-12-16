@@ -1,0 +1,32 @@
+{
+  "head": "61b16a988e19d92a64ac3d6822e71a3d3f8f2a7a",
+  "binary_metadata": [
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2954/tmp/chunk02-61b16a98-products/debug/tcl",
+      "mtime": "2026-12-16T21:23:23Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+      "newest_source_mtime": "2026-12-16T21:13:01Z"
+    },
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2954/tmp/chunk02-61b16a98-products/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T21:23:17Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+      "newest_source_mtime": "2026-12-16T21:13:01Z"
+    }
+  ],
+  "cli_grouped_findings": [
+    "C213"
+  ],
+  "cli_dialects": [
+    "tcl8.6",
+    "tcl8.4",
+    "tcl8.5",
+    "tcl9.0",
+    "tcl9.1"
+  ],
+  "lsp_dialects": [
+    "tcl8.6"
+  ]
+}
