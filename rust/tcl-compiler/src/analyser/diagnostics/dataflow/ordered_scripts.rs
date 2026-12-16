@@ -93,6 +93,12 @@ struct Reads<'a> {
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
     complete: bool,
+    work_left: usize,
+}
+
+enum CaseScript<'a> {
+    Word(&'a WordExpr),
+    Text(&'a str, u32),
 }
 
 impl Reads<'_> {
@@ -362,9 +368,14 @@ impl Reads<'_> {
     }
 
     fn script(&mut self, text: &str, base: u32, flow: &mut Flow, depth: u32) {
-        if flow.normal.is_none() || MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        if flow.normal.is_none() || MAX_BRACKET_TEXT_DEPTH.exceeded(depth) || !self.complete {
             return;
         }
+        let Some(left) = self.work_left.checked_sub(text.len().saturating_add(1)) else {
+            self.complete = false;
+            return;
+        };
+        self.work_left = left;
         let config = self.analyser.lexer_config();
         for seg in segment_commands_with_offset_and_config(text, base, config) {
             let tokens = CommandTokens::from_segmented(self.map, config, &seg);
@@ -474,6 +485,9 @@ impl Reads<'_> {
 
     fn command(&mut self, words: &[WordExpr], tokens: &[Token], flow: &mut Flow, depth: u32) {
         self.words(words, 0, flow, depth);
+        if flow.normal.is_none() {
+            return;
+        }
         let Some((head, args)) = words.split_first() else {
             return;
         };
@@ -496,7 +510,7 @@ impl Reads<'_> {
                 .case_scripts(case, &call, args, tokens, flow, depth)
                 .is_none()
             {
-                self.complete = false;
+                self.unknown_command(flow);
             }
         } else if self.try_scripts(&call, args, flow, depth).is_none() {
             self.clauses(&call, args, flow, depth);
@@ -526,7 +540,9 @@ impl Reads<'_> {
             .iter()
             .enumerate()
             .map(|(index, word)| {
-                let value = word_values.literal_at(index)?;
+                let Some(value) = word_values.literal_at(index) else {
+                    return ("", WordForm::Unproven);
+                };
                 let form = match word {
                     WordExpr::Literal { source, .. } if source.provenance == Provenance::Source => {
                         WordForm::Bare
@@ -536,19 +552,23 @@ impl Reads<'_> {
                     {
                         WordForm::Braced
                     }
-                    _ => return None,
+                    _ => WordForm::Unproven,
                 };
-                Some((value, form))
+                (value, form)
             })
-            .collect::<Option<_>>()?;
+            .collect();
+        let writes = self.registry.variable_write_projection(call.words);
+        if !writes.literal_names.is_empty() || writes.opaque_variable_frame {
+            return None;
+        }
         if let Some(index) = shape.clause_list_index {
-            let WordExpr::BracedLiteral { text, .. } = &args[index] else {
+            let WordExpr::BracedLiteral { text, .. } = args.get(index)? else {
                 return None;
             };
             let list = crate::segmenter::read_case_list_clauses(
                 &self.analyser.source,
                 text,
-                tokens[index],
+                *tokens.get(index)?,
                 case,
                 self.analyser.lexer_config(),
             );
@@ -566,27 +586,111 @@ impl Reads<'_> {
                 &words,
                 index,
                 &elements,
-            )?;
-            if let Some(body) = selected_case_body(&selected, list.clauses.len())? {
-                let (_, (text, token)) = list.clauses.get(body)?;
-                if token.kind != TokenType::Str || self.map.token_text(*token) != text {
-                    return None;
-                }
-                self.script(
-                    text,
-                    token.span.start() + u32::from(token.content_offset),
-                    flow,
-                    depth + 1,
-                );
-            }
+            );
+            let scripts = self.case_list_scripts(case, &list)?;
+            let final_pattern = list
+                .clauses
+                .last()
+                .map(|((pattern, _), _)| pattern.as_str());
+            self.case_paths(
+                case,
+                selected.as_ref(),
+                &scripts,
+                final_pattern,
+                flow,
+                depth,
+            );
         } else {
-            let selected = literal_selection(self.registry, call.canonical_command, &words, None)?;
-            if let Some(body) = selected_case_body(&selected, inline.len())? {
-                let index = inline.get(body)?.body_index?;
-                self.script_word(args.get(index)?, 0, flow, depth);
-            }
+            let selected = literal_selection(self.registry, call.canonical_command, &words, None);
+            let scripts: Vec<_> = inline
+                .iter()
+                .map(|clause| {
+                    clause
+                        .body_index
+                        .and_then(|index| args.get(index))
+                        .filter(|_| {
+                            clause
+                                .body_index
+                                .and_then(|index| word_values.literal_at(index))
+                                != case.fallthrough_body
+                        })
+                        .map(CaseScript::Word)
+                })
+                .collect();
+            let final_pattern = inline
+                .last()
+                .and_then(|clause| word_values.literal_at(clause.pattern_index));
+            self.case_paths(
+                case,
+                selected.as_ref(),
+                &scripts,
+                final_pattern,
+                flow,
+                depth,
+            );
         }
         Some(())
+    }
+
+    fn case_list_scripts<'a>(
+        &self,
+        case: &tcl_registry::CaseListSpec,
+        list: &'a crate::segmenter::CaseListClauses,
+    ) -> Option<Vec<Option<CaseScript<'a>>>> {
+        list.clauses
+            .iter()
+            .map(|(_, (text, token))| {
+                if case.fallthrough_body == Some(text) {
+                    Some(None)
+                } else if token.kind == TokenType::Str && self.map.token_text(*token) == text {
+                    Some(Some(CaseScript::Text(
+                        text,
+                        token.span.start() + u32::from(token.content_offset),
+                    )))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    fn case_paths(
+        &mut self,
+        case: &tcl_registry::CaseListSpec,
+        selection: Option<&crate::value_transfer::LiteralSelection>,
+        scripts: &[Option<CaseScript<'_>>],
+        final_pattern: Option<&str>,
+        flow: &mut Flow,
+        depth: u32,
+    ) {
+        if let Some(body) =
+            selection.and_then(|selection| selected_case_body(selection, scripts.len()))
+        {
+            if let Some(script) = body.and_then(|index| scripts.get(index)?.as_ref()) {
+                self.case_script(script, flow, depth);
+            }
+            return;
+        }
+        let Some(entry) = flow.normal.take() else {
+            return;
+        };
+        let has_default = case.keyword_patterns_require_final
+            && case.keyword_patterns.len() == 1
+            && final_pattern.is_some_and(|pattern| case.keyword_patterns.contains(&pattern));
+        flow.normal = (!has_default).then(|| entry.clone());
+        for script in scripts.iter().flatten() {
+            let mut path = Flow::continuing(entry.clone());
+            self.case_script(script, &mut path, depth);
+            self.join(&mut flow.normal, path.normal);
+            self.join_stopped(flow, path.stopped);
+        }
+    }
+
+    fn case_script(&mut self, script: &CaseScript<'_>, flow: &mut Flow, depth: u32) {
+        match script {
+            CaseScript::Word(word) => self.script_word(word, 0, flow, depth),
+            CaseScript::Text(text, base) => self.script(text, *base, flow, depth + 1),
+        }
     }
 
     fn try_scripts(
@@ -601,6 +705,10 @@ impl Reads<'_> {
         use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink};
 
         if call.semantics.lowering_hook != Some(tcl_registry::hooks::LoweringHookId::Try) {
+            return None;
+        }
+        let facts = flow.normal.as_ref()?;
+        if facts.opaque || facts.dispatch_uncertain {
             return None;
         }
         let arguments = call.words.arguments();
@@ -645,7 +753,7 @@ impl Reads<'_> {
                     continue;
                 }
                 let mut path = Flow::continuing(facts.clone());
-                self.bind_name_lists(call, handler.variable_list_index, &mut path);
+                self.bind_name_lists(call, handler.variable_list_index, &mut path, true);
                 let owner = &handlers[chain.owner(index)];
                 self.script_word(&args[owner.body_index], 0, &mut path, depth);
                 self.join(&mut handled.normal, path.normal);
@@ -725,7 +833,7 @@ impl Reads<'_> {
             } else if clause.timing == ClauseTiming::Selected {
                 self.refine_existence(&mut body.normal, &condition.edges.on_true);
                 self.refine_existence(&mut flow.normal, &condition.edges.on_false);
-                self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body);
+                self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body, true);
             }
             self.script_word(word, 0, &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration {
@@ -839,7 +947,7 @@ impl Reads<'_> {
         ) else {
             return;
         };
-        self.bind_name_lists(call, indices, flow);
+        self.bind_name_lists(call, indices, flow, false);
     }
 
     fn bind_name_lists(
@@ -847,6 +955,7 @@ impl Reads<'_> {
         call: &ResolvedInvocation<'_, '_>,
         indices: impl IntoIterator<Item = usize>,
         flow: &mut Flow,
+        skip_empty: bool,
     ) {
         let Some(facts) = flow.normal.as_mut() else {
             return;
@@ -857,7 +966,10 @@ impl Reads<'_> {
                 && let Ok(names) =
                     tcl_syntax::list::split_list_in(names, self.analyser.lexer_config().escapes)
             {
-                for name in names {
+                for name in names
+                    .into_iter()
+                    .filter(|name| !skip_empty || !name.is_empty())
+                {
                     facts.write(name.into_owned(), Existence::Bound(BindingKind::Either));
                 }
             }
@@ -894,6 +1006,7 @@ impl Reads<'_> {
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
+        let dispatch_uncertain = facts.dispatch_uncertain;
         facts.dispatch_uncertain |= call.state_transitions().command_resolution_impact()
             != tcl_registry::CommandResolutionImpact::None;
         let must_write = call.semantics.value.writes_value_word()
@@ -928,7 +1041,9 @@ impl Reads<'_> {
             Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::Tcl(code))) => {
                 (code != Code::Ok).then_some(Some(code))
             }
-            Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::ProcessExit)) => {
+            Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::ProcessExit))
+                if !dispatch_uncertain =>
+            {
                 flow.normal = None;
                 return;
             }
@@ -937,8 +1052,13 @@ impl Reads<'_> {
             None => traits.contains(Traits::TERMINATES_BLOCK).then_some(None),
         };
         if let Some(code) = terminal {
-            let stopped = flow.normal.take();
-            self.join_completion(flow, code, stopped);
+            if dispatch_uncertain {
+                let stopped = flow.normal.clone();
+                self.join_completion(flow, None, stopped);
+            } else {
+                let stopped = flow.normal.take();
+                self.join_completion(flow, code, stopped);
+            }
         }
     }
 
@@ -1095,6 +1215,13 @@ pub(super) fn collect(
             };
             let entry = |name: &str| analyser.script_entry_existence(fu, frame, block, index, name);
             let mut ordered = std::collections::HashMap::new();
+            // Charge every traversal of a source script, including replays
+            // of a finally clause reached by multiple completion paths.
+            let work_left = args
+                .iter()
+                .map(|word| word.source().span.as_range().len())
+                .sum::<usize>()
+                .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
             let mut reads = Reads {
                 analyser,
                 registry,
@@ -1102,6 +1229,7 @@ pub(super) fn collect(
                 entry: &entry,
                 first: &mut ordered,
                 complete: true,
+                work_left,
             };
             reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
             if reads.complete {

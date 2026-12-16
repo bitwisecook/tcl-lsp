@@ -2810,6 +2810,30 @@ mod undescribed_script_word_bindings_no_false_w210 {
         }
     }
 
+    #[test]
+    fn tcltest_reports_reads_around_uncertain_dispatch() {
+        for (body, name) in [
+            ("switch $missing {default {}}", "missing"),
+            (
+                "set selector a; switch $selector {default {}}; list $missing",
+                "missing",
+            ),
+            (
+                "rename error saved_error; proc error args {return ok}; \
+                 try {error fail} on error {} {set handled 1} finally {list $handled}",
+                "handled",
+            ),
+        ] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test path {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), 1, "{src}: {warnings:?}");
+            assert!(warnings[0].0.contains(name), "{src}: {warnings:?}");
+        }
+    }
+
     /// The control: a name the word never binds is still a read of this
     /// frame, because an unknown command may `uplevel` the script.
     #[test]
