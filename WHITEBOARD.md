@@ -445,15 +445,15 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T13:39Z
+- Last check-in: 2026-12-16T13:46Z
 - Synced to rust at: `e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91`
 - Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
-  - C86: `codex/2.2.8-15-2593` pushed at `8f805fc8a` with latest rust merged. CLI 15/15, server unit 19/19 and stdio report 5/5 passed on `fa850d9e4`. Workspace fmt and clippy passed, offline x509 and remaining local gates running on the synced head.
-  - #2995: `codex/2.2.8-15-2995` pushed at synced head `a95b576a6`. Native red control on VS Code 1.151.0 changed disposable caller config from full to readability and prevented O103. Regression `5188d8f25` failed at private profile setup before the fix. Candidate passed the export control and all 14 multi-folder tests. Caller config, optimiser output and caller caches passed. SpecTcl library twice 259/259 plus CLI child cache control. Both gates running on the synced head.
+  - C86: `codex/2.2.8-15-2593` pushed at `8f805fc8a` with latest rust merged. CLI 15/15, server unit 19/19 and stdio report 5/5 passed on `fa850d9e4`. Workspace fmt/clippy, offline x509 and standalone runtime clippy passed. Drift gates running on the synced head.
+  - #2995: `codex/2.2.8-15-2995` pushed at synced head `a95b576a6`. Native red control on VS Code 1.151.0 changed disposable caller config from full to readability and prevented O103. Regression `5188d8f25` failed at private profile setup before the fix. Candidate passed the export control and all 14 multi-folder tests. Caller config, optimiser output and caller caches passed. SpecTcl library twice 259/259 plus CLI child cache control. Workspace fmt/clippy passed. Remaining local gates running on the synced head.
   - #3015: `codex/2.2.8-15-3015` pushed at `d19d94841`. On the baseline C produced five failures, C.UTF-8 passed 44/44. Candidate passes all 44 with pinned Tcl under C, POSIX and C.UTF-8. Gates pending.
   - #2977: `codex/2.2.8-15-2977` pushed at `b4323ac17`. Red reproduced both failures; 17 Unix harness tests and all five pinned Tcl output controls passed. Windows still needs a cancellable transport and native verification.
-  - Tcllib session-start: `codex/2.2.8-15-tcllib-hook` from `e0ab8f2b7`. The current hook lacks a checksum. The official codeload archive equals the tar stream from tag commit `2a63bf212` after decompression.
+  - Tcllib session-start: `codex/2.2.8-15-tcllib-hook` pushed at `cb430ca4d`. Hermetic hook checks passed, and the real download matched the pin before extraction. Receipt under `notes/tcllib-session-start/`. Full gates pending.
 - Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86). `editors/vscode/src/test/` (C189). `rust/tcl-vm/tests/cross_version_vars_e2e.rs` (C161). `rust/tcl-fuzz/src/harness.rs` (#2977). `.claude/hooks/session-start.sh`, `scripts/dev/test-session-start.sh` (Tcllib).
 - Merged & replayed:
   - C17, C139 and C191 verified on `2ecf049ad` with merged #2830 (`fff765e34`). Two full parallel SpecTcl library passes at 259/259, including the fallback child and race witnesses. The CLI cache child also passed. Audit receipt under `notes/2995/chunk15/`.
@@ -462,6 +462,9 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Answers:
 - Notes / handoff:
   - The native autoload fixture passed Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 via `make ensure-tcl-deps` with a workspace-local bin directory.
+  - #2295 remains closed based on the `work` branch verification. The Rust audit still needs a prolonged-load reproduction against its separate startup budgets. Preserve the first-query assertion.
+  - #2976 has no chunk 15 code branch. The archived P35 candidate and P36 patches each pass apply-check at `e0ab8f2b7`. The P35 parse-count proof and the P36 configured-versus-implicit target contexts still need execution.
+  - #2991 has no chunk 15 code branch. The test-profile binary has 173,701,398 bytes of DWARF in 420,873,288 bytes total. The same-revision paired build and optimiser timing verification remains open. See `notes/2991/chunk15-build-observation.md`.
 <!-- end 15: add lines above this marker -->
 
 ### 16 Performance: runtimes and tooling
