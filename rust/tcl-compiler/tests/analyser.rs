@@ -6868,6 +6868,105 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_bound_script_uses_the_current_formal_value() {
+        let prefix = "proc ::T::prefix {{ninja {}}} {%s; eval $ninja}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (statement, reaches_factory) in [
+            ("set other 1", true),
+            ("set ninja {error replaced}", false),
+            ("upvar 0 ninja alias; set alias {error replaced}", false),
+        ] {
+            let prefix = prefix.replace("%s", statement);
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{statement}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_bound_script_propagates_its_own_completion() {
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja; error unreachable}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [("return done", true), ("return {done}junk", false)] {
+            let prefix = prefix.replace("%s", script);
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_bound_script_follows_a_guarded_declaration() {
+        let prefix = "proc ::T::prefix {name arglist body {ninja {}}} {\n\
+                              if {[info commands $name] ne {}} return\n\
+                              proc $name $arglist $body\n\
+                              eval $ninja\n\
+                          }\n\
+                          ::T::prefix ::T::unseen {} {}\n\
+                          ::T::mkdialect ::T::D\n";
+        let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", prefix);
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "expected the default script to survive the guarded declaration"
+        );
+        let error = source.replace("[info commands $name]", "[error stop]");
+        assert!(
+            !analysis(&error, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "an error during the guard prevents the factory call"
+        );
+    }
+
+    #[test]
+    fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
+        let source = COMPUTED_METACLASS
+            .replace(
+                "proc ::T::mkdialect {name}",
+                "proc ::T::mkdialect {name {parent {}}}",
+            )
+            .replace(
+                "::T::Mother create ${NSPACE}::class",
+                "if {$parent eq \"\"} {\n\
+                     set ancestors {}\n\
+                 } else {\n\
+                     apply [list parent {error unreachable_parent} ::T] $parent\n\
+                 }\n\
+                 ::T::Mother create ${NSPACE}::class",
+            );
+        assert!(
+            analysis(&source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "the default must select the branch that reaches the factory"
+        );
+        let with_parent = source.replace(
+            "::T::mkdialect ::T::D\n",
+            "::T::mkdialect ::T::D ::T::named\n",
+        );
+        assert!(
+            !analysis(&with_parent, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class"),
+            "the supplied parent selects a branch that prevents factory creation"
+        );
+    }
+
+    #[test]
     fn full_tcllib_clay_dialect_metaclass_resolves_when_the_corpus_is_available() {
         // Exact tcllib 2.0 corpus oracle. Developer/bootstrap environments
         // fetch this source under tmp; a source-only distribution may omit it.
