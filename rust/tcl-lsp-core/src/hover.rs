@@ -4667,16 +4667,16 @@ puts [catch {format %b 4}]
 ";
         let mut analyser = tcl_compiler::analyser::Analyser::new();
         let analysis = analyser.analyse(source, "tcl8.6");
-        let local = hover(source, 3, 12, analysis, None).expect("local procedure hover");
+        let local = hover(source, 3, 12, &analysis, None).expect("local procedure hover");
         assert!(local.value.contains("proc ::n::format"), "{}", local.value);
-        let global = hover(source, 5, 8, analysis, None).expect("global alias hover");
+        let global = hover(source, 5, 8, &analysis, None).expect("global alias hover");
         assert!(
             global.value.contains("**Alias** → `::list`"),
             "{}",
             global.value
         );
         let after =
-            hover(source, 8, 12, analysis, None).expect("local procedure after alias delete");
+            hover(source, 8, 12, &analysis, None).expect("local procedure after alias delete");
         assert!(after.value.contains("proc ::n::format"), "{}", after.value);
     }
 
