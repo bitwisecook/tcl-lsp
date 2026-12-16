@@ -787,8 +787,19 @@ pub(super) fn collect(
                 })
                 .count();
             let before = index - i32::try_from(prelude).expect("the prelude precedes the host");
-            let entry =
-                |name: &str| analyser.script_entry_existence(fu, frame, block, before, name);
+            let entry = |name: &str| {
+                // The existence rung is sparse at statements that do not use
+                // the name. A synthetic prelude with no definition of this
+                // place leaves the original invocation's fact available.
+                let point = fu.ssa.var_symbol(name).map_or(index, |symbol| {
+                    let ssa = &fu.ssa.blocks[&block];
+                    let affected = ssa.statements[entry_index - prelude..entry_index]
+                        .iter()
+                        .any(|statement| statement.defs.contains_key(&symbol));
+                    if affected { before } else { index }
+                });
+                analyser.script_entry_existence(fu, frame, block, point, name)
+            };
             let mut reads = Reads {
                 analyser,
                 registry,
