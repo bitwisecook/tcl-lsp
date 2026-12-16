@@ -226,7 +226,10 @@ fn opt_forwards_no_value_past_a_nested_unset() {
     }
     for program in existence {
         let optimised = statements_of(&opt_under(program, "8.6"));
-        assert!(!optimised.contains("puts yes\n"), "{program}---\n{optimised}");
+        assert!(
+            !optimised.contains("puts yes\n"),
+            "{program}---\n{optimised}"
+        );
     }
     for (series, tclsh) in tclshs_from("8.4") {
         assert_eq!(

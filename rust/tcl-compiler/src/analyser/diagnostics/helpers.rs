@@ -756,6 +756,55 @@ pub(super) struct UndefIndexMaps {
     pub may_defs: MayDefMap,
 }
 
+/// The places a statement's nested commands unbind and nothing else in it
+/// writes: those of its words, or, for the marker summarising a branch, those
+/// of the branch's condition. Only a statement that reads a name it defines
+/// can carry one.
+fn nested_unbinds(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    s: &crate::ssa::SsaStatement,
+    registry: Option<&tcl_registry::CommandRegistry>,
+) -> Vec<String> {
+    use crate::ir::Statement;
+    if !s.defs.keys().any(|symbol| s.uses.contains_key(symbol)) {
+        return Vec::new();
+    }
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let embedded = if s.statement.synthetic_marker() == Some(crate::ir::SyntheticMarker::Condition)
+    {
+        let Some(crate::cfg::Terminator::Branch { condition, .. }) = fu
+            .cfg
+            .blocks
+            .get(&block)
+            .and_then(|b| b.terminator.as_ref())
+        else {
+            return Vec::new();
+        };
+        crate::ir_helpers::expression_command_substitutions(condition, registry, None)
+    } else {
+        crate::ir_helpers::evaluated_command_substitutions(&s.statement, registry)
+    };
+    let mut names = crate::ir_helpers::unbind_only_variables(embedded.all_commands(), registry);
+    match &s.statement {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignExpr { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::Incr { name, .. } => names.retain(|n| n != name),
+        Statement::Call { command, args, .. } => {
+            let texts: Vec<&str> = args.iter().map(String::as_str).collect();
+            let targets: Vec<&str> = registry
+                .arg_indices_for_role(command, &texts, tcl_registry::ArgRole::VarWrite)
+                .into_iter()
+                .filter_map(|index| texts.get(index).copied())
+                .collect();
+            names.retain(|n| !targets.contains(&n.as_str()));
+        }
+        _ => {}
+    }
+    names
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -810,6 +859,17 @@ pub(super) fn build_phi_undef_index(
                     {
                         may_defs.insert((ssa.var_name(*symbol).to_owned(), version), (bn, prior));
                     }
+                }
+            }
+            // A version a nested `[unset x]` makes holds its prior one where
+            // the unbind never runs, so it is undefined exactly when that one
+            // is (#2263).
+            for name in nested_unbinds(fu, bn, s, registry) {
+                let Some(symbol) = ssa.var_symbol(&name) else {
+                    continue;
+                };
+                if let (Some(&version), Some(&prior)) = (s.defs.get(&symbol), s.uses.get(&symbol)) {
+                    may_defs.entry((name, version)).or_insert((bn, prior));
                 }
             }
             let Statement::Call {

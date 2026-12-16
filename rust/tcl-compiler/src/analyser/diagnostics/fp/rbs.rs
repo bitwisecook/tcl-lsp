@@ -1648,6 +1648,21 @@ emitted: {:?}",
 }
 
 #[test]
+fn fp_rbs_20_word_unset_is_not_a_definition() {
+    // The same unbind nested in an argument word: its version holds the
+    // prior one where the unbind does not run, so the read stays undefined
+    // (#2263). tclsh 8.4.20 / 8.5.19 / 8.6.18 / 9.0.5 / 9.1.0 agree:
+    //   proc t {} { puts [catch {unset gone}]; puts $gone }
+    //   catch {t} err → prints 1, err → `can't read "gone": no such variable`
+    let src = "proc t {} { puts [catch {unset gone}]; puts $gone }\n";
+    assert!(
+        fires(src, D, "W210"),
+        "FP-RBS-20 TN: a word `unset` must not manufacture a def; emitted: {:?}",
+        codes(src, D)
+    );
+}
+
+#[test]
 fn fp_rbs_20_substituted_command_head_harvests_nothing() {
     // TN control: the head word's *content* spelling drops the `$`, so
     // `[$set length foo]` would resolve as the builtin `set` and harvest

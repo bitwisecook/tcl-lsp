@@ -1202,6 +1202,31 @@ pub(crate) fn destroyed_variables(
     }
 }
 
+/// The places the recovered `commands` unbind and none of them writes
+/// (`[catch {unset x}]`). Each ends unset where the unbind runs and keeps
+/// what it held where it does not, so it is undefined wherever its prior
+/// version is.
+#[must_use]
+pub(crate) fn unbind_only_variables<'a>(
+    commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    let mut unbound = Vec::new();
+    let mut written = Vec::new();
+    for words in commands {
+        let destroyed = destroyed_variables(words, registry);
+        if destroyed.is_empty() {
+            written.extend(variable_write_effects_from_commands([words], registry).names);
+        } else {
+            unbound.extend(destroyed);
+        }
+    }
+    unbound.retain(|name| !written.contains(name));
+    unbound.sort();
+    unbound.dedup();
+    unbound
+}
+
 /// Project variable writes from recursively recovered command substitutions.
 #[must_use]
 pub(crate) fn variable_write_effects_from_commands<'a>(
