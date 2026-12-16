@@ -24,3 +24,5 @@ The original report gives W140 at CLI 1:13, 2:20 and 3:19 and settled LSP 0:12, 
 The scanner reports index commands and nested reads in source execution order. The analyser consumes the registry's ordered deletion targets and requires proof of a successful lookup before committing the next target's deletion. The 19 targeted compiler tests passed at `5dd696dd5`, before the registry ledger regeneration and lint corrections.
 
 The three C223 controls and the C225 computed-list control still show the documented outcomes on all five profiles. The steward agreed to defer C223 and C225 and keep #2911 open for those follow-ups. [Whiteboard decisions](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md#decisions-steward-and-maintainer-only)
+
+Each of the 18 target-order fixtures was rewritten for each of the five Tcl profiles and executed on all five pinned Tcl shells. All 450 comparisons preserved stdout, stderr, Tcl completion and result, and exit status. [Rewrite comparisons](candidate-rewrites.json)
