@@ -6,3 +6,8 @@ The fresh LSP at `4b891f7ad2105a13fcdc10249b34a7bb717657fc` reproduced the four 
 - **C203** definition finds the procedure at 2:9 even though `main`'s body containing the call is written before the ensemble is created. References contains just the declaration and renaming to `worker` changes just 2:9. The shared dispatch occurrence needs the ensemble table in effect when the body runs. [Definition](lsp-tcl9.0/C203-definition.json) · [Rename](lsp-tcl9.0/C203-rename.json)
 - **C209** definition from `tool::main` finds the procedure at 1:9 but references and both rename requests omit the call at 5:26. The global-procedure control includes both declaration and call in references and rename. Reuse shared namespace command candidates so the occurrence recorder can reach the global ensemble after checking the namespace-local candidate. [Namespace-procedure rename](lsp-tcl9.0/C209-rename.json) · [Global-procedure control](lsp-tcl9.0/C209-global-control-rename.json)
 - **C210** the uncalled procedure's export clear still erases the load-time ensemble table. Definition returns nothing; references and rename contain only the declaration. The control includes the call at 5:11 in both. Start from the shared namespace export fold and preserve the distinction between declared bodies and executed load code. [Uncalled procedure](lsp-tcl9.0/C210-definition.json) · [Plain control](lsp-tcl9.0/C210-control-rename.json)
+
+The fresh synced PR head `ad7f5eee6214d8ae1a970a5958de839d6930f569`
+matched all 24 Tcl 9.0 results again. C6's glob refusal and both allowed
+renames also passed on all four ensemble-capable product profiles.
+[Result hashes](synced-3058-replay.tsv) · [C6 replay](../review/nested-setters/synced-3058-c6.txt)
