@@ -154,7 +154,7 @@ pub struct DynamicNameBarrier {
     /// (`unset $n`).  After it, **any** name may have ceased to exist.
     pub destroys: bool,
     /// A command reads a variable whose name is computed at run time
-    /// (`set $v`, `parray $a`, `subst $tmpl`).  After it, **any** store may
+    /// (`set $v`, `parray $a`, `incr $n`, `subst $tmpl`).  After it, **any** store may
     /// have been observed.
     pub reads: bool,
 }
