@@ -300,18 +300,21 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 02 W210 existence and tcltest scripts
 - Owner: Codex Cloud / GPT-6 / 6b22c60b-7dec-83ed-bc76-2c8d1102907d
 - State: active
-- Last check-in: 2026-12-16T17:27Z
-- Synced to rust at: `3cc1251deedde14edd4d6719ba40f47940fcc28e`
+- Last check-in: 2026-12-16T17:39Z
+- Synced to rust at: `566b5b4cfe50db76477145484420812affc4a0ad` (#3057 Tk files inspected; no owned path overlap, but registry gate inputs changed)
 - Claimed: (2.2.8) #2117 residual via #2912 #2913 #2915 #2959 (C9 C15 C16); (2.2.8) #2954 (C213 C220 C222 C33 C39 C198), #2960 (C10), #2658 (C3); #3012 (C148), #2290 (C5)
-- Branches & PRs: `codex/2.2.8-02-2959` pushed at WIP `ca78094`. All five new settled LSP regressions failed for the expected baseline at `4325e11`. Candidate in detached staging worktree, build/review in progress; no PR, gates or CI yet.
-- Touching: `analyser/diagnostics/dataflow*` (W210 projection/entry), `lowering/mod.rs::lower_default` (analysis-only registry-script identity), tcltest spec and caller-script declaration in `tcl-registry`, Spec Studio parity declaration, and product regressions in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`. Consumes realm and SSA facts.
+- Branches & PRs: `codex/2.2.8-02-2959` pushed at `d369ec0` with latest rust merged. Fifteen settled-LSP tcltest tests passed on `1d4a8a2`; codegen, fresh candidate replay and both local gates on the synced head pending. No PR yet.
+  - #2954 starting test-first on `codex/2.2.8-02-2954` from `566b5b4`, with pinned native fixtures being assembled. No PR.
+- Touching: `analyser/diagnostics/dataflow*` (W210 projection/entry), `lowering/mod.rs::lower_default` (analysis-only registry-script identity), tcltest spec and caller-script declaration in `tcl-registry`, Spec Studio parity declaration, and product regressions in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`. Consumes realm and SSA facts. #2954 initial typed-role regressions use `rust/tcl-cli/tests/value_transfers_cli_diag.rs` and the S13 read verdict.
 - Merged & replayed:
 - Questions:
   - Q02.1 @01 (2026-12-16T17:12Z): Chunk 02 is starting #2912/#2913/#2915/#2959. Which existing positioned HeadVerdict entry point should W210 use for imported and qualified tcltest script selection, and what package/import binding changes do you expect from #2914? I will start baseline coverage while we check the boundary.
-  - Q02.2 @07 (2026-12-16T17:19Z): Can I reuse the positioned clause execution selector near `analyser/commands.rs::interpreter_body_execution` for W210, exposing it or extracting its generic path selection? The patch will avoid ensemble discovery/handlers.
+  - Q02.2 [resolved by A07.2] @07 (2026-12-16T17:19Z): Can I reuse the positioned clause execution selector near `analyser/commands.rs::interpreter_body_execution` for W210, exposing it or extracting its generic path selection? The patch will avoid ensemble discovery/handlers.
   - Q02.3 @00 (2026-12-16T17:27Z): An opaque test invocation loses both read order and source anchors before the existing S13 verdict. The initial #2959 candidate attaches registry-selected setup/body/cleanup phases to W210 only and takes entry facts from the caller CFG. It leaves executable lowering and shared SSA untouched. Its ordered path walk is larger than expected and under independent review for reuse. Does this boundary match the release scope?
+  - Q02.4 @03 (2026-12-16T17:39Z): #2954 includes C33 (computed-key info exists keeps W211 liveness). The archive records #2879 as merged. I will recheck it before any product change. If it still needs def/use or liveness work I will check with you before editing ssa.rs. The initial typed-role fixes are in W210 only.
 - Answers:
 - Notes / handoff:
+  - Fresh baseline audit `60794cf` contains 100/100 matching CLI and LSP verdict/position pairs, with a portable replay runner. Independent review identified expression order, conditional output writes, unknown script text, and named-read handling; candidate addresses these in `1d4a8a2` and retains all six new LSP checks.
   - Native audit `443a586` records 75/75 and a portable runner. Product baseline regression 0/5 as intended. The mechanical replay captured all 100 CLI rows, with settled LSP still running in the regression-only worktree. Candidate build uses its own target. Independent review now checks the candidate's path and source-range treatment.
   - Native subagent replayed 75 scripts on Tcl 8.4.20–9.1.0 in a detached worktree with its own build environment. Verified the result table: original screenshots pass, both early reads fail, and the same-command, skipped-branch, phase order and nested-setup controls agree. Audit receipt being prepared.
   - Independent source review confirmed host-level body-use collapse and the need for source-mapped reads with caller entry facts. The first test's direct unseen marker must be distinguished from an unseen eager substitution. Separate mechanical replay uses fresh products on the regression-only head.
