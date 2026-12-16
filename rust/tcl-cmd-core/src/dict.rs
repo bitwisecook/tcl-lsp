@@ -46,6 +46,26 @@ pub fn mutation_usage(release: tcl_dialect::TclVersion, operands: &str) -> Strin
     format!("{variable} {operands}")
 }
 
+/// The usage suffix for a read of a dict value.
+#[must_use]
+pub fn get_usage(release: tcl_dialect::TclVersion) -> &'static str {
+    if release < tcl_dialect::TclVersion::V8_6 {
+        "dictionary ?key key ...?"
+    } else {
+        "dictionary ?key ...?"
+    }
+}
+
+/// The usage suffix for a dict iteration.
+#[must_use]
+pub fn for_usage(release: tcl_dialect::TclVersion) -> &'static str {
+    if release < tcl_dialect::TclVersion::V8_6 {
+        "{keyVar valueVar} dictionary script"
+    } else {
+        "{keyVarName valueVarName} dictionary script"
+    }
+}
+
 /// Re-word a list-codec parse failure as the dict failure C reports.
 ///
 /// `SetDictFromAny` uses the same element grammar with the type strings
@@ -425,13 +445,14 @@ pub fn dispatch_canon<O: ValueOps>(
     invoked: &str,
     sub: &str,
     rest: &[O::Value],
+    release: tcl_dialect::TclVersion,
 ) -> Option<Result<O::Value, CmdError>> {
     let wrong_args = |suffix| Some(Err(CmdError::wrong_args(&format!("{invoked} {suffix}"))));
     match sub {
         "create" => Some(create_invoked(ops, invoked, rest)),
         "get" => match rest.split_first() {
             Some((d, keys)) => Some(get(ops, d, keys)),
-            None => wrong_args("dictionary ?key ...?"),
+            None => wrong_args(get_usage(release)),
         },
         "exists" => match rest.split_first() {
             Some((d, keys)) if !keys.is_empty() => Some(Ok(exists(ops, d, keys))),

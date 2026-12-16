@@ -308,7 +308,8 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
     // and not merely inert: a `create` arm built with a plain `Value::list` of
     // the arguments would re-introduce the duplicate-key bug these
     // subcommands must avoid, so no such arm exists here.
-    if let Some(result) = tcl_cmd_core::dict::dispatch_canon(vm, invoked, sub, rest) {
+    let release = vm.runtime_version();
+    if let Some(result) = tcl_cmd_core::dict::dispatch_canon(vm, invoked, sub, rest, release) {
         return match result {
             Ok(v) => ok(v),
             // A *value-parse* failure is re-worded to C's dict spelling and
@@ -510,7 +511,7 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
 fn cmd_dict_for(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
-        return dict_wrong_args(invoked, "{keyVar valueVar} dictionary script");
+        return dict_wrong_args(invoked, tcl_cmd_core::dict::for_usage(vm.runtime_version()));
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -568,7 +569,7 @@ fn each_body_error(
 fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
-        return dict_wrong_args(invoked, "{keyVarName valueVarName} dictionary script");
+        return dict_wrong_args(invoked, tcl_cmd_core::dict::for_usage(vm.runtime_version()));
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,

@@ -3513,6 +3513,18 @@ impl Interp {
         self.ensemble_rewrite.borrow().clone()
     }
 
+    /// Run a native ensemble member after it has captured its usage prefix.
+    /// Its callbacks and variable traces start their own rewrites.
+    pub(crate) fn with_suspended_ensemble_rewrite(
+        &mut self,
+        run: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        let rewrite = self.ensemble_rewrite.take();
+        let code = run(self);
+        *self.ensemble_rewrite.borrow_mut() = rewrite;
+        code
+    }
+
     /// The namespace tree (read) — for the `namespace` builtin's queries. The
     /// returned `Ref` must not be held across a call that mutably borrows the
     /// namespaces (it would panic); callers use it for a single query.
