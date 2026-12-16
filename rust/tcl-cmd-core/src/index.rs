@@ -803,7 +803,7 @@ impl Range {
 /// - 9.0 and 9.1 read a wide, a bignum alone being the wide nearest it, and
 ///   encode `end+1` as the widest wide: a sum that reaches it and a bignum
 ///   offset after `end` name `end+1` (`lset` appends there), a larger `end+N`
-///   any index past it. This is the 64-bit `Tcl_Size` build every oracle is;
+///   the wide sentinel just below that. This is the 64-bit `Tcl_Size` build every oracle is;
 ///   a 32-bit one bounds an index at 2^31 − 1.
 fn read(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
     match range {
@@ -1710,8 +1710,8 @@ mod tests {
             (
                 "end+2147483647",
                 V9_0,
-                Some(FromEnd(2_147_483_647)),
-                Some(FromEnd(2_147_483_647)),
+                Some(Index(i64::MAX - 1)),
+                Some(Index(i64::MAX - 1)),
             ),
             (
                 "end-2147483649",
