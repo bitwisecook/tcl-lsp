@@ -2532,6 +2532,31 @@ fn tcltest_w210_checks_a_qualified_test_2915() {
 }
 
 #[test]
+fn tcltest_w210_binds_selected_handler_variables_2959() {
+    let source = |handler, tail| {
+        format!(
+            "package require tcltest\n\
+             ::tcltest::test handler {{handler}} -body {{\n\
+             try {{error fail}} {handler} {{message options}} {{list $message $options {tail}}}\n}}\n"
+        )
+    };
+    let mut lsp = Lsp::tcl();
+    for handler in ["on error", "trap {}"] {
+        let uri = unique_uri("tcl");
+        let diags = lsp.open_ready(&uri, &source(handler, ""));
+        assert!(!has_code(&diags, "W210"), "{handler}: {:?}", codes(&diags));
+        let uri = unique_uri("tcl");
+        let diags = lsp.open_ready(&uri, &source(handler, "$absent"));
+        let warnings: Vec<_> = diags.iter().filter(|d| d["code"] == "W210").collect();
+        assert_eq!(warnings.len(), 1, "{handler}: {warnings:?}");
+        assert!(
+            warnings[0]["message"].as_str().unwrap().contains("absent"),
+            "{handler}: {warnings:?}"
+        );
+    }
+}
+
+#[test]
 fn tcltest_w210_preserves_the_order_of_nested_catch_outputs_2959() {
     let body = r#"package require tcltest
 namespace import tcltest::test
