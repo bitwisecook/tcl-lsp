@@ -36,3 +36,9 @@ tclsh9.0 "$fixture"
 ## Synced release gates
 
 `make rust-check` and `make prep-pr` passed on `d01313a67` with `rust` at `32922c361`. All 30 smoke tests passed. Full touched suites and the refreshed product probe are underway.
+
+## Pull request
+
+The full `tcl-cmd-core` and TclVM suites passed on `d01313a67` with 2,002 tests, including WASM coroutine coverage. All 1,037 standalone tests passed, including idle delivery of a destructor error. Fresh products matched [28 of 30 pinned executions](pr-3054-comparison.txt) by stdout, stderr and status. Both legacy option refusals retained the runtimes' existing advertised option lists. The freshly built Tcl 9.0 command-line probe reported zero diagnostics with `--require-fresh --show-suppressed`.
+
+[PR #3054](https://github.com/bitwisecook/tcl-lsp/pull/3054) targets `rust` from `56a15c77d`. That head merges `2ae591305` under whiteboard decision Q15.1. The upstream changes leave the C235 owners and declared gate inputs untouched. The PR carries the full `d01313a67` verification and runs CI on the updated base. Review and merged replay are pending.
