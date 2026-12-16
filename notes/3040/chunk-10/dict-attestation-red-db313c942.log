@@ -1,0 +1,25 @@
+   Compiling tcl-cmd-core v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/rust/tcl-registry)
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk-10-3040/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 1m 29s
+     Running unittests src/lib.rs (target/debug/build/tcl-runtime/ee029febdae7e8c9/out/tcl_runtime-ee029febdae7e8c9)
+
+running 1 test
+test interp::tests::dict_attestation_follows_the_live_ensemble_and_its_targets ... FAILED
+
+failures:
+
+---- interp::tests::dict_attestation_follows_the_live_ensemble_and_its_targets stdout ----
+
+thread 'interp::tests::dict_attestation_follows_the_live_ensemble_and_its_targets' (974409) panicked at src/interp.rs:12729:13:
+assertion failed: attested(i)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    interp::tests::dict_attestation_follows_the_live_ensemble_and_its_targets
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 786 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `--lib`

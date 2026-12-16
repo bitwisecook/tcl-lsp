@@ -1,0 +1,7 @@
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-parity-dfd7b40f4.log:     Running tests/tclsh_parity.rs (target/debug/build/tcl-runtime/69751097f64b6295/out/tclsh_parity-69751097f64b6295)
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-parity-dfd7b40f4.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.87s
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-lib-dfd7b40f4.log:     Running unittests src/lib.rs (target/debug/build/tcl-runtime/ee029febdae7e8c9/out/tcl_runtime-ee029febdae7e8c9)
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-lib-dfd7b40f4.log:test interp::tests::dict_attestation_follows_the_live_ensemble_and_its_targets ... ok
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-lib-dfd7b40f4.log:test interp::tests::every_registered_builtin_with_an_intrinsic_is_attested_for_all_of_them ... ok
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-lib-dfd7b40f4.log:test interp::tests::the_backing_report_says_what_the_handler_table_holds ... ok
+/workspace/tcl-lsp-chunk-10-3040/tmp/chunk-10/owner-standalone-lib-dfd7b40f4.log:test result: ok. 787 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.81s
