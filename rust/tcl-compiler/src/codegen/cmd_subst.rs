@@ -1660,6 +1660,14 @@ impl CodegenCtx<'_> {
         // names itself. The result is discarded just as a normal statement
         // invoke would discard it.
         match hook {
+            InlineCodegenHookId::List if !inline_args.is_empty() => {
+                self.emit_inline_list(&inline_args, |index| {
+                    tokens.and_then(|tokens| tokens.substitution_site(index + 1))
+                });
+            }
+            InlineCodegenHookId::Lindex if inline_args.len() >= 2 => {
+                self.emit_inline_lindex(&inline_args);
+            }
             InlineCodegenHookId::InfoExists if inline_args.len() == 2 && local_name.is_some() => {
                 inline_args[1].0 = local_name.expect("guard proved a source local name");
                 self.emit_inline_info_exists(&inline_args);
@@ -1929,12 +1937,7 @@ impl CodegenCtx<'_> {
                 self.emit_string_is_generic(cmd, &binding, &args[1..]);
             }
             Some((InlineCodegenHookId::List, _)) if !args.is_empty() && !text.contains("{*}") => {
-                self.used_inline_cmd_subst = true;
-                for (index, (a, b)) in args.iter().enumerate() {
-                    let site = sites.get(index + 1).copied().flatten();
-                    self.emit_cmd_subst_arg_at(a, *b, site);
-                }
-                self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
+                self.emit_inline_list(args, |index| sites.get(index + 1).copied().flatten());
             }
             Some((InlineCodegenHookId::Array, _)) if args.len() >= 2 => {
                 self.emit_inline_array(args);
@@ -2481,11 +2484,25 @@ impl CodegenCtx<'_> {
         );
     }
 
+    fn emit_inline_list(
+        &mut self,
+        args: &[(String, bool)],
+        substitution_site: impl Fn(usize) -> Option<Span>,
+    ) {
+        self.used_inline_cmd_subst = true;
+        for (index, (word, braced)) in args.iter().enumerate() {
+            self.emit_cmd_subst_arg_at(word, *braced, substitution_site(index));
+        }
+        self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
+    }
+
     fn emit_inline_lindex(&mut self, args: &[(String, bool)]) {
         self.used_inline_cmd_subst = true;
         self.emit_cmd_subst_arg(&args[0].0, args[0].1); // list
         if args.len() == 2 {
-            if let Some(idx) = self.literal_index_imm(&args[1].0) {
+            if self.vm_release().compiles_lindex_immediate()
+                && let Some(idx) = self.literal_index_imm(&args[1].0)
+            {
                 self.emit(Op::LIST_INDEX_IMM, vec![Operand::Imm(idx)]);
             } else {
                 self.emit_cmd_subst_arg(&args[1].0, args[1].1);

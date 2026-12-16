@@ -989,19 +989,21 @@ impl CodegenCtx<'_> {
         if self.try_emit_compiled_index_command(&head.0, args) {
             return true;
         }
-        // A braced `[expr {…}]` compiles inline wherever its word is
-        // compiled (`TclCompileExprCmd`), behind the nested `startCommand` C
-        // emits for it. The marker replays the bracket interior alone if
-        // `expr` is rebound while the outer command is active; 8.4 has no
-        // such marker, so there the word stays an invoke. Only a procedure
-        // body: top-level replay of a nested marker ends an enclosing loop.
+        // A one-word expression compiles in place in a procedure. A word
+        // with substitutions becomes the operand of exprStk. Releases that
+        // revalidate running bytecode also keep a nested replay boundary.
+        let revalidates = self.vm_release().revalidates_running_bytecode();
         if self.is_proc
-            && self.vm_release().revalidates_running_bytecode()
-            && matches!(args, [(_, true)])
+            && args.len() == 1
+            && (revalidates || !super::cmd_subst::lone_spelled_expression(args))
             && self.inline_cmd_subst_hook_candidate(&head.0, args)
                 == Some(tcl_registry::hooks::InlineCodegenHookId::Expr)
         {
-            let end = self.begin_nested_compiled_command(value);
+            let end = if revalidates {
+                self.begin_nested_compiled_command(value)
+            } else {
+                None
+            };
             self.emit_inline_cmd_subst_with_tokens(value, tokens, None);
             if let Some(end) = end {
                 self.place_label(&end);

@@ -1367,6 +1367,15 @@ impl CodegenCtx<'_> {
                 | InlineCodegenHookId::Linsert
                 | InlineCodegenHookId::Lreplace,
             ) if self.try_emit_compiled_index_command(body_cmd, body_args) => {}
+            Some(InlineCodegenHookId::Set)
+                if self.compiles_locals()
+                    && matches!(body_args, [(name, _), _]
+                        if is_release_local_scalar_name(name)
+                            && crate::value_shapes::is_static_var_word(name)) =>
+            {
+                self.emit_cmd_subst_arg(&body_args[1].0, body_args[1].1);
+                self.store_var(&body_args[0].0);
+            }
             Some(InlineCodegenHookId::Return) => self.emit_catch_return(body_args),
             // The inline form throws with empty options, so only the
             // one-word `error msg` takes it; `error msg info code` keeps its

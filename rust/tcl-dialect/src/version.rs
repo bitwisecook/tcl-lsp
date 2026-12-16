@@ -936,6 +936,13 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// Tcl 8.4's `TclCompileLindexCmd` pushes the index as a word. Tcl 8.5
+    /// adds `listIndexImm` for indices it can encode at compile time.
+    #[must_use]
+    pub const fn compiles_lindex_immediate(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// Does a compiled `tailcall` push the current namespace (`nsCurrent`)
     /// in the command word's place? 9.1's `TclCompileTailcallCmd` does
     /// (`OP(NS_CURRENT)`, `generic/tclCompCmdsSZ.c`); earlier releases push
