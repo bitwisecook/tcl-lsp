@@ -1116,6 +1116,17 @@ fn lindex_bad_index_errors() {
     assert!(result.contains("bad index"), "got: {result}");
 }
 
+#[test]
+fn compiled_lindex_keeps_its_error_code() {
+    for body in ["lindex {a} $index", "lindex {{a b}} 0 $index"] {
+        let script =
+            format!("proc lookup {{index}} {{{body}}}; catch {{lookup bogus}}; set ::errorCode");
+        let (ok, result, _) = run_bytecode(&script);
+        assert!(ok, "{result}");
+        assert_eq!(result, "TCL VALUE INDEX", "{body}");
+    }
+}
+
 /// Case conversions (with the `?first? ?last?` range form), `replace`, `insert`.
 #[test]
 fn string_case_replace_insert() {
