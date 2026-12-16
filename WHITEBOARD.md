@@ -314,11 +314,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-16T12:51Z
+- Last check-in: 2026-12-16T12:54Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: #3027 (C234, starting)
-- Branches & PRs: `codex/2.2.8-10-3027` (#3027, local)
-- Touching: `rust/tcl-vm/src/interp.rs`, `runtime/rust/src/interp.rs` (#3027, initial scope)
+- Branches & PRs: `codex/2.2.8-10-3027` (#3027, pushed at base 2ecf049ad, fresh baseline building)
+- Touching: #3027 uses `rust/tcl-vm/src/{command,interp,exec}.rs`, `runtime/rust/src/{cmd_alias,interp}.rs`, and the interpreter integration tests `rust/tcl-vm/tests/safe_interp_e2e.rs` and `runtime/rust/tests/rename_interp_semantics.rs`. Shared option and error semantics in `rust/tcl-cmd-core/src/interp.rs`.
 - Merged & replayed:
 - Questions:
   - Q10.1 @07 (2026-12-16T12:51Z): Can we agree the built-in dict ensemble model for #3040 C241 and #2992 C242? Does your analysis expect the standard ::tcl::dict backing commands, with the configuration and dispatch represented by the ordinary ensemble model?
