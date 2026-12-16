@@ -269,30 +269,61 @@ fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
 /// propagated out of the loop.
 fn run_event(vm: &mut Vm, script: &str) {
     let shift = vm.enter_level(0);
-    let failed = match vm.eval_source(script) {
-        Ok(c) if c.code == Code::Error => Some(c.result.to_str().to_string()),
-        Ok(_) => None,
-        Err(e) => Some(e.message),
-    };
-    if let Some(message) = failed {
-        report_bg_error(vm, &message);
+    let completion = vm
+        .eval_source(script)
+        .unwrap_or_else(crate::command::completion_from_tcl_error);
+    if completion.code == Code::Error {
+        report_bg_error(vm, completion);
     }
     vm.leave_level(shift);
 }
 
-/// Report a background error the way C's `::tcl::Bgerror` does: hand it to the
-/// `bgerror` handler if one is callable; otherwise print the error's `errorInfo`
-/// to stderr (with the `("after" script)` frame the event raised it under). Any
-/// error from the handler itself is swallowed — it must not escape the loop.
-fn report_bg_error(vm: &mut Vm, message: &str) {
-    let handler = vm.bgerror_handler_prefix();
-    if !handler.is_empty() {
-        let script = format!("{handler} {}", tcl_syntax::list::list_element(message));
-        let _ = vm.eval_source(&script);
-        return;
+fn report_bg_error(vm: &mut Vm, completion: Completion<Value>) {
+    use crate::command::opt_get;
+
+    let options = vm.completion_options_snapshot(&completion);
+    let info = opt_get(&options, "-errorinfo").unwrap_or_else(|| completion.result.clone());
+    let info = format!("{}\n    (\"after\" script)", info.to_str());
+    let _ = vm.take_error_info();
+
+    let handler = vm.bgerror_handler();
+    let words = handler
+        .as_list()
+        .expect("validated background-error prefix");
+    let legacy = vm.runtime_version() == tcl_dialect::TclVersion::V8_4
+        || (&*handler.to_str() == event::DEFAULT_BGERROR_PREFIX
+            && vm.lookup_command(event::DEFAULT_BGERROR_PREFIX).is_none());
+    if legacy {
+        let error_code = opt_get(&options, "-errorcode").unwrap_or_else(|| Value::string("NONE"));
+        vm.publish_error(&info, &error_code);
+        if vm.lookup_command("::bgerror").is_some() {
+            let result = vm.invoke_command("::bgerror", std::slice::from_ref(&completion.result));
+            if result.code == Code::Error && !vm.is_safe() {
+                vm.report_stderr_text(&format!(
+                    "bgerror failed to handle background error.\n    Original error: {}\n    Error in bgerror: {}",
+                    completion.result.to_str(),
+                    result.result.to_str()
+                ));
+            }
+        } else if !vm.is_safe() {
+            vm.report_stderr_text(&info);
+        }
+    } else if let Some((head, tail)) = words.split_first() {
+        let mut args = tail.to_vec();
+        args.push(completion.result);
+        args.push(crate::command::with_return_option(
+            &options,
+            "-errorinfo",
+            Value::string(info),
+        ));
+        let result = vm.invoke_command(&head.to_str(), &args);
+        if result.code == Code::Error && !vm.is_safe() {
+            let info = vm
+                .take_error_info()
+                .unwrap_or_else(|| result.result.to_str().to_string());
+            vm.report_stderr_text(&format!("error in background error handler:\n{info}"));
+        }
     }
-    let info = vm.take_error_info().unwrap_or_else(|| message.to_string());
-    vm.report_stderr_text(&format!("{info}\n    (\"after\" script)"));
 }
 
 /// Join the script words with single spaces (a command *prefix*, exactly as C's

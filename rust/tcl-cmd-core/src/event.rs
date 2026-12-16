@@ -29,6 +29,18 @@ const MICROS_PER_MILLISECOND: i64 = 1_000;
 const MICROS_PER_SECOND: i64 = 1_000_000;
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 
+/// Default handler prefix reported by `interp bgerror`.
+pub const DEFAULT_BGERROR_PREFIX: &str = "::tcl::Bgerror";
+
+/// Tcl requires a nonempty list for a configured background-error handler.
+#[must_use]
+pub fn invalid_bgerror_prefix() -> CmdError {
+    CmdError::with_error_code(
+        "cmdPrefix must be list of length >= 1",
+        "TCL OPERATION INTERP BGERRORFORMAT",
+    )
+}
+
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 fn monotonic_now() -> i64 {
     use std::sync::OnceLock;

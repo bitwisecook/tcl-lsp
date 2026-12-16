@@ -259,7 +259,7 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result_bytes(&h);
                     Code::Ok
                 }
-                Some(Err(m)) => interp.set_error(&m),
+                Some(Err(error)) => interp.report_cmd_error(error),
                 None => not_found_path(interp, &path),
             }
         }

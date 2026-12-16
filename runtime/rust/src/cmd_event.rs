@@ -297,8 +297,10 @@ fn run_event(interp: &mut Interp, script: &[u8]) -> Code {
     let code = interp.eval_uplevel(0, script);
     if code == Code::Error {
         let msg = interp.result_bytes();
-        // Simple-word options list (no special chars → space-join is valid Tcl).
-        interp.report_bg_error(&msg, b"-code 1 -level 0");
+        interp.append_frame_noline(b"\"after\" script");
+        let options = crate::cmd_error::completion_options(interp, code);
+        interp.report_bg_error(&msg, &obj_bytes(options));
+        crate::interp::drop_fresh(options);
         interp.process_bg_errors();
     }
     Code::Ok

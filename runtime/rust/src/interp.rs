@@ -6874,7 +6874,14 @@ impl Interp {
 
     /// The `interp bgerror` handler command prefix (empty ⇒ default).
     pub(crate) fn bgerror_handler(&self) -> Vec<u8> {
-        self.bgerror.borrow().clone()
+        let stored = self.bgerror.borrow();
+        if stored.is_empty() {
+            tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX
+                .as_bytes()
+                .to_vec()
+        } else {
+            stored.clone()
+        }
     }
 
     /// Set the `interp bgerror` handler command prefix.
@@ -6886,12 +6893,15 @@ impl Interp {
     /// `interp bgerror` get / set on this interp. With no `prefix` it returns
     /// the current handler; with one it must be a list of length ≥ 1 (set, then
     /// returned). Returns the handler bytes, or the error message.
-    pub(crate) fn bgerror_apply(&self, prefix: Option<*mut TclObj>) -> Result<Vec<u8>, Vec<u8>> {
+    pub(crate) fn bgerror_apply(
+        &self,
+        prefix: Option<*mut TclObj>,
+    ) -> Result<Vec<u8>, tcl_cmd_core::CmdError> {
         match prefix {
             None => Ok(self.bgerror_handler()),
             Some(p) => {
                 if crate::list::list_length(p).unwrap_or(0) < 1 {
-                    return Err(b"cmdPrefix must be list of length >= 1".to_vec());
+                    return Err(tcl_cmd_core::event::invalid_bgerror_prefix());
                 }
                 let bytes = obj_bytes(p);
                 self.set_bgerror_handler(&bytes);
@@ -7010,40 +7020,87 @@ impl Interp {
     }
 
     /// Process queued background errors (called by `update`): invoke the
-    /// `interp bgerror` handler as `{*}$handler $msg $options` for each. With no
-    /// handler set they are dropped. The caller's result is preserved.
+    /// `interp bgerror` handler as `{*}$handler $msg $options` for each.
     pub(crate) fn process_bg_errors(&mut self) {
         // Drain in FIFO order; processing one may queue more.
         while !self.bg_queue.borrow().is_empty() {
             let batch: Vec<(Vec<u8>, Vec<u8>)> = std::mem::take(&mut self.bg_queue.borrow_mut());
             for (msg, options) in batch {
-                let handler = self.bgerror_handler();
-                if handler.is_empty() {
-                    continue;
+                let result = self.result_bytes();
+                let saved = self.save_trace_completion();
+                let code = self.deliver_bg_error(&msg, &options);
+                self.restore_trace_completion(saved);
+                self.set_result_bytes(&result);
+                if code == Code::Break {
+                    self.bg_queue.borrow_mut().clear();
+                    return;
                 }
-                let saved = self.result_bytes();
-                let hobj = obj::new_string_bytes(&handler);
-                unsafe { obj::incr_ref_count(hobj) };
-                let words = crate::list::list_elements(hobj).unwrap_or_default();
-                let mut argv: Vec<*mut TclObj> = Vec::with_capacity(words.len() + 2);
-                for w in words {
-                    unsafe { obj::incr_ref_count(w) };
-                    argv.push(w);
-                }
-                for s in [&msg, &options] {
-                    let o = obj::new_string_bytes(s);
-                    unsafe { obj::incr_ref_count(o) };
-                    argv.push(o);
-                }
-                if !argv.is_empty() {
-                    let _ = self.dispatch(&argv);
-                }
-                for a in &argv {
-                    unsafe { obj::decr_ref_count(*a) };
-                }
-                unsafe { obj::decr_ref_count(hobj) };
-                self.set_result_bytes(&saved);
             }
+        }
+    }
+
+    fn deliver_bg_error(&mut self, message: &[u8], options: &[u8]) -> Code {
+        let handler = self.bgerror_handler();
+        let default = tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX.as_bytes();
+        let legacy = self.runtime_version() == tcl_dialect::TclVersion::V8_4
+            || (handler == default && self.resolve_dispatchable(GLOBAL, default).is_none());
+        let prefix = if legacy {
+            let opts = obj::new_string_bytes(options);
+            let info = crate::dict::dict_get(opts, b"-errorinfo")
+                .ok()
+                .flatten()
+                .map_or_else(|| message.to_vec(), obj_bytes);
+            let code = crate::dict::dict_get(opts, b"-errorcode")
+                .ok()
+                .flatten()
+                .map_or_else(|| b"NONE".to_vec(), obj_bytes);
+            drop_fresh(opts);
+            self.set_global_raw(b"errorInfo", &info);
+            self.set_global_raw(b"errorCode", &code);
+            if self.resolve_dispatchable(GLOBAL, b"bgerror").is_none() {
+                self.report_background_stderr(&info);
+                return Code::Ok;
+            }
+            b"::bgerror".as_slice()
+        } else {
+            handler.as_slice()
+        };
+        let mut words =
+            crate::parse::split_list(prefix).expect("validated background-error prefix");
+        words.push(message.to_vec());
+        if !legacy {
+            words.push(options.to_vec());
+        }
+        let argv: Vec<_> = words
+            .iter()
+            .map(|word| obj::new_string_bytes(word))
+            .collect();
+        let script = crate::list::new_list_obj(&argv);
+        let code = self.eval_uplevel_obj(0, script);
+        drop_fresh(script);
+        if code == Code::Error {
+            let diagnostic = if legacy {
+                let mut diagnostic =
+                    b"bgerror failed to handle background error.\n    Original error: ".to_vec();
+                diagnostic.extend_from_slice(message);
+                diagnostic.extend_from_slice(b"\n    Error in bgerror: ");
+                diagnostic.extend_from_slice(&self.result_bytes());
+                diagnostic
+            } else {
+                let mut diagnostic = b"error in background error handler:\n".to_vec();
+                diagnostic.extend_from_slice(&self.error_info());
+                diagnostic
+            };
+            self.report_background_stderr(&diagnostic);
+        }
+        code
+    }
+
+    fn report_background_stderr(&self, text: &[u8]) {
+        if !self.is_safe() {
+            let host = self.host();
+            host.stdio().write_stderr(text);
+            host.stdio().write_stderr(b"\n");
         }
     }
 
@@ -9458,7 +9515,7 @@ impl Interp {
                         self.set_result_bytes(&h);
                         Code::Ok
                     }
-                    Some(Err(m)) => self.error(&m),
+                    Some(Err(error)) => self.report_cmd_error(error),
                     None => self.error(b"could not find interpreter"),
                 }
             }

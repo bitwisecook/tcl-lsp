@@ -2471,7 +2471,7 @@ impl InterpState {
             hidden_builtin_identities: HashMap::new(),
             interp_counter: 0,
             debug_frame: false,
-            bgerror_handler: Value::string("::tcl::Bgerror"),
+            bgerror_handler: Value::string(tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX),
             limits: LimitSet::default(),
             commands_run: 0,
             limit_tick: 0,
@@ -4551,35 +4551,18 @@ impl Vm {
 
     /// `interp bgerror ?cmdPrefix?` on this interp — get/set the background-error
     /// handler.
-    pub(crate) fn bgerror_apply(&mut self, args: &[Value]) -> Value {
+    pub(crate) fn bgerror_apply(&mut self, args: &[Value]) -> Completion<Value> {
         if let [prefix] = args {
+            if prefix.as_list().map_or(true, |words| words.is_empty()) {
+                return completion_from_cmd_error(tcl_cmd_core::event::invalid_bgerror_prefix());
+            }
             self.bgerror_handler = prefix.clone();
         }
-        self.bgerror_handler.clone()
+        ok(self.bgerror_handler.clone())
     }
 
-    /// The effective background-error handler command prefix for the event loop,
-    /// or `""` when none is callable (so a handler error is not routed through
-    /// the `unknown` fallback). Used by [`crate::cmd_event`].
-    ///
-    /// Prefers the configured `interp bgerror` prefix when its head command
-    /// exists; otherwise falls back to a user-defined `bgerror` proc — C's
-    /// default handler `::tcl::Bgerror` (an init.tcl library proc the VM does not
-    /// load) merely formats the error and dispatches to `bgerror`.
-    pub(crate) fn bgerror_handler_prefix(&self) -> String {
-        let prefix = self.bgerror_handler.to_str();
-        let head = tcl_syntax::list::split_list_lenient(&prefix)
-            .into_iter()
-            .next()
-            .unwrap_or_default()
-            .to_string();
-        if !head.is_empty() && self.lookup_command(&head).is_some() {
-            return prefix.to_string();
-        }
-        if self.lookup_command("bgerror").is_some() {
-            return "bgerror".to_string();
-        }
-        String::new()
+    pub(crate) fn bgerror_handler(&self) -> &Value {
+        &self.bgerror_handler
     }
 
     /// Whether this interp's `time` limit has elapsed. The stored time value is
