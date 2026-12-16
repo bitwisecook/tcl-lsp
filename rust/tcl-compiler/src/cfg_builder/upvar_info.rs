@@ -108,6 +108,7 @@ use crate::command_binding::{
     ModuleCommandBindings, ResolvedBindingInvocation, ResolvedFrameBody, ResolvedFrameBodySelection,
 };
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use crate::signature_scan::arity::is_variadic_formal_name;
 
 /// Per-proc summary of every `upvar` declaration in the body.
 ///
@@ -684,7 +685,7 @@ fn caller_list_formal<'a>(
         || params.contains(item)
         || !is_var_name(item)
         || item.contains(':')
-        || item == "args"
+        || is_variadic_formal_name(item)
     {
         return None;
     }
@@ -701,7 +702,7 @@ fn caller_list_formal<'a>(
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let formal = is_dollar_param_ref(&iterator.list_arg, config)?;
     if source.provenance != Provenance::Source
-        || formal == "args"
+        || is_variadic_formal_name(formal)
         || !params.iter().any(|name| name == formal)
     {
         return None;
@@ -1518,7 +1519,7 @@ fn record_caller_alias(
     if source.is_none()
         && let Some(param) = is_dollar_param_ref(written, config)
     {
-        if param == "args" {
+        if is_variadic_formal_name(param) {
             if let Some(local) = local {
                 info.args_tail_upvar.push(local.to_owned());
                 return;
