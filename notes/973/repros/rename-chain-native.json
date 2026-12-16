@@ -1,0 +1,50 @@
+[
+  {
+    "version": "8.4.20",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "8.5.19",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "8.6.16",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "8.6.18",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "9.0.4",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "9.0.5",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "9.1b0",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "version": "9.1.0",
+    "stdout": "before\nmoved\n1\ninvalid command name \"::saved\"\n1\ninvalid command name \"::current\"\n",
+    "stderr": "",
+    "exit": 0
+  }
+]

@@ -2147,7 +2147,7 @@
     "github_issue": "973",
     "status": "reproduced",
     "title": "Settled LSP keeps a deleted rename target visible",
-    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. [Exact repro and native control](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426)."
+    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. The chained move control preserves navigation through both live names and exposes stale navigation through both vacated names in the exploratory editor replay. All eight Tcl pins confirm both active calls and both errors. [Exact repro and native controls](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426)."
   },
   {
     "key": "C246",

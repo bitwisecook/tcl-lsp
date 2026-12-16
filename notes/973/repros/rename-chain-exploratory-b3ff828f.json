@@ -1,0 +1,122 @@
+[
+  {
+    "case": "rename-chain",
+    "profile": "tcl9.0",
+    "cli": [],
+    "lsp": [],
+    "navigation": [
+      {
+        "cursor": {
+          "line0": 2,
+          "col0": 8,
+          "needle": "[::saved before]",
+          "nth": 1,
+          "offset": 3,
+          "occurrences": 1
+        },
+        "definition": {
+          "count": 1,
+          "locations": [
+            {
+              "file": "rename-chain.tcl",
+              "line0": 0,
+              "col0": 5,
+              "end_line0": 0,
+              "end_col0": 11,
+              "text": "helper"
+            }
+          ]
+        },
+        "hover": {
+          "status": "OK",
+          "contents": "```tcl\nproc ::helper {value} {...}\n```",
+          "range": null
+        }
+      },
+      {
+        "cursor": {
+          "line0": 4,
+          "col0": 8,
+          "needle": "[::current moved]",
+          "nth": 1,
+          "offset": 3,
+          "occurrences": 1
+        },
+        "definition": {
+          "count": 1,
+          "locations": [
+            {
+              "file": "rename-chain.tcl",
+              "line0": 0,
+              "col0": 5,
+              "end_line0": 0,
+              "end_col0": 11,
+              "text": "helper"
+            }
+          ]
+        },
+        "hover": {
+          "status": "OK",
+          "contents": "```tcl\nproc ::helper {value} {...}\n```",
+          "range": null
+        }
+      },
+      {
+        "cursor": {
+          "line0": 5,
+          "col0": 15,
+          "needle": "{::saved gone}",
+          "nth": 1,
+          "offset": 3,
+          "occurrences": 1
+        },
+        "definition": {
+          "count": 1,
+          "locations": [
+            {
+              "file": "rename-chain.tcl",
+              "line0": 0,
+              "col0": 5,
+              "end_line0": 0,
+              "end_col0": 11,
+              "text": "helper"
+            }
+          ]
+        },
+        "hover": {
+          "status": "OK",
+          "contents": "```tcl\nproc ::helper {value} {...}\n```",
+          "range": null
+        }
+      },
+      {
+        "cursor": {
+          "line0": 8,
+          "col0": 15,
+          "needle": "{::current retired}",
+          "nth": 1,
+          "offset": 3,
+          "occurrences": 1
+        },
+        "definition": {
+          "count": 1,
+          "locations": [
+            {
+              "file": "rename-chain.tcl",
+              "line0": 0,
+              "col0": 5,
+              "end_line0": 0,
+              "end_col0": 11,
+              "text": "helper"
+            }
+          ]
+        },
+        "hover": {
+          "status": "OK",
+          "contents": "```tcl\nproc ::helper {value} {...}\n```",
+          "range": null
+        }
+      }
+    ]
+  }
+]

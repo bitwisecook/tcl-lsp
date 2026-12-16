@@ -2250,7 +2250,7 @@
   },
   "973": {
     "status": "reproduced",
-    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error and run the recreated name. The exploratory replay also shows both products omit W123 before recreation of a proc, alias or class. The dedicated `989e552ab` worktree has three index and editor regressions ready for their fresh fail-first run. [Evidence](notes/973/README.md).",
+    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error and run the recreated name. The exploratory replay also shows both products omit W123 before recreation of a proc, alias or class. The chained move control keeps both live targets callable and rejects both vacated names on all eight Tcl pins. The exploratory editor replay still navigates at the vacated calls. Four regressions at `94d92d66b` are queued for the dedicated fail-first run. [Evidence](notes/973/README.md).",
     "owner": "2.2.8 audit, codex/audit-973-command-lifetime"
   }
 }
