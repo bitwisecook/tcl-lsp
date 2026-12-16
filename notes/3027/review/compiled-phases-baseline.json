@@ -1,0 +1,107 @@
+[
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+    "release": "8.4",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+    "release": "8.5",
+    "results": {
+      "C": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "legacy\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+    "release": "8.6",
+    "results": {
+      "C": {
+        "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {1 1 0} 0\n{} body-continue 1 canceled {0 0 0} 1\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n-unwind body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} nested-error 0 1 {1 1 0} 0\n{} nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n{} body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n{} handler-error 1 original {1 1 1} 1\n{} finally-error 1 original {0 0 0} 1\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n-unwind body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n-unwind handler-error 1 canceled {1 1 0} 1\n-unwind finally-error 1 original {0 0 0} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+    "release": "9.0",
+    "results": {
+      "C": {
+        "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {1 1 0} 0\n{} body-continue 1 canceled {0 0 0} 1\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n-unwind body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} nested-error 0 1 {1 1 0} 0\n{} nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n{} body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n{} handler-error 1 original {1 1 1} 1\n{} finally-error 1 original {0 0 0} 1\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n-unwind body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n-unwind handler-error 1 canceled {1 1 0} 1\n-unwind finally-error 1 original {0 0 0} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  {
+    "fixture": "rust/tcl-vm/tests/data/tclsh_parity/interp_cancel_compiled_phases.tcl",
+    "release": "9.1",
+    "results": {
+      "C": {
+        "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {0 0 0} 0\n{} body-continue 1 canceled {0 0 0} 0\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 canceled {0 0 0} 0\n-unwind body-continue 1 canceled {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "TclVM": {
+        "stdout": "{} nested-error 1 original {0 0 0} 0\n{} nested-break 1 canceled {1 1 0} 0\n{} body-continue 1 canceled {0 0 0} 1\n{} handler-error 1 original {1 1 0} 0\n{} finally-error 1 original {0 0 0} 0\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n-unwind body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n-unwind handler-error 1 original {1 1 0} 0\n-unwind finally-error 1 original {0 0 0} 0\n",
+        "stderr": "",
+        "status": 0
+      },
+      "standalone": {
+        "stdout": "{} nested-error 0 1 {1 1 0} 0\n{} nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n{} body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n{} handler-error 1 original {1 1 1} 1\n{} finally-error 1 original {0 0 0} 1\n-unwind nested-error 1 original {0 0 0} 0\n-unwind nested-break 1 {invoked \"break\" outside of a loop} {0 0 0} 0\n-unwind body-continue 1 {invoked \"continue\" outside of a loop} {0 0 0} 0\n-unwind handler-error 1 canceled {1 1 0} 1\n-unwind finally-error 1 original {0 0 0} 1\n",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  }
+]
