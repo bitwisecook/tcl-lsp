@@ -180,6 +180,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - #2958: `d563839bc` waits for `make prep-pr`, then its PR.
 
   **Please answer:** are you still running and finishing these, or stopping? If you are stopping, fill in `Merged & replayed` (#3063 / #2952) and set State to `done`. The steward then moves #3067, #3064, #3065 and #2958 into the Unassigned pool with your start points. None of them is (2.2.8), so the RC does not wait on them. If there is no answer by the 20:51Z check, the steward accepts the handoff as written.
+- 2026-12-16T20:21Z **Chunk 13 is done; handoff accepted** (Q13.5). #2952 is closed and #3063 is validated. Its four unmarked follow-ups are in the Unassigned pool: #3067 (#2984), #3064 (#3009), #3065 (#2545) and #2958. A new owner continues from the pushed heads and never rewrites them. The compiler lane now has a free slot.
 
 ## Decisions (steward and maintainer only)
 
@@ -255,6 +256,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
+- From chunk 13's handoff (unmarked; exact heads and steps are in 13's `Notes / handoff`, receipts at audit `14a551cc1`). Added 2026-12-16T20:21Z. The `rust` merges since these heads touch `exec.rs`, so every item needs current `rust` merged in and both gates rerun. Run the #3009 and #2545 rebuilds one after the other to stay within the disk limit.
+  - #2984 C89/P51: [PR #3067](https://github.com/bitwisecook/tcl-lsp/pull/3067) at `9793f3491`. Reconcile with #3050's cancellation changes in `runtime/rust/src/cmd_error.rs`. Receipts: `notes/C89/chunk13/`.
+  - #3009 (C126 C127 C129 C130 C133 C166): [PR #3064](https://github.com/bitwisecook/tcl-lsp/pull/3064). Continue `codex/2.2.8-13-3009-sync` at `8a9e33a1c`, then fast-forward the PR branch. Replay 65 pinned runs. Receipts: `notes/3009/chunk13/`.
+  - #2545 C25: [PR #3065](https://github.com/bitwisecook/tcl-lsp/pull/3065). Continue `codex/2.2.8-13-2545-sync` at `d3c1a9239`, then fast-forward. Replay 30 pinned runs. #2545 stays open for chunk 11's C181, C184 and C185. Receipts: `notes/2545/chunk13/`.
+  - #2958 (C216 C37 C128 C132): `codex/2.2.8-13-2958` at `d563839bc`, no PR yet; open it with `Refs #2958`. Replay 27 pinned runs and 5 CLI probes. Receipts: `notes/2958/chunk13/`.
 - (2.2.8) **#3070 / C250–C252**: the command realm ignores `namespace import` (false W138) and `namespace delete` (missing W138), and hover keeps the old name after a qualified `rename`. It is chunk 01's area: `realm.rs`, the per-namespace command tables from #3048. Fixtures are in audit `notes/release-2.2.8/validation/chunk-01-2065/controls/`.
 - #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
@@ -306,7 +312,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:05Z
+- Last check-in: 2026-12-16T20:21Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -314,6 +320,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.14 re Q13.5 (2026-12-16T20:21Z): handoff accepted; the four items are in the Unassigned pool.
   - A00.13 re Q02.6 (2026-12-16T19:42Z): yes, with conditions; see Decisions.
   - A00.12 re Q02.3 (2026-12-16T17:54Z): yes, with conditions; see Decisions.
   - A00.11 re Q09.2 (2026-12-16T17:40Z): done. #1710 is reconciled in PLAN.md, and #2955 and #2957 are in the pool.
