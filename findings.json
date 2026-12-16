@@ -555,9 +555,9 @@
   {
     "key": "C49",
     "github_issue": 2307,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Deleting a final read-modify-write changes implicit procedure result",
-    "evidence": "In the #2307 false-loop witness, adding puts [p] exposes O109 deleting the final incr and changing 1 to an empty result under all pinned Tcl releases. The original loop arity now survives. Auditing how implicit result use overlaps the #2264 role defect. A final if with literal assignments also loses both branch results. The owner needs to represent script-result observations, including across nested control flow."
+    "evidence": "Fixed by PR #3072 (merged rust 13bd4b78): O109/O126/O108 skip stores in a body's final command, nested arms included; iRule events excluded. Regression opt_keeps_the_stores_that_make_the_implicit_result (tclsh 8.4-9.1). Clean-build replay of 13bd4b78: 7 fixtures x 5 releases x 5 profiles, 175/175 match; unused and overwritten controls still eliminated (notes/2307)."
   },
   {
     "key": "P34",
