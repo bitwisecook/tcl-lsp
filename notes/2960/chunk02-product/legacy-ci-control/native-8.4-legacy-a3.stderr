@@ -1,0 +1,9 @@
+can't read "msg": no such variable
+    while executing
+"return $msg"
+    (procedure "infoErrorProc" line 6)
+    invoked from within
+"infoErrorProc "a\nb""
+    invoked from within
+"puts [infoErrorProc "a\nb"]"
+    (file "/tmp/chunk02-3075-ci-fixture.owrQyJ/legacy-a3.tcl" line 14)

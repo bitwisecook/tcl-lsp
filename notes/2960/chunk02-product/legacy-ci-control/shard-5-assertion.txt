@@ -1,0 +1,29 @@
+2026-12-16T22:31:47.7038821Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 25.02s
+2026-12-16T22:31:47.7088196Z
+2026-12-16T22:31:47.7118095Z   stderr ───
+2026-12-16T22:31:47.7147680Z
+2026-12-16T22:31:47.7178598Z     thread 'w210_shapes_the_five_fixes_left_untested' (20651) panicked at rust/tcl-cli/tests/value_transfers_cli_diag.rs:1351:13:
+2026-12-16T22:31:47.7208207Z     assertion `left == right` failed: tcl8.6: proc ldset {varList to default} {
+2026-12-16T22:31:47.7238045Z         foreach var $varList {
+2026-12-16T22:31:47.7267937Z             upvar $var variable
+2026-12-16T22:31:47.7297879Z             set variable $default
+2026-12-16T22:31:47.7327810Z         }
+2026-12-16T22:31:47.7357904Z     }
+2026-12-16T22:31:47.7387858Z     proc infoErrorProc {body} {
+2026-12-16T22:31:47.7417932Z         ldset {opts} -to {}
+2026-12-16T22:31:47.7447872Z         if {[llength $opts]} {
+2026-12-16T22:31:47.7477925Z             append msg "some text"
+2026-12-16T22:31:47.7507880Z         }
+2026-12-16T22:31:47.7537845Z         return $msg
+2026-12-16T22:31:47.7567925Z     }
+2026-12-16T22:31:47.7598020Z     puts [infoErrorProc "a\nb"]
+2026-12-16T22:31:47.7628013Z     puts [infoErrorProc {}]
+2026-12-16T22:31:47.7657715Z
+2026-12-16T22:31:47.7687934Z       left: [(12, 12)]
+2026-12-16T22:31:47.7717966Z      right: []
+2026-12-16T22:31:47.7732063Z     stack backtrace:
+2026-12-16T22:31:47.7777958Z        0: __rustc::rust_begin_unwind
+2026-12-16T22:31:47.7808192Z                  at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+2026-12-16T22:31:47.7821545Z        1: core::panicking::panic_fmt
+2026-12-16T22:31:47.7868376Z                  at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+2026-12-16T22:31:47.7869512Z        2: core::panicking::assert_failed_inner

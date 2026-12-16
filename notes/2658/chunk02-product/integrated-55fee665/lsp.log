@@ -1,0 +1,4 @@
+running 2 tests
+test diagnostics::same_frame_alias_word_order_end_to_end_2658 ... ok
+test diagnostics::computed_trace_subcommands_guard_same_frame_alias_proof_2658 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1880 filtered out; finished in 2.93s

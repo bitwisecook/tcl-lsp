@@ -1,0 +1,11 @@
+running 8 tests
+test w210_carries_the_existence_guard_into_a_frozen_loop_2954 ... ok
+test w210_distinguishes_an_existence_query_in_a_frozen_loop_2954 ... ok
+test w210_checks_the_read_at_its_place_in_substitution_order_2954 has been running for over 60 seconds
+test w210_distinguishes_an_existence_query_inside_nested_words_2954 ... ok
+test w210_checks_the_read_at_its_place_in_substitution_order_2954 ... ok
+test w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954 ... ok
+test w210_keeps_eager_reads_when_script_dispatch_is_uncertain_2954 ... ok
+test w210_ignores_the_library_role_for_a_namespace_local_parray_2954 ... ok
+test w210_uses_the_resolved_command_for_name_roles_2954 ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 132.76s
