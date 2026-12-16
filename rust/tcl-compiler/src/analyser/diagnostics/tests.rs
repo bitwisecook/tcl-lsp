@@ -11945,7 +11945,12 @@ fn w123_fires_at_a_vacated_absolute_name_issue_973() {
         .map(|d| d.span.start())
         .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
         .collect();
-    assert_eq!(lines, vec![5, 7, 10], "vacated absolute names: {:?}", r.diagnostics);
+    assert_eq!(
+        lines,
+        vec![5, 7, 10],
+        "vacated absolute names: {:?}",
+        r.diagnostics
+    );
 }
 
 #[test]

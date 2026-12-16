@@ -1242,11 +1242,15 @@ impl Analyser {
             return BindingKnowledge::Unknown;
         }
         let tail = tcl_syntax::naming::key_tail(name);
-        let retired_before_call = self.result.retired_commands.get(name).is_some_and(|offsets| {
-            offsets
-                .iter()
-                .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
-        });
+        let retired_before_call = self
+            .result
+            .retired_commands
+            .get(name)
+            .is_some_and(|offsets| {
+                offsets
+                    .iter()
+                    .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+            });
         let opaque = !retired_before_call
             || self.offset_is_inside_definition_body(call_off)
             || known.stub_names.contains(name)
