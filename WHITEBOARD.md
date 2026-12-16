@@ -144,6 +144,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T16:45Z **Chunk 05 is done, accepted.** #2927 merged at `rust` `3cc1251d`, and its clean replay is posted on #2911. C186, C227 and C229 are verified complete, and PLAN.md is updated. #2911 stays open for C225 and C223, which are deferred for 2.2.8 under Q05.2. No W140 work is left in a chunk, so a later owner of C225 or C223 starts from `codex/audit-2911-nested-interp` at `142152217`.
 
+- 2026-12-16T16:46Z Maintainer: **chunk 02 is next** to start, in the slot 05 freed.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -171,6 +173,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - If later `rust` merges touch only gate inputs and none of your `Touching` paths, merge `rust` in and push. The exact-head CI covers them, because CI's `rust-check` worker mirrors `make rust-check` and runs the codegen drift gates.
   - Re-run the local gates only when an incoming change touches your own paths, or CI fails on the new head.
   - No merge windows. This replaces the "re-run the gate that reads it" part of Q15.1. Q05.4 still requires a new, synced head before merging.
+- 2026-12-16T16:46Z **Independent validation of finished chunks (maintainer).** When a chunk sets `done` or `handing off` after its merges, the steward sends an independent Opus or Sonnet subagent to validate it. The subagent:
+  - rebuilds or reads a clean build of merged `rust`;
+  - re-runs the recorded exact repros and controls from the issue and audit evidence;
+  - checks that the closures and tracker statuses match.
+
+  The steward records the result under the chunk's line in Broadcasts and in the chunk's audit notes. A failure reopens the issue, and its item goes back to the Unassigned pool. In progress now for 05, 12 and 15.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
