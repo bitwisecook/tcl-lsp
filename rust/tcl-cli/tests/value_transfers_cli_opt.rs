@@ -160,6 +160,90 @@ fn computed_key_updates_observe_stores_and_can_create_arrays() {
     );
 }
 
+/// #2263: a nested `[unset x]`, in whatever word it stands, ends the value
+/// `x` held, so `tcl opt` forwards no read past it and decides no `info
+/// exists` from the store before it. tclsh 8.4 to 9.1 print an empty line for
+/// the issue's program and then raise `can't read "x"`, where the rewrite had
+/// printed `1`. An `unset` that a `catch` or a short circuit skips, and the
+/// `array unset` and `dict unset` writes, keep what the original prints.
+#[test]
+fn opt_forwards_no_value_past_a_nested_unset() {
+    let source = "proc p {} {\n    set x 1\n    puts [unset x]\n    puts $x\n}\np\n";
+    let hosts = [
+        (source, "puts $x"),
+        (
+            "proc p {} {set x 1; set r [unset x]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; if {[unset x] eq \"\"} {puts $x}}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; foreach i [unset x] {}; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; set y [expr {[unset x] eq \"\"}]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; puts [unset -nocomplain x]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; switch [unset x] {default {}}; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; puts [string length [unset x]]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; puts [unset x] $x}\np\n",
+            "[unset x] $x",
+        ),
+        ("set x 1\nputs [unset x]\nputs $x\n", "puts $x"),
+        (
+            "proc p {} {puts [unset ::g]}\nset g 1\np\nputs $g\n",
+            "puts $g",
+        ),
+    ];
+    let existence = [
+        "proc p {} {set x 1; puts [unset x]; if {[info exists x]} {puts yes} else {puts no}}\np\n",
+        "proc p {} {set x 1; set r [unset x]; if {[info exists x]} {puts yes} else {puts no}}\np\n",
+    ];
+    let controls = [
+        "proc p {} {set x 1; puts [unset x]; set rc [catch {set x} m]; puts [list $rc $m]}\np\n",
+        "proc p {} {set x 1; puts [catch {error stop; unset x}]; puts $x}\np\n",
+        "proc p {} {set x 1; puts [expr {0 && [unset x]}]; puts $x}\np\n",
+        "proc p {} {set a(k) 1; puts [array unset a]; puts [info exists a(k)]}\np\n",
+        "proc p {} {set d {k 1 j 2}; puts [dict unset d k]; puts $d}\np\n",
+    ];
+    for (program, read) in hosts {
+        let optimised = statements_of(&opt_under(program, "8.6"));
+        assert!(optimised.contains(read), "{program}---\n{optimised}");
+    }
+    for program in existence {
+        let optimised = statements_of(&opt_under(program, "8.6"));
+        assert!(
+            !optimised.contains("puts yes\n"),
+            "{program}---\n{optimised}"
+        );
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, source),
+            Some((false, "\n".to_owned())),
+            "tclsh{series}"
+        );
+        let programs = hosts.iter().map(|(program, _)| *program);
+        for program in programs.chain(existence).chain(controls) {
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+    }
+}
+
 /// `(name, program, prefix run first, printed, store that keeps its place)`;
 /// `None` where the store must still sink.
 const SINK_CASES: [(&str, &str, &str, &str, Option<&str>); 11] = [
