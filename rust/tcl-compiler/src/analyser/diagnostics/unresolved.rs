@@ -1155,7 +1155,7 @@ impl Analyser {
         // abstention); `$`-interpolated / `[…]`-substituted heads are
         // W307 / W308's domain — neither is provable here.
         if name.contains("::") || name.starts_with('$') || name.starts_with('[') {
-            return BindingKnowledge::Unknown;
+            return self.vacated_absolute_command_knowledge(known, name, range.start());
         }
         if let Some(knowledge) =
             self.live_user_definition_knowledge(known, name, range.start(), None)
@@ -1223,6 +1223,50 @@ impl Analyser {
         }
         // No path resolves the head: proved absent — W123's verdict.
         BindingKnowledge::Absent
+    }
+
+    /// An absolute head `::ns::name` called at load level after an
+    /// unconditional deletion or rename of that exact name: the call
+    /// reaches it only through a definition, alias or rename target
+    /// re-established in between. tclsh 8.4.20 to 9.1.0 raise `invalid
+    /// command name` at `rename ::saved ::current; ::saved` and at
+    /// `rename ::Sample {}; ::Sample new` before the class is recreated
+    /// (#973). Any other qualified head stays unknown.
+    fn vacated_absolute_command_knowledge(
+        &self,
+        known: &KnownNameTiers,
+        name: &str,
+        call_off: u32,
+    ) -> BindingKnowledge {
+        if !name.starts_with("::") {
+            return BindingKnowledge::Unknown;
+        }
+        let tail = tcl_syntax::naming::key_tail(name);
+        let retired_before_call = self.result.retired_commands.get(name).is_some_and(|offsets| {
+            offsets
+                .iter()
+                .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+        });
+        let opaque = !retired_before_call
+            || self.offset_is_inside_definition_body(call_off)
+            || known.stub_names.contains(name)
+            || known.ensemble_cmds.contains(name)
+            || self.extra_commands.contains(name)
+            || self.result.created_instance_commands.contains(name)
+            || self
+                .result
+                .unknown_proc_info
+                .as_ref()
+                .is_some_and(|info| info.dispatch_targets.contains(name))
+            || known
+                .import_pattern_tails
+                .iter()
+                .any(|pattern| tcl_syntax::glob::string_match(pattern, tail));
+        if opaque {
+            return BindingKnowledge::Unknown;
+        }
+        self.live_user_definition_knowledge(known, tail, call_off, Some(&[name.to_owned()]))
+            .unwrap_or(BindingKnowledge::Absent)
     }
 
     /// Whether the global procedure or class `absolute` is live for a call

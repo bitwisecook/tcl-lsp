@@ -140,3 +140,38 @@ fn rename_chain_keeps_live_targets_and_rejects_old_slots_issue_973() {
         );
     }
 }
+
+#[test]
+fn vacated_absolute_names_are_unknown_until_recreated_issue_973() {
+    let src = "proc helper {value} {return $value}\n\
+               rename ::helper ::saved\n\
+               puts [::saved before]\n\
+               rename ::saved ::current\n\
+               puts [::current moved]\n\
+               puts [catch {::saved gone}]\n\
+               rename ::current {}\n\
+               puts [catch {::current retired}]\n\
+               oo::class create ::Sample {}\n\
+               rename ::Sample {}\n\
+               puts [catch {::Sample new}]\n\
+               oo::class create ::Sample {}\n\
+               puts [::Sample new]\n";
+    let (mut lsp, uri, diags) = settled(src);
+    assert_eq!(
+        w123_lines(&diags),
+        vec![5, 7, 10],
+        "the vacated slots and the class gap are unknown: {diags:?}"
+    );
+    for (line, col) in [(5, 16), (7, 16), (10, 16)] {
+        assert!(
+            locations(&lsp.definition(&uri, line, col)).is_empty(),
+            "the vacated name at line {line} has no definition"
+        );
+    }
+    let live = locations(&lsp.definition(&uri, 12, 9));
+    assert_eq!(
+        live.first().map(|loc| loc.range["start"]["line"].clone()),
+        Some(Value::from(11)),
+        "the recreated class is the target: {live:?}"
+    );
+}

@@ -11925,6 +11925,30 @@ fn w123_fires_between_a_deletion_and_a_later_recreation_issue_973() {
 }
 
 #[test]
+fn w123_fires_at_a_vacated_absolute_name_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 catch `invalid command name` at both vacated
+    // slots and at `::Sample new` before the class is recreated; the live
+    // calls, the recreated `::Sample` and `::again` run, and the
+    // never-retired `::ns::other` stays unproven.
+    let src = "proc helper {v} {return $v}\nrename ::helper ::saved\nputs [::saved a]\n\
+               rename ::saved ::current\nputs [::current b]\nputs [catch {::saved c}]\n\
+               rename ::current {}\nputs [catch {::current d}]\n\
+               oo::class create ::Sample {}\nrename ::Sample {}\nputs [catch {::Sample new}]\n\
+               oo::class create ::Sample {}\n::Sample new\n::ns::other\n\
+               proc ::again {} {}\nrename ::again {}\nproc ::again {} {}\n::again\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    let lines: Vec<u32> = r
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| d.span.start())
+        .map(|at| u32::try_from(src[..at as usize].matches('\n').count()).unwrap())
+        .collect();
+    assert_eq!(lines, vec![5, 7, 10], "vacated absolute names: {:?}", r.diagnostics);
+}
+
+#[test]
 fn analyse_no_w123_for_qualified_command_name() {
     // Qualified names (``a::b``) skip W123 — defer to
     // per-namespace logic.

@@ -131,7 +131,10 @@ not whether the branch is taken: `if {1} { rename Dog {} }` behaves the same.
 
 A name vacated by a `rename` is still flagged even though the command survives
 under its new name. `rename Dog Cat` moves the class to `Cat`; `Dog new`
-afterwards fails with `invalid command name "Dog"`.
+afterwards fails with `invalid command name "Dog"`. The same holds when the
+name is written absolutely: after `rename ::Dog {}`, `::Dog new` is flagged
+until a later `oo::class create ::Dog` recreates it. Other qualified names
+(`ns::cmd`) are not checked.
 
 A procedure that a factory call creates from a `subst -nocommands` template is
 known once that call has run (#2143):

@@ -109,12 +109,15 @@ Static analysis keeps every load-level retirement of a name in source order
 {}`, and a destroying `interp alias {} NAME {}`). A top-level call is live
 only when the name's establishing fact lies between the latest retirement
 before the call and the call itself, so a call in the gap before a later
-recreation is unresolved (W123). The rename/alias chase
+recreation is unresolved (W123). An absolute head (`::saved`, `::Sample`)
+is judged the same way once a load-level retirement of that exact name
+precedes the call; any other qualified head stays unknown. The rename/alias chase
 (`analyser::indirection::walk`) stops at a slot emptied after its binding.
 The workspace index retires a `rename`/alias link after its own offset in the
 same document, and its cross-file W123 settlement counts only other
 documents' definitions, because the analyser has already placed the
-document's own at the call (#973).
+document's own at the call. Go-to-definition at such a retired call answers
+none of the document's own declarations, whichever tier asks (#973).
 
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
