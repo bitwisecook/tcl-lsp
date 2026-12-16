@@ -480,26 +480,14 @@ pub fn compare<O: ValueOps>(
         }
     }
 
-    let key = |ops: &mut O, value: &O::Value| {
-        let text = ops.as_text(value);
-        let mut chars: Vec<u32> = text.codepoints().collect();
-        if nocase {
-            chars = chars
-                .into_iter()
-                .flat_map(|point| {
-                    char::from_u32(point).map_or_else(
-                        || vec![point],
-                        |ch| ch.to_lowercase().map(u32::from).collect(),
-                    )
-                })
-                .collect();
-        }
-        if let Some(n) = length {
-            chars.truncate(n);
-        }
-        chars
+    let ordering = if length == Some(0) {
+        core::cmp::Ordering::Equal
+    } else {
+        let model = ops.string_character_model();
+        let left = ops.as_text(&args[i]);
+        let right = ops.as_text(&args[i + 1]);
+        compare_text(&left, &right, model, nocase, length)
     };
-    let ordering = key(ops, &args[i]).cmp(&key(ops, &args[i + 1]));
     Ok(match mode {
         CompareMode::Equal => ops.new_bool(ordering.is_eq()),
         CompareMode::Compare => ops.new_int(match ordering {
@@ -508,6 +496,35 @@ pub fn compare<O: ValueOps>(
             core::cmp::Ordering::Greater => 1,
         }),
     })
+}
+
+/// Compare text in the release's addressed units, optionally limited to a
+/// prefix. Case-insensitive comparison uses one simple mapping per unit.
+#[must_use]
+pub fn compare_text(
+    left: &TclText,
+    right: &TclText,
+    model: StringCharacterModel,
+    nocase: bool,
+    length: Option<usize>,
+) -> core::cmp::Ordering {
+    let limit = length.unwrap_or(usize::MAX);
+    if !nocase && left.as_bytes().is_ascii() && right.as_bytes().is_ascii() {
+        let left = left.as_bytes();
+        let right = right.as_bytes();
+        return left[..left.len().min(limit)].cmp(&right[..right.len().min(limit)]);
+    }
+    let fold = |unit| {
+        if nocase {
+            char::from_u32(unit).map_or(unit, |c| u32::from(simple_lower_mapping(c)))
+        } else {
+            unit
+        }
+    };
+    left.indexed_units(model)
+        .take(limit)
+        .map(fold)
+        .cmp(right.indexed_units(model).take(limit).map(fold))
 }
 
 /// Which case conversion [`case_convert`] performs.
@@ -606,7 +623,7 @@ fn fit(orig: char, mapped: char) -> char {
 /// expansion alone is wrong for it.
 fn simple(c: char, mut full: impl Iterator<Item = char>) -> char {
     match (full.next(), full.next()) {
-        (Some(m), None) => fit(c, m),
+        (Some(m), None) => m,
         _ => c,
     }
 }
@@ -629,16 +646,17 @@ const fn simple_lower_exception(c: char) -> Option<char> {
 /// `Tcl_UniCharToUpper` — the simple uppercase mapping of one character.
 #[must_use]
 pub fn simple_upper(c: char) -> char {
-    simple(c, c.to_uppercase())
+    fit(c, simple(c, c.to_uppercase()))
 }
 
 /// `Tcl_UniCharToLower` — the simple lowercase mapping of one character.
 #[must_use]
 pub fn simple_lower(c: char) -> char {
-    if let Some(m) = simple_lower_exception(c) {
-        return fit(c, m);
-    }
-    simple(c, c.to_lowercase())
+    fit(c, simple_lower_mapping(c))
+}
+
+fn simple_lower_mapping(c: char) -> char {
+    simple_lower_exception(c).unwrap_or_else(|| simple(c, c.to_lowercase()))
 }
 
 /// The character at byte offset `i` of `bytes`, with its encoded length — one
