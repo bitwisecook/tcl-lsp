@@ -41,3 +41,5 @@ A new detached worktree at the merge SHA built both products using `cargo build 
 The fresh report contained the outside index fingerprint in metadata, the unmodified Tcl source, one workspace node and the `external.tcl` target relative to the index. `tcl report --replay` returned exit 0 and `no differences`. Replacing the index mapping with `alternate/external.tcl` returned exit 1 and reported the changed index-relative target. On the original fixture, Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 each printed `loaded`, wrote no stderr and exited 0.
 
 [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2593#issuecomment-7775300455)
+
+The same fresh privacy replay also passed on a new build of `80e36c3f8cf1fddb5890fe23d616850776141999` after the #3052 editor test isolation merge. Both replay exit statuses and the five pinned Tcl controls matched the original merged verification.

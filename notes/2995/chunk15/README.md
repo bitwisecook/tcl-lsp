@@ -30,3 +30,15 @@ The full SpecTcl library test repeated with eight threads and passed all 259 tes
 `make rust-check` exited 0 on `30bba44dd`. The real VS Code 1.151.0 export control passed again with that exact editor source and the fresh CLI and server from C86 head `4543c8ac`. `tcl_probe.py diag --require-fresh --show-suppressed` confirmed the CLI was current. The caller config, default optimiser stdout and stderr, caches and state passed the external checks. Both branches share Rust base `32922c361`. The editor branch adds TypeScript tests and runner changes, and the C86 native change is limited to issue-report metadata. The current `make prep-pr` run uses `CARGO_PROFILE_TEST_DEBUG=0` to fit the Cloud disk.
 
 [PR #3052](https://github.com/bitwisecook/tcl-lsp/pull/3052) is open at `30bba44dd`. The current `make prep-pr` run exited 0 with test debuginfo disabled. The exact-head CLI and server then exercised the native VS Code export test successfully. `tcl_probe.py diag --require-fresh --show-suppressed` reported a current CLI from the same checkout. The caller config, default optimiser stdout and stderr, caches and state passed the external checks. The original fixture and both optimiser outputs printed `shadowed` with empty stderr and exit 0 on all five pinned Tcl releases.
+
+## Merged replay
+
+#3052 merged into `rust` as `80e36c3f8cf1fddb5890fe23d616850776141999`. Both local gates and all eight required CI checks passed at its exact PR head `30bba44dd`. The independent automated review had zero findings and zero inline threads. The local `make prep-pr` run disabled test debuginfo to fit the Cloud disk.
+
+A new detached worktree at the merge SHA built both products using `cargo build --locked -p tcl-cli -p tcl-lsp-server` with its own target directory. The CLI identified itself as `2.2.7-193+g80e36c3f`. `tcl_probe.py diag --require-fresh --show-suppressed` verified the binary.
+
+The native VS Code 1.151.0 single-folder export witness passed. It wrote the private run's configuration, and the disposable caller's `config.ini` bytes and unqualified `tcl opt` stdout and stderr were identical before and after the test. The caller cache, index and state paths received no files. The native multi-folder suite passed 14/14 and its caller Tcl config, cache, index and state paths also received no files. Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 each printed `shadowed`, wrote no stderr and exited 0 on the original witness and both optimiser outputs.
+
+`cargo test --locked -p tcl-spectcl --lib` passed 259/259 on the merge. It included `a_pack_loading_test_leaves_no_cache_or_scratch_behind` for C17 and `evaluated_rows_replay_templated_packs_and_respect_trust` for C139/C191. The CLI child-cache protection from #2830 also passed on the earlier merged baseline.
+
+[GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2995#issuecomment-7776043607)
