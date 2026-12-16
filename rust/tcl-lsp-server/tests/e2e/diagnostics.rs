@@ -6511,6 +6511,27 @@ fn loop_selected_caller_writes_match_the_actual_list_end_to_end_2960() {
     );
 }
 
+#[test]
+fn same_frame_alias_word_order_end_to_end_2658() {
+    let source = |words| {
+        format!("proc p {{}} {{\n    upvar 0 target alias\n    puts [list {words}]\n}}\np\n")
+    };
+    let mut lsp = Lsp::tcl();
+    let safe = source("[set alias 7] $target");
+    let diags = lsp.open_ready(&unique_uri("tcl"), &safe);
+    assert!(!has_code(&diags, "W210"), "{:?}", codes(&diags));
+    let reverse = source("$target [set alias 7]");
+    let diags = lsp.open_ready(&unique_uri("tcl"), &reverse);
+    assert_eq!(on_line(&diags, "W210"), BTreeSet::from([2]));
+
+    let imported = format!(
+        "namespace eval replacement {{proc set {{args}} {{return ignored}}; namespace export set}}\n\
+         namespace import -force ::replacement::set\n{safe}"
+    );
+    let diags = lsp.open_ready(&unique_uri("tcl"), &imported);
+    assert!(on_line(&diags, "W210").contains(&4), "{:?}", codes(&diags));
+}
+
 /// A helper whose caller-frame script spells the one name it writes
 /// (`uplevel 1 [list set from 1]`) may set `from` in its caller and nothing
 /// else, so a read of a name nobody sets after the call is still one before

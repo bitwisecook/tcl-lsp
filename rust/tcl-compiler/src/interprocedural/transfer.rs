@@ -362,6 +362,7 @@ impl<'a> ModuleProcedures<'a> {
             .get(procedure)
             .is_some_and(|p| p.execution_namespace == "::")
             && !self.mutations.has_dynamic_mutation()
+            && !self.mutations.changes_command_resolution()
             && !self.mutations.alias_write_may_be_traced())
         .then_some(self.mutations)
     }
