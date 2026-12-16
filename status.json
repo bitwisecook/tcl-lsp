@@ -2118,7 +2118,7 @@
   },
   "2999": {
     "status": "investigating",
-    "note": "C35, C156 and the scalar-versus-counted float field repro are collected in [the binary controls](notes/2999/README.md)."
+    "note": "C35, C156 and the scalar-versus-counted float field repro are collected in [the binary controls](notes/2999/README.md). Chunk 12 reproduced both products on fresh `32922c361` across seven C Tcl builds. [Current baseline](notes/2999/chunk-12/README.md). C35 still differs on Tcl 8.4/8.5, the single-precision tie stays finite on every reference, and the uncounted double field still reads its argument as a list."
   },
   "3000": {
     "status": "investigating",
