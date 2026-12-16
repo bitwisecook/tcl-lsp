@@ -292,6 +292,13 @@ abstains. `tailcall` (arg 0) and `coroutine` (arg 1) are declared
 `-subcommands` names are recorded as references resolved in the ensemble's
 namespace, with dynamic elements skipped.
 
+For W001, the ensemble configure handler also records literal keys contributed
+by a registry-resolved dictionary replacement during a straight-line load
+script. The analyser reads these keys at each subsequent dispatch. Reading
+the map leaves the evidence in force. A later unconditional assignment
+expires it, so a saved map restoration falls back to the release-specific
+registry signature.
+
 ### 3.5 Nested definitions and body namespaces
 
 `Analyser::command_resolution_namespace`, built on the shared

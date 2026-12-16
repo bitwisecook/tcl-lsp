@@ -83,6 +83,8 @@ pub struct AnalyserSnapshot {
     pub command_aliases: HashMap<String, (String, Vec<String>)>,
     /// Static renames: ``new_qname -> old_qname``.
     pub renamed_commands: HashMap<String, String>,
+    /// Known additions in the currently assigned load-time ensemble maps.
+    ensemble_overlay_keys: HashMap<String, HashSet<String>>,
     /// Per-scope const-string tracker.
     pub const_strings: HashMap<Vec<usize>, HashMap<String, (String, Span)>>,
     /// Per-scope set of const-string names whose current value was written
@@ -152,6 +154,7 @@ impl Analyser {
             irules_debug_gate_depth: self.irules_debug_gate_depth,
             command_aliases: self.command_aliases.clone(),
             renamed_commands: self.renamed_commands.clone(),
+            ensemble_overlay_keys: self.ensemble_overlay_keys.clone(),
             const_strings: self.const_strings.clone(),
             nondominating_consts: self.nondominating_consts.clone(),
             regex_vars: self.regex_vars.clone(),
@@ -191,6 +194,7 @@ impl Analyser {
         self.irules_debug_gate_depth = snap.irules_debug_gate_depth;
         self.command_aliases = snap.command_aliases;
         self.renamed_commands = snap.renamed_commands;
+        self.ensemble_overlay_keys = snap.ensemble_overlay_keys;
         self.const_strings = snap.const_strings;
         self.nondominating_consts = snap.nondominating_consts;
         self.regex_vars = snap.regex_vars;

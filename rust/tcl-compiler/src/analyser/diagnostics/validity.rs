@@ -1927,8 +1927,9 @@ impl Analyser {
         subcommand_name: &str,
         scope_path: &[usize],
     ) -> bool {
-        let use_overlay =
-            !self.ensemble_overlay_keys.is_empty() && !self.scope_path_in_proc_body(scope_path);
+        let use_overlay = !self.ensemble_overlay_keys.is_empty()
+            && !self.scope_path_in_proc_body(scope_path)
+            && self.interp_path_stack.is_empty();
         if self.result.ensemble_subcommand_targets.is_empty() && !use_overlay {
             return false;
         }

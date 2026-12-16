@@ -4191,8 +4191,8 @@ impl Analyser {
     /// Dispatched via
     /// [`tcl_registry::hooks::AnalyserHookId::NamespaceEnsemble`]
     /// (stamped on `namespace`'s `ensemble` subcommand); `args[0]` is
-    /// still the subcommand word, and only the `create` form (checked
-    /// on `args[1]`) mutates anything.
+    /// still the subcommand word. The operation at `args[1]` distinguishes
+    /// creation from configuration of an existing ensemble.
     pub(super) fn handle_namespace_ensemble(
         &mut self,
         args: &[String],
@@ -4222,25 +4222,23 @@ impl Analyser {
         let ns = self.command_resolution_namespace(scope_path);
         let ns_prefix = ns.trim_start_matches(':').to_owned();
 
-        let option_start = if is_create { 2 } else { 3 };
-        let (opts, opt_tokens, configure_target) = if is_create {
+        let (option_start, configure_target) = if is_create {
             if !ns.is_empty() && ns != "::" {
                 self.ensemble_namespaces.insert(ns.clone());
             }
-            (&args[2..], arg_tokens.get(2..).unwrap_or(&[]), None)
+            (2, None)
         } else {
             let Some(name) = args.get(2) else { return };
             if crate::naming::is_dynamic_word(name) {
                 return;
             }
             let target = self.resolve_command_qualified_name(name, scope_path);
-            (
-                args.get(3..).unwrap_or(&[]),
-                arg_tokens.get(3..).unwrap_or(&[]),
-                Some(target),
-            )
+            (3, Some(target))
         };
 
+        let opts = &args[option_start..];
+        let opt_tokens = arg_tokens.get(option_start..).unwrap_or_default();
+        let unexpanded = !expanded_words.iter().any(|&word| word);
         let explicit_command = is_create
             .then(|| Self::ensemble_create_command_option(opts, &ns_prefix))
             .flatten();
@@ -4290,20 +4288,14 @@ impl Analyser {
                 "-map" => {
                     if let Some((value, tok)) = value.zip(value_tok) {
                         explicit_table = true;
-                        if let Some(key) = ensemble_key.as_deref()
-                            && !expanded_words.iter().any(|&word| word)
-                        {
-                            let single = single_words.get(option_start + i + 1) == Some(&true);
-                            self.record_ensemble_overlay(key, single.then_some(tok), scope_path);
-                        }
-                        if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
-                            self.record_ensemble_map_targets(
-                                &text,
-                                text_tok,
-                                scope_path,
-                                ensemble_key.as_deref(),
-                            );
-                        }
+                        let single = single_words.get(option_start + i + 1) == Some(&true);
+                        self.record_ensemble_map_option(
+                            value,
+                            tok,
+                            unexpanded.then_some(single),
+                            scope_path,
+                            ensemble_key.as_deref(),
+                        );
                     }
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
@@ -4329,6 +4321,22 @@ impl Analyser {
         if let Some(key) = ensemble_key {
             let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
             self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
+        }
+    }
+
+    fn record_ensemble_map_option(
+        &mut self,
+        value: &str,
+        tok: Token,
+        single_unexpanded_value: Option<bool>,
+        scope_path: &[usize],
+        ensemble_key: Option<&str>,
+    ) {
+        if let Some((key, single)) = ensemble_key.zip(single_unexpanded_value) {
+            self.record_ensemble_overlay(key, single.then_some(tok), scope_path);
+        }
+        if let Some((text, text_tok)) = self.ensemble_list_literal(value, tok) {
+            self.record_ensemble_map_targets(&text, text_tok, scope_path, ensemble_key);
         }
     }
 
@@ -4456,6 +4464,7 @@ impl Analyser {
         if self.conditional_depth != 0
             || self.control_flow_body_depth != 0
             || self.scope_path_in_proc_body(scope_path)
+            || !self.interp_path_stack.is_empty()
         {
             return;
         }
@@ -4465,12 +4474,17 @@ impl Analyser {
         else {
             return;
         };
+        let config = self.lexer_config();
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
         let keys = (first..segment.args().len())
             .step_by(2)
             .map(|index| {
                 let (sub, _) = literal_ensemble_operand(&segment, index)?;
                 let (target, _) = literal_ensemble_operand(&segment, index + 1)?;
-                (!target.is_empty()).then(|| sub.to_owned())
+                rules
+                    .split_list(target)
+                    .is_ok_and(|words| !words.is_empty())
+                    .then(|| sub.to_owned())
             })
             .collect::<Option<std::collections::HashSet<_>>>();
         if let Some(keys) = keys {

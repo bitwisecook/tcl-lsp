@@ -3813,6 +3813,7 @@ impl Analyser {
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.ensemble_overlay_keys.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
