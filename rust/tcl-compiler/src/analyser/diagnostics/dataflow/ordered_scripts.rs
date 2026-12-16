@@ -101,6 +101,11 @@ enum CaseScript<'a> {
     Text(&'a str, u32),
 }
 
+enum CaseSelection {
+    Body(usize),
+    NoBody,
+}
+
 impl Reads<'_> {
     fn at(&self, facts: &Facts, name: &str) -> Existence {
         if let Some(&fact) = facts.places.get(name) {
@@ -527,7 +532,6 @@ impl Reads<'_> {
         flow: &mut Flow,
         depth: u32,
     ) -> Option<()> {
-        use crate::ir::Provenance;
         use crate::value_transfer::{WordForm, literal_selection, literal_selection_with_list};
 
         let facts = flow.normal.as_ref()?;
@@ -543,18 +547,7 @@ impl Reads<'_> {
                 let Some(value) = word_values.literal_at(index) else {
                     return ("", WordForm::Unproven);
                 };
-                let form = match word {
-                    WordExpr::Literal { source, .. } if source.provenance == Provenance::Source => {
-                        WordForm::Bare
-                    }
-                    WordExpr::BracedLiteral { source, .. }
-                        if source.provenance == Provenance::Source =>
-                    {
-                        WordForm::Braced
-                    }
-                    _ => WordForm::Unproven,
-                };
-                (value, form)
+                (value, case_word_form(word))
             })
             .collect();
         let writes = self.registry.variable_write_projection(call.words);
@@ -663,10 +656,12 @@ impl Reads<'_> {
         flow: &mut Flow,
         depth: u32,
     ) {
-        if let Some(body) =
+        if let Some(selected) =
             selection.and_then(|selection| selected_case_body(selection, scripts.len()))
         {
-            if let Some(script) = body.and_then(|index| scripts.get(index)?.as_ref()) {
+            if let CaseSelection::Body(index) = selected
+                && let Some(Some(script)) = scripts.get(index)
+            {
                 self.case_script(script, flow, depth);
             }
             return;
@@ -1084,15 +1079,30 @@ impl Reads<'_> {
     }
 }
 
+fn case_word_form(word: &WordExpr) -> crate::value_transfer::WordForm {
+    use crate::ir::Provenance;
+    use crate::value_transfer::WordForm;
+
+    match word {
+        WordExpr::Literal { source, .. } if source.provenance == Provenance::Source => {
+            WordForm::Bare
+        }
+        WordExpr::BracedLiteral { source, .. } if source.provenance == Provenance::Source => {
+            WordForm::Braced
+        }
+        _ => WordForm::Unproven,
+    }
+}
+
 fn selected_case_body(
     selection: &crate::value_transfer::LiteralSelection,
     clauses: usize,
-) -> Option<Option<usize>> {
+) -> Option<CaseSelection> {
     let [body] = selection.fact.bodies.as_slice() else {
         return None;
     };
     (selection.clauses == clauses && selection.fact.writes.iter().all(Vec::is_empty))
-        .then_some(*body)
+        .then(|| body.map_or(CaseSelection::NoBody, CaseSelection::Body))
 }
 
 fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
