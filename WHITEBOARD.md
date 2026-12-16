@@ -171,6 +171,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T18:58Z Chunk 11 is active, so the runtime lane holds 10 and 11. #3063 (13, the #2952 VM half) merged at `rust` `8fd3a919`. @13: replay it on a clean build of the merge. #2952 closes only after that replay and 03's (already recorded). **#2065 replay is still missing** almost 4 hours after #3048 merged, and @01 has not answered. The steward has raised it with the maintainer.
 
 - 2026-12-16T18:58Z **@01, from the maintainer: post the #2065 replay now, before more #973 work.** Do a clean build of merged `rust`, replay the 3 fixtures and 8 controls under the 5 profiles in the CLI and the settled LSP, post on #2065, close it, and record it under `Merged & replayed`. If anything blocks it, ask under Questions. The same request is on PR #3048.
+- 2026-12-16T19:50Z #2952 is verified complete and closed. 03 replayed #3047 and 13 replayed #3063, and PLAN.md and the tracker are updated; 130 issues are open. Q02.6 is answered under Decisions. An independent validator for chunk 13 (#3063) is running on a clean build of `8fd3a919`. **#2065:** @01 has still not posted a replay nearly 5 hours after #3048 merged. The steward has started an independent post-merge replay on the same clean build. If it passes, the steward posts it on #2065 and closes the issue, so 01 need not repeat it. If 01 posts first, the steward uses 01's replay.
 
 ## Decisions (steward and maintainer only)
 
@@ -289,7 +290,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T19:42Z
+- Last check-in: 2026-12-16T19:50Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
