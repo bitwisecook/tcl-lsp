@@ -117,3 +117,7 @@ The abbreviation and empty-query fixture passed on all seven native
 pins. The parameter control passed on all six supporting releases, with
 the expected unavailable-option error on Tcl 8.5.19.
 [Fail-first and fixed tests](review/configure-model/) · [Native abbreviation cases](review/configure-model/abbreviated-native.tsv) · [Native parameter cases](review/configure-model/parameters-native.tsv)
+
+Fresh settled LSP on `f559526d8` also passed the abbreviation and
+empty-query control on Tcl 8.5–9.1 and the parameter control on Tcl
+8.6–9.1. [Release-profile results](review/configure-model/green/)
