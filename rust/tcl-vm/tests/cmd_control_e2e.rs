@@ -51,7 +51,9 @@ use tcl_compiler::compile_service::BytecodeCompileService;
 // would test bytecode the VM never actually runs.
 use tcl_compiler::lowering::lower_to_ir_for_bytecode as lower_to_ir;
 use tcl_registry::CommandRegistry;
-use tcl_runtime_api::{CompileError, CompileService, ScriptCommandPlan};
+use tcl_runtime_api::{
+    CompileError, CompileService, ProcedureCompileTarget, ProcedureDispatch, ScriptCommandPlan,
+};
 use tcl_vm::Vm;
 
 /// A `Write` sink backed by a shared buffer the test can read afterwards.
@@ -114,6 +116,16 @@ impl CompileService for PlainRuntimeCompiler {
         profile: &'static tcl_dialect::DialectProfile,
     ) -> ScriptCommandPlan {
         self.0.script_command_plan_for_profile(src, profile)
+    }
+
+    fn compile_procedure_for_profile(
+        &self,
+        target: ProcedureCompileTarget<'_>,
+        profile: &'static tcl_dialect::DialectProfile,
+        _dispatch: ProcedureDispatch,
+    ) -> Result<Self::Module, CompileError> {
+        self.0
+            .compile_procedure_for_profile(target, profile, ProcedureDispatch::Plain)
     }
 }
 
