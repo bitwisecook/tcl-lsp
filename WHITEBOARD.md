@@ -416,13 +416,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 15 Test infrastructure and tooling
 - Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
 - State: active
-- Last check-in: 2026-12-16T13:13Z
+- Last check-in: 2026-12-16T13:17Z
 - Synced to rust at: `e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91` (C86); `2ecf049ad298577b935e6de13dbcb55c83ddc4e9` (#2995 baseline)
-- Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (starting, cache and editor profile isolation)
+- Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, starting)
 - Branches & PRs:
   - C86: `codex/2.2.8-15-2593` pushed at `8f805fc8a` with latest rust merged. CLI 15/15, server unit 19/19 and stdio report 5/5 passed on `fa850d9e4`. Both gates queued on the synced head.
-  - #2995: `codex/2.2.8-15-2995` pushed at `c8c85aaa1`. Native red control on VS Code 1.151.0 changed disposable caller config from full to readability and prevented O103. Regression `5188d8f25` failed at private profile setup before the fix. Candidate check running.
-- Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86). `editors/vscode/src/test/` (C189).
+  - #2995: `codex/2.2.8-15-2995` pushed at `c8c85aaa1`. Native red control on VS Code 1.151.0 changed disposable caller config from full to readability and prevented O103. Regression `5188d8f25` failed at private profile setup before the fix. Candidate passed the export control and all 14 multi-folder tests. Caller config, optimiser output and caller caches passed. SpecTcl library baseline 259/259; CLI cache control building.
+  - #3015: `codex/2.2.8-15-3015` from `e0ab8f2b7`. Replaying the saved locale failures with pinned Tcl.
+- Touching: `rust/tcl-lsp-server/src/issue_report/`, `rust/tcl-cli/tests/report.rs`, `docs/design/contracts/issue-report.md` (C86). `editors/vscode/src/test/` (C189). `rust/tcl-vm/tests/cross_version_vars_e2e.rs` (C161).
 - Merged & replayed:
 - Questions:
 - Answers:
