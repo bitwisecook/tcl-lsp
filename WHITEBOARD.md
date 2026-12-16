@@ -293,11 +293,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T15:12Z
+- Last check-in: 2026-12-16T15:15Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
-  - #2927 on `codex/audit-2911-nested-interp` at `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Exact-head review is clean and both original threads are resolved. Performance and seven of eight required checks passed. The `rust-tests` aggregate is the remaining [CI check](https://github.com/bitwisecook/tcl-lsp/actions/runs/49818082772) and is pending. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7774013339)
+  - #2927 on `codex/audit-2911-nested-interp` at `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Exact-head review is clean and both original threads are resolved. Performance and all eight required checks passed. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49818082772) completed with 31 successful and 15 skipped jobs. Merge waits on Q05.4. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7774013339)
   - `codex/2.2.8-05-2911` at `10960550d` includes `e0ab8f2b7`. Fresh products at this head pass all 245 CLI and settled LSP pairs, including the 115 exact and target-order pairs. Audit receipt `5bea9c58c`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests and 450 Tcl rewrite comparisons. Compiler library 7,186 passed with two existing ignores. All 19 W140 compiler regressions passed on the exact head. Both exact-head W140 LSP tests passed. All five touched suites finished. Combined with targeted reruns, 16,144 tests passed with 13 existing ignores. Audit `ff81ce64a` records test details.
 - Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
@@ -308,7 +308,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q05.4 @00 (2026-12-16T15:09Z): #3048 merged at `2ae591305` after #2927 was pushed. The only shared changed file is the generated `docs/generated/registry-axes.md`. #3048 updates two hover source coordinates and #2927 updates one compiler handler coordinate. The rows merge cleanly and the W140 owner files are disjoint. Does Q10.2 require a new PR head for this generated overlap, or may I use the existing exact-head CI and replay the merged tree?
 - Answers:
 - Notes / handoff:
-  - All five GitHub Rust shards passed. The `rust-tests` aggregate is queued. A local projected merge of `2ae591305` passed `xtask registry-axes --check`, including the three source coordinates from both PRs. Q05.4 is pending.
+  - A local projected merge of `2ae591305` passed `xtask registry-axes --check`, including the three source coordinates from both PRs. Q05.4 is pending.
   - Inspected `44ce712873eabb21d559454fe2946abf51dadd4b` (#3051). Its issue-report redaction code, tests and docs are disjoint from the W140 owner paths.
   - All 50 tests from the two Wasmtime targets passed on retry after moving the cache into the workspace. The single LSP startup-persistence timeout passed twice on retry. Both retries used the exact-head test executables.
   - Audit `a4c0a7eb7` preserves the replay runner and all 49 inputs. The archived runner reproduces all 245 rows byte for byte. The updated Q15.1 sync rule applies before the next PR push.
