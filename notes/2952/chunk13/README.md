@@ -75,3 +75,6 @@ no freshness warnings and reported O100 and W212 only.
 [Merged pinned runtime results](merged-8fd3a9191/2952-merged-pinned-replay.txt) ·
 [Fresh merged CLI results](merged-8fd3a9191/2952-merged-fresh-probe.json) ·
 [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2952#issuecomment-7782495092)
+
+The focused CLI integration regression also passed from the clean merged
+checkout. [Regression output](merged-8fd3a9191/2952-merged-regression.log)
