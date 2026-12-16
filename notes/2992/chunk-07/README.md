@@ -51,5 +51,8 @@ the same control. Native Tcl rejected the ambiguous `i`. The revised
 candidate `760a76c90` consults the positioned receiver for the
 diagnostic-only key set, expires the set on a reachable map assignment and
 keeps the existing navigation exemption after the registry's abbreviation
-and availability checks. Focused replay and exact-head local gates are
-running.
+and availability checks. The four focused integration tests passed at
+`760a76c90`. [LSP namespace control](review/lsp-dict_map_configure_uses_the_visible_builtin.json) · [LSP ambiguity control](review/lsp-deferred_dict_map_does_not_hide_ambiguous_subcommand.json) · [Seven native namespace controls](review/namespace-native.tsv)
+
+Clippy's handler-length check prompted the equivalent receiver setup
+refactor at `3d454d801`. Exact-head local gates are running.
