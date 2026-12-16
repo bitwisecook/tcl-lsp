@@ -76,7 +76,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3017](https://github.com/bitwisecook/tcl-lsp/issues/3017) | C193, C194 | Make namespace-variable rename consistent before and after workspace indexing |
 | [#3018](https://github.com/bitwisecook/tcl-lsp/issues/3018) | C196 | Require whole-unit call evidence for native integer parameter proofs |
 | [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) | C93, C99 | Preserve subcommand completion in nested executable and array-index positions |
-| [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) | C233, C236 | Implement Tcl array search and statistics subcommands in both runtimes |
+| [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) | C233, C236 | Verified complete and closed: #3068 merged at `d457b2d0` |
 | [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) | C234 | Verified complete and closed: #3050 merged at `c9321c73` |
 | [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) | C235 | Verified complete and closed: #3054 merged at `5fef6418a` |
 | [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) | [Tcllib package providers](3039/README.md) | Verified complete and closed: #3055 merged at `df34b7b46` |

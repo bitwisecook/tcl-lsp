@@ -543,7 +543,7 @@ issue	github_state	state_reason	labels	audit_status
 3017	open			investigating
 3018	open			investigating
 3019	open			reproduced
-3026	open			reproduced
+3026	closed	completed		verified complete
 3027	closed	completed		verified complete
 3029	closed	completed		verified complete
 3039	closed	completed	bug	verified complete

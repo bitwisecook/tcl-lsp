@@ -1147,7 +1147,7 @@
   "2327": {
     "status": "partly fixed",
     "note": "Fixed by chunk 03's [PR #3053](https://github.com/bitwisecook/tcl-lsp/pull/3053), merged at `rust` `e48bf4fc`. O125 no longer sinks a store past a write to its variable. On a clean build of the merge, all 100 rewrites (4 witnesses × 5 Tcl releases × 5 profiles) match the original on stdout, stderr, exit status and the result through `source`. The regression has 11 cases. [Replay](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7781152202) [Receipts](notes/2327) 2026-12-16 steward validation on `rust` `c9321c73` FAILED: O125 still sinks past writes nested in while/foreach/catch/try bodies, a bare expr command and inner switch arms (147/825 cells). Reopened. [Reopen](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7785678871) [Validation](notes/release-2.2.8/validation/chunk-03/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16.",
-    "owner": "2.2.8 chunk 03 (fix-forward offered)"
+    "owner": "unassigned (2.2.8 pool)"
   },
   "2308": {
     "status": "verified complete",
@@ -2265,9 +2265,9 @@
     "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md)"
   },
   "3070": {
-    "status": "reproduced",
-    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Marked (2.2.8) by the maintainer on 2026-12-16. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)",
-    "owner": "unassigned"
+    "status": "fixing",
+    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Marked (2.2.8) by the maintainer on 2026-12-16. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md) Claimed by chunk 01 at 21:40Z (branch `claude/2.2.8-01-3070`).",
+    "owner": "2.2.8 chunk 01"
   },
   "3071": {
     "status": "reproduced",
