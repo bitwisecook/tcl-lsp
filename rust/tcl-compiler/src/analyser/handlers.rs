@@ -7307,7 +7307,16 @@ impl Analyser {
         if !controls.complete {
             return false;
         }
-        let arms = controls.arms;
+        self.static_control_arms_fall_through(controls.arms, is_control, depth, selection)
+    }
+
+    fn static_control_arms_fall_through(
+        &mut self,
+        arms: Vec<ControlArm>,
+        is_control: bool,
+        depth: u32,
+        selection: Option<(&str, &std::collections::HashMap<String, String>)>,
+    ) -> bool {
         if arms.is_empty() {
             return true;
         }
