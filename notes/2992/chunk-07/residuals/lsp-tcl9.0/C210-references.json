@@ -1,0 +1,45 @@
+{
+  "tool": "tcl-probe lsp references",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T16:51:35Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/validity.rs",
+    "newest_source_mtime": "2026-12-16T16:46:40Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/original",
+  "file": "reset.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 9,
+    "word": "work"
+  },
+  "result": {
+    "status": "OK",
+    "raw_was_null": false,
+    "count": 1,
+    "declaration": [
+      {
+        "file": "reset.tcl",
+        "line0": 1,
+        "col0": 9,
+        "end_line0": 1,
+        "end_col0": 13,
+        "text": "work"
+      }
+    ],
+    "declaration_included": true,
+    "locations": [
+      {
+        "file": "reset.tcl",
+        "line0": 1,
+        "col0": 9,
+        "end_line0": 1,
+        "end_col0": 13,
+        "text": "work"
+      }
+    ]
+  }
+}

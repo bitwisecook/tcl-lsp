@@ -1,0 +1,910 @@
+[
+  {
+    "case": "C202/export",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export-renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a-renamed.tcl",
+      "b-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    invoked from within\n\"puts [tool job]\"\n    (file \"b-renamed.tcl\" line 1)\n    invoked from within\n\"source $path\"\n    (\"foreach\" body line 2)\n    invoked from within\n\"foreach path $argv {\n    source $path\n}\"\n    (file \"/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl\" line 1)\n"
+  },
+  {
+    "case": "C202/map",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/map",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/original",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "loadorder.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "loadorder-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"loadorder-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C209/original",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "ctl.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/proc-renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/proc-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "ctl-procrenamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"work\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"work\": namespace ::tool does not export any commands\n    while executing\n\"tool work \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-procrenamed.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/both-renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/both-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "ctl-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/global-control",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "gc.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-control-renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "gc-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"gc-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/body-export",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "test.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/body-export-renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "test-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "g.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export-renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "g-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/original",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "reset.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/renamed",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "reset-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    invoked from within\n\"puts [tool job]\"\n    (file \"reset-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C210/control",
+    "patchlevel": "8.5.19",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.5",
+      "control.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export-renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a-renamed.tcl",
+      "b-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    (file \"b-renamed.tcl\" line 1)\n    invoked from within\n\"source $path\"\n    (\"foreach\" body line 2)\n    invoked from within\n\"foreach path $argv {\n    source $path\n}\"\n    (file \"/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl\" line 1)\n"
+  },
+  {
+    "case": "C202/map",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/map",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/original",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "loadorder.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "loadorder-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"loadorder-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C209/original",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "ctl.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/proc-renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/proc-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "ctl-procrenamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"work\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"work\": namespace ::tool does not export any commands\n    while executing\n\"tool work \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-procrenamed.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/both-renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/both-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "ctl-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/global-control",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "gc.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-control-renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "gc-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"gc-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/body-export",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "test.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/body-export-renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "test-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "g.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export-renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "g-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/original",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "reset.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/renamed",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "reset-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    invoked from within\n\"puts [tool job]\"\n    (file \"reset-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C210/control",
+    "patchlevel": "8.6.18",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh8.6",
+      "control.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export-renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a-renamed.tcl",
+      "b-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    (file \"b-renamed.tcl\" line 1)\n    invoked from within\n\"source $path\"\n    (\"foreach\" body line 2)\n    invoked from within\n\"foreach path $argv {\n    source $path\n}\"\n    (file \"/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl\" line 1)\n"
+  },
+  {
+    "case": "C202/map",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/map",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/original",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "loadorder.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "loadorder-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"loadorder-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C209/original",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "ctl.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/proc-renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/proc-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "ctl-procrenamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"work\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"work\": namespace ::tool does not export any commands\n    while executing\n\"tool work \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-procrenamed.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/both-renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/both-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "ctl-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/global-control",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "gc.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-control-renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "gc-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"gc-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/body-export",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "test.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/body-export-renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "test-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "g.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export-renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "g-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/original",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "reset.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/renamed",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "reset-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    invoked from within\n\"puts [tool job]\"\n    (file \"reset-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C210/control",
+    "patchlevel": "9.0.5",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.0",
+      "control.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C202/export-renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a-renamed.tcl",
+      "b-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    (file \"b-renamed.tcl\" line 1)\n    invoked from within\n\"source $path\"\n    (\"foreach\" body line 2)\n    invoked from within\n\"foreach path $argv {\n    source $path\n}\"\n    (file \"/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl\" line 1)\n"
+  },
+  {
+    "case": "C202/map",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C202/map",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/source-ordered.tcl",
+      "a.tcl",
+      "b.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/original",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "loadorder.tcl"
+    ],
+    "status": 0,
+    "stdout": "w\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C203/renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C203/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "loadorder-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"loadorder-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C209/original",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "ctl.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/proc-renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/proc-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "ctl-procrenamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"work\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"work\": namespace ::tool does not export any commands\n    while executing\n\"tool work \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-procrenamed.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/both-renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/both-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "ctl-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"tool::main\" line 1)\n    invoked from within\n\"tool::main\"\n    invoked from within\n\"puts [tool::main]\"\n    (file \"ctl-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/global-control",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "gc.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-control-renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-control-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "gc-job.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job \"\n    (procedure \"main\" line 1)\n    invoked from within\n\"main\"\n    invoked from within\n\"puts [main]\"\n    (file \"gc-job.tcl\" line 8)\n"
+  },
+  {
+    "case": "C209/body-export",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "test.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/body-export-renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "test-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "g.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C209/global-body-export-renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C209/global-body-export-renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "g-job.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/original",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/original",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "reset.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  },
+  {
+    "case": "C210/renamed",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/renamed",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "reset-renamed.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr_first_line": "unknown subcommand \"job\": namespace ::tool does not export any commands",
+    "stderr": "unknown subcommand \"job\": namespace ::tool does not export any commands\n    while executing\n\"tool job\"\n    invoked from within\n\"puts [tool job]\"\n    (file \"reset-renamed.tcl\" line 7)\n"
+  },
+  {
+    "case": "C210/control",
+    "patchlevel": "9.1.0",
+    "cwd": "/workspace/tcl-lsp-07-native/tmp/ensemble-residuals/fixtures/C210/control",
+    "command": [
+      "/workspace/tcl-lsp-07-native/tmp/native-replay/current/bin/tclsh9.1",
+      "control.tcl"
+    ],
+    "status": 0,
+    "stdout": "1\n",
+    "stderr_first_line": "",
+    "stderr": ""
+  }
+]
