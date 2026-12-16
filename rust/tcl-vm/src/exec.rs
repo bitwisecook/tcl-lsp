@@ -2582,36 +2582,34 @@ impl Vm {
                         parent.stack.push(c.result);
                         return None;
                     }
-                    if self.cancellation_is_unwinding() {
-                        continue;
-                    }
-                    // A live catch range in the parent absorbs the child's
-                    // exceptional completion — the child was invoked from
-                    // inside the range, so this is C's "command returned
-                    // non-OK inside a catch range" path at the parent's
-                    // invoke instruction.
-                    match self.absorb_catch_range(parent, c, skip_handlers) {
+                    match self.settle_parent_exception(parent, c, skip_handlers) {
                         Ok(()) => return None,
                         Err(back) => c = back,
                     }
-                    // A child activation that leaves an unhandled
-                    // `break`/`continue` delivers it to the enclosing frame's
-                    // loop exactly as an inline completion would. This covers
-                    // transparent script bodies, unhandled `try` phases, and a
-                    // proc boundary after `return -code break|continue` has
-                    // lowered the carried return to its requested completion.
-                    // `catch`, `subst`, and runtime-fallback each-loops consume
-                    // their own completions above before reaching this hand-off.
-                    if !skip_handlers
-                        && matches!(c.code, Code::Break | Code::Continue)
-                        && Self::catch_loop_completion(parent, c.code)
-                    {
-                        return None;
-                    }
-                    // Error / uncaught Break|Continue / unabsorbed Return keep unwinding.
                 }
             }
         }
+    }
+
+    /// Give an exceptional command completion to the caller's catch range
+    /// first, then to the enclosing loop for break or continue.
+    fn settle_parent_exception(
+        &mut self,
+        parent: &mut Frame,
+        c: Completion<Value>,
+        skip_handlers: bool,
+    ) -> Result<(), Completion<Value>> {
+        let Err(c) = self.absorb_catch_range(parent, c, skip_handlers) else {
+            return Ok(());
+        };
+        if !skip_handlers
+            && !self.cancellation_is_unwinding()
+            && matches!(c.code, Code::Break | Code::Continue)
+            && Self::catch_loop_completion(parent, c.code)
+        {
+            return Ok(());
+        }
+        Err(c)
     }
 
     fn settle_catch_body(

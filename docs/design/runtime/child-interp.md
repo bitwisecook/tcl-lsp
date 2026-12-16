@@ -36,7 +36,9 @@ In:
   interpreter reports the cancellation on its next evaluation. When a pending
   cancellation meets an exceptional completion in compiled code, that code
   skips its exception ranges and preserves the completion. Ordinary
-  cancellation is consumed at this boundary. With `-unwind`, cancellation
+  cancellation is consumed at this boundary and skips every enclosing
+  handler in the same bytecode unit. A separate procedure or `eval` lets
+  its caller catch the original completion. With `-unwind`, cancellation
   persists through nested evaluations until the selected interpreter is idle. An invoked
   `catch` stores the body result and options before its successful completion
   exposes the pending unwind.
