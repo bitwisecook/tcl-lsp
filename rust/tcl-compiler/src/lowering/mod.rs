@@ -3512,7 +3512,7 @@ impl<'r> Lowerer<'r> {
                 .word_exprs
                 .iter()
                 .skip(1)
-                .any(WordExpr::may_substitute_command)
+                .any(crate::ir::WordExpr::may_substitute_command)
         {
             role_cmd.clone_from(&target);
             canonical = Some(target);
