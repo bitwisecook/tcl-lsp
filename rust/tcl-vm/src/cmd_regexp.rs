@@ -127,8 +127,8 @@ fn cmd_regexp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(RegexpResult::Count { assign, count }) => {
             if let Some(pairs) = assign {
                 for (name, val) in pairs {
-                    if let Err(c) = vm.var_set(&String::from_utf8_lossy(&name), val) {
-                        return regex_store_error(vm, &name, c);
+                    if let Err(c) = store_regex_variable(vm, &name, val) {
+                        return c;
                     }
                 }
             }
@@ -200,8 +200,8 @@ fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let result = Value::text(TclText::from_bytes(text));
     match var {
         Some(name) => {
-            if let Err(c) = vm.var_set(&String::from_utf8_lossy(&name), result) {
-                return regex_store_error(vm, &name, c);
+            if let Err(c) = store_regex_variable(vm, &name, result) {
+                return c;
             }
             ok(Value::int(count))
         }
@@ -209,18 +209,26 @@ fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-fn regex_store_error(vm: &mut Vm, name: &[u8], error: Completion<Value>) -> Completion<Value> {
-    let Some(message) =
-        tcl_cmd_core::CmdError::regex_variable_store_message(vm.runtime_version(), name)
-    else {
-        return error;
+fn store_regex_variable(vm: &mut Vm, name: &[u8], value: Value) -> Result<(), Completion<Value>> {
+    let version = vm.runtime_version();
+    let variable = String::from_utf8_lossy(name);
+    if version.regex_store_error_names_variable() {
+        // The legacy wrapper applies to Tcl variable errors. A refusal from
+        // the host's confinement policy keeps its original completion.
+        vm.confine_store(&variable, vm.current_level())?;
+    }
+    let Err(error) = vm.var_set(&variable, value) else {
+        return Ok(());
+    };
+    let Some(message) = tcl_cmd_core::CmdError::regex_variable_store_message(version, name) else {
+        return Err(error);
     };
     vm.take_error_info();
-    Completion::new(
+    Err(Completion::new(
         Code::Error,
         Value::text(TclText::from_bytes(message)),
         Value::empty(),
-    )
+    ))
 }
 
 /// Evaluate one `regsub -command` substitution: `words` is the whole command —
