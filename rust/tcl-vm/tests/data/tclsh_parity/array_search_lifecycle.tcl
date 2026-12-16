@@ -179,3 +179,15 @@ traceElementAlias
 puts [list afterTracedAlias [array size tracedAlias] [lindex [split [array statistics tracedAlias] "\n"] 0]]
 trace remove variable tracedAlias(shell) read logArraySearch
 puts [list afterAliasTrace [lindex [split [array statistics tracedAlias] "\n"] 0]]
+
+# Tcl 9 recovers the parent array when unsetting through an element alias.
+array set unsetArray {x 1}
+upvar #0 unsetArray(x) unsetAlias
+set search [array startsearch unsetArray]
+unset unsetAlias
+report {array anymore unsetArray $search}
+puts [list unsetAliasEntry [lindex [split [array statistics unsetArray] "\n"] 0]]
+set unsetAlias 2
+set search [array startsearch unsetArray]
+unset unsetArray(x)
+report {array anymore unsetArray $search}
