@@ -76,7 +76,12 @@ pub(crate) fn register(vm: &mut Vm) {
         |def, release| {
             def.map = dict_ensemble_map(release)
                 .iter()
-                .map(|&(sub, target)| (sub.to_owned(), vec![Value::string(target)]))
+                .map(|&(sub, target)| {
+                    (
+                        sub.to_owned(),
+                        vec![Value::string(target.trim_start_matches("::"))],
+                    )
+                })
                 .collect();
         },
     ));
@@ -685,7 +690,10 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
 /// (OK ⇒ keep iff true; CONTINUE ⇒ skip; BREAK ⇒ stop; else ⇒ propagate).
 fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let [dict, _script, vars, body] = rest else {
-        return dict_wrong_args(invoked, "dictionary script {keyVarName valueVarName} filterScript");
+        return dict_wrong_args(
+            invoked,
+            "dictionary script {keyVarName valueVarName} filterScript",
+        );
     };
     let ps = match pairs(vm, dict) {
         Ok(p) => p,

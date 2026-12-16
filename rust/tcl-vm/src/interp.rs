@@ -5896,7 +5896,11 @@ impl Vm {
                 );
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
-                let target = full[0].to_str().to_string();
+                let target = if mapped.is_some() && token.shipped_name().is_some() {
+                    format!("::{}", full[0].to_str())
+                } else {
+                    full[0].to_str().to_string()
+                };
                 let target_was_missing = mapped.is_none()
                     && self
                         .resolve_command_fqn(self.current_ns(), &target)
