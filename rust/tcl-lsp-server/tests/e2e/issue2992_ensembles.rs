@@ -112,3 +112,29 @@ catch {dict i sample}
         .collect();
     assert_eq!(ambiguous, [2], "{diag:?}");
 }
+
+#[test]
+fn dict_map_respects_explicit_ensemble_subcommands() {
+    let source = r"proc ::value {key} { return $key }
+set saved [namespace ensemble configure ::dict -map]
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+dict alpha sample
+namespace ensemble configure ::dict -subcommands {size}
+namespace ensemble configure ::dict -subcommands
+catch {dict alpha sample}
+namespace ensemble configure ::dict -map [dict replace $saved beta ::value]
+catch {dict beta sample}
+namespace ensemble configure ::dict -subcommands {}
+dict beta sample
+namespace ensemble configure ::dict -map $saved
+catch {dict beta sample}
+";
+    let mut lsp = Lsp::tcl();
+    let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    let unknown: Vec<_> = diag
+        .iter()
+        .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(unknown, [6, 8, 12], "{diag:?}");
+}
