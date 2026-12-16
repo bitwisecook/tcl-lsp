@@ -224,6 +224,9 @@ catch {dict alpha sample}
 namespace ensemble configure ::dict -map [::tcl::dict::replace $saved replace ::replacement]
 namespace ensemble configure ::dict -map [dict repla {} beta ::value]
 catch {dict beta sample}
+namespace ensemble configure ::dict -map {replace ::replacement}
+namespace ensemble configure ::dict -map {} -map [dict replace {} gamma ::value]
+catch {dict gamma sample}
 ";
     let mut lsp = Lsp::tcl();
     let diag = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
@@ -232,5 +235,5 @@ catch {dict beta sample}
         .filter(|diagnostic| diagnostic["code"].as_str() == Some("W001"))
         .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(unknown, [5, 9, 12], "{diag:?}");
+    assert_eq!(unknown, [5, 9, 12, 15], "{diag:?}");
 }

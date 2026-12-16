@@ -4443,7 +4443,28 @@ impl Analyser {
             return None;
         };
         let call = self.source_call(&head, segment.args(), segment.arg_tokens(), &[]);
-        let overlay = call.resolve()?.dictionary_overlay()?;
+        let invocation = call.resolve()?;
+        let overlay = invocation.dictionary_overlay()?;
+        if let Some(subcommand) = invocation.subcommand.resolved()
+            && let Some(map) = self
+                .load_time_ensemble_maps
+                .get(&qualify("::", invocation.canonical_command))
+        {
+            let abbreviated = matches!(
+                invocation.subcommand,
+                tcl_registry::resolved_invocation::SubcommandResolution::UniquePrefix(_)
+            );
+            let redirected = |key: &String| {
+                key.as_str() == subcommand.canonical_name
+                    || (abbreviated && key.starts_with(subcommand.spelling))
+            };
+            if !map.allows_map_evidence()
+                || map.possible_redirects.iter().any(redirected)
+                || map.added_keys.iter().any(redirected)
+            {
+                return None;
+            }
+        }
         Some((segment, overlay))
     }
 
@@ -4533,9 +4554,17 @@ impl Analyser {
             }
             setters.push((option, value));
         }
-        for (option, (value, tok, single)) in setters {
+        // Tcl evaluates the values against the old configuration and
+        // installs the last map option in the new configuration.
+        if let Some(&(_, (value, tok, single))) = setters
+            .iter()
+            .rev()
+            .find(|(option, _)| *option == ConfigOption::Map)
+        {
+            self.record_ensemble_overlay(&key, single.then_some((value, tok)));
+        }
+        for (option, (value, _, single)) in setters {
             match option {
-                ConfigOption::Map => self.record_ensemble_overlay(&key, single.then_some(tok)),
                 ConfigOption::Subcommands | ConfigOption::Parameters => {
                     let clears = self.interpreter_execution == InterpreterExecution::Definite
                         && single
@@ -4561,32 +4590,72 @@ impl Analyser {
 
     /// An executable map setter can restore or replace an earlier map.
     /// Only a definite load-time write supplies new literal keys.
-    fn record_ensemble_overlay(&mut self, key: &str, value_tok: Option<Token>) {
-        use tcl_registry::resolved_invocation::DictionaryOverlay;
-
+    fn record_ensemble_overlay(&mut self, key: &str, value: Option<(&str, Token)>) {
         if self.interpreter_execution == InterpreterExecution::Skipped {
             return;
         }
-        if let Some(map) = self.load_time_ensemble_maps.get_mut(key) {
-            map.added_keys.clear();
-            if map.allows_map_evidence() {
-                self.load_time_ensemble_maps.remove(key);
+        // A setter's value is evaluated with the old map still installed.
+        let literal_keys = value.and_then(|(text, tok)| self.literal_ensemble_map_keys(text, tok));
+        let added_keys = value.and_then(|(_, tok)| self.replacement_ensemble_map_keys(tok));
+        let definite = self.interpreter_execution.is_definite()
+            && self.conditional_depth == 0
+            && self.control_flow_body_depth == 0;
+        let map = self
+            .load_time_ensemble_maps
+            .entry(key.to_owned())
+            .or_default();
+        match (literal_keys, definite) {
+            (Some(keys), true) => {
+                map.possible_redirects = keys;
+                map.added_keys.clear();
+            }
+            (literal_keys, definite) => {
+                map.possible_redirects.extend(map.added_keys.drain());
+                map.possible_redirects
+                    .extend(literal_keys.into_iter().flatten());
+                if definite {
+                    map.added_keys = added_keys.unwrap_or_default();
+                } else {
+                    map.possible_redirects
+                        .extend(added_keys.into_iter().flatten());
+                }
             }
         }
-        if self.conditional_depth != 0
-            || self.control_flow_body_depth != 0
-            || !self.interpreter_execution.is_definite()
+        if map.added_keys.is_empty()
+            && map.possible_redirects.is_empty()
+            && map.allows_map_evidence()
         {
-            return;
+            self.load_time_ensemble_maps.remove(key);
         }
-        let Some((segment, DictionaryOverlay::Pairs(first))) =
-            value_tok.and_then(|tok| self.ensemble_dictionary_overlay(tok))
-        else {
-            return;
+    }
+
+    fn literal_ensemble_map_keys(
+        &self,
+        text: &str,
+        tok: Token,
+    ) -> Option<std::collections::HashSet<String>> {
+        if word_substitutes(text, tok) || (tok.kind != TokenType::Str && text.contains('\\')) {
+            return None;
+        }
+        let words = self.word_rules().split_list(text).ok()?;
+        let (pairs, remainder) = words.as_chunks::<2>();
+        remainder
+            .is_empty()
+            .then(|| pairs.iter().map(|[name, _]| name.to_string()).collect())
+    }
+
+    fn replacement_ensemble_map_keys(
+        &self,
+        tok: Token,
+    ) -> Option<std::collections::HashSet<String>> {
+        use tcl_registry::resolved_invocation::DictionaryOverlay;
+
+        let (segment, overlay) = self.ensemble_dictionary_overlay(tok)?;
+        let DictionaryOverlay::Pairs(first) = overlay else {
+            return None;
         };
-        let config = self.lexer_config();
-        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
-        let keys = (first..segment.args().len())
+        let rules = self.word_rules();
+        (first..segment.args().len())
             .step_by(2)
             .map(|index| {
                 let (sub, _) = literal_ensemble_operand(&segment, index)?;
@@ -4596,13 +4665,7 @@ impl Analyser {
                     .is_ok_and(|words| !words.is_empty())
                     .then(|| sub.to_owned())
             })
-            .collect::<Option<std::collections::HashSet<_>>>();
-        if let Some(keys) = keys {
-            self.load_time_ensemble_maps
-                .entry(key.to_owned())
-                .or_default()
-                .added_keys = keys;
-        }
+            .collect()
     }
 
     /// The `(element, span)` pairs of a list word's *top-level* Tcl-list
