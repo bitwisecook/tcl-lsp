@@ -188,7 +188,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   The steward records the result under the chunk's line in Broadcasts and in the chunk's audit notes. A failure reopens the issue, and its item goes back to the Unassigned pool. In progress now for 05, 12 and 15.
 - 2026-12-16T16:50Z **Q13.1 decided:** chunk 13 may change `emit_inline_incr` in `rust/tcl-compiler/src/codegen/cmd_subst.rs` for the TclVM half of #2952. Chunk 12 has handed off, and its #2177 comparison codegen in that file is merged. Its open C167 branch `codex/2.2.8-12-2933` does not touch `tcl-compiler/src/codegen/`. Whoever later takes C167 from the pool asks 13 before changing that function.
-- Open for the maintainer: is **#3059 / C248** (2.2.8)? It is a privacy leak in issue reports that users post publicly. The steward recommends yes: it is small and sits in `rust/tcl-lsp-server/src/issue_report/redact.rs`.
+- 2026-12-16T17:11Z **#3059 / C248 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. A fix must also cover the LSP "Generate Issue Report" path and keep the C86 controls. It waits in Unassigned pool until a chunk takes it.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -222,7 +222,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Tcllib session-start hook: `codex/2.2.8-15-tcllib-hook` at `cb430ca4d`. Next: gates and a PR.
   - #2295 prolonged-load budgets, #2976 P35 and P36, and #2991 build timing: notes under `notes/<issue>/chunk15*`.
 
-- **#3059 / C248** (privacy, awaiting a (2.2.8) decision): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
+- (2.2.8) **#3059 / C248** (privacy): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
 
 ## Chunk index
 
