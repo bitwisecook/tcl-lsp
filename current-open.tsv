@@ -1,7 +1,6 @@
 3060	False E003 on create for Tcllib virtual-channel classes
 3059	Issue reports keep the absolute path of a definition outside the workspace and home
 3040	TclVM cannot configure the built-in dict ensemble
-3029	Match Tcl background-error delivery for default and custom handlers
 3027	Implement interp cancel in TclVM and the standalone runtime
 3026	Implement Tcl array search subcommands in both runtimes
 3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
@@ -115,7 +114,6 @@
 2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
 2410	A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)
 2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error
-2327	O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)
 2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
 2307	O107 with O101 rewrites a `for` whose test folds false into `for {} {0}  {  }`, which no tclsh accepts
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
