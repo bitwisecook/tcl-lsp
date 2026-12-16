@@ -211,16 +211,18 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
 - State: active
-- Last check-in: 2026-12-16T12:00Z
-- Synced to rust at: 7bd3ca66
+- Last check-in: 2026-12-16T13:55Z
+- Synced to rust at: 4878ae96 (merged into the #2065 branch as 302aa40d)
 - Claimed: #2065 (C243 C244), #973 (C245), #1956, #1655 (C246), #2914, #2143
 - Branches & PRs:
-  - #2065: taking over `codex/audit-2065-qualified-realm` (head 008cf8eb0); no codex section on the board holds it. Work continues on `claude/nifty-mendel-d6v4fz` (merge of 008cf8eb0 + origin/rust; history not rewritten).
-- Touching: `tcl-compiler` realm / HeadVerdict / per-namespace command tables
+  - #2065: took over `codex/audit-2065-qualified-realm` at 008cf8eb0 (no codex section holds it; that branch is left untouched). Continued on `claude/nifty-mendel-d6v4fz`: merge of rust 7bd3ca66 (1a39740d), contract doc (536b4367), merge of rust 4878ae96 (302aa40d). PR #3048 opened 13:45Z. CI: pending. Review: none yet.
+  - #973: next. The regression commits 3d9a275b4 / 989e552ab / 94d92d66b named in notes/973 are on no remote branch (all 116 codex branches checked); rewriting them from the notes.
+- Touching: `tcl-compiler::realm` (per-namespace command tables, HeadVerdict lookup order), `tcl-compiler::analyser::indirection::alias_in_effect` (new pub fn), `tcl-lsp-core::hover` (alias hover at a resolved call). Next: `tcl-lsp-core::workspace_index` command retirements (#973).
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - #2065 replay on 536b4367: 15/15 original + 40/40 namespace comparisons match the recorded candidate. The only CLI/LSP split is the move control's W123 (#973). Five pinned tclsh agree. rust-check, prep-pr and 30 smoke tests pass. Receipts in notes/2065/ (audit 428bff60).
 <!-- end 01: add lines above this marker -->
 
 ### 02 W210 existence and tcltest scripts
