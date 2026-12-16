@@ -15935,6 +15935,7 @@ mod family_b_tests {
             "rename ::tcl::dict::get ::tcl::dict::original; proc ::tcl::dict::get args {}",
         ] {
             let mut vm = Vm::new();
+            vm.set_compiler(Box::new(BytecodeCompileService::default()));
             let identity = GuardIdentity::registry_intrinsic_with_semantics(
                 IntrinsicId::DictGet.stable_id(),
                 IntrinsicId::DictGet.guard_semantics_key(vm.runtime_version()),
