@@ -2257,5 +2257,9 @@
   "3059": {
     "status": "reproduced",
     "note": "Tracks C248. Found by the steward's independent validation of chunk 15. [Repro](notes/3059/README.md)"
+  },
+  "3060": {
+    "status": "reproduced",
+    "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md)"
   }
 }

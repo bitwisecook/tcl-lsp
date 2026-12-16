@@ -1,3 +1,4 @@
+3060	False E003 on create for Tcllib virtual-channel classes
 3059	Issue reports keep the absolute path of a definition outside the workspace and home
 3040	TclVM cannot configure the built-in dict ensemble
 3029	Match Tcl background-error delivery for default and custom handlers

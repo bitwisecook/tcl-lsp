@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**405 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 310 findings.
+**405 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 311 findings.
 
 0 issues have no individual review yet. 108 issues assigned here were open at the latest GitHub check.
 
@@ -350,6 +350,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C246 The factory prefix walk assumes return operands complete normally. [Issue #1655](https://github.com/bitwisecook/tcl-lsp/issues/1655). Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix).
 - [reproduced] C247 S100 at the loop-exit join for a conditionally appended empty braced list. [Issue #940](https://github.com/bitwisecook/tcl-lsp/issues/940). Fresh `7bd3ca663` CLI on Tcl 8.4–9.1 and settled LSP on 8.6 and 9.0 report S100 `merges string and list at control-flow join` at `set ys {}` and `set pts {}` in the reporter's conditional accumulator. The unconditional form and a loop-free conditional `lappend` stay clear, and all five Tcl releases print `{4 6} {{3 4} {5 6}}`. The existing `conditional_list_append_940` regression excludes only S102. [Recheck and controls](notes/release-2.2.8/940/README.md)
 - [reproduced] C248 Issue reports keep the absolute definition URI of a file outside the workspace and home. [Issue #3059](https://github.com/bitwisecook/tcl-lsp/issues/3059). The independent chunk 15 validation on clean `rust` `3cc1251d` found it, and the steward reproduced it. `tcl report main.tcl:2:7` on a call that autoloads from an external `tclIndex` leaves four raw `file://` URIs of the outside file in the Definition and References sections and in `outputs.definition` and `outputs.references`. Without a position, the index is fingerprinted and no outside path appears. C86 remains verified complete for the index path itself. [Repro](notes/3059/README.md) [Validation](notes/release-2.2.8/validation/chunk-15/REPORT.md)
+- [reproduced] C249 False E003 on create for Tcllib virtual-channel classes. [Issue #3060](https://github.com/bitwisecook/tcl-lsp/issues/3060). The independent chunk 09 validation on clean `rust` `566b5b4c` found it, and the steward reproduced it. `::tcl::chan::core create ::AuditCore` and the matching `tcl::chan::events` and `tcl::transform::core` calls draw E003 at CLI 5:36, 6:40 and 7:46 on Tcl 8.6–9.1, because the registry rows declare `Arity::exact(1)`. Tcl 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 exit 0. [Repro](notes/3060/README.md)
 
 ## Added since the initial inventory (146)
 

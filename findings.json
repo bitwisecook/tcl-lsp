@@ -2170,5 +2170,12 @@
     "status": "reproduced",
     "title": "Issue reports keep the absolute definition URI of a file outside the workspace and home",
     "evidence": "The independent chunk 15 validation on clean `rust` `3cc1251d` found it, and the steward reproduced it. `tcl report main.tcl:2:7` on a call that autoloads from an external `tclIndex` leaves four raw `file://` URIs of the outside file in the Definition and References sections and in `outputs.definition` and `outputs.references`. Without a position, the index is fingerprinted and no outside path appears. C86 remains verified complete for the index path itself. [Repro](notes/3059/README.md) [Validation](notes/release-2.2.8/validation/chunk-15/REPORT.md)"
+  },
+  {
+    "key": "C249",
+    "github_issue": 3060,
+    "status": "reproduced",
+    "title": "False E003 on create for Tcllib virtual-channel classes",
+    "evidence": "The independent chunk 09 validation on clean `rust` `566b5b4c` found it, and the steward reproduced it. `::tcl::chan::core create ::AuditCore` and the matching `tcl::chan::events` and `tcl::transform::core` calls draw E003 at CLI 5:36, 6:40 and 7:46 on Tcl 8.6–9.1, because the registry rows declare `Arity::exact(1)`. Tcl 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 exit 0. [Repro](notes/3060/README.md)"
   }
 ]

@@ -549,3 +549,4 @@ issue	github_state	state_reason	labels	audit_status
 3039	closed	completed	bug	verified complete
 3040	open		bug	reproduced
 3059	open		bug,cli,lsp	reproduced
+3060	open		bug,registry	reproduced

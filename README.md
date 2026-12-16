@@ -4,7 +4,7 @@ This checkpoint preserves the audit since v2.2.5. The first set of archived work
 
 - [CONTINUE.md](CONTINUE.md) is the prompt and checklist for the next session.
 - [TODO.md](TODO.md) records each issue and the findings from the audit.
-- The [live GitHub issue queue](current-open.tsv) lists all 132 open issues at the 16 December 2026 17:40Z check. The [audit issue snapshot](notes/github-state.tsv) records GitHub state, closure reasons and labels alongside the audit status for the tracked scope. The [GitHub handoff index](notes/github-updates.md) links to the issue updates.
+- The [live GitHub issue queue](current-open.tsv) lists all 133 open issues at the 16 December 2026 17:40Z check. The [audit issue snapshot](notes/github-state.tsv) records GitHub state, closure reasons and labels alongside the audit status for the tracked scope. The [GitHub handoff index](notes/github-updates.md) links to the issue updates.
 - worktrees.tsv records the base for each of the 54 worktree diffs.
 - patches/ preserves candidate and test-first patches, including alternative drafts.
 - [notes/](notes/) contains validation and ownership records, including the [earlier audit notes](notes/earlier-audit/README.md).
