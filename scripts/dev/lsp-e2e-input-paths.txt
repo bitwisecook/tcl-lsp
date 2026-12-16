@@ -18,3 +18,5 @@ scripts/dev/verify-nextest-partitions.py
 editors/vscode/testFixture/variableContexts.tcl
 samples/sslictcl/example.sslictcl
 specs
+rust/bigip-conf-tree-rs.rev
+scripts/dev/sync-bigip-control-rs.sh

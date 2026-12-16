@@ -2140,6 +2140,7 @@ wasi-sdk compiler used for `wasm32-unknown-unknown` C dependencies.
 
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
+make ensure-bigip-control-rs  # fetch the shared configuration and device crates
 make test                  # the whole suite
 make build-editor-vsix     # build the VS Code .vsix
 make package-vsix-all      # package the universal and six platform-targeted VSIXes

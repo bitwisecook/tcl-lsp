@@ -48,7 +48,7 @@ name = "bigip-report-gen-py"
 description = "PyO3 bindings for the F5 BIG-IP query engine (f5-query DSL + UCS reader)"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100.1"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/bitwisecook/tcl-lsp"
 authors = ["tcl-lsp contributors"]
@@ -89,3 +89,11 @@ serde_json = { version = "1", features = ["preserve_order"] }
 
 # NOTE: no `[lints] workspace = true` — this crate must not inherit the
 # workspace `unsafe_code = "forbid"` lint (PyO3's generated glue needs it).
+
+# Use the same Tcl crates as the host for the shared BIG-IP model.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-core-types = { path = "../../tcl-core-types" }
+tcl-dialect = { path = "../../tcl-dialect" }
+tcl-irules = { path = "../../tcl-irules" }
+tcl-lexer = { path = "../../tcl-lexer" }
+tcl-registry = { path = "../../tcl-registry" }

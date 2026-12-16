@@ -68,6 +68,10 @@ jobs:
       # dist/). `tcl-version` prefers TCL_LSP_VERSION over `git describe`, so it
       # cannot later mistake CI's own build output for a developer's edits and mark
       # a published build `.dirty`.
+      - name: Fetch tagged BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Stamp the release version
         shell: bash
         run: echo "TCL_LSP_VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"
@@ -204,6 +208,10 @@ jobs:
       # dist/). `tcl-version` prefers TCL_LSP_VERSION over `git describe`, so it
       # cannot later mistake CI's own build output for a developer's edits and mark
       # a published build `.dirty`.
+      - name: Fetch tagged BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Stamp the release version
         shell: bash
         run: echo "TCL_LSP_VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"

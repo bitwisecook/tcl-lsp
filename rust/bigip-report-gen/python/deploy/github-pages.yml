@@ -67,6 +67,9 @@ on:
       - "rust/tcl-bigip-query/**"
       - "rust/tcl-bigip/**"
       - "rust/tcl-bigip-io/**"
+      - "rust/bigip-conf-tree-rs.rev"
+      - "rust/bigip-control-rs.rev"
+      - "scripts/dev/sync-bigip-control-rs.sh"
       # Compiler-explorer sources: the WASM shell + the compiler/analysis core
       # it embeds, so highlighting/analysis fixes redeploy the live explorer.
       - "rust/tcl-explorer-wasm/**"
@@ -116,6 +119,10 @@ jobs:
       # dist/). `tcl-version` prefers TCL_LSP_VERSION over `git describe`, so it
       # cannot later mistake CI's own build output for a developer's edits and mark
       # a published build `.dirty`.
+      - name: Fetch tagged BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Stamp the release version
         shell: bash
         run: echo "TCL_LSP_VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"

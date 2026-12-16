@@ -51,22 +51,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 indexmap = "2"
-# Remote verbs (`fetch` / `push` / `pull`): iControl REST over `ureq` + `rustls`,
-# Basic-auth encoding, and UTC fetch timestamps. All pure-Rust / unsafe-free and
-# already present in the workspace lockfile.
-ureq = "3"
-base64 = "0.23"
+# Use the published managed appliance and verified SSH carrier.
+bigip-control = { path = "../.deps/bigip-control-rs/crates/bigip-control", features = ["ssh"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
-# SSH fetch transport: the pure-Rust `russh` client + `russh-sftp` subsystem,
-# driven on a private current-thread Tokio runtime. Replaces shelling out to the
-# system `ssh` / `scp` / `sshpass` binaries. `>= 0.60.3` carries the fix for
-# RUSTSEC-2026-0153 (russh-cryptovec unchecked buffer growth) and
-# RUSTSEC-2026-0154 (unbounded 32-bit agent-frame allocation); the floor is kept
-# at the current release so a fresh resolve cannot land behind either.
-russh = "0.66.1"
-russh-sftp = "4"
-tokio = { version = "1", features = ["rt", "net", "io-util", "time"] }
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
 # now in the shared, wasm-friendly `tcl-f5mku` crate.
 tcl-f5mku = { path = "../tcl-f5mku" }

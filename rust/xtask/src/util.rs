@@ -241,6 +241,7 @@ pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-irules/src",
     "rust/tcl-irule-test/src",
     "rust/tcl-bigip/src",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src",
     "rust/tcl-sslictcl/src",
     "rust/tcl-syntax/src",
 ];
