@@ -159,3 +159,21 @@ built products agreed on all four exact pairs and nine additional control
 pairs. The redirected-replace fixture reported W001 on one-based lines 6, 10,
 13 and 16 in both products. The third review thread was answered and resolved.
 [Local gates](review/redirected-replace/local-gates.txt) · [Exact replay](review/redirected-replace/final-exact/) · [Controls](review/redirected-replace/final-controls/) · [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49885017365)
+
+## Opaque dispatch review control
+
+The [fourth review](https://github.com/bitwisecook/tcl-lsp/pull/3061#discussion_r4951946864)
+found that a variable-valued map can redirect `dict replace`. The
+[fail-first test](review/opaque-dispatch/fail-first.txt) at `4fb809a72`
+also covers a dictionary replacement with an opaque base and a map that
+omits `replace` so the ensemble's unknown handler selects it. The earlier
+candidate suppressed all three W001 diagnostics. The final native fixture
+clears the unknown handler before checking the last removed key. It runs
+on all seven ensemble-capable pins and returns `1`, `sample`, `1`, and
+`1`, each on its own line, with empty stderr and zero status.
+[Fixture](review/opaque-dispatch/opaque-dispatch-native.tcl) · [Native replay](review/opaque-dispatch/native.tsv)
+
+The candidate `5cb2ab229` invalidates the default dispatch after a reachable
+map write. A registry-resolved direct backing command can still supply the
+added keys. The exact C242 addition runs before the first map write and
+keeps its original fixture.
