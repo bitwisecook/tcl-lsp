@@ -202,6 +202,219 @@ pub fn surely_in_effect_within(
     }
 }
 
+/// The receiver established by positional command lookup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstanceCommandLookup<'a> {
+    /// The command slot holds an instance of this class.
+    Instance(&'a String),
+    /// The command slot holds the class itself.
+    Class(&'a String),
+    /// A command occupies the slot or several bindings are possible.
+    OtherCommand,
+    /// The search found no recorded binding.
+    Unrecorded,
+}
+
+/// Resolve the class of a named instance in the call site's command namespace.
+/// Qualified creation facts take precedence over unscoped registry bindings.
+#[must_use]
+pub fn instance_command_at<'a>(
+    result: &'a AnalysisResult,
+    written: &str,
+    offset: u32,
+) -> InstanceCommandLookup<'a> {
+    use InstanceCommandLookup::{Instance, OtherCommand, Unrecorded};
+
+    let legacy = result
+        .instance_classes
+        .get(written)
+        .filter(|_| result.created_instance_commands.contains(written));
+    if result.instance_command_bindings.is_empty() {
+        return legacy.map_or(Unrecorded, Instance);
+    }
+
+    let namespace = super::scope::command_namespace_with_overrides(
+        &result.global_scope,
+        offset,
+        &result.namespace_overrides,
+    );
+    let base_candidates =
+        tcl_syntax::naming::command_resolution_candidates::<String>(&namespace, &[], written);
+    let call_body = result.innermost_definition_body_span(offset);
+    let lookup = |name: &str| lookup_receiver_slot(result, name, offset, call_body);
+    // A namespace-local slot also takes precedence over a computed path.
+    if let Some(receiver) = base_candidates.first().and_then(|name| lookup(name)) {
+        return receiver;
+    }
+    if !written.starts_with("::") {
+        let mut receivers = result
+            .namespace_path_history
+            .possible_paths(&namespace, offset, call_body)
+            .map(|path| match path {
+                Some([]) => base_candidates
+                    .iter()
+                    .skip(1)
+                    .find_map(|name| lookup(name))
+                    .unwrap_or(Unrecorded),
+                Some(path) => {
+                    tcl_syntax::naming::command_resolution_candidates(&namespace, path, written)
+                        .iter()
+                        .skip(1)
+                        .find_map(|name| lookup(name))
+                        .unwrap_or(Unrecorded)
+                }
+                None => OtherCommand,
+            });
+        if let Some(first) = receivers.next() {
+            if !receivers.all(|receiver| receiver == first) {
+                return OtherCommand;
+            }
+            if first != Unrecorded {
+                return first;
+            }
+        }
+    }
+
+    legacy
+        .filter(|class| {
+            let tail = tcl_syntax::naming::written_command_tail(written.as_bytes());
+            !result.instance_command_bindings.iter().any(|binding| {
+                binding.class_q == class.as_str()
+                    && tcl_syntax::naming::written_command_tail(binding.qualified_name.as_bytes())
+                        == tail
+            })
+        })
+        .map_or(Unrecorded, Instance)
+}
+
+#[derive(Clone, Copy)]
+enum ReceiverSlot<'a> {
+    Known(InstanceCommandLookup<'a>),
+    Indirect,
+}
+
+fn lookup_receiver_slot<'a>(
+    result: &'a AnalysisResult,
+    name: &str,
+    offset: u32,
+    call_body: Option<Span>,
+) -> Option<InstanceCommandLookup<'a>> {
+    use InstanceCommandLookup::OtherCommand;
+
+    match receiver_slot(result, name, offset, call_body)? {
+        ReceiverSlot::Known(receiver) => Some(receiver),
+        ReceiverSlot::Indirect => {
+            let target = walk(
+                result,
+                name,
+                offset,
+                &tcl_syntax::naming::normalise_qualified_name,
+            )
+            .and_then(|hop| {
+                let body = result.innermost_definition_body_span(hop.resolve_at);
+                receiver_slot(result, &hop.target, hop.resolve_at, body)
+            });
+            match target {
+                Some(ReceiverSlot::Known(receiver)) => Some(receiver),
+                _ => Some(OtherCommand),
+            }
+        }
+    }
+}
+
+/// Whether this qualified command slot holds an instance at the call.
+pub(super) fn live_instance_at_slot(
+    result: &AnalysisResult,
+    name: &str,
+    offset: u32,
+    call_body: Option<Span>,
+) -> bool {
+    matches!(
+        receiver_slot(result, name, offset, call_body),
+        Some(ReceiverSlot::Known(InstanceCommandLookup::Instance(_)))
+    )
+}
+
+/// A declaration that installs the class command in this slot.
+pub(super) fn class_command_declaration<'a>(
+    result: &'a AnalysisResult,
+    name: &str,
+) -> Option<&'a super::types::ClassDef> {
+    result
+        .all_classes
+        .get(name)
+        .filter(|class| !class.via_define && !class.name_span.is_empty())
+}
+
+fn receiver_slot<'a>(
+    result: &'a AnalysisResult,
+    name: &str,
+    offset: u32,
+    call_body: Option<Span>,
+) -> Option<ReceiverSlot<'a>> {
+    use InstanceCommandLookup::{Class, Instance, OtherCommand};
+    use ReceiverSlot::{Indirect, Known};
+
+    let live = |at| {
+        in_effect_within(at, offset, call_body)
+            && result
+                .destroyed_commands
+                .get(name)
+                .is_none_or(|&destroyed| {
+                    destroyed <= at || !in_effect_within(destroyed, offset, call_body)
+                })
+    };
+    let order = |at| {
+        (
+            call_body.is_some_and(|span| span.start() <= at && at < span.end()),
+            at,
+        )
+    };
+    let proc = result
+        .proc_def_in_effect_at(name, offset)
+        .map(|def| (def.name_span.start(), Known(OtherCommand)));
+    let class = class_command_declaration(result, name);
+    let class_declaration =
+        class.map(|class| (class.name_span.start(), Known(Class(&class.qualified_name))));
+    let indirection = binding_offset_at(result, name, offset).map(|at| (at, Indirect));
+    let declaration = [proc, class_declaration, indirection]
+        .into_iter()
+        .flatten()
+        .filter(|&(at, _)| live(at))
+        .max_by_key(|&(at, _)| order(at));
+    let creation = result
+        .instance_command_bindings
+        .iter()
+        .filter(|binding| binding.qualified_name == name && live(binding.creation_offset))
+        .max_by_key(|binding| order(binding.creation_offset));
+
+    if let Some((at, declaration)) = declaration {
+        return Some(creation.map_or(declaration, |binding| {
+            let created = binding.creation_offset;
+            // A metaclass creates one command with both a class definition
+            // and an instance binding that supplies the metaclass's methods.
+            if matches!(declaration, Known(Class(_)))
+                && class.is_some_and(|class| class.creation_offset == Some(created))
+            {
+                return Known(Instance(&binding.class_q));
+            }
+            let creation_body = result.innermost_definition_body_span(created);
+            if surely_in_effect_within(
+                at,
+                result.innermost_definition_body_span(at),
+                created,
+                creation_body,
+            ) && surely_in_effect_within(created, creation_body, offset, call_body)
+            {
+                Known(Instance(&binding.class_q))
+            } else {
+                declaration
+            }
+        }));
+    }
+    creation.map(|binding| Known(Instance(&binding.class_q)))
+}
+
 /// The binding a command name's slot holds, as of `as_of` — the later of its
 /// `rename` and `interp alias` records among those already in effect.
 ///
@@ -266,6 +479,11 @@ pub fn alias_in_effect<'a>(
         return None;
     }
     Some(alias)
+}
+
+/// The offset at which the latest rename or alias installed a command slot.
+pub(super) fn binding_offset_at(result: &AnalysisResult, key: &str, as_of: u32) -> Option<u32> {
+    latest_binding(result, key, as_of).map(|binding| binding.at)
 }
 
 /// One command-table binding as [`latest_binding`] resolved it.

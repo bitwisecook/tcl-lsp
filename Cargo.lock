@@ -371,6 +371,126 @@ dependencies = [
 ]
 
 [[package]]
+name = "bigip-archive"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "bigip-conf-tree",
+ "digest 0.11.3",
+ "flate2",
+ "md-5",
+ "ripemd",
+ "sha1",
+ "sha2 0.11.3",
+ "tar",
+ "tcl-core-types",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "bigip-conf-tree"
+version = "0.1.0"
+dependencies = [
+ "bigip-object",
+ "serde",
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-registry",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "bigip-control"
+version = "0.1.0"
+dependencies = [
+ "bigip-device",
+ "bigip-journal",
+ "bigip-model",
+ "bigip-orchestrator",
+ "bigip-profiler",
+]
+
+[[package]]
+name = "bigip-device"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bigip-archive",
+ "bigip-conf-tree",
+ "bigip-model",
+ "bigip-profiler",
+ "hex",
+ "httpdate",
+ "russh",
+ "russh-sftp",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "tokio",
+ "ureq",
+]
+
+[[package]]
+name = "bigip-journal"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bigip-model",
+ "bigip-orchestrator",
+ "redb",
+ "ring",
+ "rustix",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
+name = "bigip-model"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bigip-object",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "bigip-object"
+version = "0.1.0"
+
+[[package]]
+name = "bigip-orchestrator"
+version = "0.1.0"
+dependencies = [
+ "bigip-conf-tree",
+ "bigip-model",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "bigip-profiler"
+version = "0.1.0"
+dependencies = [
+ "bigip-model",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tcl-compiler",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "bigip-report-gen-rust"
 version = "0.1.0"
 dependencies = [
@@ -1520,15 +1640,13 @@ name = "f5-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "base64 0.23.1",
+ "bigip-control",
  "clap",
  "clap_complete",
  "indexmap",
  "jiff",
  "regex",
  "rpassword",
- "russh",
- "russh-sftp",
  "serde",
  "serde_json",
  "tcl-bigip",
@@ -1544,8 +1662,6 @@ dependencies = [
  "tcl-lsp-core",
  "tcl-registry",
  "tcl-version",
- "tokio",
- "ureq",
 ]
 
 [[package]]
@@ -4697,6 +4813,7 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 name = "tcl-bigip"
 version = "0.1.0"
 dependencies = [
+ "bigip-conf-tree",
  "cyclonedx-bom",
  "fluent-uri",
  "indexmap",
@@ -4720,18 +4837,10 @@ dependencies = [
 name = "tcl-bigip-io"
 version = "0.1.0"
 dependencies = [
- "aes",
- "digest 0.11.3",
+ "bigip-archive",
  "flate2",
- "md-5",
- "ripemd",
- "sha1",
- "sha2 0.11.3",
  "tar",
- "tcl-bigip",
- "tcl-core-types",
  "temp-env",
- "thiserror 2.0.21",
 ]
 
 [[package]]

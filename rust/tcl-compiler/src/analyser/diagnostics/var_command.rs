@@ -44,6 +44,7 @@ mod visibility;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use crate::analyser::indirection;
 use crate::analyser::state::Analyser;
 use crate::analyser::state::ReceiverKind;
 use crate::analyser::types::Severity;
@@ -1071,26 +1072,25 @@ impl Analyser {
         site: &crate::analyser::state::VarCommandSite,
     ) -> HashSet<String> {
         let call_off = site.cmd_span.start();
+        if site.receiver == crate::analyser::state::DispatchReceiver::InstanceCommand {
+            return match indirection::instance_command_at(&self.result, &site.var_name, call_off) {
+                indirection::InstanceCommandLookup::Instance(class)
+                    if self.class_live_by_name_for_call(class, call_off) =>
+                {
+                    HashSet::from([class.clone()])
+                }
+                _ => HashSet::new(),
+            };
+        }
         let lattice = self
             .result
             .object_handle_facts
             .classes_in_scope(call_off, &site.var_name);
-        // A bareword instance-command site names a `CLASS create NAME`
-        // instance command, never an SSA variable, so it carries no lattice
-        // or constructor-harvest evidence — its class comes from
-        // `instance_classes` instead.  `record_var_or_cmd_command_site`
-        // only ever pushes such a site once that map already resolves it to
-        // a locally-known class, so this is a plain lookup, not a new gate.
-        let bareword_class = (site.receiver
-            == crate::analyser::state::DispatchReceiver::InstanceCommand)
-            .then(|| self.result.instance_classes.get(&site.var_name))
-            .flatten();
         all_object_types
             .get(&site.var_name)
             .into_iter()
             .chain(lattice)
             .flatten()
-            .chain(bareword_class)
             .filter(|cls| self.class_live_by_name_for_call(cls, call_off))
             .cloned()
             .collect()
@@ -1687,6 +1687,11 @@ impl Analyser {
                 .or_else(|| {
                     self.property_option_diagnostic(site, &live_classes, hierarchy, objdefined_vars)
                 });
+        }
+
+        // A named receiver already supplies a literal command word.
+        if site.receiver == crate::analyser::state::DispatchReceiver::InstanceCommand {
+            return None;
         }
 
         (!self.w307_site_suppressed(site, w307_ctx)).then(|| {

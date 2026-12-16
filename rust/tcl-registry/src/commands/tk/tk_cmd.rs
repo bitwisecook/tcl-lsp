@@ -20,6 +20,75 @@
 use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
 
+const ATTRIBUTE_TABLE_RELEASE: Lifecycle = Lifecycle::introduced_in("9.1");
+
+const ATTRIBUTE_TABLE_METHODS: &[SubCommand] = &[
+    SubCommand {
+        name: "set",
+        arity: Arity::stepped(3, Arity::UNLIMITED, 2),
+        detail: "Set one or more named attributes on a widget.",
+        synopsis: "tableName set pathName name value ?name value ...?",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "get",
+        arity: Arity::new(1, 3),
+        detail: "Return a widget's attributes or the value of one attribute.",
+        synopsis: "tableName get pathName ?name ?defaultValue??",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "unset",
+        arity: Arity::at_least(2),
+        detail: "Remove named attributes from a widget.",
+        synopsis: "tableName unset pathName name ?name ...?",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "clear",
+        arity: Arity::exact(1),
+        detail: "Remove all attributes from a widget.",
+        synopsis: "tableName clear pathName",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "exists",
+        arity: Arity::new(1, 2),
+        detail: "Test whether a widget has attributes or has a named attribute.",
+        synopsis: "tableName exists pathName ?name?",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "names",
+        arity: Arity::exact(1),
+        detail: "List the names of the attributes on a widget.",
+        synopsis: "tableName names pathName",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "pathnames",
+        arity: Arity::exact(0),
+        detail: "List the widget paths that have entries in the table.",
+        synopsis: "tableName pathnames",
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        ..SubCommand::DEFAULT
+    },
+];
+
+static ATTRIBUTE_TABLE_CLASS: ObjectClassSpec = ObjectClassSpec {
+    class_name: "tk",
+    instance_methods: ATTRIBUTE_TABLE_METHODS,
+    superclasses: &[],
+    allow_unknown_methods: false,
+    method_prefix_matching: PrefixMatching::Enabled,
+};
+
 /// The command's subcommands.
 const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
@@ -47,7 +116,8 @@ const SUBCOMMANDS: &[SubCommand] = &[
         arity: Arity::exact(1),
         detail: "Create a command that manages attributes attached to widgets.",
         synopsis: "tk attribtable tableName",
-        lifecycle: Lifecycle::introduced_in("9.1"),
+        lifecycle: ATTRIBUTE_TABLE_RELEASE,
+        creates_instance_at: Some(0),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -173,6 +243,7 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         side_effects: SIDE_EFFECTS,
         subcommands: SUBCOMMANDS,
+        object_class: Some(&ATTRIBUTE_TABLE_CLASS),
         ..CommandSpec::DEFAULT
     }
 }

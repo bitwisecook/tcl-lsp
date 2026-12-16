@@ -51,7 +51,7 @@ publish = false
 description = "wasm32 build of the Tcl language server — the real LspService, driven over postMessage from a Web Worker"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.97"
+rust-version = "1.100.1"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/bitwisecook/tcl-lsp"
 authors = ["tcl-lsp contributors"]
@@ -86,3 +86,11 @@ codegen-units = 1
 wasm-opt = false
 
 # NOTE: no `[lints] workspace = true` — must not inherit `unsafe_code = "forbid"`.
+
+# Use the same Tcl crates as the host for the shared BIG-IP model.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-irules = { path = "../tcl-irules" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-registry = { path = "../tcl-registry" }

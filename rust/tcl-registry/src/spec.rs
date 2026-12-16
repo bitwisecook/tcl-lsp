@@ -2252,9 +2252,8 @@ pub struct CommandSpec {
     /// command.
     pub case_list: Option<&'static CaseListSpec>,
 
-    /// Object-class metadata — `Some` when this command is a `TclOO` /
-    /// megawidget class factory whose `new` / `create` returns an object handle
-    /// dispatched as `$obj <method> …`.  See [`ObjectClassSpec`].
+    /// Method table for objects manufactured by this command. A named
+    /// factory on a subcommand uses the same class. See [`ObjectClassSpec`].
     pub object_class: Option<&'static ObjectClassSpec>,
 
     /// Symbol-definer descriptor — `Some` when one of this command's arguments
@@ -4192,6 +4191,11 @@ pub struct SubCommand {
     /// overwhelmingly-common single-level subcommand.
     pub sub_subcommands: &'static [SubSubCommand],
 
+    /// Zero-based argument after the subcommand word that names a new Tcl
+    /// command in the caller's namespace. The enclosing
+    /// [`CommandSpec::object_class`] supplies the instance method table.
+    pub creates_instance_at: Option<u8>,
+
     /// Command-defining name argument (0-based, *after* the subcommand word)
     /// — the subcommand-level twin of [`CommandSpec::defines_command_at`]:
     /// `interp create ?-safe? ?--? ?name?` binds `name` as a callable
@@ -4514,6 +4518,7 @@ impl SubCommand {
         is_unescape: false,
         cfg_rewrite_name: None,
         sub_subcommands: &[],
+        creates_instance_at: None,
         defines_command_at: None,
         max_leading_option_words: None,
     };

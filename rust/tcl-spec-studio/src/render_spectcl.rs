@@ -3808,6 +3808,12 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
     flag(out_body, ctx, sub, "creates_scope_alias");
     flag(out_body, ctx, sub, "arg_values_accept_prefix");
     count(out_body, ctx, sub, "body_arg_implicit_args");
+    if ctx.set(sub, "creates_instance_at") {
+        out_body.line(&format!(
+            "creates_instance_at {}",
+            sub["creates_instance_at"]
+        ));
+    }
     if ctx.set(sub, "defines_command_at") {
         out_body.line(&format!("defines_command_at {}", sub["defines_command_at"]));
     }
