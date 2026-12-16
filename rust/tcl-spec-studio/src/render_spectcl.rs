@@ -2844,6 +2844,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     // Descriptors.
     out.gap();
     definition_body_block(out, ctx, draft);
+    gap_todo(out, ctx, draft, "ordered_caller_scripts");
     manufacturer_rows(out, draft);
     gap_todo(out, ctx, draft, "case_list");
     object_class_block(out, ctx, draft);
