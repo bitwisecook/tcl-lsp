@@ -3302,6 +3302,7 @@ impl Vm {
                 let mut after = f.pc + 1;
                 while after < asm.instructions.len() {
                     let candidate = &asm.instructions[after];
+                    let spans = instr.source_span.zip(candidate.source_span);
                     if candidate.source_command_boundary.is_start() {
                         // A command substitution has its own executable source
                         // boundary inside the enclosing command. Replaying the
@@ -3312,14 +3313,25 @@ impl Vm {
                         // give the nesting relation without naming either
                         // command; the first non-contained boundary is this
                         // command's continuation.
-                        let nested = instr.source_span.zip(candidate.source_span).is_some_and(
-                            |(outer, inner)| {
-                                outer.start() <= inner.start() && inner.end() <= outer.end()
-                            },
-                        );
+                        let nested = spans.is_some_and(|(outer, inner)| {
+                            outer.start() <= inner.start() && inner.end() <= outer.end()
+                        });
                         if !nested {
                             break;
                         }
+                    }
+                    // Control flow such as an inline loop test has a source
+                    // span but no replayable command. Keep it as a continuation
+                    // when it follows the owning command's result discard.
+                    let preceding = &asm.instructions[after - 1];
+                    if preceding.op == Op::POP
+                        && preceding.source_span == instr.source_span
+                        && candidate.source_cmd_text.is_empty()
+                        && spans.is_some_and(|(command, control)| {
+                            command.end() <= control.start() || control.end() <= command.start()
+                        })
+                    {
+                        break;
                     }
                     after += 1;
                 }
