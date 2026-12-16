@@ -19,3 +19,5 @@ output_dir=$(mktemp -d)
 python3 "$receipt_dir/replay.py" --output-dir "$output_dir"
 cmp "$receipt_dir/run/results.tsv" "$output_dir/results.tsv"
 ```
+
+The SHA-verified CLI built at `19a036f` was probed with `--require-fresh --show-suppressed --code W210 --dialect tcl8.6`. It emits the reference diagnostic on all four genuine missing-read controls and emits six false W210 warnings. The false warnings are on the present dictionary key, computed array write, both unbraced conditions, existing global alias and post-loop read after a guaranteed write. [Fresh red probe](product-red-19a036f.json)

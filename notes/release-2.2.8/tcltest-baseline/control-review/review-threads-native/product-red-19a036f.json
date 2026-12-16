@@ -1,0 +1,272 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl",
+    "mtime": "2026-12-16T20:05:55Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-16T20:00:19Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-before-write.test /tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-present.test /tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-missing.test /tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-present.test /tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-missing.test /tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-present.test /tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-false.test /tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-true.test /tmp/chunk02-3066-native.aQBuzo/fixtures/while-break-before-write.test /tmp/chunk02-3066-native.aQBuzo/fixtures/while-writes.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-before-write.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-present.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-missing.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-present.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-missing.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-present.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-false.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-true.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/while-break-before-write.test",
+        "/tmp/chunk02-3066-native.aQBuzo/fixtures/while-writes.test"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-before-write.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 21,
+      "line0": 3,
+      "col0": 20,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'a(k)' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-present.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 36,
+      "line0": 3,
+      "col0": 35,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'a(k)' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-missing.test",
+      "dialect": "tcl8.6",
+      "line1": 5,
+      "col1": 43,
+      "line0": 4,
+      "col0": 42,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'value' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-present.test",
+      "dialect": "tcl8.6",
+      "line1": 5,
+      "col1": 46,
+      "line0": 4,
+      "col0": 45,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'value' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-missing.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 35,
+      "line0": 3,
+      "col0": 34,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'linked' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-present.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 50,
+      "line0": 3,
+      "col0": 49,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'linked' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-false.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 16,
+      "line0": 3,
+      "col0": 15,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-true.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 30,
+      "line0": 3,
+      "col0": 29,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/while-break-before-write.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 61,
+      "line0": 3,
+      "col0": 60,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/while-writes.test",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 54,
+      "line0": 3,
+      "col0": 53,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-before-write.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/computed-array-present.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-missing.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/dict-update-present.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-missing.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/global-upvar-present.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-false.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/unbraced-if-true.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/while-break-before-write.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-native.aQBuzo/fixtures/while-writes.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

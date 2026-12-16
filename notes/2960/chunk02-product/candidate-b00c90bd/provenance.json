@@ -1,0 +1,23 @@
+{
+  "head": "b00c90bd46246dd533df6ee72a0b96eda0182c6c",
+  "binaries": [
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2960/target/debug/tcl",
+      "mtime": "2026-12-16T21:42:07Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-16T21:32:43Z"
+    },
+    {
+      "path": "/workspace/tcl-lsp-chunk02-2960/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-16T21:42:15Z",
+      "stale": false,
+      "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+      "newest_source_mtime": "2026-12-16T21:32:43Z"
+    }
+  ],
+  "fixtures": {
+    "a0": "3b9a8578aa80a6dfe722736c14ee114e26db48317159682d49a9197e184c2008",
+    "a3": "d36da0e574ba4d706c74b0cf1dfda5935e2f1755156689d6ff21863beb8937f9"
+  }
+}
