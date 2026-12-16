@@ -4222,36 +4222,28 @@ impl Analyser {
         let ns = self.command_resolution_namespace(scope_path);
         let ns_prefix = ns.trim_start_matches(':').to_owned();
 
-        let (option_start, configure_target) = if is_create {
+        let (option_start, ensemble_key, overlay_key) = if is_create {
             if !ns.is_empty() && ns != "::" {
                 self.ensemble_namespaces.insert(ns.clone());
             }
-            (2, None)
+            let key = Self::ensemble_create_command_option(&args[2..], &ns_prefix)
+                .or_else(|| (!ns.is_empty() && ns != "::").then(|| ns.clone()));
+            (2, key, None)
         } else {
             let Some(name) = args.get(2) else { return };
             if crate::naming::is_dynamic_word(name) {
                 return;
             }
             let target = self.resolve_command_qualified_name(name, scope_path);
-            (3, Some(target))
+            let overlay_key = arg_tokens
+                .get(2)
+                .filter(|_| single_words.get(2) == Some(&true) && !expanded_words.contains(&true))
+                .and_then(|tok| self.load_time_ensemble_key(name, tok.span.start(), scope_path));
+            (3, Some(target), overlay_key)
         };
 
         let opts = &args[option_start..];
         let opt_tokens = arg_tokens.get(option_start..).unwrap_or_default();
-        let unexpanded = !expanded_words.iter().any(|&word| word);
-        let explicit_command = is_create
-            .then(|| Self::ensemble_create_command_option(opts, &ns_prefix))
-            .flatten();
-        let ensemble_key = configure_target
-            .or(explicit_command)
-            .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
-        let overlay_key = if is_configure && single_words.get(2) == Some(&true) && unexpanded {
-            args.get(2).zip(arg_tokens.get(2)).and_then(|(name, tok)| {
-                self.load_time_ensemble_key(name, tok.span.start(), scope_path)
-            })
-        } else {
-            None
-        };
 
         let option_specs: Vec<&tcl_registry::hover::OptionSpec> = self
             .registry
