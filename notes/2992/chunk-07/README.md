@@ -100,3 +100,7 @@ when a reachable configuration for a known receiver uses expanded
 options, and only accepts new keys from an unexpanded assignment.
 
 [Fail-first test](review/expanded-map/e2e-red.txt) · [Fresh red LSP](review/expanded-map/lsp-red.json) · [Native fixture and results](review/expanded-map/)
+
+All six focused integration tests passed at `0cab27d40`. Fresh settled
+LSP probes gave W001 on zero-based lines 5 and 10 only on each Tcl
+8.5–9.1 profile. [Green product receipts](review/expanded-map/green/)
