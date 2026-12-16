@@ -25,6 +25,7 @@ use std::process::Command;
 
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    prepare_query_wasm(&manifest.join("../assets"));
     // rust/bigip-report-gen/rust -> rust/bigip-report-gen -> rust -> repo root.
     let repo_root = manifest
         .parent()
@@ -55,6 +56,28 @@ fn main() {
     println!(
         "cargo:rustc-env=GIT_DESCRIBE={}",
         resolve_git_describe(&repo_root)
+    );
+}
+
+// Stage the verified assets before the renderer embeds them with include_bytes!.
+fn prepare_query_wasm(assets: &Path) {
+    for file in [
+        "prepare_query_wasm.py",
+        "f5query-wasm.lock.json",
+        "f5query_wasm.js",
+        "f5query_wasm_bg.wasm",
+    ] {
+        println!("cargo:rerun-if-changed={}", assets.join(file).display());
+    }
+
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let status = Command::new(python)
+        .arg(assets.join("prepare_query_wasm.py"))
+        .status()
+        .expect("Python is required to prepare the report query WASM assets");
+    assert!(
+        status.success(),
+        "failed to prepare the report query WASM assets"
     );
 }
 
