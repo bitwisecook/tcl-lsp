@@ -1,0 +1,1267 @@
+[
+ {
+  "case": "bare-alias-lifetime-control",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-lifetime-control",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-lifetime-control",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-lifetime-control",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-lifetime-control",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    10,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-lifetime-control",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n%b 2\nlocal\n1\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "bare-alias-namespace-control",
+  "profile": "tcl8.4",
+  "cli": [],
+  "lsp": [],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-namespace-control",
+  "profile": "tcl8.5",
+  "cli": [],
+  "lsp": [],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-namespace-control",
+  "profile": "tcl8.6",
+  "cli": [],
+  "lsp": [],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-namespace-control",
+  "profile": "tcl9.0",
+  "cli": [],
+  "lsp": [],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-namespace-control",
+  "profile": "tcl9.1",
+  "cli": [],
+  "lsp": [],
+  "agree": true
+ },
+ {
+  "case": "bare-alias-namespace-control",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "%b 5\n%b 5\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "original-shadows",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original-shadows",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original-shadows",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original-shadows",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original-shadows",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    24
+   ],
+   [
+    "W113",
+    3,
+    24
+   ],
+   [
+    "W113",
+    6,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original-shadows",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "qualified-binary-shadow",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W202",
+    3,
+    29
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W202",
+    3,
+    29
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binary-shadow",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binary-shadow",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binary-shadow",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binary-shadow",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binary-shadow",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "qualified-binding-lifetime",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binding-lifetime",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binding-lifetime",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binding-lifetime",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binding-lifetime",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    5,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-binding-lifetime",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n5\nglobal\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "qualified-command-move-control",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "agree": false
+ },
+ {
+  "case": "qualified-command-move-control",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "agree": false
+ },
+ {
+  "case": "qualified-command-move-control",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "agree": false
+ },
+ {
+  "case": "qualified-command-move-control",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "agree": false
+ },
+ {
+  "case": "qualified-command-move-control",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "agree": false
+ },
+ {
+  "case": "qualified-command-move-control",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "7\nlocal\n1\nreplacement\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "qualified-implicit-parent-control",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-implicit-parent-control",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-implicit-parent-control",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-implicit-parent-control",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-implicit-parent-control",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "qualified-implicit-parent-control",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "relative-qualified-control",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W002",
+    3,
+    17
+   ],
+   [
+    "W302",
+    5,
+    6
+   ],
+   [
+    "W002",
+    5,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W002",
+    3,
+    17
+   ],
+   [
+    "W302",
+    5,
+    6
+   ],
+   [
+    "W002",
+    5,
+    13
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "relative-qualified-control",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "relative-qualified-control",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "relative-qualified-control",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "relative-qualified-control",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W302",
+    5,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "relative-qualified-control",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n0\n",
+    "stderr": ""
+   }
+  }
+ }
+]

@@ -1,0 +1,1427 @@
+[
+ {
+  "case": "qualified-shadow",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpn82r3jc_",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpn82r3jc_",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-shadow",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W138",
+    3,
+    22
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpwcd3j2oz",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpwcd3j2oz",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-shadow",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmp572eep4m",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmp572eep4m",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-shadow",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmprld8hhc0",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmprld8hhc0",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-shadow",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpokinuu6t",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpokinuu6t",
+   "file": "qualified-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 25,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-shadow.tcl",
+      "line0": 1,
+      "col0": 5,
+      "end_line0": 1,
+      "end_col0": 16,
+      "text": "::n::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-shadow",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "qualified-global-shadow",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmps7k6koqf",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmps7k6koqf",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-global-shadow",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpvnm4h31t",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpvnm4h31t",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-global-shadow",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpoh1jvnbr",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpoh1jvnbr",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-global-shadow",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpw2wb2oug",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpw2wb2oug",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-global-shadow",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    5
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmppr5oeu0s",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmppr5oeu0s",
+   "file": "qualified-global-shadow.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 1,
+    "col0": 9,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 2,
+    "word": "::format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "qualified-global-shadow.tcl",
+      "line0": 0,
+      "col0": 5,
+      "end_line0": 0,
+      "end_col0": 13,
+      "text": "::format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "qualified-global-shadow",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "bare-shadow-control",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ],
+   [
+    "W138",
+    4,
+    22
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ],
+   [
+    "W138",
+    4,
+    22
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpyzchcsqy",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpyzchcsqy",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "bare-shadow-control",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ],
+   [
+    "W138",
+    4,
+    22
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ],
+   [
+    "W138",
+    4,
+    22
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpe_w47yyu",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpe_w47yyu",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "bare-shadow-control",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpn305qkti",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpn305qkti",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "bare-shadow-control",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpu9fonbd3",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmpu9fonbd3",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "bare-shadow-control",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "hover": {
+   "tool": "tcl-probe lsp hover",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmplrr51myo",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "status": "OK",
+    "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+    "range": null
+   }
+  },
+  "definition": {
+   "tool": "tcl-probe lsp definition",
+   "binary": {
+    "path": "/home/user/tcl-lsp/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T19:45:37Z",
+    "stale": false,
+    "newest_source": "rust/tcl-lsp-server/src/lib.rs",
+    "newest_source_mtime": "2026-12-16T19:44:40Z"
+   },
+   "warnings": [],
+   "server_dir": "/tmp/tmplrr51myo",
+   "file": "bare-shadow-control.tcl",
+   "position_encoding": "utf-16",
+   "position": {
+    "line0": 2,
+    "col0": 11,
+    "needle": "format",
+    "nth": 2,
+    "offset": 1,
+    "occurrences": 3,
+    "word": "format"
+   },
+   "result": {
+    "count": 1,
+    "locations": [
+     {
+      "file": "bare-shadow-control.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 15,
+      "text": "format"
+     }
+    ]
+   }
+  },
+  "agree": true
+ },
+ {
+  "case": "bare-shadow-control",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "local\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "local\n0\n",
+    "stderr": ""
+   }
+  }
+ }
+]
