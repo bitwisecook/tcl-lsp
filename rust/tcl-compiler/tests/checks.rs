@@ -2792,6 +2792,19 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_reads_after_a_loop_require_a_reachable_exit() {
+        for (completion, w210, w241) in [("continue", 0, 1), ("break", 1, 0)] {
+            let src = format!(
+                "package require tcltest\n\
+                 ::tcltest::test looping {{}} -body {{while {{1}} {{{completion}}}; list $x}}\n"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), w210, "{src}: {warnings:?}");
+            assert_eq!(count(&src, D, "W241"), w241, "{src}");
+        }
+    }
+
+    #[test]
     fn tcltest_scripts_keep_bindings_on_selected_control_paths() {
         for (body, expected) in [
             (
