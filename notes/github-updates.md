@@ -1,8 +1,8 @@
 # GitHub handoff updates
 
-Each assigned issue with an open report or incomplete validation has a current evidence comment. These links include the new comments and the existing issue updates that already covered the remaining scope. GitHub state and audit status are both in the [issue snapshot](github-state.tsv). The two handed-off issues and the most recent verified fix also appear here.
+The [issue snapshot](github-state.tsv) records current GitHub and audit status. These links preserve the handoff comments and recent updates.
 
-| Issue | Audit status | GitHub update |
+| Issue | Audit status at handoff | GitHub update |
 | --- | --- | --- |
 | #2117 | partly fixed | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2117#issuecomment-7516722223) |
 | #2118 | partly fixed | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2118#issuecomment-7516720219) |

@@ -1,0 +1,1882 @@
+[
+  {
+    "case": "original-shadows",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "original-shadows.tcl",
+          "line0": 0,
+          "col0": 24,
+          "end_line0": 0,
+          "end_col0": 30,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "original-shadows",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "original-shadows.tcl",
+          "line0": 0,
+          "col0": 24,
+          "end_line0": 0,
+          "end_col0": 30,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "original-shadows",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "original-shadows.tcl",
+          "line0": 0,
+          "col0": 24,
+          "end_line0": 0,
+          "end_col0": 30,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "original-shadows",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "original-shadows.tcl",
+          "line0": 0,
+          "col0": 24,
+          "end_line0": 0,
+          "end_col0": 30,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "original-shadows",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        24
+      ],
+      [
+        "W113",
+        3,
+        24
+      ],
+      [
+        "W113",
+        6,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "original-shadows.tcl",
+          "line0": 0,
+          "col0": 24,
+          "end_line0": 0,
+          "end_col0": 30,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binary-shadow",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W202",
+        3,
+        29
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W202",
+        3,
+        29
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binary-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::binary"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::binary {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binary-shadow",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binary-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::binary"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::binary {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binary-shadow",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binary-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::binary"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::binary {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binary-shadow",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binary-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::binary"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::binary {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binary-shadow",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binary-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::binary"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::binary {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-implicit-parent-control",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-implicit-parent-control.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-implicit-parent-control",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-implicit-parent-control.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-implicit-parent-control",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-implicit-parent-control.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-implicit-parent-control",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-implicit-parent-control.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-implicit-parent-control",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-implicit-parent-control.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "relative-qualified-control",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W002",
+        3,
+        17
+      ],
+      [
+        "W302",
+        5,
+        6
+      ],
+      [
+        "W002",
+        5,
+        13
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W002",
+        3,
+        17
+      ],
+      [
+        "W302",
+        5,
+        6
+      ],
+      [
+        "W002",
+        5,
+        13
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "relative-qualified-control.tcl",
+          "line0": 1,
+          "col0": 33,
+          "end_line0": 1,
+          "end_col0": 37,
+          "text": "path"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::tcl::tm::path {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "namespace",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "relative-qualified-control",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "relative-qualified-control.tcl",
+          "line0": 1,
+          "col0": 33,
+          "end_line0": 1,
+          "end_col0": 37,
+          "text": "path"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::tcl::tm::path {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "namespace",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "relative-qualified-control",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "relative-qualified-control.tcl",
+          "line0": 1,
+          "col0": 33,
+          "end_line0": 1,
+          "end_col0": 37,
+          "text": "path"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::tcl::tm::path {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "namespace",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "relative-qualified-control",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "relative-qualified-control.tcl",
+          "line0": 1,
+          "col0": 33,
+          "end_line0": 1,
+          "end_col0": 37,
+          "text": "path"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::tcl::tm::path {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "namespace",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "relative-qualified-control",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        10
+      ],
+      [
+        "W302",
+        5,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "relative-qualified-control.tcl",
+          "line0": 1,
+          "col0": 33,
+          "end_line0": 1,
+          "end_col0": 37,
+          "text": "path"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::tcl::tm::path {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "namespace",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binding-lifetime",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binding-lifetime.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binding-lifetime",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binding-lifetime.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binding-lifetime",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binding-lifetime.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binding-lifetime",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binding-lifetime.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-binding-lifetime",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        5,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-binding-lifetime.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-command-move-control",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W123",
+        7,
+        17
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-command-move-control.tcl",
+          "line0": 4,
+          "col0": 9,
+          "end_line0": 4,
+          "end_col0": 28,
+          "text": "::n::builtin_format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-command-move-control",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W123",
+        7,
+        17
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-command-move-control.tcl",
+          "line0": 4,
+          "col0": 9,
+          "end_line0": 4,
+          "end_col0": 28,
+          "text": "::n::builtin_format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-command-move-control",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W123",
+        7,
+        17
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-command-move-control.tcl",
+          "line0": 4,
+          "col0": 9,
+          "end_line0": 4,
+          "end_col0": 28,
+          "text": "::n::builtin_format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-command-move-control",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W123",
+        7,
+        17
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-command-move-control.tcl",
+          "line0": 4,
+          "col0": 9,
+          "end_line0": 4,
+          "end_col0": 28,
+          "text": "::n::builtin_format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "qualified-command-move-control",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W123",
+        7,
+        17
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        7,
+        10
+      ],
+      [
+        "W113",
+        9,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-command-move-control.tcl",
+          "line0": 4,
+          "col0": 9,
+          "end_line0": 4,
+          "end_col0": 28,
+          "text": "::n::builtin_format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-namespace-control",
+    "profile": "tcl8.4",
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 0,
+      "locations": []
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "**Alias** \u2192 `::list`",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-namespace-control",
+    "profile": "tcl8.5",
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 0,
+      "locations": []
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "**Alias** \u2192 `::list`",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-namespace-control",
+    "profile": "tcl8.6",
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 0,
+      "locations": []
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "**Alias** \u2192 `::list`",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-namespace-control",
+    "profile": "tcl9.0",
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 0,
+      "locations": []
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "**Alias** \u2192 `::list`",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-namespace-control",
+    "profile": "tcl9.1",
+    "cli": [],
+    "lsp": [],
+    "definition": {
+      "count": 0,
+      "locations": []
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "**Alias** \u2192 `::list`",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": [
+        "defaultLibrary"
+      ]
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-lifetime-control",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-alias-lifetime-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-lifetime-control",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-alias-lifetime-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-lifetime-control",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-alias-lifetime-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-lifetime-control",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-alias-lifetime-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  },
+  {
+    "case": "bare-alias-lifetime-control",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        10,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-alias-lifetime-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    },
+    "semantic_token": {
+      "kind": "function",
+      "modifiers": []
+    },
+    "inlay_hints": []
+  }
+]

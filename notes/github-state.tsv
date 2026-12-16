@@ -1,5 +1,12 @@
 issue	github_state	state_reason	labels	audit_status
-2117	open	reopened	bug,compiler	reproduced
+940	open	reopened	bug,compiler	open
+973	open	reopened	bug,compiler	reproduced
+1655	open		enhancement,compiler	investigating
+1710	open		enhancement,compiler	in review
+1796	closed	completed	bug,compiler,tclvm	verified complete
+1956	open		bug,compiler	investigating
+2065	open	reopened	bug,compiler	reproduced
+2117	closed	completed	bug,compiler	deferred
 2118	closed	completed	bug,compiler	verified complete
 2119	closed	completed	bug,compiler,lsp	verified complete
 2120	closed	completed	bug,compiler,lsp,cli	verified complete
@@ -21,11 +28,10 @@ issue	github_state	state_reason	labels	audit_status
 2136	closed	completed	bug,compiler,registry	verified complete
 2137	closed	completed	bug,spec-studio,spectcl	verified complete
 2138	closed	completed	bug,compiler	verified complete
-2139	closed	completed	bug,security,spectcl	verified complete
 2140	closed	completed	documentation,spec-studio,spectcl	verified complete
 2141	closed	completed	bug,compiler	verified complete
 2142	closed	completed	bug,compiler	verified complete
-2143	open	reopened	bug,compiler	partly fixed
+2143	open	reopened	bug,compiler	deferred
 2144	closed	completed	bug,compiler	verified complete
 2147	closed	completed	bug,runtime,tclvm	verified complete
 2149	closed	completed	bug,compiler,lsp	verified complete
@@ -42,7 +48,7 @@ issue	github_state	state_reason	labels	audit_status
 2170	closed	completed	bug,runtime,tclvm	verified complete
 2172	closed	completed	bug,runtime,tclvm	verified complete
 2173	closed	completed	bug,runtime,tclvm	verified complete
-2177	open	reopened	bug,runtime,tclvm	partly fixed
+2177	open	reopened	bug,runtime,tclvm	deferred
 2179	closed	completed	bug,compiler	verified complete
 2181	closed	completed	bug,lsp,spectcl	verified complete
 2183	closed	completed	bug,compiler,tclvm	verified complete
@@ -50,10 +56,9 @@ issue	github_state	state_reason	labels	audit_status
 2185	closed	completed	bug,tcltest,tclvm,tests	verified complete
 2186	closed	completed	bug,runtime,tcltest,tclvm	verified complete
 2188	closed	completed	bug,runtime,tcltest,tclvm	verified complete
-2189	open	reopened	bug,runtime,tclvm	partly fixed
+2189	open	reopened	bug,runtime,tclvm	deferred
 2193	closed	completed	bug,tclvm	verified complete
 2194	closed	completed	bug,runtime,tclvm	verified complete
-2195	closed	completed	bug,runtime,security,tclvm	verified complete
 2199	closed	completed	bug,runtime,tclvm	verified complete
 2200	closed	completed	bug,runtime,tclvm	verified complete
 2202	closed	completed	bug,documentation,tclvm,tests	verified complete
@@ -103,22 +108,21 @@ issue	github_state	state_reason	labels	audit_status
 2260	closed	completed	bug,compiler	verified complete
 2261	closed	completed	bug,compiler	verified complete
 2262	closed	completed	bug,compiler	verified complete
-2263	open	reopened	bug,compiler	reproduced
+2263	open	reopened	bug,compiler	deferred
 2264	closed	completed	bug,compiler	verified complete
 2265	closed	completed	bug,lsp	verified complete
 2266	closed	completed	documentation,mcp	verified complete
 2267	closed	completed	bug,compiler	verified complete
 2268	closed	completed	bug,compiler	verified complete
-2269	open	reopened	bug,tclvm	partly fixed
+2269	open	reopened	bug,tclvm	deferred
 2270	closed	completed	bug,registry	verified complete
 2271	closed	completed	bug,tclvm,tests	verified complete
 2272	closed	completed	ci,tech-debt	verified complete
 2273	closed	completed	bug,tclvm	verified complete
 2274	closed	completed	bug,tclvm	verified complete
-2275	open	reopened	bug,tclvm	blocked on #2269
+2275	open	reopened	bug,tclvm	deferred
 2276	closed	completed	bug,tclvm	verified complete
 2277	closed	completed	bug,tcltest,tclvm,tests	verified complete
-2279	closed	completed	bug,dependencies,security,tclvm,ci	verified complete
 2286	closed	completed	bug,compiler	verified complete
 2287	closed	completed	bug,compiler,lsp	verified complete
 2288	closed	completed	bug,compiler	verified complete
@@ -131,14 +135,13 @@ issue	github_state	state_reason	labels	audit_status
 2295	closed	completed	bug,lsp,tests	performance test
 2296	closed	completed	bug,compiler	verified complete
 2297	closed	completed	bug,compiler	verified complete
-2299	open	reopened	bug,security,registry	security deferred
 2300	closed	completed	bug,wasm-runtime,runtime	verified complete
 2301	closed	completed	bug,wasm,dependencies,ci	verified complete
 2302	closed	completed	spectcl,tests	verified complete
 2303	closed	completed	bug,lsp,spectcl	verified complete
 2305	closed	completed	bug,compiler	verified complete
 2306	closed	completed	bug,compiler	verified complete
-2307	open	reopened	bug,compiler	partly fixed
+2307	open	reopened	bug,compiler	deferred
 2308	closed	completed	bug,compiler	verified complete
 2309	closed	completed	bug,compiler	verified complete
 2310	closed	completed	bug,tclvm,codegen	verified complete
@@ -151,10 +154,9 @@ issue	github_state	state_reason	labels	audit_status
 2323	closed	completed	bug,compiler	verified complete
 2324	open		bug,compiler	blocked
 2325	closed	completed	bug,compiler	verified complete
-2327	open	reopened	bug,compiler	partly fixed
+2327	open	reopened	bug,compiler	deferred
 2328	closed	completed	bug,compiler	verified complete
 2330	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
-2331	closed	completed	bug,security,cli	security deferred
 2332	closed	completed	bug,compiler	verified complete
 2333	closed	completed	bug,compiler,tclvm	verified complete
 2334	closed	completed	bug,compiler	verified complete
@@ -171,7 +173,7 @@ issue	github_state	state_reason	labels	audit_status
 2346	closed	completed	bug,compiler	verified complete
 2347	closed	completed	bug,compiler	verified complete
 2348	closed	completed	bug,compiler	verified complete
-2349	open	reopened	bug,runtime	reproduced
+2349	open	reopened	bug,runtime	deferred
 2350	closed	completed	bug,compiler	verified complete
 2351	closed	completed	bug,compiler	verified complete
 2352	closed	completed	bug,compiler	verified complete
@@ -224,7 +226,7 @@ issue	github_state	state_reason	labels	audit_status
 2407	closed	completed	bug,compiler	verified complete
 2408	closed	completed	bug,compiler	verified complete
 2409	closed	not_planned	invalid,spectcl,registry	closed not planned
-2410	open	reopened	bug,compiler	partly fixed
+2410	open	reopened	bug,compiler	deferred
 2411	closed	completed	bug,compiler	verified complete
 2412	closed	completed	bug,compiler	verified complete
 2413	closed	completed	bug,compiler,bigip,registry	verified complete
@@ -252,7 +254,7 @@ issue	github_state	state_reason	labels	audit_status
 2435	closed	completed	bug,compiler	verified complete
 2436	closed	completed	bug,compiler	verified complete
 2437	closed	completed	bug,compiler	verified complete
-2438	open	reopened	bug,compiler	partly fixed
+2438	closed	completed	bug,compiler	verified complete
 2439	closed	completed	bug,compiler,cli	verified complete
 2440	closed	completed	bug,compiler,bigip	verified complete
 2441	closed	completed	bug,compiler	verified complete
@@ -309,7 +311,6 @@ issue	github_state	state_reason	labels	audit_status
 2547	closed	completed	bug,spectcl,tests	verified complete
 2551	open		enhancement,compiler	reproduced
 2555	closed	completed	bug,compiler	verified complete
-2559	open	reopened	enhancement,lsp	out of scope
 2573	closed	completed	bug,lsp	verified complete
 2574	closed	completed	bug,compiler,lsp	verified complete
 2575	closed	completed	bug,compiler	verified complete
@@ -390,7 +391,7 @@ issue	github_state	state_reason	labels	audit_status
 2655	closed	completed	bug,compiler	verified complete
 2656	closed	completed	bug,compiler	verified complete
 2657	closed	completed	bug,compiler	verified complete
-2658	open	reopened	bug,compiler	partly fixed
+2658	open	reopened	bug,compiler	deferred
 2659	closed	completed	bug,compiler	verified complete
 2660	closed	completed	bug,compiler	verified complete
 2661	closed	completed	bug,compiler	verified complete
@@ -415,12 +416,10 @@ issue	github_state	state_reason	labels	audit_status
 2712	closed	completed	enhancement,compiler,bigip	other chat
 2713	closed	completed	bug,compiler,bigip	other chat
 2714	closed	completed	bug,compiler,bigip	other chat
-2715	closed	completed	enhancement,security,bigip,registry	other chat
 2716	closed	completed	bug,bigip,cli	other chat
 2717	closed	completed	enhancement,cli	other chat
 2718	closed	completed	enhancement,cli	other chat
 2719	closed	completed	enhancement,cli	other chat
-2720	closed	completed	enhancement,security,mcp	other chat
 2721	closed	completed	enhancement,mcp	other chat
 2722	closed	completed	documentation,enhancement,mcp	other chat
 2723	open		enhancement,ci,cli	other chat
@@ -429,8 +428,7 @@ issue	github_state	state_reason	labels	audit_status
 2726	closed	completed	enhancement,f5report,bigip	other chat
 2727	closed	completed	enhancement,compiler,bigip	other chat
 2728	closed	completed	bug,compiler,lsp	verified complete
-2729	closed	completed	enhancement,security,f5report	other chat
-2733	open		bug,bigip,lsp	partly fixed
+2733	closed	completed	bug,bigip,lsp	verified complete
 2740	open		enhancement,wasm-runtime,runtime,dependencies,ci,tests	other chat
 2741	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
 2742	open		bug,tcltest,registry,tests	other chat
@@ -438,7 +436,6 @@ issue	github_state	state_reason	labels	audit_status
 2744	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
 2745	open		wasm-runtime,runtime,tclvm,tests	other chat
 2746	open		wasm-runtime,runtime,tclvm,tests	other chat
-2747	open		bug,wasm-runtime,runtime,security,tclvm,tests	other chat
 2748	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
 2749	open		runtime,dependencies,tracking,tests	other chat
 2750	open		wasm-runtime,runtime,tclvm,tracking,tests	other chat
@@ -452,5 +449,102 @@ issue	github_state	state_reason	labels	audit_status
 2758	open		bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
 2759	open		registry,tests	other chat
 2763	closed	completed	bug,compiler,tclvm,tests	verified complete
-2822	open			reproduced
-2823	open			reproduced
+2822	closed	completed		verified complete
+2823	open			deferred
+2911	open		bug	deferred
+2912	open		bug	deferred
+2913	open		bug	deferred
+2914	open		bug	investigating
+2915	open		bug	deferred
+2933	open			partly fixed
+2934	closed	completed		verified complete
+2935	closed	completed		verified complete
+2936	closed	completed		verified complete
+2937	closed	completed		verified complete
+2938	closed	completed		verified complete
+2939	closed	completed		verified complete
+2940	open			partly fixed
+2941	closed	completed		verified complete
+2942	closed	completed		verified complete
+2943	closed	completed		verified complete
+2944	closed	completed		verified complete
+2945	closed	completed		verified complete
+2946	closed	completed		verified complete
+2947	closed	completed		verified complete
+2948	open			performance bad
+2949	open			performance test
+2950	open			performance bad
+2951	open			performance bad
+2952	open			reproduced
+2953	open			reproduced
+2954	open			reproduced
+2955	open			reproduced
+2956	open			reproduced
+2957	open			open
+2958	open			reproduced
+2959	open			reproduced
+2960	open			reproduced
+2961	open			performance test
+2962	open			performance test
+2963	open			performance test
+2964	open			performance test
+2965	open			performance test
+2966	open			performance test
+2967	open			performance test
+2968	open			performance test
+2969	open			performance test
+2970	open			performance test
+2971	open			performance test
+2972	open			performance test
+2973	open			performance test
+2974	open			performance test
+2975	open			performance test
+2976	open			performance test
+2977	open			performance test
+2978	open			performance test
+2979	open			performance test
+2980	open			performance test
+2981	open			performance test
+2982	open			performance test
+2983	open			performance test
+2984	open			performance test
+2985	open			performance test
+2986	open			performance test
+2987	open			performance test
+2988	open			performance test
+2989	open			performance test
+2990	open			performance test
+2991	open			performance test
+2992	open			investigating
+2993	open			investigating
+2994	open			investigating
+2995	open			investigating
+2996	open			investigating
+2997	open			investigating
+2998	open			investigating
+2999	open			investigating
+3000	open			investigating
+3001	open			investigating
+3002	open			investigating
+3003	open			investigating
+3004	open			investigating
+3005	open			investigating
+3006	open			investigating
+3007	open			investigating
+3008	open			investigating
+3009	open			investigating
+3010	open			investigating
+3011	open			investigating
+3012	open			investigating
+3013	open			reproduced
+3014	open			investigating
+3015	open			investigating
+3016	open			investigating
+3017	open			investigating
+3018	open			investigating
+3019	open			reproduced
+3026	open			reproduced
+3027	open			reproduced
+3029	open			reproduced
+3039	open		bug	reproduced
+3040	open		bug	reproduced

@@ -1,0 +1,632 @@
+[
+  {
+    "case": "bare-shadow-control",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ],
+      [
+        "W138",
+        4,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ],
+      [
+        "W138",
+        4,
+        22
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-shadow-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "bare-shadow-control",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ],
+      [
+        "W138",
+        4,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ],
+      [
+        "W138",
+        4,
+        22
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-shadow-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "bare-shadow-control",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-shadow-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "bare-shadow-control",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-shadow-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "bare-shadow-control",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        1,
+        9
+      ],
+      [
+        "W302",
+        4,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "bare-shadow-control.tcl",
+          "line0": 1,
+          "col0": 9,
+          "end_line0": 1,
+          "end_col0": 15,
+          "text": "format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-shadow",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-shadow",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ],
+      [
+        "W138",
+        3,
+        22
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-shadow",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-shadow",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-shadow",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        6
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-shadow.tcl",
+          "line0": 1,
+          "col0": 5,
+          "end_line0": 1,
+          "end_col0": 16,
+          "text": "::n::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::n::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-global-shadow",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-global-shadow.tcl",
+          "line0": 0,
+          "col0": 5,
+          "end_line0": 0,
+          "end_col0": 13,
+          "text": "::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-global-shadow",
+    "profile": "tcl8.5",
+    "cli": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-global-shadow.tcl",
+          "line0": 0,
+          "col0": 5,
+          "end_line0": 0,
+          "end_col0": 13,
+          "text": "::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-global-shadow",
+    "profile": "tcl8.6",
+    "cli": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-global-shadow.tcl",
+          "line0": 0,
+          "col0": 5,
+          "end_line0": 0,
+          "end_col0": 13,
+          "text": "::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-global-shadow",
+    "profile": "tcl9.0",
+    "cli": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-global-shadow.tcl",
+          "line0": 0,
+          "col0": 5,
+          "end_line0": 0,
+          "end_col0": 13,
+          "text": "::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::format {args} {...}\n```",
+      "range": null
+    }
+  },
+  {
+    "case": "qualified-global-shadow",
+    "profile": "tcl9.1",
+    "cli": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "lsp": [
+      [
+        "W113",
+        0,
+        5
+      ]
+    ],
+    "definition": {
+      "count": 1,
+      "locations": [
+        {
+          "file": "qualified-global-shadow.tcl",
+          "line0": 0,
+          "col0": 5,
+          "end_line0": 0,
+          "end_col0": 13,
+          "text": "::format"
+        }
+      ]
+    },
+    "hover": {
+      "status": "OK",
+      "contents": "```tcl\nproc ::format {args} {...}\n```",
+      "range": null
+    }
+  }
+]
