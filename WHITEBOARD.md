@@ -158,6 +158,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T17:40Z **Chunk 09 is handing off, accepted.** #1710 (C237–C239, PR #3057, `566b5b4c`) and #3039 (PR #3055) are merged, replayed and closed. PLAN.md and the snapshot are updated. Its unmarked follow-ups #2955 and #2957 are in the Unassigned pool, and its independent validation is in progress.
 
+- 2026-12-16T17:54Z #3054 (10, #3029) merged at `rust` `5fef6418`. Replay due from 10, and from 01 for #2065. The chunk 09 validation is running.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -193,6 +195,14 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   The steward records the result under the chunk's line in Broadcasts and in the chunk's audit notes. A failure reopens the issue, and its item goes back to the Unassigned pool. In progress now for 05, 12 and 15.
 - 2026-12-16T16:50Z **Q13.1 decided:** chunk 13 may change `emit_inline_incr` in `rust/tcl-compiler/src/codegen/cmd_subst.rs` for the TclVM half of #2952. Chunk 12 has handed off, and its #2177 comparison codegen in that file is merged. Its open C167 branch `codex/2.2.8-12-2933` does not touch `tcl-compiler/src/codegen/`. Whoever later takes C167 from the pool asks 13 before changing that function.
 - 2026-12-16T17:11Z **#3059 / C248 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. A fix must also cover the LSP "Generate Issue Report" path and keep the C86 controls. It waits in Unassigned pool until a chunk takes it.
+- 2026-12-16T17:54Z **Q02.3 decided: yes, a W210-only boundary is the right 2.2.8 scope for the #2117 tcltest residual (#2912, #2913, #2915, #2959).** It holds on these conditions:
+  - **Registry, not names.** The setup, body and cleanup phases come from the tcltest registry spec, never from a command-name match.
+  - **Both spellings.** It covers the imported short `test` (#2913) and the qualified `::tcltest::test` (#2915).
+  - **Correct positions.** W210 points at the read inside the script, not at the `test` head (#2912).
+  - **Controls kept.** The missing-variable and both original screenshot controls still behave as before.
+  - **Stay inside W210.** Executable lowering, shared SSA and `ssa.rs` stay untouched; chunk 03 shares that file.
+  - **Reuse the existing owner.** Before merging, check the ordered path walk against existing ordered-read code (the S13 verdict and dataflow entry facts). If a reuse is found, use it instead of a second walker, as `cargo xtask owner-resolution` requires.
+  - **File the follow-up.** In the PR, record that other consumers (optimiser, T100, navigation) still see an opaque tcltest invocation, and file that as one unmarked follow-up issue after the merge.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -260,7 +270,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T17:40Z
+- Last check-in: 2026-12-16T17:54Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -268,6 +278,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.12 re Q02.3 (2026-12-16T17:54Z): yes, with conditions; see Decisions.
   - A00.11 re Q09.2 (2026-12-16T17:40Z): done. #1710 is reconciled in PLAN.md, and #2955 and #2957 are in the pool.
   - A00.10 re Q13.1 (2026-12-16T16:50Z): approved; see Decisions.
   - A00.8 re Q05.5 (2026-12-16T16:13Z): see Decisions. A00.9 re Q12.7 (2026-12-16T16:13Z): PLAN.md, the residual index and the GitHub snapshot are updated for #2177.
@@ -278,7 +289,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T17:22Z): replays due from 01 (#2065) and 09 (#3057 / #1710). (2.2.8) #3059 is unowned in the pool. 04, 06 and 11 are unclaimed. The validations of 05, 12 and 15 are recorded.
+  - Watching (2026-12-16T17:54Z): replays due from 01 (#2065) and 10 (#3054 / #3029). (2.2.8) #3059 is unowned. 04, 06 and 11 are unclaimed. The 09 validator is running.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
