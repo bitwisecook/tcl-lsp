@@ -2703,8 +2703,12 @@ impl Vm {
         });
     }
 
-    pub(crate) fn discard_one_shot_cancellation(&mut self) {
-        self.pending.cancellation.discard_once();
+    pub(crate) fn skip_canceled_exception_handler(&mut self) -> bool {
+        self.pending.cancellation.skip_exception_handler()
+    }
+
+    pub(crate) fn cancellation_is_unwinding(&self) -> bool {
+        self.pending.cancellation.is_unwinding()
     }
 
     pub(crate) fn finish_cancellation(&mut self) {

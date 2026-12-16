@@ -86,6 +86,20 @@ impl Cancellation {
         }
     }
 
+    /// An exceptional bytecode completion skips its handler while canceled,
+    /// preserving the existing result and consuming an ordinary cancellation.
+    pub fn skip_exception_handler(&mut self) -> bool {
+        let canceled = self.mode.is_some();
+        self.discard_once();
+        canceled
+    }
+
+    /// Whether a cancellation continues across evaluation boundaries.
+    #[must_use]
+    pub fn is_unwinding(&self) -> bool {
+        self.mode == Some(CancelMode::Unwind)
+    }
+
     /// Clear the flags at an idle interpreter boundary.
     pub fn reset(&mut self) {
         self.mode = None;

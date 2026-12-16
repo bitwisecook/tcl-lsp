@@ -2252,11 +2252,8 @@ fn cmd_continue(_vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // A compiled `catch` whose script is not a literal evaluates it as a
     // word inside its catch range (C's `INST_EVAL_STK`).
-    let evaluates_word = vm
-        .pending
-        .release_compiled
-        .take()
-        .is_some_and(|compiled| compiled.script_word.is_some());
+    let compiled = vm.pending.release_compiled.take();
+    let evaluates_word = compiled.is_some_and(|compiled| compiled.script_word.is_some());
     let arity = tcl_registry::default_registry()
         .get("catch")
         .map_or(tcl_registry::Arity::new(1, 3), |spec| {
@@ -2290,6 +2287,7 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
                 fatal_tail: prepared.fatal_tail,
+                compiled: compiled.is_some(),
                 evaluates_word,
             });
             ok(Value::empty())

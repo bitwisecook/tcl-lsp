@@ -1010,6 +1010,8 @@ pub struct InterpState {
     /// limit does not affect the parent.
     recursion_limit: Cell<usize>,
     cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
+    /// The frame whose inline exception range consumes an ordinary cancellation.
+    cancellation_handler_frame: Cell<Option<usize>>,
     /// The package database (`package provide`/`require`/`ifneeded`/`unknown`).
     pub(crate) packages: RefCell<crate::cmd_package::PackageState>,
     /// The `source` script stack (`info script` — the file being sourced).
@@ -1507,6 +1509,7 @@ impl Interp {
             recursion_depth: Cell::new(0),
             recursion_limit: Cell::new(RECURSION_LIMIT),
             cancellation: RefCell::default(),
+            cancellation_handler_frame: Cell::new(None),
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
             )),
@@ -7987,6 +7990,28 @@ impl Interp {
         self.eval_control_body(body)
     }
 
+    /// Evaluate a catch or try body and decide whether its compiled exception
+    /// range must propagate the original completion. An inline literal shares
+    /// that range; a substituted script runs in its own bytecode unit first.
+    pub(crate) fn eval_exception_body(
+        &mut self,
+        body: *mut TclObj,
+        literal_if_compiled: Option<bool>,
+    ) -> (Code, bool) {
+        let frame = (literal_if_compiled == Some(true)).then(|| {
+            let depth = self.cmd_frames.borrow().len();
+            let shares_frame = depth > 0 && self.in_proc() && self.arg_loc(body).is_some();
+            depth + usize::from(!shares_frame)
+        });
+        let previous = self.cancellation_handler_frame.replace(frame);
+        let code = self.eval_control_body(body);
+        self.cancellation_handler_frame.set(previous);
+        let skip_handler = code != Code::Ok
+            && literal_if_compiled.is_some()
+            && self.cancellation.borrow_mut().skip_exception_handler();
+        (code, skip_handler)
+    }
+
     /// Evaluate an inline **control-command body** (`if`/`while`/`for`/`foreach`/
     /// …). A body that is a located literal (TIP 280) runs as its own
     /// line-advancing source frame at the body's file line, so `info frame`
@@ -8776,7 +8801,9 @@ impl Interp {
         let code = if code == Code::Ok {
             self.poll_cancellation().unwrap_or(code)
         } else {
-            if matches!(code, Code::Error | Code::Return | Code::Other(_)) {
+            if matches!(code, Code::Error | Code::Return | Code::Other(_))
+                && self.cancellation_handler_frame.get() != Some(self.cmd_frames.borrow().len())
+            {
                 self.cancellation.borrow_mut().discard_once();
             }
             code

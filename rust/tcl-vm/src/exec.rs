@@ -306,6 +306,7 @@ pub(crate) struct CatchCtx {
     resvar: Option<Value>,
     optvar: Option<Value>,
     fatal_tail: Option<FatalTail>,
+    compiled: bool,
     evaluates_word: bool,
 }
 
@@ -338,6 +339,7 @@ pub(crate) struct CatchReq {
     pub(crate) resvar: Option<Value>,
     pub(crate) optvar: Option<Value>,
     pub(crate) fatal_tail: Option<FatalTail>,
+    pub(crate) compiled: bool,
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
@@ -557,6 +559,7 @@ impl Frame {
             resvar: req.resvar,
             optvar: req.optvar,
             fatal_tail: req.fatal_tail,
+            compiled: req.compiled,
             evaluates_word: req.evaluates_word,
         }));
         f
@@ -1975,10 +1978,23 @@ impl Vm {
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
     ) -> Option<Completion<Value>> {
-        if matches!(c.code, Code::Error | Code::Return | Code::Other(_)) {
-            self.discard_one_shot_cancellation();
-        }
         self.log_failed_command(acts.last(), &c);
+        if matches!(c.code, Code::Error | Code::Return | Code::Other(_))
+            && self.skip_canceled_exception_handler()
+        {
+            let frame = acts.last_mut().expect("activation stack is non-empty");
+            if frame
+                .catch
+                .as_ref()
+                .is_some_and(|ctx| ctx.compiled && !ctx.evaluates_word)
+            {
+                frame.catch = None;
+            }
+            if frame.try_ctx.as_ref().is_some_and(|ctx| ctx.is_inlined()) {
+                frame.try_ctx = None;
+            }
+            return self.unwind(acts, c);
+        }
         let c = match self
             .absorb_catch_range(acts.last_mut().expect("activation stack is non-empty"), c)
         {
@@ -2193,7 +2209,7 @@ impl Vm {
         f: &mut Frame,
         c: Completion<Value>,
     ) -> Result<(), Completion<Value>> {
-        if self.exit_pending() {
+        if self.exit_pending() || self.cancellation_is_unwinding() {
             return Err(c);
         }
         // Innermost range not already in its handler (an exception inside a
@@ -2439,7 +2455,9 @@ impl Vm {
             // status code as an integer, delivered to the parent as this `catch`
             // command's result (`exit` stays uncatchable — `finish_catch` passes
             // it straight through).
-            if let Some(ctx) = act.catch.take() {
+            if let Some(ctx) = act.catch.take()
+                && !(ctx.compiled && !c.code.is_ok() && self.cancellation_is_unwinding())
+            {
                 if c.code == Code::Ok
                     && let Some(tail) = ctx.fatal_tail
                 {
@@ -2516,6 +2534,9 @@ impl Vm {
                         parent.last_options = c.options;
                         parent.stack.push(c.result);
                         return None;
+                    }
+                    if self.cancellation_is_unwinding() {
+                        continue;
                     }
                     // A live catch range in the parent absorbs the child's
                     // exceptional completion — the child was invoked from
