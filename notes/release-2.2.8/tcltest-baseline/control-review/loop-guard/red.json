@@ -1,0 +1,113 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T20:05:56Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-16T20:00:19Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-loop-guard.kLGB8K",
+  "file": "loop-guard.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 7,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "loop-guard.test",
+        "line0": 2,
+        "col0": 74,
+        "end_line0": 2,
+        "end_col0": 88,
+        "text": "$importedValue",
+        "line1": 3,
+        "col1": 75,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'importedValue' is read before it is set"
+      },
+      {
+        "file": "loop-guard.test",
+        "line0": 3,
+        "col0": 0,
+        "end_line0": 3,
+        "end_col0": 122,
+        "text": "::tcltest::test guarded-qualified {} -body {while {[info exists qualifiedValue]} {list $qualifiedValue; break}} -result {}",
+        "line1": 4,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (122 characters)"
+      },
+      {
+        "file": "loop-guard.test",
+        "line0": 3,
+        "col0": 87,
+        "end_line0": 3,
+        "end_col0": 102,
+        "text": "$qualifiedValue",
+        "line1": 4,
+        "col1": 88,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'qualifiedValue' is read before it is set"
+      },
+      {
+        "file": "loop-guard.test",
+        "line0": 4,
+        "col0": 0,
+        "end_line0": 4,
+        "end_col0": 181,
+        "text": "test guarded-negative {} -body {while {![info exists missingValue]} {list $missingValue; break}} -returnCodes error -match glob -result {can't read \"missingValue\": no such variable}",
+        "line1": 5,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (181 characters)"
+      },
+      {
+        "file": "loop-guard.test",
+        "line0": 4,
+        "col0": 74,
+        "end_line0": 4,
+        "end_col0": 87,
+        "text": "$missingValue",
+        "line1": 5,
+        "col1": 75,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missingValue' is read before it is set"
+      },
+      {
+        "file": "loop-guard.test",
+        "line0": 5,
+        "col0": 0,
+        "end_line0": 5,
+        "end_col0": 218,
+        "text": "::tcltest::test guarded-unset {} -body {set unsetValue 1; while {[info exists unsetValue]} {unset unsetValue; list $unsetValue; break}} -returnCodes error -match glob -result {can't read \"unsetValue\": no such variable}",
+        "line1": 6,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (218 characters)"
+      },
+      {
+        "file": "loop-guard.test",
+        "line0": 5,
+        "col0": 115,
+        "end_line0": 5,
+        "end_col0": 126,
+        "text": "$unsetValue",
+        "line1": 6,
+        "col1": 116,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'unsetValue' is read before it is set"
+      }
+    ]
+  }
+}
