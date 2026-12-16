@@ -237,7 +237,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Last check-in: 2026-12-16T13:50Z
 - Synced to rust at: 7bd3ca66
 - Claimed: #2952 (C217, starting)
-- Branches & PRs: `claude/vibrant-bell-rjvyhf` (#2952 optimiser half): regression + fix pushed at a8b2… WIP; rust-check green, prep-pr running; PR next
+- Branches & PRs: `claude/vibrant-bell-rjvyhf` (#2952 optimiser half): regression + fix pushed at 0ae641a7; rust-check green, prep-pr running; PR next
 - Touching: `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
 - Questions:
