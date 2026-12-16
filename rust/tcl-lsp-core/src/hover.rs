@@ -1024,7 +1024,8 @@ fn hover_impl(
     // `cmd subcommand` lookups when the cursor sits on the
     // subcommand word.
     if let Some(registry) = registry {
-        if let Some(text) = option_hover_text(source, line, character, registry, &word, profile) {
+        if let Some(text) = option_hover_text(source, line, character, registry, analysis, profile)
+        {
             return Some(Hover::markdown(text));
         }
         if let Some(text) =
@@ -1412,14 +1413,13 @@ fn sub_subcommand_hover_text(
 }
 
 /// Render a hover snippet for a `-option` when the cursor sits on an option
-/// word of the surrounding command.  `cursor_word` is the identifier under
-/// the cursor (no leading `-`); the dash is detected on the line.
+/// word of the surrounding command.
 fn option_hover_text(
     source: &str,
     line: u32,
     character: u32,
     registry: &CommandRegistry,
-    _cursor_word: &str,
+    analysis: &AnalysisResult,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<String> {
     use std::fmt::Write;
@@ -1497,7 +1497,10 @@ fn option_hover_text(
     // §5.2 profile gating: intersects membership + the version ceiling —
     // an inherited option on a vendor command counts as available under
     // that vendor's composed profile.
-    if !crate::document_context_for_profile(profile).option_available(opt, parent_surface) {
+    let floor = crate::document_floor::DocumentFloor::new(analysis, profile).for_spec(spec);
+    if !opt.available_for_version(floor)
+        || !crate::document_context_for_profile(profile).option_available(opt, parent_surface)
+    {
         let _ = write!(out, "\n_Not available in the active dialect._\n");
     }
     Some(out)
@@ -5408,7 +5411,7 @@ puts [catch {format %b 4}]
             0,
             30,
             &registry,
-            "inputmode",
+            &analyse(src),
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         )
         .expect("hover should resolve the configure-scoped option");
@@ -5425,7 +5428,7 @@ puts [catch {format %b 4}]
             0,
             30,
             &registry,
-            "inputmode",
+            &analyse(src),
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         )
         .expect("hover should still resolve the option under an older dialect");
@@ -5435,7 +5438,7 @@ puts [catch {format %b 4}]
             0,
             30,
             &registry,
-            "inputmode",
+            &analyse(src),
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         )
         .expect("hover should resolve under tcl9.0");
@@ -5456,7 +5459,7 @@ puts [catch {format %b 4}]
             0,
             14,
             &registry,
-            "exact",
+            &analyse(src),
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         )
         .expect("hover should resolve a simple command's own option");
