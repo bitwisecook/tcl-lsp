@@ -889,7 +889,7 @@ struct PackageState {
     /// Provided packages → version (`package provide`/`require`).
     packages: HashMap<String, String>,
     /// Package name → version → loader (`package ifneeded`).
-    package_ifneeded: HashMap<String, HashMap<String, PackageLoader>>,
+    package_ifneeded: HashMap<String, tcl_cmd_core::package::PackageLoaders<PackageLoader>>,
     /// Selected package loaders currently being evaluated. Tcl uses the
     /// selected loader's required name/version as a circular-dependency guard;
     /// the stack matters because loaders may require other packages. A loader
@@ -2036,7 +2036,13 @@ impl Vm {
             self.module_procs.clear();
         }
         self.command_surface = command_surface;
-        self.runtime_version = profile.vm_runtime_version;
+        let version = profile.vm_runtime_version;
+        if self.runtime_version != version {
+            for loaders in self.package_state.package_ifneeded.values_mut() {
+                loaders.repin(version);
+            }
+        }
+        self.runtime_version = version;
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
         // release defaults: pinning a child must not replace the parent's
@@ -8734,16 +8740,18 @@ impl Vm {
         let index = Some(self.current_script())
             .filter(|path| !path.is_empty())
             .map(str::to_owned);
+        let release = self.runtime_version();
         self.package_state
             .package_ifneeded
             .entry(name.to_owned())
             .or_default()
-            .insert(
-                version.to_owned(),
+            .register(
+                version,
                 PackageLoader {
                     script: script.to_owned(),
                     index,
                 },
+                release,
             );
     }
 
@@ -8766,7 +8774,7 @@ impl Vm {
         self.package_state
             .package_ifneeded
             .get(name)
-            .and_then(|versions| versions.get(version))
+            .and_then(|versions| versions.get(version, self.runtime_version()))
     }
 
     /// Record a file read for the innermost running loader's package, as C's
@@ -8794,7 +8802,12 @@ impl Vm {
         self.package_state
             .package_ifneeded
             .get(name)
-            .map_or_default(|versions| versions.keys().cloned().collect())
+            .map_or_default(|versions| {
+                versions
+                    .iter()
+                    .map(|(version, _)| version.to_owned())
+                    .collect()
+            })
     }
 
     /// The selected loader version for a package currently being evaluated.

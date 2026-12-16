@@ -30,6 +30,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use tcl_cmd_core::package::PackageLoaders;
 use tcl_dialect::{
     compare_versions_for, package_loader_version_matches_for, package_unknown_requirements,
     select_package_version_exact_for, select_package_version_for, validate_requirement_for,
@@ -47,7 +48,7 @@ pub struct PackageState {
     provided: BTreeMap<Vec<u8>, Vec<u8>>,
     /// `package ifneeded` — name → version → loader, so forgetting or
     /// selecting one package touches only its own loaders.
-    ifneeded: BTreeMap<Vec<u8>, BTreeMap<Vec<u8>, Loader>>,
+    ifneeded: BTreeMap<Vec<u8>, PackageLoaders<Loader>>,
     preference: PackagePrefer,
     /// `package unknown` — the handler command prefix.
     unknown: Vec<u8>,
@@ -80,6 +81,12 @@ impl PackageState {
         self.preference = PackagePrefer::Latest;
     }
 
+    pub(crate) fn repin_loaders(&mut self, version: TclVersion) {
+        for loaders in self.ifneeded.values_mut() {
+            loaders.repin(version);
+        }
+    }
+
     /// Install the core packages a bare interpreter of `version` pre-provides,
     /// withdrawing whatever a previous pin left behind.
     ///
@@ -107,12 +114,13 @@ impl PackageState {
             let (name, provided) = (core.name.as_bytes(), core.version.as_bytes());
             self.provided.insert(name.to_vec(), provided.to_vec());
             if core.ifneeded_stub {
-                self.ifneeded.entry(name.to_vec()).or_default().insert(
-                    provided.to_vec(),
+                self.ifneeded.entry(name.to_vec()).or_default().register(
+                    core.version,
                     Loader {
                         script: b"# Already present, OK?".to_vec(),
                         index: None,
                     },
+                    version,
                 );
             }
         }
@@ -508,10 +516,8 @@ fn best_ifneeded(
 ) -> Option<(Vec<u8>, Loader)> {
     let packages = interp.packages.borrow();
     let loaders = packages.ifneeded.get(name)?;
-    let versions: Vec<Cow<'_, str>> = loaders
-        .keys()
-        .map(|version| version_text(version))
-        .collect();
+    let candidates: Vec<(&str, &Loader)> = loaders.iter().collect();
+    let versions: Vec<&str> = candidates.iter().map(|&(version, _)| version).collect();
     let release = interp.runtime_version();
     let selected = if exact {
         select_package_version_exact_for(&versions, &version_text(&requirements[0]), release)
@@ -526,8 +532,8 @@ fn best_ifneeded(
             .collect();
         select_package_version_for(&versions, &requirements, packages.preference, release)
     }?;
-    let (version, loader) = loaders.iter().nth(selected)?;
-    Some((version.clone(), loader.clone()))
+    let (version, loader) = candidates[selected];
+    Some((version.as_bytes().to_vec(), loader.clone()))
 }
 
 /// If `name` is provided and satisfies the requirements, `Some(Ok(version))`; if
@@ -575,9 +581,11 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"package ifneeded package version ?script?");
     }
     let (name, version) = (obj_bytes(argv[2]), obj_bytes(argv[3]));
-    if !valid_version(&version, interp.runtime_version()) {
+    let release = interp.runtime_version();
+    if !valid_version(&version, release) {
         return invalid_version(interp, &version);
     }
+    let version = version_text(&version);
     if argv.len() == 5 {
         let index = Some(interp.current_script()).filter(|path| !path.is_empty());
         let loader = Loader {
@@ -590,7 +598,7 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .ifneeded
             .entry(name)
             .or_default()
-            .insert(version, loader);
+            .register(&version, loader, release);
         interp.set_result_bytes(b"");
     } else {
         let script = interp
@@ -598,7 +606,7 @@ fn ifneeded(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .borrow()
             .ifneeded
             .get(&name)
-            .and_then(|loaders| loaders.get(&version))
+            .and_then(|loaders| loaders.get(&version, release))
             .map(|loader| loader.script.clone())
             .unwrap_or_default();
         interp.set_result_bytes(&script);
@@ -678,8 +686,8 @@ fn versions(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .ifneeded
         .get(&name)
         .into_iter()
-        .flat_map(BTreeMap::keys)
-        .map(|version| crate::interp::new_string(version))
+        .flat_map(PackageLoaders::iter)
+        .map(|(version, _)| crate::interp::new_string(version.as_bytes()))
         .collect();
     interp.set_result(crate::list::new_list_obj(&vers));
     Code::Ok

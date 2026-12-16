@@ -119,20 +119,12 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::list(names.into_iter().map(Value::string).collect()))
         }
         "versions" => match rest {
-            [name] => {
-                let name = name.to_str();
-                let mut versions = vm.package_ifneeded_versions(&name);
-                if let Some(provided) = vm.package_version(&name)
-                    && !versions.iter().any(|version| version == provided)
-                {
-                    versions.push(provided.to_owned());
-                }
-                let release = vm.runtime_version();
-                versions.sort_by(|left, right| cmp_version(right, left, release));
-                ok(Value::list(
-                    versions.into_iter().map(Value::string).collect(),
-                ))
-            }
+            [name] => ok(Value::list(
+                vm.package_ifneeded_versions(&name.to_str())
+                    .into_iter()
+                    .map(Value::string)
+                    .collect(),
+            )),
             _ => err("wrong # args: should be \"package versions package\""),
         },
         "ifneeded" => pkg_ifneeded(vm, rest),

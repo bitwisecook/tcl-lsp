@@ -1662,6 +1662,45 @@ pub fn compare_versions_for(a: &str, b: &str, release: TclVersion) -> core::cmp:
     compare_internal(&va, &vb).0
 }
 
+/// Build an opaque key for package-version identity under a pinned Tcl release.
+///
+/// Valid versions that [`compare_versions_for`] considers equal produce equal keys.
+/// The result is normalized version syntax, not the original Tcl spelling.
+/// Callers must retain the first registered spelling
+/// separately when they need to display it. Invalid versions return `None`.
+#[must_use]
+pub fn package_version_key_for(version: &str, release: TclVersion) -> Option<String> {
+    let parsed = ParsedVersion::parse_for(version, release.allows_package_version_suffix())?;
+    let segments = &parsed.segments;
+    let mut end = segments.len();
+    // CompareVersions pads a shorter rep with zero segments, so trailing
+    // `.0` components do not affect identity. Keep alpha/beta markers intact.
+    while end >= 3 && segments[end - 1] == Segment::Number("") && segments[end - 2] == ZERO {
+        end -= 2;
+    }
+    let prefix_len = if release.allows_package_version_suffix() {
+        version.find('+').unwrap_or(version.len())
+    } else {
+        version.len()
+    };
+    let mut key = String::with_capacity(prefix_len);
+    for (index, segment) in segments[..end].iter().enumerate() {
+        match segment {
+            Segment::Number(digits) if index % 2 == 0 => {
+                if digits.is_empty() {
+                    key.push('0');
+                } else {
+                    key.push_str(digits);
+                }
+            }
+            Segment::Number(_) => key.push('.'),
+            Segment::Alpha => key.push('a'),
+            Segment::Beta => key.push('b'),
+        }
+    }
+    Some(key)
+}
+
 /// Whether `version` is a **stable** release — i.e. carries no `a`/`b`
 /// (alpha/beta) separator. An unparseable version is not stable.
 ///

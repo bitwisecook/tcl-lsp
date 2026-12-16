@@ -1710,6 +1710,9 @@ impl Interp {
         self.0.dialect_point.set(Some(
             tcl_registry::model::runtime_context::execution_surface_point(profile, version),
         ));
+        if self.runtime_version() != version {
+            self.packages.borrow_mut().repin_loaders(version);
+        }
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
