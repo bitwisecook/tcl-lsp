@@ -1,0 +1,7 @@
+# Exact alias registration tokens
+
+Fresh TclVM at `e0ab8f2b7` rejected `interp alias {} ::vendor::unpack` as an arity error. Its qualified creation and dispatch already worked. Standalone resolved descriptions through the current command table, so a relative spelling described a qualified alias and the original token stopped working after rename.
+
+The archived TclVM regression turned red at `06bd2dd88`. The shared file and stdin control was generated with Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, including the 8.4 reuse rule at `da6d4b403`. The registration belongs to the source interpreter and survives rename, hide and expose. Reusing the token after a rename retires the first alias on 8.4. Tcl 8.5–9.1 preserve both aliases and prepend `::` to the new token. For example, reusing `::aliasProbe::such` yields `::::aliasProbe::such` on those releases.
+
+The shared index at `06abb6fd8` associates each token with a command generation. The TclVM archive regression passed, including nested safe interpreters, hiding, exposure, replacement and deletion of an alias target. The complete standalone shell-parity harness passed, including the all-release alias-registration vector. The combined #2269 and #2275 candidate at `a60508672` passed both complete shell-parity harnesses and the four TclVM cross-interpreter tests. The standalone creation surface covers its immediate-child to parent alias model. The same change handles description, listing and deletion of tokens in descendants via the existing path resolver.

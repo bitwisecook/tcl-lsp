@@ -76,3 +76,6 @@
    > out: child-rename: 1 {can't rename "bar": command doesn't exist}
    > out: child-aliases-renamed: 1 {bad option "aliases": must be debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit}
    > out: child-baz: 1 {invalid command name "baz"}
+
+2026-12-16 chunk 10 replay
+TclVM preceding the index rejected child alias and aliases. The standalone at the index candidate described parent-addressed tokens but rejected the child describe syntax and installed an empty target on child alias foo {}. The shared failure-first vector at 7c08feeab reproduced these outcomes and a missing-path list silently returning an empty list.

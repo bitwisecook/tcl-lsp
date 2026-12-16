@@ -7,3 +7,9 @@ TclVM on the 8.5, 8.6, 9.0 and 9.1 profiles prints `user {supplied sample}` and 
 `ns_ensemble_configure` already reads and alters `Command::Ensemble` bindings. The runtime needs the built-in `dict` map and dispatch to agree with that operation. The standalone-runtime replay is pending. The failure also reproduced in #1655's supplied-script control on all six supported TclOO releases. [Clay factory evidence](../1655/README.md)
 
 The same fixture provides a separate diagnostic control for #2992. Fresh CLI and settled LSP agree on W001 at CLI 11:24 and LSP 10:23 on the valid mapped subcommand. The later call at CLI 13:34 and LSP 12:33 follows restoration and Tcl catches its expected unknown-subcommand error. Run `tcl_probe.py diag FILE --require-fresh --show-suppressed --dialect tcl9.0` and `tcl_probe.py lsp diagnostics FILE --require-fresh --settle --language-id tcl9.0`, selecting the fresh binaries. Repeat for Tcl 8.5, 8.6 and 9.1. [Existing diagnostic issue](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-7755659084)
+
+## 2026-12-16 chunk 10 candidate
+
+Fresh TclVM and standalone builds at `e0ab8f2b7` both reported `builtin 0` and rejected the map on 8.5–9.1. The shared file and stdin regression `e1bd99170` failed in both Rust runtimes for that reason. The steward confirmed the ordinary namespace ensemble with release-filtered registry mappings.
+
+Both complete Tcl shell parity harnesses passed on `7c76ee778` against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The expanded fixture verifies the registry's exact map keys, qualified and abbreviated arity messages, an already executed procedure after changing `-map`, restoration, and restricting the map to explicit `-subcommands`. The existing loop frame controls passed as well. Backing generation, local gates, and merged replay are pending.
