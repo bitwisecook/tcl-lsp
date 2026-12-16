@@ -2223,9 +2223,9 @@
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
-    "status": "investigating",
-    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned Tcl controls and the generated checks. The two regenerated analysis-plan budgets passed all seven WASM tier checks. The full suite then rejected two new Tcllib stamps in the analyser hook inventory. Candidate `da521072f` uses the shared definition grammar and positional command-name descriptor. Fresh Tcllib and Practcl passed. Both shadow controls publish a phantom class. The generated checks passed at `eac5facf3`. The editor test at `705778c37` failed at the phantom `Ghost` class as expected. Clay and Tool will consume the shared binding fix from #2065. The work-in-progress branch is published at `8a05a872e` with both local gates and 30 smoke tests passing. [Evidence](notes/1956/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/1956#issuecomment-7767546648).",
-    "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
+    "status": "PR open",
+    "note": "Chunk 01 took over the codex branch as `claude/2.2.8-01-1956`. Commit `2ea1683c` resolves positional class definers through the document command table, so the namespace-local and replacement controls no longer add a `Ghost` class. The fresh `be8c84a7` replay matched every control, Practcl adds exactly the 32 Clay classes, and 18,570 tests passed. `rust` `13bd4b78` was merged as `efe14de4`, where `make rust-check` and `make prep-pr` passed. [PR #3078](https://github.com/bitwisecook/tcl-lsp/pull/3078) [Evidence](notes/1956/README.md)",
+    "owner": "2.2.8 chunk 01, claude/2.2.8-01-1956"
   },
   "3026": {
     "status": "verified complete",
