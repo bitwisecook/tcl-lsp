@@ -9,3 +9,5 @@ Fresh candidate commit `575c5adccbd380744fc3dad374263251db4e8652` matches all 96
 The release-sensitive distinction between directly unsetting an element and unsetting through an alias remains in #3013. The broader stale-link, scalar-target and undefined unset callback cases also stay with that issue.
 
 Both `make prep-pr` and `make rust-check` passed on `575c5adcc` before it was pushed to the PR. The checks ran all 30 smoke tests and confirmed WASM command backing for all 393 registry commands. [Review response](https://github.com/bitwisecook/tcl-lsp/pull/3068#discussion_r4952275552)
+
+After the push, `make runtime-rust-test` passed all 1,061 standalone tests. The TclVM `tclsh_parity_e2e` and `cmd_collections_e2e` targets passed 71 tests, including the checked-in native transcript verification. [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49890411651)
