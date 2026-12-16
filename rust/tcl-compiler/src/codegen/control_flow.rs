@@ -284,11 +284,7 @@ impl CodegenCtx<'_> {
                 mask
             }
             Some(LoweringHookId::Try) => {
-                let invocation = self.registry.try_control_invocation(
-                    command,
-                    &arg_refs,
-                    self.registry.own_surface_query(),
-                )?;
+                let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
                 self.release_compiles_try(&words, &invocation).then(|| {
                     self.intern_try_variables(&invocation, &arg_refs);
                     0
@@ -407,6 +403,28 @@ impl CodegenCtx<'_> {
         Some((2..2 + vars.len()).fold(0, |mask, word| mask | 1 << word))
     }
 
+    fn try_control_invocation_for_codegen<'word>(
+        &self,
+        command: &str,
+        args: &[&'word str],
+    ) -> Option<TryControlInvocation<'word>> {
+        let mut invocation = self.registry.try_control_invocation(
+            command,
+            args,
+            self.registry.own_surface_query(),
+        )?;
+        // The registry validates inherited Tcl clause grammar. A dialect
+        // with lenient lists can decode different names from the same words.
+        if self.word_rules.list == tcl_dialect::ListParse::Lenient {
+            for clause in &mut invocation.clauses {
+                if let Some(index) = clause.variable_list_index {
+                    clause.variable_names = self.word_rules.split_list(args[index]).ok()?;
+                }
+            }
+        }
+        Some(invocation)
+    }
+
     /// `TclCompileTryCmd`: every handler's selector and variable list known,
     /// its variables procedure locals and its script one literal, the
     /// `finally` script one literal, and a handler needs procedure locals of
@@ -430,6 +448,7 @@ impl CodegenCtx<'_> {
                 .variable_list_index
                 .and_then(word)
                 .is_some_and(ReleaseWord::known)
+                && clause.variable_names.len() <= 2
                 && clause
                     .variable_names
                     .iter()
@@ -486,11 +505,7 @@ impl CodegenCtx<'_> {
         args: &'word [(String, bool)],
     ) -> Option<TryHandlerBindings<'word>> {
         let arg_refs: Vec<&str> = args.iter().map(|(arg, _)| arg.as_str()).collect();
-        let invocation = self.registry.try_control_invocation(
-            command,
-            &arg_refs,
-            self.registry.own_surface_query(),
-        )?;
+        let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
         let [clause]: [_; 1] = invocation.clauses.try_into().ok()?;
         if clause.kind != TryClauseKind::On(CompletionCode::Error)
             || clause.fallthrough
@@ -2367,6 +2382,24 @@ mod tests {
             "the complete prefix must not be replayed by runtime eval: {:?}",
             ctx.literals.entries()
         );
+    }
+
+    #[test]
+    fn lenient_try_variable_list_can_exceed_the_compiled_binding_limit() {
+        let registry = CommandRegistry::build_default();
+        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let args = [
+            ("error x", true),
+            ("on", false),
+            ("error", false),
+            ("a\\\n b c", true),
+            ("set done yes", true),
+        ];
+        assert!(ctx.release_compiled("try", &args).is_some());
+
+        let mut jim = CodegenCtx::new(true, &[], &registry);
+        jim.word_rules = tcl_syntax::word_rules::WordValueRules::JIM;
+        assert!(jim.release_compiled("try", &args).is_none());
     }
 
     #[test]
