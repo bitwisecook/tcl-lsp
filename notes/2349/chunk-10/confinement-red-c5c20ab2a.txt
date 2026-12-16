@@ -1,0 +1,20 @@
+running 1 test
+test regexp_and_regsub_keep_the_host_store_refusal ... FAILED
+
+failures:
+
+---- regexp_and_regsub_keep_the_host_store_refusal stdout ----
+
+thread 'regexp_and_regsub_keep_the_host_store_refusal' (1308100) panicked at rust/tcl-vm/tests/embed_api_e2e.rs:698:17:
+assertion `left == right` failed: V8_4: regexp ::m
+  left: "couldn't set variable \"::m\""
+ right: "can't set \"::m\": stores are confined to the activation"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    regexp_and_regsub_keep_the_host_store_refusal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p tcl-vm --test embed_api_e2e`
