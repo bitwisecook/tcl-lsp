@@ -849,9 +849,12 @@ pub(crate) struct ProcedureBodyDispatch {
     pub(crate) deferred: bool,
 }
 
-/// Deferred control requests handed from builtins to the explicit VM stack.
+/// Control state shared by the interpreter's evaluations.
 #[derive(Default)]
 pub(crate) struct PendingControl {
+    cancellation: tcl_cmd_core::interp::Cancellation,
+    /// Active evaluations in this interpreter, including native re-entry.
+    pub(crate) evaluation_depth: usize,
     /// Event completions waiting for the background-error idle handler.
     pub(crate) background_errors: tcl_cmd_core::event::BackgroundErrors<Completion<Value>>,
     /// Body deferred by `eval`/`uplevel`/`apply` to the explicit stack.
@@ -2673,6 +2676,67 @@ impl Vm {
             }
         }
         Ok(cur)
+    }
+
+    pub(crate) fn cancel_interpreter(
+        &mut self,
+        id: InterpId,
+        unwind: bool,
+        message: Vec<u8>,
+    ) -> Completion<Value> {
+        self.in_interp(id, |target| {
+            target.pending.cancellation.request(unwind, message);
+            target.update_descendant_cancellations(|state| state.pending.cancellation.mark(unwind));
+        });
+        if id == self.cur
+            && let Some(completion) = self.poll_cancellation()
+        {
+            return completion;
+        }
+        ok(Value::empty())
+    }
+
+    fn update_descendant_cancellations(&mut self, update: impl Fn(&mut InterpState)) {
+        let mut pending: Vec<_> = self.children.values().copied().collect();
+        while let Some(id) = pending.pop() {
+            if let Some(state) = self.interps[id.0].parked.as_deref_mut() {
+                update(state);
+                pending.extend(state.children.values().copied());
+            }
+        }
+    }
+
+    /// `ChildEval` resets the flags of idle descendants before running the target.
+    pub(crate) fn reset_idle_descendant_cancellations(&mut self) {
+        self.update_descendant_cancellations(|state| {
+            if state.pending.evaluation_depth == 0 {
+                state.pending.cancellation.reset();
+            }
+        });
+    }
+
+    pub(crate) fn skip_canceled_exception_handler(&mut self) -> bool {
+        self.pending.cancellation.skip_exception_handler()
+    }
+
+    pub(crate) fn cancellation_is_unwinding(&self) -> bool {
+        self.pending.cancellation.is_unwinding()
+    }
+
+    pub(crate) fn finish_cancellation(&mut self) {
+        if self.pending.evaluation_depth == 0 {
+            self.pending.cancellation.reset();
+        }
+    }
+
+    pub(crate) fn poll_cancellation(&mut self) -> Option<Completion<Value>> {
+        let (message, code) = self.pending.cancellation.error()?;
+        let completion = crate::command::err_with_code(
+            String::from_utf8_lossy(message),
+            &String::from_utf8_lossy(&code),
+        );
+        self.finish_cancellation();
+        Some(completion)
     }
 
     /// Record a just-registered cross-interp alias for the target-death sweep.
@@ -5676,6 +5740,7 @@ impl Vm {
             return err("could not find interpreter");
         }
         let completion = self.in_interp(id, |vm| {
+            vm.reset_idle_descendant_cancellations();
             let mut completion = match vm.eval_source_as(script, evaluation) {
                 Ok(c) => c,
                 Err(e) => err(e.message),
@@ -14174,6 +14239,9 @@ impl Vm {
     ) -> Result<Completion<Value>, TclError> {
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         if let Some(file) = file
             && let Some(module) = self.restore_sourced_module(src, evaluation, file)
         {

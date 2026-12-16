@@ -306,6 +306,7 @@ pub(crate) struct CatchCtx {
     resvar: Option<Value>,
     optvar: Option<Value>,
     fatal_tail: Option<FatalTail>,
+    compiled: bool,
     evaluates_word: bool,
 }
 
@@ -338,6 +339,7 @@ pub(crate) struct CatchReq {
     pub(crate) resvar: Option<Value>,
     pub(crate) optvar: Option<Value>,
     pub(crate) fatal_tail: Option<FatalTail>,
+    pub(crate) compiled: bool,
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
@@ -575,6 +577,7 @@ impl Frame {
             resvar: req.resvar,
             optvar: req.optvar,
             fatal_tail: req.fatal_tail,
+            compiled: req.compiled,
             evaluates_word: req.evaluates_word,
         }));
         f
@@ -646,6 +649,36 @@ impl Frame {
     /// put the command's result, so the following instruction is oblivious.
     pub(crate) fn push_operand(&mut self, v: Value) {
         self.stack.push(v);
+    }
+
+    /// The innermost literal `eval` body at the faulting instruction. The VM
+    /// can inline it while Tcl still compiles it as a separate unit.
+    fn inlined_eval_region(&self) -> Option<&ErrorRegion> {
+        let span = self
+            .asm
+            .instructions
+            .get(self.pc.wrapping_sub(1))?
+            .source_span?;
+        self.asm
+            .error_regions
+            .iter()
+            .filter(|region| {
+                matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+                    && region.start <= span.start()
+                    && span.end() <= region.end
+            })
+            .max_by_key(|region| region.start)
+    }
+
+    /// Whether an abnormal return remains in the caller's bytecode unit.
+    fn shares_exception_unit(&self) -> bool {
+        if let Some(ctx) = &self.catch {
+            ctx.compiled && !ctx.evaluates_word
+        } else if let Some(ctx) = &self.try_ctx {
+            ctx.is_inlined()
+        } else {
+            self.part_of_procedure
+        }
     }
 
     /// Take the innermost literal command token whose substitution region ends
@@ -1583,7 +1616,10 @@ impl Vm {
     /// `eval`/OO-method boundary (`cannot yield: C stack busy`).
     fn drive(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         self.activation_depth += 1;
+        self.pending.evaluation_depth += 1;
         let exit = self.drive_loop(acts, mode);
+        self.pending.evaluation_depth -= 1;
+        self.finish_cancellation();
         self.activation_depth -= 1;
         exit
     }
@@ -1745,6 +1781,15 @@ impl Vm {
 
     fn drive_loop(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         loop {
+            // Catch's result and option stores finish before the command's
+            // successful completion exposes any pending cancellation.
+            let completing_catch = acts.last().and_then(Self::innermost_caught).is_some();
+            if !completing_catch && let Some(completion) = self.poll_cancellation() {
+                if let Some(done) = self.settle_completion(acts, completion) {
+                    return RunExit::Done(done);
+                }
+                continue;
+            }
             // Enforce `interp limit $i time` for unbounded bytecode loops: the
             // counter is Vm-scoped so it survives the short activations a
             // command-driven loop re-enters (see `limit_check_tick`).
@@ -1752,7 +1797,7 @@ impl Vm {
                 .limit_check_tick()
                 .or_else(|| self.charge_built_value(acts))
             {
-                if let Some(done) = self.unwind(acts, c) {
+                if let Some(done) = self.unwind(acts, c, false) {
                     return RunExit::Done(done);
                 }
                 continue;
@@ -1828,7 +1873,7 @@ impl Vm {
             // Defensive: the `yield` builtin's boundary check rejects a
             // top-level suspend (`cannot yield: C stack busy`) before here.
             DriveMode::Plain => self
-                .unwind(acts, err("cannot yield: C stack busy"))
+                .unwind(acts, err("cannot yield: C stack busy"), false)
                 .map(RunExit::Done),
         }
     }
@@ -1981,19 +2026,37 @@ impl Vm {
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
     ) -> Option<Completion<Value>> {
-        self.log_failed_command(acts.last(), &c);
-        let c = match self
-            .absorb_catch_range(acts.last_mut().expect("activation stack is non-empty"), c)
+        let frame = acts.last_mut().expect("activation stack is non-empty");
+        let inline_catch = frame
+            .catch
+            .as_ref()
+            .is_some_and(|ctx| ctx.compiled && !ctx.evaluates_word);
+        let inline_try = frame.try_ctx.as_ref().is_some_and(|ctx| ctx.is_inlined());
+        let loop_cancellation = if matches!(c.code, Code::Break | Code::Continue)
+            && (inline_catch || inline_try || frame.catch_ranges.iter().any(|r| !r.in_handler))
         {
+            self.poll_cancellation()
+        } else {
+            None
+        };
+        let canceled_loop = loop_cancellation.is_some();
+        let c = loop_cancellation.unwrap_or(c);
+        self.log_failed_command(acts.last(), &c);
+        let skip_handlers = canceled_loop
+            || (matches!(c.code, Code::Error | Code::Return | Code::Other(_))
+                && self.skip_canceled_exception_handler());
+        let frame = acts.last_mut().expect("activation stack is non-empty");
+        let c = match self.absorb_catch_range(frame, c, skip_handlers) {
             Ok(()) => return None,
             Err(c) => c,
         };
-        if matches!(c.code, Code::Break | Code::Continue)
-            && Self::catch_loop_completion(acts.last_mut().expect("still non-empty"), c.code)
+        if !skip_handlers
+            && matches!(c.code, Code::Break | Code::Continue)
+            && Self::catch_loop_completion(frame, c.code)
         {
             return None;
         }
-        self.unwind(acts, c)
+        self.unwind(acts, c, skip_handlers)
     }
 
     /// Log an error completion against the command `frame` just dispatched
@@ -2195,13 +2258,29 @@ impl Vm {
         &mut self,
         f: &mut Frame,
         c: Completion<Value>,
+        skip_handlers: bool,
     ) -> Result<(), Completion<Value>> {
-        if self.exit_pending() {
+        if self.exit_pending() || self.cancellation_is_unwinding() {
             return Err(c);
         }
         // Innermost range not already in its handler (an exception inside a
         // handler belongs to the *enclosing* range, per C's pc containment).
-        let Some(pos) = f.catch_ranges.iter().rposition(|r| !r.in_handler) else {
+        let eval = if skip_handlers {
+            let Some(region) = f.inlined_eval_region() else {
+                return Err(c);
+            };
+            Some(region)
+        } else {
+            None
+        };
+        let Some(pos) = f.catch_ranges.iter().rposition(|range| {
+            !range.in_handler
+                && eval.is_none_or(|region| {
+                    f.asm.instructions[range.begin_idx]
+                        .source_span
+                        .is_some_and(|span| span.start() < region.start || span.end() > region.end)
+                })
+        }) else {
             return Err(c);
         };
         if matches!(c.code, Code::Break | Code::Continue) {
@@ -2367,6 +2446,7 @@ impl Vm {
         &mut self,
         acts: &mut Vec<Frame>,
         mut c: Completion<Value>,
+        mut skip_handlers: bool,
     ) -> Option<Completion<Value>> {
         // Every direct exceptional hand-off must validate the activation that
         // is about to consume it before that activation is popped. Most ticks
@@ -2378,6 +2458,14 @@ impl Vm {
         c = self.validate_unwind_boundary(acts, c);
         loop {
             let mut act = acts.pop().expect("unwinding a non-empty stack");
+            // Ordinary cancellation abandons this whole bytecode unit, even
+            // when the VM represents inline bodies as separate activations.
+            skip_handlers =
+                skip_handlers && act.shares_exception_unit() && act.inlined_eval_region().is_none();
+            if skip_handlers {
+                act.catch = None;
+                act.try_ctx = None;
+            }
             // The clean prefix of a partly-malformed body has now run: raise
             // the parse error C raises after it (#1603).  This happens *first*,
             // before any of the completion processing below, so the deferred
@@ -2443,15 +2531,7 @@ impl Vm {
             // command's result (`exit` stays uncatchable — `finish_catch` passes
             // it straight through).
             if let Some(ctx) = act.catch.take() {
-                if c.code == Code::Ok
-                    && let Some(tail) = ctx.fatal_tail
-                {
-                    c = self.raise_fatal_tail(tail);
-                }
-                if ctx.evaluates_word {
-                    self.log_compiled_catch(acts, &c);
-                }
-                c = self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref());
+                c = self.settle_catch_body(acts, *ctx, c);
             }
             // A try or package phase pushes its next phase here, directly —
             // `act` itself is already gone, unlike `each_loop`'s
@@ -2520,32 +2600,54 @@ impl Vm {
                         parent.stack.push(c.result);
                         return None;
                     }
-                    // A live catch range in the parent absorbs the child's
-                    // exceptional completion — the child was invoked from
-                    // inside the range, so this is C's "command returned
-                    // non-OK inside a catch range" path at the parent's
-                    // invoke instruction.
-                    match self.absorb_catch_range(parent, c) {
+                    match self.settle_parent_exception(parent, c, skip_handlers) {
                         Ok(()) => return None,
                         Err(back) => c = back,
                     }
-                    // A child activation that leaves an unhandled
-                    // `break`/`continue` delivers it to the enclosing frame's
-                    // loop exactly as an inline completion would. This covers
-                    // transparent script bodies, unhandled `try` phases, and a
-                    // proc boundary after `return -code break|continue` has
-                    // lowered the carried return to its requested completion.
-                    // `catch`, `subst`, and runtime-fallback each-loops consume
-                    // their own completions above before reaching this hand-off.
-                    if matches!(c.code, Code::Break | Code::Continue)
-                        && Self::catch_loop_completion(parent, c.code)
-                    {
-                        return None;
-                    }
-                    // Error / uncaught Break|Continue / unabsorbed Return keep unwinding.
                 }
             }
         }
+    }
+
+    /// Give an exceptional command completion to the caller's catch range
+    /// first, then to the enclosing loop for break or continue.
+    fn settle_parent_exception(
+        &mut self,
+        parent: &mut Frame,
+        c: Completion<Value>,
+        skip_handlers: bool,
+    ) -> Result<(), Completion<Value>> {
+        let Err(c) = self.absorb_catch_range(parent, c, skip_handlers) else {
+            return Ok(());
+        };
+        if !skip_handlers
+            && !self.cancellation_is_unwinding()
+            && matches!(c.code, Code::Break | Code::Continue)
+            && Self::catch_loop_completion(parent, c.code)
+        {
+            return Ok(());
+        }
+        Err(c)
+    }
+
+    fn settle_catch_body(
+        &mut self,
+        acts: &[Frame],
+        ctx: CatchCtx,
+        mut c: Completion<Value>,
+    ) -> Completion<Value> {
+        if ctx.compiled && !c.code.is_ok() && self.cancellation_is_unwinding() {
+            return c;
+        }
+        if c.code == Code::Ok
+            && let Some(tail) = ctx.fatal_tail
+        {
+            c = self.raise_fatal_tail(tail);
+        }
+        if ctx.evaluates_word {
+            self.log_compiled_catch(acts, &c);
+        }
+        self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref())
     }
 
     /// A try-phase or package activation `act` just completed with `c`: break
@@ -6553,6 +6655,9 @@ impl Vm {
     /// to completion in a nested `is_proc` activation (so its call-frame and
     /// `return` are handled), and an alias re-evaluates its target prefix.
     pub fn invoke_command(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
+        if let Some(completion) = self.poll_cancellation() {
+            return completion;
+        }
         if let Some(exceeded) = self.charge_command() {
             return exceeded;
         }
@@ -6948,7 +7053,7 @@ impl Vm {
     ) -> Option<RunExit> {
         let Some(proc_index) = acts.iter().rposition(|frame| frame.is_proc) else {
             let c = err("tailcall can only be called from a proc, lambda or method");
-            return self.unwind(acts, c).map(RunExit::Done);
+            return self.unwind(acts, c, false).map(RunExit::Done);
         };
         // C stores every tailcall on the current frame and returns
         // `TCL_RETURN` (`TclNRTailcallObjCmd`). Running it at once is the same
@@ -6982,7 +7087,7 @@ impl Vm {
                 self.take_command_unchecked(&name);
             }
             if completion.code != Code::Return {
-                return self.unwind(acts, completion).map(RunExit::Done);
+                return self.unwind(acts, completion, false).map(RunExit::Done);
             }
         }
 
@@ -6997,7 +7102,8 @@ impl Vm {
             return if acts.is_empty() {
                 Some(RunExit::Done(issuer_completion))
             } else {
-                self.unwind(acts, issuer_completion).map(RunExit::Done)
+                self.unwind(acts, issuer_completion, false)
+                    .map(RunExit::Done)
             };
         }
 
@@ -7065,7 +7171,7 @@ impl Vm {
                 if completion.code == Code::Error {
                     self.log_tailcall_failure(acts, &invocation, words, &completion);
                 }
-                self.unwind(acts, completion).map(RunExit::Done)
+                self.unwind(acts, completion, false).map(RunExit::Done)
             }
         }
     }
