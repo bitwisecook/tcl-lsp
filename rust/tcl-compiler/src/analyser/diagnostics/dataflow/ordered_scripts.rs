@@ -19,6 +19,7 @@
 //! Source-mapped W210 reads in a registry-selected caller-frame script sequence.
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_core_types::Code;
 use tcl_lexer::{SourceMap, Span, word_parts};
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
 use tcl_registry::spec::OrderedCallerScripts;
@@ -67,14 +68,14 @@ impl Facts {
 #[derive(Default)]
 struct Flow {
     normal: Option<Facts>,
-    stopped: Option<Facts>,
+    stopped: Vec<(Option<Code>, Facts)>,
 }
 
 impl Flow {
     fn continuing(facts: Facts) -> Self {
         Self {
             normal: Some(facts),
-            stopped: None,
+            ..Self::default()
         }
     }
 }
@@ -143,6 +144,39 @@ impl Reads<'_> {
         };
     }
 
+    fn join_completion(&self, flow: &mut Flow, code: Option<Code>, incoming: Option<Facts>) {
+        let Some(incoming) = incoming else { return };
+        if code == Some(Code::Ok) {
+            self.join(&mut flow.normal, Some(incoming));
+        } else if let Some((_, facts)) = flow.stopped.iter_mut().find(|(path, _)| *path == code) {
+            let mut joined = Some(std::mem::take(facts));
+            self.join(&mut joined, Some(incoming));
+            *facts = joined.unwrap_or_default();
+        } else {
+            flow.stopped.push((code, incoming));
+        }
+    }
+
+    fn join_stopped(&self, flow: &mut Flow, stopped: Vec<(Option<Code>, Facts)>) {
+        for (code, facts) in stopped {
+            self.join_completion(flow, code, Some(facts));
+        }
+    }
+
+    fn observe_completion(&self, flow: &mut Flow) {
+        for (_, facts) in std::mem::take(&mut flow.stopped) {
+            self.join(&mut flow.normal, Some(facts));
+        }
+    }
+
+    fn take_completion(flow: &mut Flow, code: Code) -> Option<Facts> {
+        let index = flow
+            .stopped
+            .iter()
+            .position(|(path, _)| *path == Some(code))?;
+        Some(flow.stopped.swap_remove(index).1)
+    }
+
     fn refine_existence(&self, flow: &mut Option<Facts>, edge: &[PlaceFact]) {
         let [
             PlaceFact {
@@ -181,7 +215,8 @@ impl Reads<'_> {
                     }
                 })
                 .or_insert(span);
-            self.join(&mut flow.stopped, flow.normal.clone());
+            let failed = flow.normal.clone();
+            self.join_completion(flow, Some(Code::Error), failed);
             if fact == Existence::Unbound {
                 flow.normal = None;
             }
@@ -320,7 +355,7 @@ impl Reads<'_> {
                 opaque: true,
                 ..Facts::default()
             });
-            self.join(&mut flow.stopped, unknown.clone());
+            self.join_completion(flow, None, unknown.clone());
             flow.normal = unknown;
         }
     }
@@ -463,7 +498,8 @@ impl Reads<'_> {
         if let Some(facts) = flow.normal.as_mut() {
             facts.dispatch_uncertain = true;
         }
-        self.join(&mut flow.stopped, flow.normal.clone());
+        let failed = flow.normal.clone();
+        self.join_completion(flow, None, failed);
     }
 
     fn clauses(
@@ -516,36 +552,39 @@ impl Reads<'_> {
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body);
             }
             self.script_word(word, 0, &mut body, depth);
-            if clause.timing == ClauseTiming::PerIteration
-                && let Some(next) = loop_next
-            {
-                self.script_word(next, 0, &mut body, depth);
+            if clause.timing == ClauseTiming::PerIteration {
+                let continuing = Self::take_completion(&mut body, Code::Continue);
+                self.join(&mut body.normal, continuing);
+                if let Some(next) = loop_next {
+                    self.script_word(next, 0, &mut body, depth);
+                }
+                let breaking = Self::take_completion(&mut body, Code::Break);
+                self.join(&mut body.normal, breaking);
             }
             match clause.timing {
                 ClauseTiming::Protected => {
-                    self.join(&mut body.normal, body.stopped);
+                    self.observe_completion(&mut body);
                     flow.normal = body.normal;
                 }
                 ClauseTiming::Selected => {
                     self.join(&mut alternative, body.normal);
-                    self.join(&mut flow.stopped, body.stopped);
+                    self.join_stopped(flow, body.stopped);
                     if condition.truth == Some(true) || clause.is_default {
                         flow.normal = None;
                         break;
                     }
                 }
                 ClauseTiming::PerIteration => {
-                    // A stopped path can be a loop-local break or continue.
-                    if list_loop_runs == Some(true) && body.stopped.is_none() {
+                    if list_loop_runs == Some(true) {
                         flow.normal = body.normal;
                     } else {
                         self.join(&mut flow.normal, body.normal);
                     }
-                    self.join(&mut flow.stopped, body.stopped);
+                    self.join_stopped(flow, body.stopped);
                 }
                 _ => {
                     flow.normal = body.normal;
-                    self.join(&mut flow.stopped, body.stopped);
+                    self.join_stopped(flow, body.stopped);
                 }
             }
         }
@@ -711,19 +750,19 @@ impl Reads<'_> {
             self.registry.own_surface_query(),
         ) {
             Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::Tcl(code))) => {
-                code != tcl_core_types::Code::Ok
+                (code != Code::Ok).then_some(Some(code))
             }
             Some(InvocationCompletionKnowledge::Exact(ExactInvocationCompletion::ProcessExit)) => {
                 flow.normal = None;
                 return;
             }
-            Some(InvocationCompletionKnowledge::Dynamic) => false,
-            Some(_) => true,
-            None => traits.contains(Traits::TERMINATES_BLOCK),
+            Some(InvocationCompletionKnowledge::Dynamic) => None,
+            Some(_) => Some(None),
+            None => traits.contains(Traits::TERMINATES_BLOCK).then_some(None),
         };
-        if terminal {
+        if let Some(code) = terminal {
             let stopped = flow.normal.take();
-            self.join(&mut flow.stopped, stopped);
+            self.join_completion(flow, code, stopped);
         }
     }
 
@@ -737,12 +776,12 @@ impl Reads<'_> {
         self.words(args, base, flow, 0);
         let mut scripts = Flow {
             normal: flow.normal.take(),
-            stopped: None,
+            ..Flow::default()
         };
         for index in [phases.setup, phases.body].into_iter().flatten() {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
-        self.join(&mut scripts.normal, scripts.stopped.take());
+        self.observe_completion(&mut scripts);
         if let Some(index) = phases.cleanup {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
