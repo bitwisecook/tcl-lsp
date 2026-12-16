@@ -2242,7 +2242,7 @@
   },
   "3040": {
     "status": "behaviour verified",
-    "note": "C241. Fresh f95c03d89 TclVM reconfigures the user ensemble and rejects the built-in dict ensemble on Tcl 8.5–9.1. All seven native pins report builtin 1, call the added subcommand and restore the map. The standalone-runtime replay is pending. [Repro and commands](notes/3040/README.md). Both complete runtime parity harnesses passed on 7c76ee778 against the five manifest-pinned releases. Both runtimes expose the ordinary dict ensemble, release-filtered maps, qualified arity diagnostics and shared configuration. Backing generation and local gates pending. The generated backing ledger agrees across 393 core commands. The Rust gate passed on synced aefb19488. Smoke and full touched suites are pending."
+    "note": "C241. Fresh f95c03d89 TclVM reconfigures the user ensemble and rejects the built-in dict ensemble on Tcl 8.5–9.1. All seven native pins report builtin 1, call the added subcommand and restore the map. The standalone-runtime replay is pending. [Repro and commands](notes/3040/README.md). Both complete runtime parity harnesses passed on 7c76ee778 against the five manifest-pinned releases. Both runtimes expose the ordinary dict ensemble, release-filtered maps, qualified arity diagnostics and shared configuration. Backing generation and local gates pending. The generated backing ledger agrees across 393 core commands. The Rust gate passed on synced aefb19488. Smoke and full touched suites are pending. Full tcl-cmd-core and TclVM suites pass 2,001 tests and doctests on 1af5c7886, including both WASM coroutine executions. The standalone suite is running."
   },
   "2065": {
     "status": "PR open",
