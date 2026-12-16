@@ -24,12 +24,13 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | other chat | 39 |
 | performance test | 34 |
 | investigating | 29 |
-| reproduced | 18 |
 | deferred | 17 |
+| reproduced | 17 |
 | partly fixed | 5 |
 | performance bad | 5 |
 | blocked | 4 |
 | open | 2 |
+| candidate ready | 1 |
 | closed not planned | 1 |
 | merged pending replay | 1 |
 
@@ -493,7 +494,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) Match Tcl background-error delivery for default and custom handlers — In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. Queued for engine parity. [Repro](notes/2936/controls/default-bgerror-control.tcl)
 - [reproduced] [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) Use the actual Tcllib package providers for channel classes and filetype — The fresh Tcl 8.6, 9.0 and 9.1 CLI reports four W120 warnings after the actual Tcllib packages are already required. Settled LSP is clear. With the requires removed, both products suggest three namespace prefixes that Tcllib does not provide. All six supported Tcl 8.6–9.1 references pass the loaded case and fail the missing-package control. Fresh `da594d8a6` also reproduces W120 on direct TclOO create calls for the three channel and transform classes. All six supported Tcl pins create the objects successfully. [Repros and commands](notes/3039/README.md).
 - [reproduced] [#3040](https://github.com/bitwisecook/tcl-lsp/issues/3040) TclVM cannot configure the built-in dict ensemble — C241. Fresh f95c03d89 TclVM reconfigures the user ensemble and rejects the built-in dict ensemble on Tcl 8.5–9.1. All seven native pins report builtin 1, call the added subcommand and restore the map. The standalone-runtime replay is pending. [Repro and commands](notes/3040/README.md).
-- [reproduced] [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) Command identity realm misses namespace-local shadows — Reopened for C243–C244. Both the implicit-parent and alias-hover regressions failed first. Fresh `9986a693a` passes 15 original product pairs, 40 namespace controls, 32 realm tests, the hover regression, 14,476 touched tests and doctests, and two editor alias regressions. Clippy flagged two statement terminators. `008cf8eb0` supplies them and is running the fresh replay and gates. The editor W123 discrepancy remains with #973. [Evidence](notes/2065/README.md).
+- [candidate ready] [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) Command identity realm misses namespace-local shadows — Reopened for C243–C244. Both the implicit-parent and alias-hover regressions failed first. Fresh `9986a693a` passes 15 original product pairs, 40 namespace controls, 32 realm tests, the hover regression, 14,476 touched tests and doctests, and two editor alias regressions. Clippy flagged two statement terminators. `008cf8eb0` supplies them. The fresh replay, both local gates and 30 smoke tests passed on that commit. The user requested publication as an issue branch. The editor W123 discrepancy remains with #973. [Evidence](notes/2065/README.md) [Pushed branch and issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7766318340).
 - [reproduced] [#973](https://github.com/bitwisecook/tcl-lsp/issues/973) W123 doesn't fire for a call through a proc/class/alias/rename target deleted earlier in the file — Reopened for C245. Fresh dedicated `94d92d66b` confirms all 40 product comparisons and four expected regression failures. The CLI reports W123 at 8:18 after deletion on all five profiles. Settled LSP omits it at 7:17 and still navigates. Both products miss W123 before later recreation and at both vacated rename-chain names. All eight Tcl pins confirm the rename chain's active and vacated calls. [Evidence](notes/973/README.md).
 
 ## Open at the start of the audit (49)

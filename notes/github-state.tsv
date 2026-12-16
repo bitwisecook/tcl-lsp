@@ -5,7 +5,7 @@ issue	github_state	state_reason	labels	audit_status
 1710	open		enhancement,compiler	merged pending replay
 1796	closed	completed	bug,compiler,tclvm	verified complete
 1956	open		bug,compiler	investigating
-2065	open	reopened	bug,compiler	reproduced
+2065	open	reopened	bug,compiler	candidate ready
 2117	closed	completed	bug,compiler	deferred
 2118	closed	completed	bug,compiler	verified complete
 2119	closed	completed	bug,compiler,lsp	verified complete
