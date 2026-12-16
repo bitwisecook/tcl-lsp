@@ -756,6 +756,78 @@ pub(super) struct UndefIndexMaps {
     pub may_defs: MayDefMap,
 }
 
+/// Record as may-definitions the versions of the places a statement's nested
+/// commands unbind and nothing else in it writes, each with the version it
+/// read: those of its words, or those of the host whose words a word-effects
+/// marker states (`set rc [catch {unset x}]`), or, for the marker summarising
+/// a branch, those of the branch's condition. Only a statement that reads a
+/// name it defines can carry one; a control statement's words stay unknown.
+fn add_nested_unbind_may_defs(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    statements: &[crate::ssa::SsaStatement],
+    index: usize,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    may_defs: &mut MayDefMap,
+) {
+    use crate::ir::Statement;
+    let Some(s) = statements.get(index) else {
+        return;
+    };
+    if !s.defs.keys().any(|symbol| s.uses.contains_key(symbol)) {
+        return;
+    }
+    let host = match s.statement.word_effects_host() {
+        Some(crate::ir::WordEffectsHost::Statement) => {
+            match crate::ssa::word_effects_host(statements, index) {
+                Some(host) => &statements[host].statement,
+                None => return,
+            }
+        }
+        Some(crate::ir::WordEffectsHost::Dispatch) => return,
+        None => &s.statement,
+    };
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let embedded = if host.synthetic_marker() == Some(crate::ir::SyntheticMarker::Condition) {
+        let Some(crate::cfg::Terminator::Branch { condition, .. }) = fu
+            .cfg
+            .blocks
+            .get(&block)
+            .and_then(|b| b.terminator.as_ref())
+        else {
+            return;
+        };
+        crate::ir_helpers::expression_command_substitutions(condition, registry, None)
+    } else {
+        crate::ir_helpers::evaluated_command_substitutions(host, registry)
+    };
+    let mut names = crate::ir_helpers::unbind_only_variables(embedded.all_commands(), registry);
+    match host {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignExpr { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::Incr { name, .. } => names.retain(|n| n != name),
+        Statement::Call { command, args, .. } => {
+            let texts: Vec<&str> = args.iter().map(String::as_str).collect();
+            let targets: Vec<&str> = registry
+                .arg_indices_for_role(command, &texts, tcl_registry::ArgRole::VarWrite)
+                .into_iter()
+                .filter_map(|index| texts.get(index).copied())
+                .collect();
+            names.retain(|n| !targets.contains(&n.as_str()));
+        }
+        _ => {}
+    }
+    for name in names {
+        let Some(symbol) = fu.ssa.var_symbol(&name) else {
+            continue;
+        };
+        if let (Some(&version), Some(&prior)) = (s.defs.get(&symbol), s.uses.get(&symbol)) {
+            may_defs.entry((name, version)).or_insert((block, prior));
+        }
+    }
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -782,7 +854,7 @@ pub(super) fn build_phi_undef_index(
             phi_def.insert((phi_name.clone(), phi.version), phi.clone());
             phi_block.insert((phi_name, phi.version), bn);
         }
-        for s in &sblock.statements {
+        for (index, s) in sblock.statements.iter().enumerate() {
             // A definition the existence rung holds unbound where it is
             // established — the variable of a `foreach` or `lmap` over a list
             // it proved empty — binds nothing: it kills like an `unset`
@@ -812,6 +884,10 @@ pub(super) fn build_phi_undef_index(
                     }
                 }
             }
+            // A version a nested `[unset x]` makes holds its prior one where
+            // the unbind never runs, so it is undefined exactly when that one
+            // is (#2263).
+            add_nested_unbind_may_defs(fu, bn, &sblock.statements, index, registry, &mut may_defs);
             let Statement::Call {
                 command,
                 canonical_command,
