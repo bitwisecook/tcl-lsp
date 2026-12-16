@@ -632,9 +632,9 @@
   {
     "key": "C54",
     "github_issue": 3004,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Native VM drops break or continue inside a word substitution",
-    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08). Group 12 (2026-12-08): unchanged by the #2160 emitter fix (PR #2809); notes/2160/group12 before/after catch-codes, caught-in-loop, inline-loop and after-loop a5 still DIFF on every release."
+    "evidence": "The #2160 control found `list [break]` and `list [continue]` return success outside a loop while pinned Tcl errors. Inside a loop, exit/continue is also lost and VM prints 1 2 3 4 where C Tcl prints 1 3. No preceding-loop control reproduces, so stale loop context is not the root cause. Investigate command-substitution completion shared with other retained scripts. Luna reproduced lost codes through exact TclVM set/list substitutions across all five pinned C releases. The isolated loop diverges on all five as well. Mixed word, eval-mediated and nested catch controls agree. Existing-binary receipts and the 8.4-compatible unrun test-first draft are in notes/2160/c54-completion. The shared inline bytecode completion path has another faulty route beyond its targetless list specialisation. Owner: group 12 agent (2026-12-08). Group 12 (2026-12-08): unchanged by the #2160 emitter fix (PR #2809); notes/2160/group12 before/after catch-codes, caught-in-loop, inline-loop and after-loop a5 still DIFF on every release. Chunk 12 verified all 42 exact TclVM and standalone file-mode comparisons on fresh merged `32922c361` across seven C Tcl builds. [Replay](notes/3004/chunk-12/README.md) [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/3004#issuecomment-7774608443)."
   },
   {
     "key": "C55",
@@ -1531,7 +1531,7 @@
     "github_issue": 3004,
     "status": "reproduced",
     "title": "runtime/rust returns a variable-only expression's spelling, not its number",
-    "evidence": "Found by group 9 sweeping #2483. `set x 1e300; expr {$x}` gives 1e300 in runtime/rust (rust 79857da256) on 8.4-9.1; tclsh gives 1e+300. 1e400 gives 1e400 (tclsh 8.5+ Inf), 1e-400 gives 1e-400 (tclsh 8.5+ 0.0). tclvm matches. The runtime misses INST_TRY_CVT_TO_NUMERIC for a lone operand."
+    "evidence": "Found by group 9 sweeping #2483. `set x 1e300; expr {$x}` gives 1e300 in runtime/rust (rust 79857da256) on 8.4-9.1; tclsh gives 1e+300. 1e400 gives 1e400 (tclsh 8.5+ Inf), 1e-400 gives 1e-400 (tclsh 8.5+ 0.0). tclvm matches. The runtime misses INST_TRY_CVT_TO_NUMERIC for a lone operand. Fresh `32922c361` baseline confirms TclVM matches all seven builds and standalone still keeps the source spelling in direct and procedure expressions. [Replay](notes/3004/chunk-12/README.md)."
   },
   {
     "key": "C160",
