@@ -2764,6 +2764,22 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_uses_literal_condition_values() {
+        for (body, expected) in [
+            ("if 0 {list $absent}; return ok", 0),
+            ("if 1 {set found 1}; list $found", 0),
+            ("if 0 {set found 1}; list $found", 1),
+            ("if 1 {list $absent}", 1),
+        ] {
+            let source = format!(
+                "package require tcltest\n::tcltest::test literal {{a test}} -body {{{body}}}\n"
+            );
+            let warnings = of_code(&source, D, "W210");
+            assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
+        }
+    }
+
+    #[test]
     fn tcltest_loop_reads_follow_the_entry_guard() {
         for head in ["test", "::tcltest::test"] {
             for (body, expected) in [
