@@ -396,6 +396,15 @@ pub(crate) fn array_names_at_target(
         .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect())
 }
 
+pub(crate) fn with_array_state<T>(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    target: &ArrayCellTarget,
+    operation: impl FnOnce(&tcl_cmd_core::array::search::ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+) -> Option<T> {
+    table(frames, ns, target.home)?.with_array_state(&target.name, target.id, operation)
+}
+
 pub(crate) fn array_target_is_set(
     frames: &FrameStack,
     ns: &Namespaces,
@@ -854,6 +863,34 @@ pub(crate) fn ensure_array(
         _ => return Err(VarError::IsScalar),
     };
     table_mut(frames, ns, place.home).ensure_array(&place.name)
+}
+
+pub(crate) fn ensure_traced_array_element(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+) -> Result<(), VarError> {
+    let place = match resolve(frames, ns, current_ns, name) {
+        Resolved::Place(p) => p,
+        Resolved::NoNamespace => return Err(VarError::NoSuchNamespace),
+    };
+    let key = place.elem.ok_or(VarError::IsScalar)?;
+    table_mut(frames, ns, place.home).ensure_traced_element(&place.name, &key)
+}
+
+pub(crate) fn discard_traced_array_element(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+) {
+    let Resolved::Place(place) = resolve(frames, ns, current_ns, name) else {
+        return;
+    };
+    if let Some(key) = place.elem {
+        table_mut(frames, ns, place.home).discard_traced_element(&place.name, &key);
+    }
 }
 
 /// Materialise an unset scalar cell for `trace add variable`.  This uses the

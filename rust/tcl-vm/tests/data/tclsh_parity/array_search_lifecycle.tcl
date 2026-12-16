@@ -61,7 +61,28 @@ report {array anymore ordered s-01-ordered}
 report {array anymore ordered invalid}
 report {array anymore ordered s-1-values}
 report {array startsearch missing}
+report {array startsearch}
 report {array nextelement ordered}
+
+proc compiledArraySearch {} {
+    array set local {key value}
+    set search [array startsearch local]
+    set key [array nextelement local $search]
+    array donesearch local $search
+    return $key
+}
+puts [list proc [compiledArraySearch]]
+set member startsearch
+set dynamic [array $member ordered]
+puts [list dynamic [array nextelement ordered $dynamic]]
+array donesearch ordered $dynamic
+set private [info commands ::tcl::array::startsearch]
+puts [list qualified $private]
+if {[llength $private]} {
+    set search [$private ordered]
+    puts [list qualifiedKey [::tcl::array::nextelement ordered $search]]
+    ::tcl::array::donesearch ordered $search
+}
 
 # Array operation traces run even when the search does not read a value.
 set traced {}
@@ -87,3 +108,29 @@ for {set i 0} {$i < 12} {incr i} {
 array unset grown *
 set grown(a) 1
 puts [array statistics grown]
+
+# The hash sees Tcl's stored encoding of NUL, and the cursor returns the key.
+set nul "a\u0000"
+set grown($nul) 2
+puts [lrange [split [array statistics grown] "\n"] 0 3]
+set search [array startsearch grown]
+set lengths {}
+while {[array anymore grown $search]} {
+    lappend lengths [string length [array nextelement grown $search]]
+}
+puts [lsort -integer $lengths]
+array donesearch grown $search
+
+# Tracing an absent element inserts a physical entry and invalidates searches.
+array set tracedArray {live 1}
+set search [array startsearch tracedArray]
+trace add variable tracedArray(shell) read logArraySearch
+report {array anymore tracedArray $search}
+puts [list defined [array size tracedArray]]
+puts [lindex [split [array statistics tracedArray] "\n"] 0]
+set search [array startsearch tracedArray]
+puts [list visited [array nextelement tracedArray $search] [array anymore tracedArray $search]]
+trace remove variable tracedArray(shell) read logArraySearch
+puts [list afterRemoval [array anymore tracedArray $search]]
+puts [lindex [split [array statistics tracedArray] "\n"] 0]
+array donesearch tracedArray $search

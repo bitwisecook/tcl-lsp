@@ -20,6 +20,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use tcl_cmd_core::array::search::ArrayState;
 use tcl_core_types::VarId;
 use tcl_runtime_api::FrameLinkOrigin;
 
@@ -53,6 +54,7 @@ pub(crate) struct VarCell {
     pins: u64,
     operation_refs: u64,
     array_revision: u64,
+    array_state: Option<Box<ArrayState>>,
     link_origin: FrameLinkOrigin,
 }
 
@@ -64,6 +66,21 @@ impl VarCell {
     pub(crate) const fn link_origin(&self) -> FrameLinkOrigin {
         self.link_origin
     }
+
+    pub(crate) fn array_state(&self) -> Option<&ArrayState> {
+        self.array_state.as_deref()
+    }
+}
+
+fn array_state(state: &VarState) -> Option<Box<ArrayState>> {
+    let VarState::Array(elements) = state else {
+        return None;
+    };
+    let mut metadata = Box::<ArrayState>::default();
+    for key in elements.keys() {
+        metadata.insert(key.as_bytes());
+    }
+    Some(metadata)
 }
 
 /// Monotonic arena for every variable cell in one interpreter.
@@ -117,6 +134,7 @@ impl VarArena {
         self.cells.insert(
             id,
             VarCell {
+                array_state: array_state(&state),
                 state,
                 parent,
                 bindings: 0,
@@ -152,6 +170,9 @@ impl VarArena {
         if elements.contains_key(&key) {
             return false;
         }
+        if let Some(state) = &mut cell.array_state {
+            state.insert(key.as_bytes());
+        }
         elements.insert(key, element);
         cell.array_revision = cell.array_revision.wrapping_add(1);
         true
@@ -163,6 +184,9 @@ impl VarArena {
             return None;
         };
         let removed = elements.remove(key)?;
+        if let Some(state) = &mut cell.array_state {
+            state.remove(key.as_bytes());
+        }
         cell.array_revision = cell.array_revision.wrapping_add(1);
         Some(removed)
     }
@@ -183,7 +207,20 @@ impl VarArena {
         if elements.get(key) != Some(&expected) {
             return None;
         }
+        if let Some(state) = &mut cell.array_state {
+            state.discard_undefined(key.as_bytes());
+        }
         elements.remove(key)
+    }
+
+    pub(crate) fn invalidate_array_searches(&mut self, id: VarId) {
+        if let Some(state) = self
+            .cells
+            .get_mut(&id)
+            .and_then(|cell| cell.array_state.as_mut())
+        {
+            state.invalidate_searches();
+        }
     }
 
     pub(crate) fn array_revision(&self, id: VarId) -> Option<u64> {
@@ -232,6 +269,7 @@ impl VarArena {
         };
         let old_was_array = matches!(cell.state, VarState::Array(_));
         let new_is_array = matches!(state, VarState::Array(_));
+        cell.array_state = array_state(&state);
         let old = std::mem::replace(&mut cell.state, state);
         cell.link_origin = FrameLinkOrigin::Ordinary;
         if old_was_array || new_is_array {
@@ -291,6 +329,7 @@ impl VarArena {
         let cell = self.cells.get_mut(&id)?;
         let old = std::mem::replace(&mut cell.state, VarState::Undefined);
         if matches!(old, VarState::Array(_)) {
+            cell.array_state = None;
             cell.array_revision = cell.array_revision.wrapping_add(1);
         }
         Some(old)

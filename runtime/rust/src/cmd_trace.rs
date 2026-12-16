@@ -701,7 +701,7 @@ fn var_trace_apply(
         let vivify = if linked_elem.is_some() {
             Ok(())
         } else if elem.is_some() {
-            interp.ensure_array(&base)
+            interp.ensure_traced_array_element(&name)
         } else {
             interp.ensure_trace_variable(&base)
         };
@@ -756,7 +756,17 @@ fn var_trace_apply(
                     && t.command == command
             });
         if let Some(i) = pos {
-            interp.traces.borrow_mut().traces.remove(i);
+            let last_element_trace = {
+                let mut table = interp.traces.borrow_mut();
+                table.traces.remove(i);
+                q_elem.is_some()
+                    && !table.traces.iter().any(|trace| {
+                        trace.elem == q_elem && same_variable(trace, &q_base, q_ns, q_level)
+                    })
+            };
+            if last_element_trace {
+                interp.discard_traced_array_element(&name);
+            }
             interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
         }
     }

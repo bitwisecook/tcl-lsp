@@ -4466,6 +4466,24 @@ impl Interp {
         )
     }
 
+    pub(crate) fn ensure_traced_array_element(&self, name: &[u8]) -> Result<(), VarError> {
+        crate::vars::ensure_traced_array_element(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            self.current_ns.get(),
+            name,
+        )
+    }
+
+    pub(crate) fn discard_traced_array_element(&self, name: &[u8]) {
+        crate::vars::discard_traced_array_element(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            self.current_ns.get(),
+            name,
+        );
+    }
+
     /// The array's TIP 508 default value (borrowed), or `None`.
     pub(crate) fn array_default(&self, name: &[u8]) -> Option<*mut TclObj> {
         crate::vars::array_default(
@@ -5172,7 +5190,7 @@ impl Interp {
         result
     }
 
-    fn array_operation_target(
+    pub(crate) fn array_operation_target(
         &self,
         target: &tcl_runtime_api::ArrayTarget,
     ) -> Option<crate::vars::ArrayCellTarget> {

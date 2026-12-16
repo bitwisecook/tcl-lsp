@@ -19,7 +19,11 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} NONE
 1 {search identifier "s-1-values" isn't for variable "ordered"} NONE
 1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -48,6 +52,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} NONE
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 8.4 stdin ====
 array 1 {first second}
 start 0 1
@@ -69,7 +81,11 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} NONE
 1 {search identifier "s-1-values" isn't for variable "ordered"} NONE
 1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -98,6 +114,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} NONE
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 8.5 file ====
 array 1 {first second}
 start 0 1
@@ -119,7 +143,11 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} NONE
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -148,6 +176,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 8.5 stdin ====
 array 1 {first second}
 start 0 1
@@ -169,7 +205,11 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} NONE
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} NONE
+1 {wrong # args: should be "array option arrayName ?arg ...?"} NONE
 1 {wrong # args: should be "array nextelement arrayName searchId"} NONE
+proc key
+dynamic replacement
+qualified {}
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -198,6 +238,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 8.6 file ====
 array 1 {first second}
 start 0 1
@@ -219,7 +267,12 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -248,6 +301,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 8.6 stdin ====
 array 1 {first second}
 start 0 1
@@ -269,7 +330,12 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -298,6 +364,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 9.0 file ====
 array 1 {first second}
 start 0 1
@@ -319,7 +393,12 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -348,6 +427,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 9.0 stdin ====
 array 1 {first second}
 start 0 1
@@ -369,7 +456,12 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -398,6 +490,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 9.1 file ====
 array 1 {first second}
 start 0 1
@@ -419,7 +519,12 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -448,6 +553,14 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets
 ==== 9.1 stdin ====
 array 1 {first second}
 start 0 1
@@ -469,7 +582,12 @@ reused s-2-ordered
 1 {illegal search identifier "invalid"} {TCL LOOKUP ARRAYSEARCH invalid}
 1 {search identifier "s-1-values" isn't for variable "ordered"} {TCL LOOKUP ARRAYSEARCH s-1-values}
 1 {"missing" isn't an array} {TCL LOOKUP ARRAY missing}
+1 {wrong # args: should be "array startsearch arrayName"} {TCL WRONGARGS}
 1 {wrong # args: should be "array nextelement arrayName searchId"} {TCL WRONGARGS}
+proc key
+dynamic replacement
+qualified ::tcl::array::startsearch
+qualifiedKey replacement
 traces {{ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array} {ordered {} array}}
 2 entries in table, 4 buckets
 number of buckets with 0 entries: 3
@@ -498,3 +616,11 @@ number of buckets with 8 entries: 0
 number of buckets with 9 entries: 0
 number of buckets with 10 or more entries: 0
 average search distance for entry: 1.0
+{2 entries in table, 16 buckets} {number of buckets with 0 entries: 15} {number of buckets with 1 entries: 0} {number of buckets with 2 entries: 1}
+1 2
+1 {couldn't find search "s-1-tracedArray"} {TCL LOOKUP ARRAYSEARCH s-1-tracedArray}
+defined 1
+2 entries in table, 4 buckets
+visited live 0
+afterRemoval 0
+1 entries in table, 4 buckets

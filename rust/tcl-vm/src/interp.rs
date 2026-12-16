@@ -11915,6 +11915,9 @@ impl Vm {
         };
         let existed = matches!(state, Local::Scalar(_) | Local::Array(_));
         self.drop_array_descendant_traces(id);
+        if let Some(base_id) = resolved.base_id.filter(|_| resolved.elem.is_some()) {
+            self.var_arena.invalidate_array_searches(base_id);
+        }
         if matches!(
             self.var_arena.get(id).map(crate::vars::VarCell::state),
             Some(Local::Array(_))
@@ -12336,6 +12339,9 @@ impl Vm {
             self.var_arena.get(raw).map(crate::vars::VarCell::state),
             Some(Local::Link(_))
         );
+        if let Some(base_id) = resolved.base_id.filter(|_| resolved.elem.is_some()) {
+            self.var_arena.invalidate_array_searches(base_id);
+        }
         let old = self.var_arena.unset_state(id)?;
         let existed = matches!(old, Local::Scalar(_) | Local::Array(_));
         if !raw_is_link
@@ -13130,6 +13136,7 @@ impl Vm {
         };
         let existed = matches!(state, Local::Scalar(_) | Local::Array(_));
         self.drop_array_descendant_traces(id);
+        self.var_arena.invalidate_array_searches(base_id);
         let _ = self.var_arena.unset_state(id);
         if matches!(
             self.var_arena.get(raw).map(crate::vars::VarCell::state),
@@ -14635,6 +14642,20 @@ impl VarStore for Vm {
                 ArrayElementRead::Missing(miss)
             }
         }
+    }
+}
+
+impl tcl_cmd_core::array::search::ArraySearchStore for Vm {
+    fn with_array_state<T>(
+        &self,
+        target: &ArrayTarget,
+        operation: impl FnOnce(&tcl_cmd_core::array::search::ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+    ) -> Option<T> {
+        let id = target.cell_id()?;
+        let state = self.var_arena.get(id)?.array_state()?;
+        Some(operation(state, &|key| {
+            std::str::from_utf8(key).is_ok_and(|key| self.array_elem_exists_at_id(id, key))
+        }))
     }
 }
 

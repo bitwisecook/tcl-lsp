@@ -49,6 +49,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use tcl_cmd_core::array::search::ArrayState;
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 
 use crate::namespace::NsId;
@@ -166,6 +167,7 @@ struct Cell {
     /// [`Var::Array`]; this parallel identity table lets a trace-aware read tell
     /// an unset-and-recreated element from the one selected before its callback.
     element_ids: BTreeMap<Vec<u8>, VarId>,
+    array_state: Option<Box<ArrayState>>,
     /// Per-element trace reads currently retaining the selected cell. Tcl
     /// refills that cell when its own callback unsets and recreates the element.
     element_operation_refs: BTreeMap<Vec<u8>, usize>,
@@ -254,6 +256,7 @@ impl VarTable {
             binding_id: None,
             operation_refs: 0,
             element_ids: BTreeMap::new(),
+            array_state: None,
             element_operation_refs: BTreeMap::new(),
             constant: false,
             link_origin: FrameLinkOrigin::Ordinary,
@@ -311,10 +314,17 @@ impl VarTable {
         }
         cell.element_ids.clear();
         cell.element_operation_refs.clear();
-        if let Var::Array(elements) = &var {
+        cell.array_state = if let Var::Array(elements) = &var {
+            let mut state = Box::<ArrayState>::default();
             cell.element_ids
                 .extend(elements.keys().cloned().map(|key| (key, fresh_var_id())));
-        }
+            for key in elements.keys() {
+                state.insert(key);
+            }
+            Some(state)
+        } else {
+            None
+        };
         cell.var.replace(var)
     }
 
@@ -330,6 +340,7 @@ impl VarTable {
         cell.element_holders = None;
         cell.element_ids.clear();
         cell.element_operation_refs.clear();
+        cell.array_state = None;
         cell.var.take()
     }
 
@@ -431,6 +442,9 @@ impl VarTable {
             );
             if !defined {
                 cell.element_ids.remove(key);
+                if let Some(state) = &mut cell.array_state {
+                    state.discard_undefined(key);
+                }
             }
         }
     }
@@ -608,6 +622,9 @@ impl VarTable {
                     }
                     if fresh && !cell.element_ids.contains_key(key) {
                         cell.element_ids.insert(key.to_vec(), fresh_var_id());
+                        if let Some(state) = &mut cell.array_state {
+                            state.insert(key);
+                        }
                     }
                     return Ok(());
                 }
@@ -698,23 +715,67 @@ impl VarTable {
         }
     }
 
+    /// Create an undefined element for a variable trace. It occupies a hash
+    /// entry without contributing to `array size` or `array names`.
+    pub(crate) fn ensure_traced_element(
+        &mut self,
+        name: &[u8],
+        key: &[u8],
+    ) -> Result<(), VarError> {
+        self.ensure_array(name)?;
+        let cell = &mut self.cells[self.slots[name]];
+        if let std::collections::btree_map::Entry::Vacant(entry) =
+            cell.element_ids.entry(key.to_vec())
+        {
+            entry.insert(fresh_var_id());
+            if let Some(state) = &mut cell.array_state {
+                state.insert(key);
+            }
+        }
+        Ok(())
+    }
+
+    /// Collect the undefined entry when its last trace is removed.
+    pub(crate) fn discard_traced_element(&mut self, name: &[u8], key: &[u8]) {
+        let Some(slot) = self.slots.get(name).copied() else {
+            return;
+        };
+        let cell = &mut self.cells[slot];
+        let Some(Var::Array(elements)) = &cell.var else {
+            return;
+        };
+        if !elements.contains_key(key)
+            && !cell.element_operation_refs.contains_key(key)
+            && cell.element_ids.remove(key).is_some()
+        {
+            if let Some(state) = &mut cell.array_state {
+                state.discard_undefined(key);
+            }
+        }
+    }
+
     /// Remove one array element `name(key)`; returns whether it existed.
     pub(crate) fn remove_elem(&mut self, name: &[u8], key: &[u8]) -> bool {
         let Some(slot) = self.slots.get(name).copied() else {
             return false;
         };
         let cell = &mut self.cells[slot];
-        if let Some(Var::Array(map)) = cell.var.as_mut() {
-            if let Some(old) = map.remove(key) {
-                if !cell.element_operation_refs.contains_key(key) {
-                    cell.element_ids.remove(key);
-                }
-                // SAFETY: the array element owned a +1; releasing balances it.
-                unsafe { obj::decr_ref_count(old) };
-                return true;
+        let Some(Var::Array(map)) = cell.var.as_mut() else {
+            return false;
+        };
+        if let Some(state) = &mut cell.array_state {
+            if cell.element_operation_refs.contains_key(key) {
+                state.invalidate_searches();
+            } else if cell.element_ids.remove(key).is_some() {
+                state.remove(key);
             }
         }
-        false
+        let Some(old) = map.remove(key) else {
+            return false;
+        };
+        // SAFETY: the array element owned a +1; releasing balances it.
+        unsafe { obj::decr_ref_count(old) };
+        true
     }
 
     /// Install `link` under `name`, releasing any cell it replaces.
@@ -740,6 +801,7 @@ impl VarTable {
         }
         cell.element_ids.clear();
         cell.element_operation_refs.clear();
+        cell.array_state = None;
         if let Some(old) = cell.var.replace(Var::Link(link)) {
             old.release();
         }
@@ -780,6 +842,24 @@ impl VarTable {
             Some(Var::Array(map)) => Some(map.keys().map(|k| k.as_slice()).collect()),
             _ => None,
         }
+    }
+
+    pub(crate) fn with_array_state<T>(
+        &self,
+        name: &[u8],
+        id: VarId,
+        operation: impl FnOnce(&ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+    ) -> Option<T> {
+        let cell = self.cells.get(*self.slots.get(name)?)?;
+        if cell.binding_id != Some(id) {
+            return None;
+        }
+        let Var::Array(elements) = cell.var.as_ref()? else {
+            return None;
+        };
+        Some(operation(cell.array_state.as_deref()?, &|key| {
+            elements.contains_key(key)
+        }))
     }
 }
 
