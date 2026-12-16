@@ -115,7 +115,7 @@ struct Vector {
 const VECTORS: &[Vector] = &[
     Vector {
         name: "describe aliases by registration token in their source interpreter",
-        script: r#"namespace eval N {}
+        script: r"namespace eval N {}
 interp alias {} ::N::a {} list {two words} {}
 puts [list root [interp alias {} ::N::a] [interp alias {} N::a] [interp alias {} :::N::a]]
 puts [namespace eval N {list lexical [interp alias {} a] [interp alias {} ::N::a]}]
@@ -139,7 +139,7 @@ puts [interp eval {branch leaf} {list safe [interp issafe] [interp alias {} up] 
 puts [list missing [catch {interp alias {branch missing} up} detail] $detail]
 interp delete branch
 puts [list target-deleted [interp alias {} down]]
-"#,
+",
         want: r#"root {list {two words} {}} {} {}
 lexical {} {list {two words} {}}
 renamed {list {two words} {}} {}
