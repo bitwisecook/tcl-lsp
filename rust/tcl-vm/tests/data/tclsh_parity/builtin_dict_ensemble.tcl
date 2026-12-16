@@ -1,0 +1,21 @@
+if {[llength [info commands dict]] == 0} {
+    puts legacy
+} else {
+    namespace eval ::probe {
+        proc value {key} {return [list supplied $key]}
+        namespace ensemble create -command ::probe::table -map {read ::probe::value}
+    }
+    namespace ensemble configure ::probe::table -map {renamed ::probe::value}
+    puts [list user [::probe::table renamed sample]]
+
+    puts [list builtin [namespace ensemble exists ::dict]]
+    set saved [namespace ensemble configure ::dict -map]
+    puts [list target [dict get $saved size]]
+    proc measured {data} {dict size $data}
+    puts [list initial [measured {a 1}]]
+    namespace ensemble configure ::dict -map [dict replace $saved \
+        audit_value ::probe::value size ::probe::value]
+    puts [list added [dict audit_value sample] remapped [measured {a 1}]]
+    namespace ensemble configure ::dict -map $saved
+    puts [list restored [catch {dict audit_value sample}] size [measured {a 1}]]
+}
