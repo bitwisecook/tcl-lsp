@@ -4657,7 +4657,13 @@ impl Vm {
             Op::STR_CMP => {
                 let b = pop(f);
                 let a = pop(f);
-                let ord = a.to_text().as_bytes().cmp(b.to_text().as_bytes());
+                let ord = tcl_cmd_core::string::compare_text(
+                    &a.to_text(),
+                    &b.to_text(),
+                    self.runtime_version().string_character_model(),
+                    false,
+                    None,
+                );
                 f.stack.push(Value::int(match ord {
                     std::cmp::Ordering::Less => -1,
                     std::cmp::Ordering::Equal => 0,

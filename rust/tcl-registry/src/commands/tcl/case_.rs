@@ -119,6 +119,7 @@ static SEMANTICS: crate::value_transfer::selection::CaseSemantics =
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "case",
+        runtime_backing: RuntimeBacking::shipped("case"),
         surface: Some(SURFACE),
         traits: Traits::NOT_PROC_FACTORY
             | Traits::CONTROL_FLOW

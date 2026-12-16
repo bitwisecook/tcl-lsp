@@ -2118,6 +2118,70 @@ fn diag_messages(args: &[&str]) -> Vec<String> {
         .collect()
 }
 
+const TCLLIB_PROVIDER_REQUIRES: &str = "\
+package require tcl::chan::core\n\
+package require tcl::chan::events\n\
+package require tcl::transform::core\n\
+package require fileutil::magic::filetype\n";
+
+const TCLLIB_PROVIDER_USES: &str = "\
+oo::class create ChannelBase {superclass ::tcl::chan::core}\n\
+oo::class create ChannelEvents {superclass ::tcl::chan::events}\n\
+oo::class create TransformBase {superclass ::tcl::transform::core}\n\
+puts [expr {[fileutil::magic::filetype [info script]] ne \"\"}]\n";
+
+#[test]
+fn diag_accepts_tcllib_provider_requirements() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}{TCLLIB_PROVIDER_USES}\
+         set core [::tcl::chan::core create ::AuditCore]\n\
+         set events [::tcl::chan::events create ::AuditEvents]\n\
+         set transform [::tcl::transform::core create ::AuditTransform]\n\
+         puts [list $core $events $transform]\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let messages =
+            diag_messages(&["diag", "--json", "--dialect", dialect, "--source", &source]);
+        assert!(
+            !messages.iter().any(|message| message.starts_with("W120 ")),
+            "{dialect}: {messages:?}",
+        );
+    }
+}
+
+#[test]
+fn diag_suggests_actual_tcllib_provider_requirements() {
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let messages = diag_messages(&[
+            "diag",
+            "--json",
+            "--dialect",
+            dialect,
+            "--source",
+            TCLLIB_PROVIDER_USES,
+        ]);
+        let warnings: Vec<_> = messages
+            .iter()
+            .filter(|message| message.starts_with("W120 "))
+            .collect();
+        assert_eq!(warnings.len(), 4, "{dialect}: {messages:?}");
+        for package in [
+            "tcl::chan::core",
+            "tcl::chan::events",
+            "tcl::transform::core",
+            "fileutil::magic::filetype",
+        ] {
+            let requirement = format!("`package require {package}`");
+            assert!(
+                warnings
+                    .iter()
+                    .any(|message| message.contains(&requirement)),
+                "{dialect} {package}: {warnings:?}",
+            );
+        }
+    }
+}
+
 /// A `.sslictcl` document terminated with lone `\r` must draw the same loader
 /// findings as the `\n` form. `tclsh` ends a command at a bare CR, but the
 /// lexer treats one as horizontal whitespace, so the loader has to read the
