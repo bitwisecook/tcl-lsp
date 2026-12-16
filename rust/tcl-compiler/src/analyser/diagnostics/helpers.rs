@@ -756,19 +756,21 @@ pub(super) struct UndefIndexMaps {
     pub may_defs: MayDefMap,
 }
 
-/// The places a statement's nested commands unbind and nothing else in it
-/// writes: those of its words, or, for the marker summarising a branch, those
+/// Record as may-definitions the versions of the places a statement's nested
+/// commands unbind and nothing else in it writes, each with the version it
+/// read: those of its words, or, for the marker summarising a branch, those
 /// of the branch's condition. Only a statement that reads a name it defines
 /// can carry one.
-fn nested_unbinds(
+fn add_nested_unbind_may_defs(
     fu: &crate::compilation_unit::FunctionUnit,
     block: BlockId,
     s: &crate::ssa::SsaStatement,
     registry: Option<&tcl_registry::CommandRegistry>,
-) -> Vec<String> {
+    may_defs: &mut MayDefMap,
+) {
     use crate::ir::Statement;
     if !s.defs.keys().any(|symbol| s.uses.contains_key(symbol)) {
-        return Vec::new();
+        return;
     }
     let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let embedded = if s.statement.synthetic_marker() == Some(crate::ir::SyntheticMarker::Condition)
@@ -779,7 +781,7 @@ fn nested_unbinds(
             .get(&block)
             .and_then(|b| b.terminator.as_ref())
         else {
-            return Vec::new();
+            return;
         };
         crate::ir_helpers::expression_command_substitutions(condition, registry, None)
     } else {
@@ -802,7 +804,14 @@ fn nested_unbinds(
         }
         _ => {}
     }
-    names
+    for name in names {
+        let Some(symbol) = fu.ssa.var_symbol(&name) else {
+            continue;
+        };
+        if let (Some(&version), Some(&prior)) = (s.defs.get(&symbol), s.uses.get(&symbol)) {
+            may_defs.entry((name, version)).or_insert((block, prior));
+        }
+    }
 }
 
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
@@ -864,14 +873,7 @@ pub(super) fn build_phi_undef_index(
             // A version a nested `[unset x]` makes holds its prior one where
             // the unbind never runs, so it is undefined exactly when that one
             // is (#2263).
-            for name in nested_unbinds(fu, bn, s, registry) {
-                let Some(symbol) = ssa.var_symbol(&name) else {
-                    continue;
-                };
-                if let (Some(&version), Some(&prior)) = (s.defs.get(&symbol), s.uses.get(&symbol)) {
-                    may_defs.entry((name, version)).or_insert((bn, prior));
-                }
-            }
+            add_nested_unbind_may_defs(fu, bn, s, registry, &mut may_defs);
             let Statement::Call {
                 command,
                 canonical_command,
