@@ -1,0 +1,102 @@
+[
+  {
+    "case": "shadow",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": false
+  },
+  {
+    "case": "multiline-shadow",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  },
+  {
+    "case": "qualified-control",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  },
+  {
+    "case": "later-control",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  },
+  {
+    "case": "alias-control",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  },
+  {
+    "case": "real-alias-control",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  },
+  {
+    "case": "define-control",
+    "cli": [
+      [
+        "W302",
+        3,
+        0
+      ]
+    ],
+    "lsp": [
+      [
+        "W302",
+        3,
+        0
+      ]
+    ],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  },
+  {
+    "case": "moved-control",
+    "cli": [],
+    "lsp": [],
+    "hover": {
+      "status": "OK",
+      "contents": "**method** `tk pathnames`  \nList the widget paths that have entries in the table.\n\n`tableName pathnames`",
+      "range": null
+    },
+    "completion": true
+  }
+]

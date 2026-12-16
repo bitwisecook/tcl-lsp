@@ -1,0 +1,450 @@
+[
+  {
+    "case": "shadow",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "8.4.20",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "8.5.19",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "8.6.16",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "8.6.18",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "9.0.4",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "9.0.5",
+    "stdout": "1 {can't find package Tk 9.1}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "9.1b0",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "9.1b0",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "9.1b0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "9.1b0",
+    "stdout": "0 ::app::tk\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "9.1b0",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "9.1b0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "9.1b0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "9.1b0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "shadow",
+    "version": "9.1.0",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "multiline-shadow",
+    "version": "9.1.0",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "qualified-control",
+    "version": "9.1.0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "later-control",
+    "version": "9.1.0",
+    "stdout": "0 ::app::tk\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "alias-control",
+    "version": "9.1.0",
+    "stdout": "1 {invalid command name \"attrs\"}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "real-alias-control",
+    "version": "9.1.0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "define-control",
+    "version": "9.1.0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  },
+  {
+    "case": "moved-control",
+    "version": "9.1.0",
+    "stdout": "0 {}\n",
+    "stderr": "",
+    "status": 0
+  }
+]
