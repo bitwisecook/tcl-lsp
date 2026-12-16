@@ -4847,7 +4847,10 @@ impl Analyser {
                 if start > self.source.len() || end > self.source.len() || start > end {
                     continue;
                 }
-                let fragments = word_fragments.get(word_index).map_or(&[], Vec::as_slice);
+                let fragments = word_fragments
+                    .get(word_index)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default();
                 if arg_tok.kind == TokenType::Var {
                     execution = self.collect_variable_word_substitutions(
                         &walk,
