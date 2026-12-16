@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned native controls and the generated checks. The compiler suite found a WASM framing change in two analysis-plan fixtures. Each stored inline method now uses one prebuilt argv call and saves one runtime source parse. Both emitted bodies preserve their literal bytes, the linked plan oracle tests passed and both fixtures match all six supported Tcl pins. The documented golden regeneration and WASM tier checks follow #1655's fresh factory baseline. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned Tcl controls and the generated checks. The two regenerated analysis-plan budgets passed all seven WASM tier checks. The full suite then rejected two new Tcllib stamps in the analyser hook inventory. Candidate `b78843e1d` uses the shared definition grammar and positional command-name descriptor. Its fresh corpus and full checks are queued. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
