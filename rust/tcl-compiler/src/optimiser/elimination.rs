@@ -845,15 +845,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Procedure(qname);
-        // An iRule event's result goes nowhere.
-        let result_span = if qname.starts_with("::when::") {
-            None
-        } else {
-            cu.ir_module
-                .procedures
-                .get(qname)
-                .and_then(|procedure| final_command_span(&procedure.body))
-        };
+        let result_span = procedure_result_span(cu, qname);
         let baseline =
             emit_dead_stores_and_unused(ctx, fu, identity, purity, None, &proc_index, result_span);
         emit_adce(ctx, fu, identity, &baseline, purity, None, result_span);
@@ -914,6 +906,18 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 /// within it, a nested body's included, may produce that result.
 fn final_command_span(script: &crate::ir::Script) -> Option<tcl_lexer::Span> {
     script.statements.last().map(crate::ir::Statement::span)
+}
+
+/// The final command span of procedure `qname`, whose result it returns. An
+/// iRule event's result goes nowhere, so it has none.
+fn procedure_result_span(cu: &CompilationUnit, qname: &str) -> Option<tcl_lexer::Span> {
+    if qname.starts_with("::when::") {
+        return None;
+    }
+    cu.ir_module
+        .procedures
+        .get(qname)
+        .and_then(|procedure| final_command_span(&procedure.body))
 }
 
 /// Whether `statement` lies within the final command `result_span`, so that
