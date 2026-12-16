@@ -30,3 +30,10 @@ Each of the 18 target-order fixtures was rewritten for each of the five Tcl prof
 ## PR head replay
 
 Fresh CLI and LSP binaries at `10960550d7754ba094352b669be9233248800a65` repeated the [245 comparison rows](candidate.json) byte for byte, including all 115 exact and target-order pairs. The direct settled `tcl_probe.py` runs on both review scripts also give zero W140 diagnostics. The [PR head binary hashes](pr-head-binaries.sha256) identify the fresh build. `make rust-check` and `make prep-pr NPROC=4` passed on this head, including all 30 smoke tests.
+
+Run the comparison matrix from the product checkout after building `tcl` and `tcl-lsp-server`. `TCL_LSP_TCL_BIN_DIR` points to the pinned `tclsh8.4`, `tclsh8.5`, `tclsh8.6`, `tclsh9.0` and `tclsh9.1` wrappers from `make ensure-tcl-deps`. `receipt` points to this audit directory and `results` to a writable output directory.
+
+```sh
+python3 "$receipt/replay.py" "$results" --rewrites
+python3 "$receipt/check-replay.py" "$results"
+```
