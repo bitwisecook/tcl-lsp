@@ -2127,5 +2127,12 @@
     "status": "reproduced",
     "title": "A subcommand added to a built-in ensemble still draws W001",
     "evidence": "Fresh f95c03d89 CLI reports W001 at 11:24 and settled LSP at 10:23 after a literal map change to dict. All seven Tcl 8.5–9.1 pins run the added subcommand. The final call after restoration raises the expected error. [Repro and controls](notes/3040/README.md)."
+  },
+  {
+    "key": "C243",
+    "github_issue": "2065",
+    "status": "reproduced",
+    "title": "Qualified procedure declarations retain a built-in realm identity",
+    "evidence": "Fresh da521072f CLI and settled LSP report W138 after both qualified replacements under Tcl 8.4 and 8.5. All 24 pinned Tcl runs call the user proc. The unqualified namespace declaration control stays clear. The same realm source is on rust, and the dedicated baseline is pending. [Repros and commands](notes/2065/README.md)."
   }
 ]

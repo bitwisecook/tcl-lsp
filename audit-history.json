@@ -4581,5 +4581,12 @@
     "title": "TclVM cannot configure the built-in dict ensemble",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3040",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 2065,
+    "state": "open",
+    "title": "Command identity realm misses namespace-local shadows",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2065",
+    "added_after_initial_inventory": true
   }
 ]

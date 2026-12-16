@@ -1,0 +1,9 @@
+# #2065 Qualified procedure shadows
+
+The fixtures in [qualified-shadow.tcl](repros/qualified-shadow.tcl) and [qualified-global-shadow.tcl](repros/qualified-global-shadow.tcl) call their user procedures on all eight pinned Tcl interpreters. The namespace case prints `local` followed by the caught global control's status. That control returns `1` on Tcl 8.4 and 8.5 and `0` on Tcl 8.6–9.1. The global replacement prints `local` and exits 0 with empty stderr on every pin. The [bare declaration control](repros/bare-shadow-control.tcl) matches the qualified namespace case.
+
+Fresh `da521072f` CLI and settled LSP agree in all 15 file and profile comparisons. The Tcl 8.4 and 8.5 profiles draw W138 on the namespace-local call at CLI 3:32 and LSP 2:31. The qualified global replacement draws W138 at CLI 2:16 and LSP 1:15. The original unqualified declaration inside the namespace keeps its local call clear. Hover and definition still point to the user proc in all three cases. The Tcl 8.6, 9.0 and 9.1 profiles produce no W138 in these files.
+
+The audit build includes the Clay branch from `rust` `f95c03d89`. Both revisions carry the same `rust/tcl-compiler/src/realm.rs`. The realm probe returns a built-in verdict after a qualified procedure declaration. `record_proc` only publishes unqualified procedure writes. The issue belongs to the shared command binding owner. A dedicated fresh `rust` baseline is pending.
+
+Run `python3 .claude/skills/tcl-probe/tcl_probe.py diag FILE --tcl-bin /path/to/tcl --dialect tcl8.4 --require-fresh --show-suppressed` and repeat under the five Tcl profiles. Use an isolated LSP workspace and wait for settled diagnostics. Query hover and definition one character into the procedure name in each call. Run the three fixtures with the pinned `tclsh` executables, including Tcl 8.6.16 and 8.6.18, Tcl 9.0.4 and 9.0.5, and Tcl 9.1b0 and 9.1.0. [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7757199756)

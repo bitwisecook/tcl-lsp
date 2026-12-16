@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned Tcl controls and the generated checks. The two regenerated analysis-plan budgets passed all seven WASM tier checks. The full suite then rejected two new Tcllib stamps in the analyser hook inventory. Candidate `da521072f` uses the shared definition grammar and positional command-name descriptor. Its fresh corpus and full checks are queued. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `47d099b8f` products passed Tcllib and Practcl navigation, nine diagnostic comparisons, 72 pinned Tcl controls and the generated checks. The two regenerated analysis-plan budgets passed all seven WASM tier checks. The full suite then rejected two new Tcllib stamps in the analyser hook inventory. Candidate `da521072f` uses the shared definition grammar and positional command-name descriptor. Fresh Tcllib and Practcl passed. Both shadow controls publish a phantom class. The existing command binding and procedure facts supply the correction. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
@@ -2242,5 +2242,9 @@
   "3040": {
     "status": "reproduced",
     "note": "C241. Fresh f95c03d89 TclVM reconfigures the user ensemble and rejects the built-in dict ensemble on Tcl 8.5–9.1. All seven native pins report builtin 1, call the added subcommand and restore the map. The standalone-runtime replay is pending. [Repro and commands](notes/3040/README.md)."
+  },
+  "2065": {
+    "status": "reproduced",
+    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified control stays clear. Dedicated rust baseline pending. [Evidence](notes/2065/README.md)."
   }
 }
