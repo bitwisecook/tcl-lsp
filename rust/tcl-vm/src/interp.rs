@@ -2325,6 +2325,10 @@ impl InterpState {
         // name it now answers to.
         let root_identity = match command {
             Command::Builtin(_) | Command::Native(_) => None,
+            Command::Ensemble(token) => match token.shipped_name() {
+                Some(identity) => Some(identity.to_owned()),
+                None => return true,
+            },
             Command::Object(_) => match self.registry_object_roots.get(name) {
                 Some(identity) => Some(identity.clone()),
                 None => return true,
@@ -3195,6 +3199,9 @@ impl Vm {
             .filter_map(|(key, command)| {
                 let backing = match command {
                     Command::Builtin(_) | Command::Native(_) => RegisteredBacking::Builtin,
+                    Command::Ensemble(token) if token.shipped_name().is_some() => {
+                        RegisteredBacking::Builtin
+                    }
                     Command::Object(_) if self.registry_object_roots.contains_key(key) => {
                         RegisteredBacking::Object
                     }
@@ -3855,7 +3862,7 @@ impl Vm {
         token: &Rc<tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>>,
     ) {
         self.register_command(name, Command::Ensemble(Rc::clone(token)));
-        let namespace = self.current_ns_id();
+        let namespace = token.config().namespace;
         self.namespace_ensembles
             .entry(namespace)
             .or_default()
@@ -5169,6 +5176,23 @@ impl Vm {
                             .builtin_identity_for_key(&key)
                             .is_some_and(|found| found == binding.identity);
                 }
+                Some(Command::Ensemble(token)) => {
+                    return token.shipped_name() == Some(binding.identity.as_str())
+                        && token.has_shipped_config()
+                        && token.config_for(self.runtime_version()).map.iter().all(
+                            |(_, prefix)| {
+                                let name = prefix[0].to_str();
+                                let key = name.trim_start_matches("::");
+                                matches!(self.commands.get(key), Some(Command::Builtin(_)))
+                                    && self.builtin_identity_for_key(key).is_some_and(|identity| {
+                                        identity.trim_start_matches("::") == key
+                                    })
+                                    && !self.command_has_execution_trace(
+                                        &CommandSidecarKey::visible(key),
+                                    )
+                            },
+                        );
+                }
                 Some(Command::Object(_)) => {
                     return self
                         .registry_object_roots
@@ -5823,7 +5847,7 @@ impl Vm {
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
         argv: &[Value],
     ) -> Completion<Value> {
-        let mut current = token.config();
+        let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
             // `-parameters` formals sit between the ensemble command and the
@@ -5841,7 +5865,8 @@ impl Vm {
             let rest = &argv[layout.arguments..];
             let mut subs: Vec<String> = match &e.subcommands {
                 Some(list) => list.clone(),
-                None => self.exported_command_tails(e.namespace),
+                None if e.map.is_empty() => self.exported_command_tails(e.namespace),
+                None => Vec::new(),
             };
             for (key, _) in &e.map {
                 if !subs.contains(key) {
@@ -5884,6 +5909,15 @@ impl Vm {
                     completion.result =
                         Value::string(format!("invalid command name \"{resolved}\""));
                 }
+                if token.shipped_name().is_some() && completion.code == Code::Error {
+                    let result = completion.result.to_str();
+                    let usage = format!("wrong # args: should be \"{target} ");
+                    if let Some(suffix) = result.strip_prefix(&usage) {
+                        completion.result = Value::string(format!(
+                            "wrong # args: should be \"{ens_name} {resolved} {suffix}"
+                        ));
+                    }
+                }
                 return completion;
             }
             if let Some(handler) = &e.unknown
@@ -5893,7 +5927,7 @@ impl Vm {
                 let mut replacement = match self.ensemble_unknown(token, handler, argv) {
                     Ok(Some(prefix)) => prefix,
                     Ok(None) => {
-                        current = token.config();
+                        current = token.config_for(self.runtime_version());
                         continue;
                     }
                     Err(completion) => return completion,
@@ -5903,7 +5937,7 @@ impl Vm {
                 // The callback may have changed `-parameters` even when it
                 // returns a non-empty prefix, so the pre-callback slices above
                 // are no longer authoritative.
-                current = token.config();
+                current = token.config_for(self.runtime_version());
                 let Some(live_layout) = tcl_cmd_core::ensemble::invocation_layout(
                     argv.len(),
                     0,

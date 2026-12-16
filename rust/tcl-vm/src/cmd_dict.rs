@@ -18,15 +18,18 @@
 
 //! The `dict` ensemble over the VM's typed dictionary representation.
 
+use std::rc::Rc;
+
+use tcl_cmd_core::ensemble::EnsembleToken;
+use tcl_registry::commands::tcl::dict_ensemble_map;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion};
 
-use crate::command::{BuiltinFn, settle_control_options};
+use crate::command::{BuiltinFn, EnsembleDef, settle_control_options};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
-    vm.register("dict", cmd_dict);
     // Ensemble member commands the codegen rewrites `dict <sub>` into, each
     // under the rooted spelling the registry names it by.
     let mut member = |name: &'static str, handler: BuiltinFn| vm.register_spelled(name, handler);
@@ -45,71 +48,43 @@ pub(crate) fn register(vm: &mut Vm) {
     member("::tcl::dict::info", |vm, a| member_op(vm, "info", a));
     member("::tcl::dict::append", |vm, a| member_op(vm, "append", a));
     member("::tcl::dict::lappend", |vm, a| member_op(vm, "lappend", a));
-}
+    member("::tcl::dict::filter", |vm, a| member_op(vm, "filter", a));
+    member("::tcl::dict::getdef", |vm, a| member_op(vm, "getdef", a));
+    member("::tcl::dict::getwithdefault", |vm, a| {
+        member_op(vm, "getwithdefault", a)
+    });
+    member("::tcl::dict::remove", |vm, a| member_op(vm, "remove", a));
+    member("::tcl::dict::replace", |vm, a| member_op(vm, "replace", a));
+    member("::tcl::dict::update", |vm, a| member_op(vm, "update", a));
+    member("::tcl::dict::with", |vm, a| member_op(vm, "with", a));
 
-/// `dict`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it. The
-/// registry filters this full implemented table for the selected Tcl release.
-const DICT_SUBS: &[&str] = &[
-    "append",
-    "create",
-    "exists",
-    "filter",
-    "for",
-    "get",
-    "getdef",
-    "getwithdefault",
-    "incr",
-    "info",
-    "keys",
-    "lappend",
-    "map",
-    "merge",
-    "remove",
-    "replace",
-    "set",
-    "size",
-    "unset",
-    "update",
-    "values",
-    "with",
-];
+    let namespace = vm
+        .namespace_token_for_written("::tcl::dict::size")
+        .expect("the dict member commands opened their namespace");
+    let def = EnsembleDef {
+        namespace,
+        map: Vec::new(),
+        subcommands: None,
+        prefixes: true,
+        parameters: Vec::new(),
+        unknown: None,
+    };
+    let token = Rc::new(EnsembleToken::new_shipped(
+        def,
+        "::dict".to_owned(),
+        "dict",
+        |def, release| {
+            def.map = dict_ensemble_map(release)
+                .iter()
+                .map(|&(sub, target)| (sub.to_owned(), vec![Value::string(target)]))
+                .collect();
+        },
+    ));
+    vm.register_namespace_ensemble("dict", &token);
+}
 
 type StringPairs = Vec<(String, Value)>;
 type DictPathFrame = (StringPairs, String, Option<usize>);
-
-/// `dict subcommand ?arg ...?` — dispatch to the subcommand handler.
-fn cmd_dict(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"dict subcommand ?arg ...?\"");
-    };
-    let word = sub.to_str();
-    // `dict` is a `TclMakeEnsemble` command: exact match, else a unique
-    // prefix, so `dict k` is `dict keys`.
-    // `getdef`/`getwithdefault` are Tcl 9 (TIP 342): under an 8.6 pin they
-    // must not resolve, and — the reason this matters for words that have
-    // nothing to do with them — must not make `dict g` ambiguous either.
-    let subs = crate::environment::release_subcommands(
-        vm.command_surface_profile(),
-        vm.runtime_version(),
-        "dict",
-        DICT_SUBS,
-    );
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, word.as_bytes(), true)
-    else {
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                subs,
-                word.as_bytes(),
-                true,
-                b"::tcl::dict",
-            ))
-            .into_owned(),
-        );
-    };
-    let invoked = vm.invoked_name().unwrap_or("dict").to_owned();
-    let usage_prefix = format!("{invoked} {}", subs[index]);
-    dict_op(vm, subs[index], rest, &usage_prefix)
-}
 
 /// Dispatch a separately invocable ensemble implementation command. Its arity
 /// text uses the actual command spelling, including a name installed by
@@ -422,18 +397,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         "update" => cmd_dict_update(vm, rest),
         "filter" => cmd_dict_filter(vm, rest),
         "with" => cmd_dict_with(vm, rest),
-        // Unreachable from `cmd_dict` (every `DICT_SUBS` name is handled above
-        // or by the shared core); the registered `::tcl::dict::*` entry points
-        // pass canonical names.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                DICT_SUBS,
-                other.as_bytes(),
-                true,
-                b"::tcl::dict",
-            ))
-            .into_owned(),
-        ),
+        _ => unreachable!("registered dict implementation {sub}"),
     }
 }
 

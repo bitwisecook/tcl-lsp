@@ -51,6 +51,7 @@ mod coroinject;
 mod coroprobe;
 mod coroutine;
 mod dict;
+pub use dict::{DICT_IMPLEMENTATIONS, dict_ensemble_map};
 mod disabled_in_irules;
 mod encoding_;
 mod eof_;

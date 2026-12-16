@@ -57,6 +57,16 @@ pub struct EnsembleToken<C, N> {
     config: RefCell<C>,
     name: RefCell<N>,
     dead: Cell<bool>,
+    shipped: Option<ShippedEnsemble<C>>,
+}
+
+#[derive(Debug)]
+struct ShippedEnsemble<C> {
+    name: &'static str,
+    set_default_map: fn(&mut C, TclVersion),
+    mapped_for: Cell<Option<TclVersion>>,
+    custom_map: Cell<bool>,
+    modified: Cell<bool>,
 }
 
 impl<C, N> EnsembleToken<C, N> {
@@ -67,11 +77,50 @@ impl<C, N> EnsembleToken<C, N> {
             config: RefCell::new(config),
             name: RefCell::new(name),
             dead: Cell::new(false),
+            shipped: None,
         }
     }
 
+    /// Create a shipped ensemble whose initial map follows the emulated release.
+    pub fn new_shipped(
+        config: C,
+        name: N,
+        registry_name: &'static str,
+        set_default_map: fn(&mut C, TclVersion),
+    ) -> Self {
+        let mut token = Self::new(config, name);
+        token.shipped = Some(ShippedEnsemble {
+            name: registry_name,
+            set_default_map,
+            mapped_for: Cell::new(None),
+            custom_map: Cell::new(false),
+            modified: Cell::new(false),
+        });
+        token
+    }
+
+    /// The registry identity of a shipped ensemble, independent of rename.
+    #[must_use]
+    pub fn shipped_name(&self) -> Option<&'static str> {
+        self.shipped.as_ref().map(|shipped| shipped.name)
+    }
+
+    /// Whether this token still has its shipped configuration.
+    #[must_use]
+    pub fn has_shipped_config(&self) -> bool {
+        self.shipped
+            .as_ref()
+            .is_some_and(|shipped| !shipped.modified.get())
+    }
+
     /// Replace the live configuration in place, preserving command identity.
-    pub fn configure(&self, config: C) {
+    pub fn configure(&self, config: C, changes_map: bool) {
+        if let Some(shipped) = &self.shipped {
+            shipped.modified.set(true);
+            if changes_map {
+                shipped.custom_map.set(true);
+            }
+        }
         *self.config.borrow_mut() = config;
     }
 
@@ -99,6 +148,18 @@ impl<C: Clone, N> EnsembleToken<C, N> {
     #[must_use]
     pub fn config(&self) -> C {
         self.config.borrow().clone()
+    }
+
+    /// Read the configuration with its built-in map updated for the active pin.
+    #[must_use]
+    pub fn config_for(&self, release: TclVersion) -> C {
+        if let Some(shipped) = &self.shipped
+            && !shipped.custom_map.get()
+            && shipped.mapped_for.replace(Some(release)) != Some(release)
+        {
+            (shipped.set_default_map)(&mut self.config.borrow_mut(), release);
+        }
+        self.config()
     }
 }
 

@@ -34,138 +34,144 @@ use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
 use crate::parse;
 
-/// Register the `dict` ensemble.
+/// Register the `dict` ensemble and its separately callable implementations.
 pub fn install(interp: &mut Interp) {
-    interp.register_builtin(b"dict", dict_cmd);
+    macro_rules! member {
+        ($name:literal) => {
+            interp.register_builtin(
+                concat!("::tcl::dict::", $name).as_bytes(),
+                |interp, argv| member_op(interp, argv, $name),
+            );
+        };
+    }
+    member!("append");
+    member!("create");
+    member!("exists");
+    member!("filter");
+    member!("for");
+    member!("get");
+    member!("getdef");
+    member!("getwithdefault");
+    member!("incr");
+    member!("info");
+    member!("keys");
+    member!("lappend");
+    member!("map");
+    member!("merge");
+    member!("remove");
+    member!("replace");
+    member!("set");
+    member!("size");
+    member!("unset");
+    member!("update");
+    member!("values");
+    member!("with");
+
+    let ns = interp.ensure_global_namespace(b"::tcl::dict");
+    let cfg = crate::ensemble::EnsembleConfig {
+        ns,
+        map: None,
+        subcommands: None,
+        prefixes: true,
+        parameters: Vec::new(),
+        unknown: Vec::new(),
+    };
+    interp.register_shipped_ensemble(b"dict", cfg, "dict", |cfg, release| {
+        cfg.map = Some(
+            tcl_registry::commands::tcl::dict_ensemble_map(release)
+                .iter()
+                .map(|&(sub, target)| (sub.as_bytes().to_vec(), vec![target.as_bytes().to_vec()]))
+                .collect(),
+        );
+    });
 }
 
-fn dict_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
-        return interp.wrong_args(b"dict subcommand ?arg ...?");
-    }
-    let word = obj_bytes(argv[1]);
-    // `dict` is a `TclMakeEnsemble` command: exact match, else a unique
-    // prefix, so `dict k` is `dict keys`.
-    // `getdef`/`getwithdefault` are Tcl 9 (TIP 342), so the table is the
-    // emulated release's: under an 8.6 pin they must neither resolve nor make
-    // `dict g` — a word that has nothing to do with them — ambiguous.
-    let subs = crate::environment::release_subcommands(
-        interp.dialect_profile(),
-        interp.runtime_version(),
-        "dict",
-        DICT_SUBS,
-    );
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &word, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &word,
-            true,
-            b"::tcl::dict",
-        ));
-    };
-    let sub = subs[index];
+fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {
     // Pure dict subcommands now live in the shared command core; the runtime is
     // a thin adapter. Variable-mutating subcommands fall through to the legacy
     // match below.
-    if let Ok(sub_str) = std::str::from_utf8(sub) {
-        let invoked = String::from_utf8_lossy(&obj_bytes(argv[0])).into_owned();
-        let usage_prefix = format!("{invoked} {sub_str}");
-        if let Some(result) =
-            tcl_cmd_core::dict::dispatch_canon(interp, &usage_prefix, sub_str, &argv[2..])
-        {
-            return match result {
-                Ok(v) => {
-                    interp.set_result(v);
-                    Code::Ok
+    let usage = dict_usage_prefix(interp, argv[0]);
+    let usage = String::from_utf8_lossy(&usage);
+    if let Some(result) = tcl_cmd_core::dict::dispatch_canon(interp, &usage, sub, &argv[1..]) {
+        return match result {
+            Ok(v) => {
+                interp.set_result(v);
+                Code::Ok
+            }
+            // The shared core decodes through the *list* codec and reports
+            // errors by message only. A dict value-parse failure has to be
+            // re-worded to C's dict spelling and given its `-errorcode`, so
+            // `catch … optsVar` sees `TCL VALUE DICTIONARY …` and not
+            // `NONE` (dict-4.x) — exactly what the mutating path's
+            // [`bad_dict`] already does from its own `DictError`.
+            //
+            // The read path (`size`/`info`/`get`/`keys`/`values`/`exists`/
+            // `merge`/`filter`/`replace`/`remove`/`getdef`) reaches C's
+            // parser only through here, so without the re-wording every
+            // one of them would report the list noun.
+            Err(e) => {
+                let (message, portable_code) = e.into_parts();
+                let msg = dict_worded(&message);
+                match dict_parse_error_code(&msg) {
+                    Some(code) => interp.error_with_code(msg.as_bytes(), code),
+                    None => match portable_code {
+                        Some(code) => interp.error_with_code(msg.as_bytes(), code.as_bytes()),
+                        None => interp.set_error(msg.as_bytes()),
+                    },
                 }
-                // The shared core decodes through the *list* codec and reports
-                // errors by message only. A dict value-parse failure has to be
-                // re-worded to C's dict spelling and given its `-errorcode`, so
-                // `catch … optsVar` sees `TCL VALUE DICTIONARY …` and not
-                // `NONE` (dict-4.x) — exactly what the mutating path's
-                // [`bad_dict`] already does from its own `DictError`.
-                //
-                // The read path (`size`/`info`/`get`/`keys`/`values`/`exists`/
-                // `merge`/`filter`/`replace`/`remove`/`getdef`) reaches C's
-                // parser only through here, so without the re-wording every
-                // one of them would report the list noun.
-                Err(e) => {
-                    let (message, portable_code) = e.into_parts();
-                    let msg = dict_worded(&message);
-                    match dict_parse_error_code(&msg) {
-                        Some(code) => interp.error_with_code(msg.as_bytes(), code),
-                        None => match portable_code {
-                            Some(code) => interp.error_with_code(msg.as_bytes(), code.as_bytes()),
-                            None => interp.set_error(msg.as_bytes()),
-                        },
-                    }
-                }
-            };
-        }
+            }
+        };
     }
+    // The local variable and callback handlers take the original ensemble
+    // argument layout. Their first operand is still at index two.
+    let mut operands = Vec::with_capacity(argv.len() + 1);
+    operands.push(argv[0]);
+    operands.extend_from_slice(argv);
+    let argv = operands.as_slice();
     match sub {
-        b"create" => create(interp, argv),
-        b"get" => get(interp, argv),
-        b"set" => set(interp, argv),
-        b"exists" => exists(interp, argv),
-        b"unset" => unset(interp, argv),
-        b"size" => size(interp, argv),
-        b"keys" => keys(interp, argv),
-        b"values" => values(interp, argv),
-        b"merge" => merge(interp, argv),
-        b"filter" => filter(interp, argv),
-        b"for" => for_(interp, argv),
-        b"map" => map(interp, argv),
-        b"update" => update(interp, argv),
-        b"with" => with(interp, argv),
-        b"append" => append(interp, argv),
-        b"lappend" => lappend(interp, argv),
-        b"incr" => incr(interp, argv),
-        // Unreachable: every name in `DICT_SUBS` is handled above or by the
-        // shared core.
-        other => interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            DICT_SUBS,
-            other,
-            true,
-            b"::tcl::dict",
-        )),
+        "create" => create(interp, argv),
+        "get" => get(interp, argv),
+        "set" => set(interp, argv),
+        "exists" => exists(interp, argv),
+        "unset" => unset(interp, argv),
+        "size" => size(interp, argv),
+        "keys" => keys(interp, argv),
+        "values" => values(interp, argv),
+        "merge" => merge(interp, argv),
+        "filter" => filter(interp, argv),
+        "for" => for_(interp, argv),
+        "map" => map(interp, argv),
+        "update" => update(interp, argv),
+        "with" => with(interp, argv),
+        "append" => append(interp, argv),
+        "lappend" => lappend(interp, argv),
+        "incr" => incr(interp, argv),
+        _ => unreachable!("registered dict implementation {sub}"),
     }
 }
 
-/// `dict`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it — the
-/// full Tcl 9 table.
-const DICT_SUBS: &[&[u8]] = &[
-    b"append",
-    b"create",
-    b"exists",
-    b"filter",
-    b"for",
-    b"get",
-    b"getdef",
-    b"getwithdefault",
-    b"incr",
-    b"info",
-    b"keys",
-    b"lappend",
-    b"map",
-    b"merge",
-    b"remove",
-    b"replace",
-    b"set",
-    b"size",
-    b"unset",
-    b"update",
-    b"values",
-    b"with",
-];
+fn dict_usage_prefix(interp: &Interp, command: *mut TclObj) -> Vec<u8> {
+    let Some(rewrite) = interp.ensemble_rewrite() else {
+        return obj_bytes(command);
+    };
+    let mut usage = Vec::new();
+    for word in rewrite.source.iter().take(rewrite.removed) {
+        crate::list::append_list_element(&mut usage, word, false);
+    }
+    usage
+}
 
-// read subcommands (operate on a dict value)
+fn dict_wrong_args(interp: &mut Interp, argv: &[*mut TclObj], suffix: &[u8]) -> Code {
+    let mut usage = dict_usage_prefix(interp, argv[0]);
+    usage.push(b' ');
+    usage.extend_from_slice(suffix);
+    interp.wrong_args(&usage)
+}
 
-/// `dict create ?key value ...?`
 fn create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let rest = &argv[2..];
     if rest.len() % 2 != 0 {
-        return interp.wrong_args(b"dict create ?key value ...?");
+        return dict_wrong_args(interp, argv, b"?key value ...?");
     }
     let pairs: Vec<(*mut TclObj, *mut TclObj)> =
         rest.chunks_exact(2).map(|c| (c[0], c[1])).collect();
@@ -176,7 +182,7 @@ fn create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict get dictValue ?key?` — the value for `key`, or the whole dict if no key.
 fn get(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 3 {
-        return interp.wrong_args(b"dict get dictionary ?key ...?");
+        return dict_wrong_args(interp, argv, b"dictionary ?key ...?");
     }
     if argv.len() == 3 {
         interp.set_result(argv[2]); // whole dict
@@ -200,7 +206,7 @@ fn get(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict exists dictValue key`
 fn exists(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"dict exists dictionary key ?key ...?");
+        return dict_wrong_args(interp, argv, b"dictionary key ?key ...?");
     }
     // Drill the key path; a missing key or a non-dict along the way → 0 (Tcl
     // `dict exists` reports false rather than erroring).
@@ -227,7 +233,7 @@ fn exists(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict size dictionary`
 fn size(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 3 {
-        return interp.wrong_args(b"dict size dictionary");
+        return dict_wrong_args(interp, argv, b"dictionary");
     }
     match dict::dict_size(argv[2]) {
         Ok(n) => {
@@ -265,7 +271,7 @@ fn glob_filtered_result(
 /// `dict keys dictionary ?pattern?` — keys in insertion order, glob-filtered.
 fn keys(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 3 || argv.len() > 4 {
-        return interp.wrong_args(b"dict keys dictionary ?pattern?");
+        return dict_wrong_args(interp, argv, b"dictionary ?pattern?");
     }
     match dict::dict_keys(argv[2]) {
         Ok(ks) => glob_filtered_result(interp, argv, ks),
@@ -276,7 +282,7 @@ fn keys(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict values dictionary ?pattern?` — values in insertion order, glob-filtered.
 fn values(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 3 || argv.len() > 4 {
-        return interp.wrong_args(b"dict values dictionary ?pattern?");
+        return dict_wrong_args(interp, argv, b"dictionary ?pattern?");
     }
     match dict::dict_pairs(argv[2]) {
         Ok(pairs) => {
@@ -346,8 +352,11 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return bad_dict(interp, e),
     };
     if argv.len() != 6 {
-        return interp
-            .wrong_args(b"dict filter dictionary script {keyVarName valueVarName} filterScript");
+        return dict_wrong_args(
+            interp,
+            argv,
+            b"dictionary script {keyVarName valueVarName} filterScript",
+        );
     }
     // The two variable names are parsed as a *list*: a malformed list surfaces
     // the list parse error verbatim (dict-17.20), then a count other than two is
@@ -450,7 +459,7 @@ fn store_dict(interp: &mut Interp, name: &[u8], target: *mut TclObj, is_new: boo
 /// `dict append dictVarName key ?value ...?` — string-append to the key's value.
 fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"dict append dictVarName key ?value ...?");
+        return dict_wrong_args(interp, argv, b"dictVarName key ?value ...?");
     }
     let name = obj_bytes(argv[2]);
     let key = argv[3];
@@ -479,7 +488,7 @@ fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `dict lappend dictVarName key ?value ...?` — list-append to the key's value.
 fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"dict lappend dictVarName key ?value ...?");
+        return dict_wrong_args(interp, argv, b"dictVarName key ?value ...?");
     }
     let name = obj_bytes(argv[2]);
     let key = argv[3];
@@ -521,7 +530,7 @@ fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `wrapping_add`.
 fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 || argv.len() > 5 {
-        return interp.wrong_args(b"dict incr dictVarName key ?increment?");
+        return dict_wrong_args(interp, argv, b"dictVarName key ?increment?");
     }
     let name = obj_bytes(argv[2]);
     let key = argv[3];
@@ -582,7 +591,7 @@ fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// dicts along the path as needed.
 fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 5 {
-        return interp.wrong_args(b"dict set dictVarName key ?key ...? value");
+        return dict_wrong_args(interp, argv, b"dictVarName key ?key ...? value");
     }
     let name = obj_bytes(argv[2]);
     let keys = &argv[3..argv.len() - 1];
@@ -714,7 +723,7 @@ fn dict_path_set(
 /// nested) key path from the dict held by the variable.
 fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"dict unset dictVarName key ?key ...?");
+        return dict_wrong_args(interp, argv, b"dictVarName key ?key ...?");
     }
     let name = obj_bytes(argv[2]);
     let keys = &argv[3..];
@@ -825,7 +834,7 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
     if argv.len() != 5 {
-        return interp.wrong_args(b"dict for {keyVarName valueVarName} dictionary script");
+        return dict_wrong_args(interp, argv, b"{keyVarName valueVarName} dictionary script");
     }
     let var_spec = obj_bytes(argv[2]);
     let vars = match parse::split_list(&var_spec) {
@@ -876,7 +885,7 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
     if argv.len() != 5 {
-        return interp.wrong_args(b"dict map {keyVarName valueVarName} dictionary script");
+        return dict_wrong_args(interp, argv, b"{keyVarName valueVarName} dictionary script");
     }
     let vars = match parse::split_list(&obj_bytes(argv[2])) {
         Ok(v) => v,
@@ -931,7 +940,11 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 fn update(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // [dict, update, dictVar, k, v, k, v, …, body]: at least one pair + body.
     if argv.len() < 6 || argv.len() % 2 != 0 {
-        return interp.wrong_args(b"dict update dictVarName key varName ?key varName ...? script");
+        return dict_wrong_args(
+            interp,
+            argv,
+            b"dictVarName key varName ?key varName ...? script",
+        );
     }
     let dict_var = obj_bytes(argv[2]);
     let body_obj = argv[argv.len() - 1];
@@ -991,7 +1004,7 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// local var, run body, write the vars back. Supports a leading key path.
 fn with(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"dict with dictVarName ?key ...? script");
+        return dict_wrong_args(interp, argv, b"dictVarName ?key ...? script");
     }
     let dict_var = obj_bytes(argv[2]);
     let body_obj = argv[argv.len() - 1];

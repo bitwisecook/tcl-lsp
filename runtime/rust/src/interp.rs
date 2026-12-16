@@ -1860,6 +1860,9 @@ impl Interp {
                 });
                 self.builtin_command_visible_for_surface(registry_name.as_deref().unwrap_or(fqn))
             }
+            Command::Ensemble(token) => token
+                .shipped_name()
+                .is_none_or(|name| self.builtin_command_visible_for_surface(name.as_bytes())),
             Command::OoObject(id) => self
                 .0
                 .registry_object_roots
@@ -2123,6 +2126,9 @@ impl Interp {
                             } else {
                                 RegisteredBacking::Builtin
                             }
+                        }
+                        Some(Command::Ensemble(token)) if token.shipped_name().is_some() => {
+                            RegisteredBacking::Builtin
                         }
                         Some(Command::OoObject(id)) if roots.contains_key(&id) => {
                             RegisteredBacking::Object
@@ -2687,6 +2693,19 @@ impl Interp {
             }
         }
         deleted
+    }
+
+    pub(crate) fn register_shipped_ensemble(
+        &mut self,
+        name: &[u8],
+        cfg: crate::ensemble::EnsembleConfig,
+        registry_name: &'static str,
+        set_default_map: fn(&mut crate::ensemble::EnsembleConfig, tcl_dialect::TclVersion),
+    ) {
+        let fqn = self.fqn_for(name);
+        let token =
+            crate::ensemble::EnsembleToken::new_shipped(cfg, fqn, registry_name, set_default_map);
+        self.bind_command_replacement(GLOBAL, name, Command::Ensemble(Rc::new(token)));
     }
 
     /// Register an ensemble command (`namespace ensemble create`); `name` is the
@@ -10906,7 +10925,7 @@ impl Interp {
         token: &crate::ensemble::EnsembleToken,
         argv: &[*mut TclObj],
     ) -> Code {
-        let mut current = token.config();
+        let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
             // Re-read every structural field after an empty `-unknown` result:
@@ -10963,7 +10982,7 @@ impl Interp {
                 reparsed = true;
                 match self.ensemble_unknown(token, cfg, argv) {
                     EnsembleUnknown::Prefix(prefix) => {
-                        let live = token.config();
+                        let live = token.config_for(self.runtime_version());
                         let Some(live_layout) = tcl_cmd_core::ensemble::invocation_layout(
                             argv.len(),
                             1,
@@ -10988,7 +11007,7 @@ impl Interp {
                         );
                     }
                     EnsembleUnknown::Reparse => {
-                        current = token.config();
+                        current = token.config_for(self.runtime_version());
                         continue;
                     }
                     EnsembleUnknown::Failed(code) => return code,
