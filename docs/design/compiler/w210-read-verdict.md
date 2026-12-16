@@ -53,7 +53,11 @@ carries its source span. The emitter includes these reads in the same W210
 selection as CFG reads, replacing the collapsed uses at the projected call.
 The host can skip a test, so writes inside the scripts do not become
 definite writes in the surrounding CFG. Dynamic script text widens the
-script's existence state.
+script's existence state. The clause grammar supplies handler-local bindings.
+The walk reuses the expression owner's edge facts for a positioned, trusted
+existence query about one local. A command that may change dispatch ends that
+proof. A literal list-loop body runs only when a list is nonempty. The walk
+keeps a possible early exit when the body may stop.
 
 ## The rules, in order
 

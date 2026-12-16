@@ -38,7 +38,7 @@ use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
-use crate::tcl_expr_eval::{EdgeFacts, PlaceFact};
+use crate::tcl_expr_eval::{ConditionReading, EdgeFacts, PlaceFact, condition_edge_facts};
 
 #[derive(Clone, Default)]
 struct Facts {
@@ -340,9 +340,7 @@ impl Reads<'_> {
     }
 
     fn expression(&mut self, word: &WordExpr, flow: &mut Flow, depth: u32) -> Condition {
-        use crate::tcl_expr_eval::{
-            ConditionReading, FoldPolicy, condition_edge_facts, constant_condition,
-        };
+        use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
         use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
 
         let WordExpr::BracedLiteral { text, source } = word else {
@@ -432,25 +430,9 @@ impl Reads<'_> {
             }
             false
         });
-        let mut edges = EdgeFacts::default();
-        if bracket.is_some()
-            && flow
-                .normal
-                .as_ref()
-                .is_some_and(|facts| !facts.opaque && !facts.dispatch_uncertain)
-        {
-            let facts = condition_edge_facts(&expr, reading);
-            if let ([on_true], [on_false]) = (&facts.on_true[..], &facts.on_false[..])
-                && on_true.place == on_false.place
-                && tcl_syntax::naming::is_bare_var_name(&on_true.place)
-                && !tcl_syntax::naming::is_qualified(on_true.place.as_bytes())
-            {
-                edges = facts;
-            }
-        }
         Condition {
             truth: constant_condition(&expr, policy),
-            edges,
+            edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
         }
     }
 
@@ -492,27 +474,7 @@ impl Reads<'_> {
         depth: u32,
     ) {
         let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) else {
-            let args_ref: Vec<_> = (0..args.len())
-                .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
-                .collect();
-            if let Some(start) = self
-                .registry
-                .frame_effect(call.canonical_command)
-                .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
-                && let Some([word]) = args.get(start..)
-            {
-                self.script_word(word, 0, flow, depth);
-            }
-            let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
-            for index in crate::ir_helpers::in_frame_expression_arg_indices(
-                call.canonical_command,
-                &args_ref,
-                &surface,
-            ) {
-                if let Some(word) = args.get(index) {
-                    self.expression(word, flow, depth);
-                }
-            }
+            self.unplanned_clause_scripts(call, args, flow, depth);
             return;
         };
         let list_loop_runs = self.list_loop_runs(call, &plan);
@@ -588,6 +550,36 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    fn unplanned_clause_scripts(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        flow: &mut Flow,
+        depth: u32,
+    ) {
+        let args_ref: Vec<_> = (0..args.len())
+            .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
+            .collect();
+        if let Some(start) = self
+            .registry
+            .frame_effect(call.canonical_command)
+            .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
+            && let Some([word]) = args.get(start..)
+        {
+            self.script_word(word, 0, flow, depth);
+        }
+        let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
+        for index in crate::ir_helpers::in_frame_expression_arg_indices(
+            call.canonical_command,
+            &args_ref,
+            &surface,
+        ) {
+            if let Some(word) = args.get(index) {
+                self.expression(word, flow, depth);
+            }
+        }
     }
 
     fn list_loop_runs(
@@ -754,6 +746,27 @@ impl Reads<'_> {
         if let Some(index) = phases.cleanup {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
+    }
+}
+
+fn local_predicate_edges(
+    expr: &ExprNode,
+    reading: ConditionReading<'_>,
+    bracket: Option<u32>,
+    facts: Option<&Facts>,
+) -> EdgeFacts {
+    if bracket.is_none() || facts.is_none_or(|facts| facts.opaque || facts.dispatch_uncertain) {
+        return EdgeFacts::default();
+    }
+    let edges = condition_edge_facts(expr, reading);
+    if let ([on_true], [on_false]) = (&edges.on_true[..], &edges.on_false[..])
+        && on_true.place == on_false.place
+        && tcl_syntax::naming::is_bare_var_name(&on_true.place)
+        && !tcl_syntax::naming::is_qualified(on_true.place.as_bytes())
+    {
+        edges
+    } else {
+        EdgeFacts::default()
     }
 }
 
