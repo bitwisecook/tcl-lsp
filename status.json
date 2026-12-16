@@ -2059,7 +2059,7 @@
   },
   "2984": {
     "status": "performance test",
-    "note": "Tracks P51, C89. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks P51, C89. See the [residual issue index](notes/residual-issues.md) for linked evidence. PR #3067 at 9793f3491 passed both local gates under Q05.5. Final fresh TclVM matched all 11 pinned comparisons. GitHub CI, review and the clean merged replay are pending."
   },
   "2985": {
     "status": "performance test",
