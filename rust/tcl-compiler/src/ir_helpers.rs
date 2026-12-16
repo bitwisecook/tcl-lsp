@@ -1075,6 +1075,8 @@ impl CommandWord {
 /// or substitution prevents naming the target safely.
 #[derive(Debug, Default)]
 pub(crate) struct VariableWriteEffects {
+    /// The cells the commands write or destroy: either ends the value the
+    /// place held before them.
     pub names: Vec<String>,
     /// The subset of [`Self::names`] the writing command reads before it
     /// writes (`[incr n]`, `[append s x]`). The store feeding one of these is
@@ -1200,6 +1202,31 @@ pub(crate) fn destroyed_variables(
     }
 }
 
+/// The places the recovered `commands` unbind and none of them writes
+/// (`[catch {unset x}]`). Each ends unset where the unbind runs and keeps
+/// what it held where it does not, so it is undefined wherever its prior
+/// version is.
+#[must_use]
+pub(crate) fn unbind_only_variables<'a>(
+    commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    let mut unbound = Vec::new();
+    let mut written = Vec::new();
+    for words in commands {
+        let destroyed = destroyed_variables(words, registry);
+        if destroyed.is_empty() {
+            written.extend(variable_write_effects_from_commands([words], registry).names);
+        } else {
+            unbound.extend(destroyed);
+        }
+    }
+    unbound.retain(|name| !written.contains(name));
+    unbound.sort();
+    unbound.dedup();
+    unbound
+}
+
 /// Project variable writes from recursively recovered command substitutions.
 #[must_use]
 pub(crate) fn variable_write_effects_from_commands<'a>(
@@ -1251,6 +1278,18 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
             }
         }
         for name in projection.literal_names {
+            if !out.names.contains(&name) {
+                out.names.push(name);
+            }
+        }
+        // An unbind ends the value its target held, so it defines the place
+        // as the statement form does, after reading its existence: `set x 1;
+        // puts [unset x]; puts $x` raises, and the store stays. A computed
+        // target is the dynamic-name owner's, as for the statement form.
+        for name in destroyed_variables(words, registry) {
+            if !out.read_names.contains(&name) {
+                out.read_names.push(name.clone());
+            }
             if !out.names.contains(&name) {
                 out.names.push(name);
             }
@@ -2402,6 +2441,22 @@ mod tests {
         let effects = variable_write_effects_from_commands(&commands, &registry);
         assert_eq!(effects.names, ["whole", "first", "second"]);
         assert!(!effects.opaque);
+    }
+
+    /// An unbind defines its targets after reading their existence (#2263);
+    /// a computed target stays the dynamic-name owner's.
+    #[test]
+    fn variable_write_effects_define_and_read_an_unbinds_targets() {
+        let registry = CommandRegistry::build_default();
+        let commands =
+            tokenise_command_words("unset -nocomplain a; ::unset b", LexerConfig::default());
+        let effects = variable_write_effects_from_commands(&commands, &registry);
+        assert_eq!(effects.names, ["a", "b"]);
+        assert_eq!(effects.read_names, ["a", "b"]);
+        assert!(!effects.opaque);
+        let computed = tokenise_command_words("unset $n", LexerConfig::default());
+        let effects = variable_write_effects_from_commands(&computed, &registry);
+        assert!(effects.names.is_empty() && !effects.opaque);
     }
 
     #[test]
