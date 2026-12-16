@@ -247,3 +247,38 @@ fn background_error_goes_to_bgerror() {
         "bg:oops\nsurvived\n"
     );
 }
+
+#[test]
+fn background_errors_use_the_configured_prefix_and_completion_options() {
+    let src = r"
+        set events {}
+        proc bgerror {message} {lappend ::events [list default $message]}
+        proc record {tag message options} {
+            lappend ::events [list $tag $message [dict get $options -code] [dict get $options -errorcode]]
+        }
+        puts [interp bgerror {}]
+        after 0 {error first}
+        update
+        puts $events
+        puts [interp bgerror {} {record custom}]
+        after 0 {error {second message} {} EXAMPLE}
+        update
+        puts $events
+    ";
+    assert_eq!(
+        out(src),
+        "::tcl::Bgerror\n{default first}\nrecord custom\n{default first} {custom {second message} 1 EXAMPLE}\n"
+    );
+}
+
+#[test]
+fn background_errors_run_at_their_idle_position() {
+    assert_eq!(
+        out(
+            "set events {}; proc bgerror {msg} {lappend ::events [list default $msg]}; \
+             after 0 {error first}; after 0 {lappend ::events timer}; \
+             after idle {lappend ::events idle}; update; puts $events"
+        ),
+        "timer idle {default first}\n"
+    );
+}
