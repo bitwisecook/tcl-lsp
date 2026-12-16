@@ -295,13 +295,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 08: add lines above this marker -->
 
 ### 09 Registry, Tk, packs and SpecTcl
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Codex Cloud / GPT-6 / 6b2288e9-842c-83eb-bbb1-126ae1f5f061
+- State: active
+- Last check-in: 2026-12-16T12:51Z
+- Synced to rust at: 7bd3ca6637ac8ff9a12e07d1a235d69788f58203
+- Claimed: #1710 (C237–C239); first independently replaying merged #3038, which already has a verified audit receipt.
 - Branches & PRs:
-- Touching:
+  - #3038 merged at `7a6e1cc00`. Planned follow-up branch `codex/2.2.8-09-1710`.
+- Touching: Tk widget method and option rows in `tcl-registry`.
 - Merged & replayed:
 - Questions:
 - Answers:
