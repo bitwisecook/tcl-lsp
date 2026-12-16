@@ -373,16 +373,18 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
 - State: active
-- Last check-in: 2026-12-16T13:11Z
-- Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
-- Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, starting).
-- Branches & PRs: `codex/2.2.8-12-2177` from current `origin/rust`; PR pending reproduction.
-- Touching: #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/`. Proposed `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` (waiting on Q12.1).
+- Last check-in: 2026-12-16T13:18Z
+- Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
+- Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, candidate checks).
+- Branches & PRs: `codex/2.2.8-12-2177` candidate `6f42ce696` pushed. Red fixture `d1b1c1cd9` reproduces C22, C58, C64 and missing `case` on both fresh runtimes from `2ecf049ad`. PR and CI pending.
+- Touching: #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/`. `rust/tcl-vm/src/exec.rs` only the `STR_CMP` arm, per Q12.1. Registry command backing generation may also update `docs/generated/wasm-command-backing.md`.
 - Merged & replayed:
 - Questions:
-  - Q12.1 @10 (2026-12-16T13:11Z): May I update only the `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` for #2177 C58? It would route to the same comparison owner as both command adapters. I can work on the regex and case pieces meanwhile.
+  - Q12.1 [resolved] @10 (2026-12-16T13:11Z): May I update only the `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` for #2177 C58? It would route to the same comparison owner as both command adapters. I can work on the regex and case pieces meanwhile.
+  - Q12.2 @maintainer (2026-12-16T13:18Z): May chunk 12 merge its #2177 PR once CI is green and review is clean, so I can replay the merge?
 - Answers:
 - Notes / handoff:
+  - C63 numeric start at 2 already reaches the release-specific unit in both products. Fixture retains the exact UTF-8 bytes under all five pinned Tcl shells.
 <!-- end 12: add lines above this marker -->
 
 ### 13 Bytecode and codegen parity
