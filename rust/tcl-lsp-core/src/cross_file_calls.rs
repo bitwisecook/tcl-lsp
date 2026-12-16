@@ -73,9 +73,15 @@ pub fn settle_call_against_workspace<'a>(
     exports: &dyn crate::namespace_import::NamespaceExportOracle,
     call_off: u32,
 ) -> Option<&'a str> {
-    settle_call_in(analysis, registry, uri, inv, exports, call_off, |name, has_builtin| {
-        index.workspace_command_exists_for_call(name, has_builtin)
-    })
+    settle_call_in(
+        analysis,
+        registry,
+        uri,
+        inv,
+        exports,
+        call_off,
+        |name, has_builtin| index.workspace_command_exists_for_call(name, has_builtin),
+    )
 }
 
 /// [`settle_call_against_workspace`] over a caller-chosen existence check:

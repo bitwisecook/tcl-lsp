@@ -519,7 +519,8 @@ impl Analyser {
     /// `rename NAME {}` and a later `proc NAME`).
     fn load_level_fact_live_at(&self, qualified: &str, fact_off: u32, call_off: u32) -> bool {
         let latest_deletion = self
-            .deletion_history
+            .result
+            .retired_commands
             .get(qualified)
             .into_iter()
             .flatten()
@@ -531,7 +532,8 @@ impl Analyser {
 
     /// Record a deletion of `qualified` at `at`, keeping its earlier ones.
     pub(in crate::analyser) fn record_command_deletion(&mut self, qualified: String, at: u32) {
-        self.deletion_history
+        self.result
+            .retired_commands
             .entry(qualified.clone())
             .or_default()
             .push(at);
@@ -1202,10 +1204,12 @@ impl Analyser {
             .proc_def_in_effect_at(&absolute, range.start())
             .is_some_and(|def| {
                 self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-            }) || self.result.all_classes.get(&absolute).is_some_and(|def| {
-            !def.via_define
-                && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-        }) {
+            })
+            || self.result.all_classes.get(&absolute).is_some_and(|def| {
+                !def.via_define
+                    && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
+            })
+        {
             return BindingKnowledge::Must(BindingTarget::document(&absolute));
         }
         // A bareword `link` installed in the enclosing object's namespace.

@@ -835,6 +835,10 @@ pub struct WorkspaceCommandLink {
     /// unconditional (top-level) alias/rename/import still counts as
     /// existing.
     pub nested: bool,
+    /// Byte offset of the link's declaring statement within [`Self::uri`].
+    /// A later `rename`/deletion of [`Self::linked_qname`] in the same
+    /// document retires the link (#973).
+    pub at: u32,
     /// For a link introduced by an **exact** `namespace import ::src::p`: the
     /// export snapshot the import must pass before it installs anything.
     /// `None` for an `interp alias` / `rename` link, and for a *conjectured*
@@ -1860,6 +1864,7 @@ impl DocumentRecords {
                 target_qname: normalise_qualified_name(&imp.pattern),
                 target_span: Some(imp.range),
                 nested: analysis.offset_is_inside_any_definition_body(imp.range.start()),
+                at: imp.range.start(),
                 import_gate,
             });
         }
@@ -1873,16 +1878,15 @@ impl DocumentRecords {
             if alias.target.is_empty() {
                 continue;
             }
-            let nested = analysis
-                .alias_offsets
-                .get(&alias.qualified_name)
-                .is_some_and(|&off| analysis.offset_is_inside_any_definition_body(off));
+            let at = analysis.alias_offsets.get(&alias.qualified_name).copied();
+            let nested = at.is_some_and(|off| analysis.offset_is_inside_any_definition_body(off));
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(&alias.qualified_name),
                 target_qname: normalise_qualified_name(&alias.target),
                 target_span: None,
                 nested,
+                at: at.unwrap_or(0),
                 import_gate: None,
             });
         }
@@ -1903,6 +1907,7 @@ impl DocumentRecords {
                 target_qname: normalise_qualified_name(old),
                 target_span: None,
                 nested,
+                at,
                 import_gate: None,
             });
             // A rename written in a definition body runs only if that body is
@@ -2928,47 +2933,48 @@ impl WorkspaceIndex {
             let observable = self.observable_namespaces();
             self.command_links()
                 .map(|l| {
-                    l.import_gate.as_ref().is_none_or(|g| {
-                        if !observable.contains(g.source_ns.trim_start_matches("::")) {
-                            return true;
-                        }
-                        if !wci.exports_name_at(&g.source_ns, &g.name, g.site(&l.uri)) {
-                            return false;
-                        }
-                        // A non-`-force` import onto a name the target
-                        // namespace already holds installs nothing at all
-                        // (oracle on `WorkspaceGlobImport::forced`), so
-                        // the link it would introduce is not live either.
-                        // "Already holds" is a real *definition*, a command
-                        // a fresh interpreter of this document's dialect
-                        // already has (the exact-import twin of
-                        // `GlobImportRow::declares_builtin_at`), or an
-                        // earlier live alias from a **different** source
-                        // in the same document;
-                        // a same-source re-import is a silent no-op, and
-                        // two links cancelling each other out is what the
-                        // different-source test rules out.
-                        let importing_ns = importing_namespace_of(&l.linked_qname);
-                        if !g.forced
-                            && (self.defines_command(&l.linked_qname)
-                                || self
-                                    .registry_for(&l.uri)
-                                    .is_some_and(|r| r.declares_command_at(&l.linked_qname))
-                                || wci.conflicting_alias_at(
-                                    importing_ns,
-                                    &g.source_ns,
-                                    &g.name,
-                                    g.site(&l.uri),
-                                ))
-                        {
-                            return false;
-                        }
-                        // …and the alias it installed can be taken away
-                        // again: `namespace forget`, a redefinition of the
-                        // imported name, or destruction of the source
-                        // command.
-                        wci.link_alias_live(importing_ns, g, &l.uri)
-                    })
+                    self.definition_name_is_live(&l.uri, &l.linked_qname, l.at)
+                        && l.import_gate.as_ref().is_none_or(|g| {
+                            if !observable.contains(g.source_ns.trim_start_matches("::")) {
+                                return true;
+                            }
+                            if !wci.exports_name_at(&g.source_ns, &g.name, g.site(&l.uri)) {
+                                return false;
+                            }
+                            // A non-`-force` import onto a name the target
+                            // namespace already holds installs nothing at all
+                            // (oracle on `WorkspaceGlobImport::forced`), so
+                            // the link it would introduce is not live either.
+                            // "Already holds" is a real *definition*, a command
+                            // a fresh interpreter of this document's dialect
+                            // already has (the exact-import twin of
+                            // `GlobImportRow::declares_builtin_at`), or an
+                            // earlier live alias from a **different** source
+                            // in the same document;
+                            // a same-source re-import is a silent no-op, and
+                            // two links cancelling each other out is what the
+                            // different-source test rules out.
+                            let importing_ns = importing_namespace_of(&l.linked_qname);
+                            if !g.forced
+                                && (self.defines_command(&l.linked_qname)
+                                    || self
+                                        .registry_for(&l.uri)
+                                        .is_some_and(|r| r.declares_command_at(&l.linked_qname))
+                                    || wci.conflicting_alias_at(
+                                        importing_ns,
+                                        &g.source_ns,
+                                        &g.name,
+                                        g.site(&l.uri),
+                                    ))
+                            {
+                                return false;
+                            }
+                            // …and the alias it installed can be taken away
+                            // again: `namespace forget`, a redefinition of the
+                            // imported name, or destruction of the source
+                            // command.
+                            wci.link_alias_live(importing_ns, g, &l.uri)
+                        })
                 })
                 .collect()
         });

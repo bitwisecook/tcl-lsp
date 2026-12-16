@@ -778,6 +778,7 @@ row!(StoredCommandLink for WorkspaceCommandLink {
     target_qname: String,
     target_span: Option<Span>,
     nested: bool,
+    at: u32,
     import_gate: Option<WorkspaceImportGate>,
 } uri = (),);
 

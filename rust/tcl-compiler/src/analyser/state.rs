@@ -838,11 +838,6 @@ pub struct Analyser {
     /// [`Self::rename_offsets`]), instead of still validating it against
     /// a definition that's no longer callable under that name.
     pub deleted_commands: HashMap<String, u32>,
-    /// Every offset [`Self::deleted_commands`] has held for a name, in
-    /// source order. A name deleted, re-established and deleted again keeps
-    /// both deletions, so a call between the first deletion and the
-    /// re-establishment still sees the name as gone.
-    pub deletion_history: HashMap<String, Vec<u32>>,
     /// Earliest source offset at which this file's own top-level execution
     /// provably *reaches* each qualified name — keyed by
     /// `resolved_qualified_name`. A top-level (not inside any proc/class
@@ -1870,7 +1865,6 @@ impl Analyser {
             alias_offsets: HashMap::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
-            deletion_history: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
             namespace_paths: HashMap::new(),
             namespace_path_writes: HashMap::new(),
@@ -3333,6 +3327,14 @@ impl Analyser {
         self.result.destroyed_commands = all
             .into_iter()
             .filter(|&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
+            .collect();
+        let retired = std::mem::take(&mut self.result.retired_commands);
+        self.result.retired_commands = retired
+            .into_iter()
+            .filter_map(|(name, mut offsets)| {
+                offsets.retain(|&off| !self.result.offset_is_inside_any_definition_body(off));
+                (!offsets.is_empty()).then_some((name, offsets))
+            })
             .collect();
     }
 
