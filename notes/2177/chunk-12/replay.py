@@ -1,4 +1,4 @@
-"""Replay #2177 through both runtime binaries and the seven pinned Tcl shells."""
+"""Replay #2177 through both runtimes and compare CLI rewrites on all Tcl pins."""
 
 import argparse
 import json
@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 
 HERE = Path(__file__).resolve().parent
@@ -38,9 +39,10 @@ def main():
     parser.add_argument("worktree", type=Path)
     args = parser.parse_args()
     root = args.worktree.resolve()
-    cases = sorted(REFERENCE_CASES.glob("*.tcl")) + [root / FIXTURE_PATH]
-    target = root / "target/debug"
+    cases = sorted(REFERENCE_CASES.glob("*.tcl")) + [root / FIXTURE_PATH, HERE / "c63-captures.tcl"]
+    target = Path(os.environ.get("CARGO_TARGET_DIR", root / "target")) / "debug"
     engines = {"tclvm": target / "tclvm", "standalone": target / "examples/run_script"}
+    optimiser_fixture = HERE / "optimiser-offset.tcl"
     differences = 0
     for release, pin, shell in PINS:
         interpreter = root / shell
@@ -62,6 +64,20 @@ def main():
                 print(json.dumps({"pin": pin, "case": script.name, "engine": engine,
                                   "match": match, "expected": expected, "actual": actual},
                                  ensure_ascii=False))
+        expected = run([interpreter, optimiser_fixture])
+        for dialect in ("tcl", f"tcl{release}"):
+            rewrite = run([target / "tcl", "opt", "--dialect", dialect, optimiser_fixture])
+            with NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".tcl") as script:
+                script.write(rewrite["stdout"])
+                script.flush()
+                actual = run([interpreter, script.name])
+            match = (rewrite["status"] == 0 and not rewrite["stderr"] and actual == expected
+                     and "-start 2147483648" in rewrite["stdout"]
+                     and "puts aXc" in rewrite["stdout"])
+            differences += not match
+            print(json.dumps({"pin": pin, "case": optimiser_fixture.name, "dialect": dialect,
+                              "match": match, "expected": expected, "actual": actual,
+                              "rewrite": rewrite}, ensure_ascii=False))
     return bool(differences)
 
 

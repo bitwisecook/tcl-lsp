@@ -32,4 +32,4 @@ python3 .claude/skills/tcl-probe/tcl_probe.py diag --require-fresh --show-suppre
 python3 "$AUDIT_WORKTREE/notes/2177/chunk-12/replay.py" "$PWD"
 ```
 
-The replay uses all six archived issue scripts and the new parity vector. Place the builds named by the historical manifests at `tmp/2177-reference/historical-9.0/bin/tclsh9.0` and `tmp/2177-reference/historical-9.1/bin/tclsh9.1` in the product worktree.
+The replay uses all six archived issue scripts, the new parity vector, the C63 capture controls and both release-less and corresponding-release CLI rewrites. Place the builds named by the historical manifests at `tmp/2177-reference/historical-9.0/bin/tclsh9.0` and `tmp/2177-reference/historical-9.1/bin/tclsh9.1` in the product worktree.

@@ -13,3 +13,5 @@ The audit's prior `codex/audit-2933-number-read` ref is absent from GitHub and G
 Commit `8e8411f48` adds a fail-first file and stdin transcript vector. The exploratory file-mode products differ on TclVM 8.4, 9.0 and 9.1 and on standalone for all five pins once the invalid operand controls are included. The fixture and all ten native expectations are pushed.
 
 Standalone commit `b665a159c` passes all seven exact operand-order and error-frame rows after a fresh rebuild. The complete Tcl 8.5 and 8.6 vectors agree. The Tcl 8.4 held-long and Tcl 9 local-immediate results remain open. [Candidate transcripts](standalone-operand-candidate.jsonl)
+
+TclVM commit `659e595c8` matches the entire increment vector in file and stdin modes across all seven pins. The wider replay matches 83 of 84 runs. The sole difference is the original Tcl 8.6 error-code sweep already tracked as C158. The 89 opcode controls, 16 release-number controls and two parity tests passed. [Candidate transcripts](vm-arithmetic-candidate.jsonl)
