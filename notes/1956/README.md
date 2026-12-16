@@ -93,3 +93,13 @@ The fresh catalogue generator and callback inventory passed on `da521072f`. `car
 The fail-first run at `705778c37` confirms that settled document symbols include both `Real` and `Ghost` for the namespace-local control. The native run creates only `Real`. Run `cargo test --locked -p tcl-lsp-server --test e2e clay_define_respects_document_command_bindings -- --nocapture`. The shared command resolver fix in [#2065](../2065/README.md) covers the relative namespace lookup and the explicit replacement. Clay and Tool class dispatch will consume those binding facts.
 
 Both local gates and all 30 smoke tests passed at `8a05a872e`. The branch includes the formatting correction for the Tool regression assertion. The earlier focused shadowed-definer test still records the phantom `Ghost` class. [Published work-in-progress branch](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-1956-clay-definer) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/1956#issuecomment-7767546648)
+
+## Chunk 01 candidate, `claude/2.2.8-01-1956`
+
+Branch `claude/2.2.8-01-1956` carries the codex commits above, a merge of `rust` at `8fd3a919`, and two chunk 01 commits. Commit `2ea1683c` resolves the positional TclOO definer through the document's head identities, so a namespace-local shadow or an explicit replacement of `clay::define` no longer creates a class. Commit `be8c84a7` keeps the post-walk version and format site recording in one helper.
+
+Fresh `be8c84a7` products replayed every repro in this folder against the CLI and the settled LSP. The [replay receipt](repros/be8c84a7-replay.json) lists 49 rows. The namespace-local control outlines only `::audit/Real` and the replacement control outlines only `Existing` on Tcl 8.6, 9.0 and 9.1. Neither produces a `Ghost` class. The native runs print `local 0 real` and `replacement 0 real`. Tcl 8.4 and 8.5 exit 1 because TclOO is unavailable. `cat.tcl` `Post` resolves to one definition and three references, and each `httpd.tcl` `connect` position resolves to three locations. The only CLI-only rows are O100 hints reported by `--show-suppressed`, and the pre-existing W120 for `::tcl::chan::memchan` tracked in #3039.
+
+The [Practcl receipt](repros/be8c84a7-practcl.json) records 45 classes on Tcl 9.0 against 13 on `rust` `d457b2d0`. The added 32 are the Clay classes. Both `_MorphPatterns` positions resolve to one definition and two references.
+
+`clay_define_respects_document_command_bindings` fails without `2ea1683c` and passes with it. `make rust-check` and `make prep-pr` passed on `be8c84a7`. The compiler, registry, core and server suites passed, 18,570 tests in total.
