@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is at `d86dbe7e0`. The instance-shadow fix passed 17,038 tests and doctests, both local gates, 30 smoke tests and 32 CI checks. Re-review found a class command shadow on an empty namespace path. The fresh replay also reproduces the local alias shadow. All eight CLI and settled LSP diagnostic pairs agree, and all 64 native comparisons passed. The editor regression failed on `8272e9e0a`. Candidate `b3ff828f8` applies the ordered command lookup on empty paths and is queued for fresh verification. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is at `d86dbe7e0`. The instance-shadow fix passed 17,038 tests and doctests, both local gates, 30 smoke tests and 32 CI checks. Re-review found a class command shadow on an empty namespace path. The editor regression failed on `8272e9e0a`. Fresh `b3ff828f8` clears the class and alias shadows and preserves the real factory controls. All eight class and alias product pairs, three instance-shadow pairs and 88 pinned Tcl and Tk comparisons passed. The touched suites and local gates follow. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
