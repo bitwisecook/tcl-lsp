@@ -510,6 +510,67 @@ fn dis_blanks_an_empty_for_start_one_nop_per_byte() {
     }
 }
 
+#[test]
+fn dis_specialises_catch_bodies_list_commands_and_nested_expressions() {
+    let source = r"proc caught_value {x} {set rc [catch {set q $x}]}
+proc caught_condition {x} {if {[catch {set q $x}]} {}}
+proc listed_exists {} {list [info exists pub]}
+proc listed {x} {list $x}
+proc indexed {x} {lindex $x 0}
+proc expression_word {x} {puts [expr $x+1]}
+proc expression_braced {x} {puts [expr {$x+1}]}
+";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let listing =
+            String::from_utf8(run_tcl(&["dis", "--dialect", dialect, "--source", source]))
+                .expect("UTF-8");
+        let bodies = procedure_instructions(&listing);
+        let instructions = |name| {
+            bodies
+                .iter()
+                .find(|(procedure, _)| procedure == name)
+                .expect("procedure disassembled")
+                .1
+                .iter()
+                .map(|line| line.split_once(") ").expect("instruction PC").1)
+                .collect::<Vec<_>>()
+        };
+        for (name, slot) in [("caught_value", "%v2"), ("caught_condition", "%v1")] {
+            let body = instructions(name);
+            let store = if dialect == "tcl9.1" {
+                "storeScalar"
+            } else {
+                "storeScalar1"
+            };
+            let store = format!("{store} {slot}");
+            assert!(
+                body.iter().any(|op| op.starts_with("beginCatch")),
+                "{dialect}: {body:?}"
+            );
+            assert!(body.contains(&store.as_str()), "{dialect}: {body:?}");
+            assert!(
+                !body.iter().any(|op| op.starts_with("invokeStk")),
+                "{dialect}: {body:?}"
+            );
+        }
+        for name in ["listed", "listed_exists"] {
+            let body = instructions(name);
+            assert!(body.contains(&"list 1"), "{dialect}: {body:?}");
+        }
+        let indexed = instructions("indexed");
+        let index_op = if dialect == "tcl8.4" {
+            "listIndex"
+        } else {
+            "listIndexImm 0"
+        };
+        assert!(indexed.contains(&index_op), "{dialect}: {indexed:?}");
+        let word = instructions("expression_word");
+        assert!(word.contains(&"exprStk"), "{dialect}: {word:?}");
+        let braced = instructions("expression_braced");
+        assert!(!braced.contains(&"exprStk"), "{dialect}: {braced:?}");
+    }
+}
+
 /// `catch` and `info exists` compile in place wherever C compiles them, so a
 /// procedure's local table holds C's slots in C's order (#2207): assigned,
 /// as an `if` condition, as a command argument, as a statement, and with
