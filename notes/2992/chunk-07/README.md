@@ -55,4 +55,6 @@ and availability checks. The four focused integration tests passed at
 `760a76c90`. [LSP namespace control](review/lsp-dict_map_configure_uses_the_visible_builtin.json) · [LSP ambiguity control](review/lsp-deferred_dict_map_does_not_hide_ambiguous_subcommand.json) · [Seven native namespace controls](review/namespace-native.tsv)
 
 Clippy's handler-length check prompted the equivalent receiver setup
-refactor at `3d454d801`. Exact-head local gates are running.
+refactor at `3d454d801`. Both local gates passed with all 30 smoke tests and a clean tracked tree. Fresh CLI and settled LSP passed all four exact pairs and four control pairs on that head. [Local gates](final-candidate/local-gates.txt) · [Exact positions](final-candidate/final-candidate-exact.txt) · [Product controls](final-candidate/final-candidate-controls.txt)
+
+[PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061) opened at `fab730f71` with the disjoint `5fef6418a` background-error merge under Q05.5. Exact-head CI and review are pending.

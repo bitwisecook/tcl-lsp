@@ -1,0 +1,126 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T18:00:11Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-16T17:56:44Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/c242",
+  "file": "map-query.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 8,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "map-query.tcl",
+        "line0": 2,
+        "col0": 0,
+        "end_line0": 2,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 3,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 2,
+        "col0": 12,
+        "end_line0": 2,
+        "end_col0": 17,
+        "text": "alpha",
+        "line1": 3,
+        "col1": 13,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 3,
+        "col0": 55,
+        "end_line0": 3,
+        "end_col0": 61,
+        "text": "$saved",
+        "line1": 4,
+        "col1": 56,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'saved' has string intrep but '::dict' expects dict (argument 2)"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 5,
+        "col0": 3,
+        "end_line0": 5,
+        "end_col0": 5,
+        "text": "{0",
+        "line1": 6,
+        "col1": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 8,
+        "col0": 12,
+        "end_line0": 8,
+        "end_col0": 17,
+        "text": "catch",
+        "line1": 9,
+        "col1": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 8,
+        "col0": 24,
+        "end_line0": 8,
+        "end_col0": 29,
+        "text": "alpha",
+        "line1": 9,
+        "col1": 25,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'alpha' for 'dict'"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 8,
+        "col0": 40,
+        "end_line0": 8,
+        "end_col0": 45,
+        "text": "catch",
+        "line1": 9,
+        "col1": 41,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "map-query.tcl",
+        "line0": 8,
+        "col0": 52,
+        "end_line0": 8,
+        "end_col0": 56,
+        "text": "beta",
+        "line1": 9,
+        "col1": 53,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'beta' for 'dict'"
+      }
+    ]
+  }
+}

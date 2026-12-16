@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T18:00:11Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-16T17:56:44Z"
+  },
+  "warnings": [],
+  "server_dir": "/workspace/tcl-lsp-chunk-07/tmp/chunk07/c242",
+  "file": "deferred_dict_map_does_not_hide_ambiguous_subcommand.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "deferred_dict_map_does_not_hide_ambiguous_subcommand.tcl",
+        "line0": 2,
+        "col0": 0,
+        "end_line0": 2,
+        "end_col0": 5,
+        "text": "catch",
+        "line1": 3,
+        "col1": 1,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "deferred_dict_map_does_not_hide_ambiguous_subcommand.tcl",
+        "line0": 2,
+        "col0": 12,
+        "end_line0": 2,
+        "end_col0": 13,
+        "text": "i",
+        "line1": 3,
+        "col1": 13,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation 'i' for 'dict': matches 'incr', 'info'."
+      }
+    ]
+  }
+}

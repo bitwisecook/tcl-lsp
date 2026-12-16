@@ -1,0 +1,187 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk-07/target/debug/tcl",
+    "mtime": "2026-12-16T18:00:12Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-16T17:56:44Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/tcl-lsp-chunk-07/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "exit_code": 1,
+      "files": [
+        "/workspace/tcl-lsp-chunk-07/tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 5,
+      "col1": 56,
+      "line0": 4,
+      "col0": 55,
+      "severity": "info",
+      "code": "S100",
+      "message": "variable 'saved' has string intrep but 'dict' expects dict (argument 2)",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 7,
+      "col1": 1,
+      "line0": 6,
+      "col0": 0,
+      "severity": "hint",
+      "code": "W302",
+      "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 7,
+      "col1": 13,
+      "line0": 6,
+      "col0": 12,
+      "severity": "warning",
+      "code": "W001",
+      "message": "Unknown subcommand 'alpha' for 'dict'",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 9,
+      "col1": 4,
+      "line0": 8,
+      "col0": 3,
+      "severity": "info",
+      "code": "I230",
+      "message": "Condition '1' is always true; the alternate branch is unreachable",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 10,
+      "col1": 1,
+      "line0": 9,
+      "col0": 0,
+      "severity": "hint",
+      "code": "W302",
+      "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 10,
+      "col1": 13,
+      "line0": 9,
+      "col0": 12,
+      "severity": "warning",
+      "code": "W001",
+      "message": "Unknown subcommand 'alpha' for 'dict'",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    },
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "line1": 9,
+      "col1": 4,
+      "line0": 8,
+      "col0": 3,
+      "severity": "hint",
+      "code": "O100",
+      "message": "condition in block entry_1 is a constant true — take target `if_then_3`",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 6,
+      "suppressed": 2,
+      "shown_after_filter": 8
+    }
+  ],
+  "oracle": []
+}
