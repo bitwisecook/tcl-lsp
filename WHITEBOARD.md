@@ -344,14 +344,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 10 Runtimes: interp, namespace and package
 - Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
 - State: active
-- Last check-in: 2026-12-16T13:38Z
+- Last check-in: 2026-12-16T13:40Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
-- Claimed: #3027 (C234, local gates), #3029 (C235, candidate checks), #3040 (C241, implementing steward model), #2269 (prepared branch)
+- Claimed: #3027 (C234, local gates), #3029 (C235, candidate checks), #3040 (C241, implementing steward model), #2269 (exact registration-token regression)
 - Branches & PRs:
   - #3027 `codex/2.2.8-10-3027` at `fc37c821b`. Red in both runtimes at `b35ac2a91`, candidate passes the fresh execution controls. Merged current `rust` before the PR. Refreshed `make rust-check` including command backing passed on `fc37c821b`. `make prep-pr` running with writable UV tool storage.
   - #3029 `codex/2.2.8-10-3029` at `37f71704e` after syncing with `e0ab8f2b7`. Nineteen focused tests passed. Fresh products matched 28 of 30 pinned executions. The other two preserved the 8.4 refusal and legacy delivery with the existing shorter option list. Local gates running.
   - #3040 `codex/2.2.8-10-3040` from `e0ab8f2b7` for the fresh baseline. Both Rust runtimes reproduce `builtin 0` and reject the map on 8.5–9.1. Shared fail-first vector `e1bd99170` pushed. Both adapters and the shared ensemble-token changes pushed at `4ffe001c6`; release controls and guard verification running.
-  - #2269 `codex/2.2.8-10-2269` local at `e0ab8f2b7`, prepared while Q10.1 was open. The archived test applies directly. The implementation needs to be ported at alias registration.
+  - #2269 `codex/2.2.8-10-2269` begins from current `e0ab8f2b7`. Running the archive’s failure-first TclVM test and a shared release control while the #3040 candidate builds. #2275 follows the shared index.
 - Touching: #3027 uses `rust/tcl-vm/src/{command,interp,exec,cmd_try}.rs`, `runtime/rust/src/{cmd_alias,cmd_error,interp}.rs`, and the interpreter integration tests `rust/tcl-vm/tests/safe_interp_e2e.rs` and `runtime/rust/tests/rename_interp_semantics.rs`. Shared option and cancellation semantics in `rust/tcl-cmd-core/src/{interp,lib}.rs`. #3029 uses `rust/tcl-vm/src/{command,interp,cmd_event}.rs`, `runtime/rust/src/{cmd_alias,interp,cmd_event}.rs`, `rust/tcl-vm/tests/cmd_event_e2e.rs`, the existing standalone event tests and `rust/tcl-cmd-core/src/event.rs` for shared handler and event-queue semantics. #3040 uses `rust/tcl-vm/src/{cmd_dict,cmd_namespace,interp}.rs`, `runtime/rust/src/{cmd_dict,cmd_namespace,interp}.rs`, `rust/tcl-cmd-core/src/ensemble.rs`, `rust/tcl-registry/src/commands/tcl/{dict,mod}.rs`, and the backing report in `rust/xtask/src/command_backing.rs` and `docs/generated/wasm-command-backing.md`. Regression in `rust/tcl-vm/tests/data/tclsh_parity/builtin_dict_ensemble.{tcl,expect}`. #2269 uses the alias registration and retirement paths in `rust/tcl-vm/src/{command,interp}.rs`, `runtime/rust/src/{cmd_alias,interp,namespace}.rs` and `rust/tcl-vm/tests/cross_interp_alias_e2e.rs`. Shared alias-token lookup and listing will use the existing Tcl hash-order owner.
 - Merged & replayed:
 - Questions:
