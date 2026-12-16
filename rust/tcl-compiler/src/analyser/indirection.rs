@@ -322,6 +322,19 @@ fn lookup_receiver_slot<'a>(
     }
 }
 
+/// Whether this qualified command slot holds an instance at the call.
+pub(super) fn live_instance_at_slot(
+    result: &AnalysisResult,
+    name: &str,
+    offset: u32,
+    call_body: Option<Span>,
+) -> bool {
+    matches!(
+        receiver_slot(result, name, offset, call_body),
+        Some(ReceiverSlot::Known(InstanceCommandLookup::Instance(_)))
+    )
+}
+
 fn receiver_slot<'a>(
     result: &'a AnalysisResult,
     name: &str,

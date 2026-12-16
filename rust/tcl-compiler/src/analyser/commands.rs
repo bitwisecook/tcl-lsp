@@ -5735,8 +5735,7 @@ impl Analyser {
             });
             if registry_factory
                 && !self.has_live_user_proc_at(factory, &creation.namespace, at)
-                && (factory.starts_with("::")
-                    || self.factory_path_is_unshadowed(factory, &creation.namespace, at))
+                && self.factory_path_is_unshadowed(factory, &creation.namespace, at)
             {
                 self.bind_registry_instance_class(
                     binding.qualified_name.clone(),
@@ -5752,24 +5751,44 @@ impl Analyser {
 
     fn factory_path_is_unshadowed(&self, factory: &str, namespace: &str, at: u32) -> bool {
         let body = self.result.innermost_definition_body_span(at);
+        let local = crate::naming::qualify(namespace, factory);
+        let local_instance =
+            || super::indirection::live_instance_at_slot(&self.result, &local, at, body);
+        if factory.starts_with("::") {
+            return !local_instance();
+        }
         self.result
             .namespace_path_history
             .possible_paths(namespace, at, body)
             .all(|path| {
                 path.is_some_and(|entries| {
-                    entries.is_empty()
-                        || crate::naming::command_resolution_candidates(namespace, entries, factory)
+                    if entries.is_empty() {
+                        !local_instance()
+                    } else {
+                        crate::naming::command_resolution_candidates(namespace, entries, factory)
                             .iter()
-                            .find_map(|name| self.factory_candidate_matches(name, factory, at))
+                            .find_map(|name| {
+                                self.factory_candidate_matches(name, factory, at, body)
+                            })
                             .unwrap_or(true)
+                    }
                 })
             })
     }
 
     /// Classify an occupied path candidate against the original factory spec.
-    fn factory_candidate_matches(&self, name: &str, factory: &str, at: u32) -> Option<bool> {
+    fn factory_candidate_matches(
+        &self,
+        name: &str,
+        factory: &str,
+        at: u32,
+        body: Option<Span>,
+    ) -> Option<bool> {
         use crate::realm::HeadVerdict;
 
+        if super::indirection::live_instance_at_slot(&self.result, name, at, body) {
+            return Some(false);
+        }
         let verdict = self.head_identities.verdict_at(name, at);
         if matches!(&verdict, HeadVerdict::Builtin(target) if target == name)
             || matches!(verdict, HeadVerdict::Unknown)
