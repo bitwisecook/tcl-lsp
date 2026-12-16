@@ -54,6 +54,9 @@ re-runs only the named steps.
 | tcllib | 2.0 | `tmp/tcllib-2.0/` |
 | host test tools | distro | via `ensure-test-deps.sh` |
 
+The remote hook verifies the pinned SHA-256 of the Tcllib archive before
+extracting it. Download failures report the URL and the final curl exit code.
+
 Tcl and tcllib are full release trees (`generic/`, `tests/`, `library/`, …)
 fetched as GitHub tarballs — CDN-cached, smaller than a clone, kinder to
 upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
