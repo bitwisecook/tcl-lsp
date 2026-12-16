@@ -117,7 +117,7 @@ const MENU_ENTRY_OPTIONS: &[OptionSpec] = &[
 ];
 
 /// The command's subcommands.
-static SUBCOMMANDS: [SubCommand; 15] = [
+static SUBCOMMANDS: [SubCommand; 16] = [
     SubCommand {
         name: "activate",
         arity: Arity::exact(1),
@@ -190,6 +190,17 @@ static SUBCOMMANDS: [SubCommand; 15] = [
         detail: "Query or modify options of a menu entry.",
         synopsis: "pathName entryconfigure index ?option value ...?",
         options: MENU_ENTRY_OPTIONS,
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "id",
+        arity: Arity::exact(1),
+        detail: "Return the identifier for the menu entry at the given index.",
+        synopsis: "pathName id index",
+        lifecycle: Lifecycle::introduced_in("9.0"),
+        pure: true,
+        return_type: Some(TclType::String),
+        side_effects: super::common::TTK_WIDGET_READS,
         ..SubCommand::DEFAULT
     },
     SubCommand {
