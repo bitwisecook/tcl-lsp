@@ -321,6 +321,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         evidence: "fumagic/pkgIndex.tcl",
     },
     TcllibModule {
+        package: "fileutil::magic::filetype",
+        trains: &["2.0.2"],
+        core_floor: Some("8.6"),
+        evidence: "fumagic/pkgIndex.tcl",
+    },
+    TcllibModule {
         package: "fileutil::magic::rt",
         trains: &["3.1"],
         core_floor: Some("8.6"),
@@ -994,6 +1000,18 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         evidence: "virtchannel_base/pkgIndex.tcl",
     },
     TcllibModule {
+        package: "tcl::chan::core",
+        trains: &["1.1"],
+        core_floor: Some("8.5"),
+        evidence: "virtchannel_core/pkgIndex.tcl",
+    },
+    TcllibModule {
+        package: "tcl::chan::events",
+        trains: &["1.1"],
+        core_floor: Some("8.5"),
+        evidence: "virtchannel_core/pkgIndex.tcl",
+    },
+    TcllibModule {
         package: "tcl::chan::facade",
         trains: &["1.0.2"],
         core_floor: Some("8.5"),
@@ -1088,6 +1106,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         trains: &["1.1"],
         core_floor: Some("8.6"),
         evidence: "virtchannel_transform/pkgIndex.tcl",
+    },
+    TcllibModule {
+        package: "tcl::transform::core",
+        trains: &["1.1"],
+        core_floor: Some("8.6"),
+        evidence: "virtchannel_core/pkgIndex.tcl",
     },
     TcllibModule {
         package: "tcl::transform::counter",
@@ -1356,10 +1380,6 @@ pub const UNBACKED_PACKAGE_NAMES: &[(&str, &str)] = &[
         "bench::out",
         "prefix of bench::out::csv / bench::out::text 0.1.3",
     ),
-    (
-        "fileutil::magic",
-        "prefix of fileutil::magic::rt 3.1 and siblings",
-    ),
     ("grammar::me", "prefix of grammar::me::tcl 0.2 and siblings"),
     (
         "page::util",
@@ -1378,14 +1398,9 @@ pub const UNBACKED_PACKAGE_NAMES: &[(&str, &str)] = &[
         "pt_import_api",
         "a doctools manpage identity (pt/pt_from_api.man)",
     ),
-    ("tcl::chan", "prefix of tcl::chan::fifo 1.1 and siblings"),
     (
         "tcl::combine",
         "a proc in virtchannel_base/randseed.tcl; package is tcl::randomseed",
-    ),
-    (
-        "tcl::transform",
-        "prefix of tcl::transform::hex 1.1 and siblings",
     ),
 ];
 
