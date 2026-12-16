@@ -216,3 +216,11 @@ mark proven skips for the execution hook while preserving diagnostics.
 All thirteen C242 tests and the two W140 substitution controls passed.
 Fresh settled LSP showed W001 only on the two restored calls, on one-based
 lines 8 and 12. [Intermediate test](review/nested-setters/expression-before.txt) · [Focused tests](review/nested-setters/focused-green.txt) · [Fresh LSP replay](review/nested-setters/settled.json)
+
+The gated revision `a096e6d20252d4606184720ea5b85f632dcefc67` shares one
+typed configure operation selection and regenerates the registry ledger.
+Both local gates passed, including all 30 Rust smoke tests. All thirteen
+C242 tests, five Tk and W140 controls and seventeen fresh CLI/settled LSP
+pairs passed. The public head `ad7f5eee6214d8ae1a970a5958de839d6930f569`
+merges disjoint `d2c967d87` (#3058) under Q05.5.
+[Local gates](review/nested-setters/local-gates.txt) · [Exact replay](review/nested-setters/typed-final-exact.txt) · [Control replay](review/nested-setters/typed-final-controls.txt) · [Exact-head CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49900402283)

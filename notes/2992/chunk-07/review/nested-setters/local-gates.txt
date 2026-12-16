@@ -1,0 +1,13 @@
+Revision a096e6d20252d4606184720ea5b85f632dcefc67
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1873 filtered out; finished in 5.53s
+test diagnostics::namespace_ensemble_configure_genuinely_unknown_tk_subcommand_still_fires_w001_end_to_end ... ok
+test diagnostics::namespace_ensemble_configure_splice_onto_tk_suppresses_w001_end_to_end ... ok
+test diagnostics::w140_marks_interpreter_paths_inside_command_substitutions_2911 ... ok
+test definition::tk_ensemble_configure_splice_resolves_to_the_real_target_not_a_decoy ... ok
+test diagnostics::w140_preserves_child_interpreters_after_protected_substitutions_2911 ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1881 filtered out; finished in 1.99s
+make rust-check passed
+registry-axes: OK (7826 vocabulary word(s), 24 file(s) clean, 77 site(s) waived, 833 site(s) pinned across 141 ratcheted file(s))
+ok: every xtask gate is reachable from xtask-check
+make prep-pr passed
+Rust smoke tests passed: 30
