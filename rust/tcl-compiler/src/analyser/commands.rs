@@ -2646,6 +2646,21 @@ impl Analyser {
         }
     }
 
+    /// The version gates buffered for a post-walk decision: W135 / W136 (a
+    /// command or option needs a newer package than the resolved `package
+    /// require` floor) and W138 (format/scan %-conversions gated behind a
+    /// Tcl release, the §6 argument-DSL rung).
+    fn record_post_walk_version_sites(
+        &mut self,
+        cmd_name: &str,
+        cmd_tok: Token,
+        args: &[String],
+        arg_tokens: &[Token],
+    ) {
+        self.record_version_gate_sites(cmd_name, args, arg_tokens, cmd_tok);
+        self.record_dsl_format_sites(cmd_name, cmd_tok, args, arg_tokens);
+    }
+
     /// [`Self::emit_dispatch_site_diagnostics`] once the head is resolved;
     /// `written_name` is the head as written, for the checks about spelling.
     fn emit_resolved_dispatch_site_diagnostics(
@@ -2760,12 +2775,7 @@ impl Analyser {
             arg_expand_in.get(1..).unwrap_or(&[]),
             scope_path,
         );
-        // W135 / W136 — command/option needs a newer package version than the
-        // resolved `package require` floor (buffered, decided post-walk).
-        self.record_version_gate_sites(cmd_name, args, arg_tokens, cmd_tok);
-        // W138 — format/scan %-string conversions gated behind a Tcl
-        // release (buffered, decided post-walk — §6 argument-DSL rung).
-        self.record_dsl_format_sites(cmd_name, cmd_tok, args, arg_tokens);
+        self.record_post_walk_version_sites(cmd_name, cmd_tok, args, arg_tokens);
         // A word those checks could not read is checked again over the value
         // the lattice proves for it, once the unit exists.
         if !presubstituted_args {
