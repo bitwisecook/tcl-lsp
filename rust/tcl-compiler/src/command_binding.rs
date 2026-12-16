@@ -3476,18 +3476,16 @@ fn apply_declared_binding_transitions(
                 target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
                 ..
             }) => true,
-            StateTransition::Widen(widening)
-                if facts
-                    .traits
-                    .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE) =>
-            {
-                widening.domains.iter().any(|domain| {
-                    matches!(
-                        domain,
-                        StateTransitionDomain::VariableTraces
-                            | StateTransitionDomain::ExecutionTraces
-                    )
-                })
+            StateTransition::Widen(widening) => {
+                widening
+                    .domains
+                    .contains(&StateTransitionDomain::ExecutionTraces)
+                    || (facts
+                        .traits
+                        .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
+                        && widening
+                            .domains
+                            .contains(&StateTransitionDomain::VariableTraces))
             }
             _ => false,
         };
@@ -6264,13 +6262,20 @@ mod tests {
             "set ignored [trace add execution set leave callback]",
             "interp alias {} addtrace {} trace add variable\naddtrace x write callback",
             "interp alias {} addtrace {} trace add execution\naddtrace set leave callback",
+            "trace $operation execution set leave callback",
+            "list [trace $operation execution set leave callback]",
+            "interp alias {} addtrace {} trace\naddtrace $operation execution set leave callback",
+            "interp alias {} addtrace {} trace\nlist [addtrace $operation execution set leave callback]",
         ] {
             let cu = CompilationUnit::build_for(src, &reg, false);
             let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
             assert!(bindings.alias_write_may_be_traced(), "{src}");
         }
-        let cu = CompilationUnit::build_for("set x 1", &reg, false);
-        assert!(!ModuleCommandBindings::analyse(&cu.ir_module, &reg).alias_write_may_be_traced());
+        for src in ["set x 1", "trace info execution set"] {
+            let cu = CompilationUnit::build_for(src, &reg, false);
+            let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
+            assert!(!bindings.alias_write_may_be_traced(), "{src}");
+        }
     }
 
     /// A binding change from such a frame names its subject where this scan
