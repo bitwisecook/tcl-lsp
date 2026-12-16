@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-receipt_dir=$1
-source /tmp/chunk02-gate-env.sh
-fixture_root=/workspace/tcl-lsp-chunk02-audit/notes/2954/chunk02-product/nested-existence-query
+worktree=$(realpath "$1")
+receipt_dir=$(realpath -m "$2")
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+fixture_root="$script_dir/../../nested-existence-query"
+if [[ -n ${TCL_LSP_TCL_BIN_DIR:-} ]]; then
+    export PATH="$TCL_LSP_TCL_BIN_DIR:$PATH"
+fi
+cd "$worktree"
+source scripts/dev/agent-build-env.sh
 probe=.claude/skills/tcl-probe/tcl_probe.py
 mkdir -p "$receipt_dir/fixtures"
 cp "$fixture_root/control.tcl" "$fixture_root/paired-native/value-read.tcl" "$receipt_dir/fixtures/"

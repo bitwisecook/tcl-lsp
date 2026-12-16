@@ -21,3 +21,5 @@ CLI source positions are 1-based. LSP source positions are 0-based. Both count U
 | C33/a1.tcl | tcl8.4, tcl8.5, tcl9.0, tcl9.1 | a 1:31 | a 1:15 | pending | ∅ | ∅ | pending |
 
 All 280 CLI and 56 paired settled LSP rows agree on the expected warning names, with zero suppressed W210. The known C33 anchor still starts at the enclosing command in one fixture. Its W211 controls match. The separate nested existence query, pure read and mixed query-plus-read fixtures match all 15 native and CLI cases across five pins. Settled Tcl 8.6 LSP agrees on all three. [Nested existence receipts](nested-existence/) · [Local gates](gates/) · [Binary hashes](binary-sha256.txt)
+
+With both products freshly built in the checkout and the five pinned Tcl shells on PATH or in `TCL_LSP_TCL_BIN_DIR`, repeat the focused controls with `bash nested-existence/replay.sh /path/to/product /path/to/new-receipts`.
