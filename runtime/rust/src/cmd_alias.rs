@@ -121,9 +121,8 @@ fn alias_loop_error(interp: &mut Interp, simple: &[u8]) -> Code {
 /// abbreviates `create` and the empty word — a prefix of every entry — is
 /// `ambiguous option ""`.
 ///
-/// The table names only the subcommands this runtime dispatches: `cancel`,
-/// `share`, and `transfer` need infrastructure it has none
-/// of. `slaves` is 8.x's deprecated spelling of `children`: it still resolves
+/// The table names the subcommands this runtime dispatches. `slaves` is
+/// 8.x's deprecated spelling of `children`: it still resolves
 /// (as it does in C, whose `options[]` keeps it) but
 /// [`interp_option_choices`] drops it from the 9.0 enumeration, exactly as C
 /// reports its misses against `optionsNoSlaves[]`.
@@ -131,6 +130,7 @@ const INTERP_OPTIONS: &[&[u8]] = &[
     b"alias",
     b"aliases",
     b"bgerror",
+    b"cancel",
     b"children",
     b"create",
     b"debug",
@@ -196,15 +196,7 @@ pub(crate) fn resolve_interp_option(
     }
 }
 
-/// The `interp` ensemble. `alias`, `aliases`, `create`, `delete`, `eval`,
-/// `exists`, `hide`, `expose`, `hidden`, `invokehidden`, `issafe`,
-/// `marktrusted`, `recursionlimit`, `bgerror`, `debug`, `limit`, and `target`
-/// dispatch here. `cancel` (script cancellation), `share`, and `transfer`
-/// (cross-interp channel sharing) are tclsh subcommands this runtime has no
-/// infrastructure for — no cancellation flag on eval, no channel-table
-/// sharing between interps — so, unlike `target`, implementing them is not
-/// cheap; the bad-option list below advertises only what actually dispatches
-/// here, rather than tclsh's full list.
+/// Dispatch the `interp` ensemble using the selected release's subcommands.
 fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"interp cmd ?arg ...?");
@@ -218,6 +210,7 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     match sub {
         b"alias" => interp_alias(interp, argv),
         b"aliases" => interp_aliases(interp, argv),
+        b"cancel" => interp_cancel(interp, &argv[2..]),
         b"create" => interp_create(interp, argv),
         b"eval" => interp_eval(interp, argv),
         b"set" if matches!(argv.len(), 4 | 5) => {
@@ -332,14 +325,36 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 }
 
+fn interp_cancel(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let words: Vec<_> = argv.iter().map(|&word| obj_bytes(word)).collect();
+    let (unwind, args) = match tcl_cmd_core::interp::cancel_arguments(&words, Vec::as_slice) {
+        Ok(parsed) => parsed,
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let written_path = args.first().map_or(b"".as_slice(), Vec::as_slice);
+    let path = match crate::parse::split_list(written_path) {
+        Ok(path) => path,
+        Err(error) => return interp.report_list_error(written_path, error),
+    };
+    let message = args.get(1).cloned().unwrap_or_default();
+    if interp
+        .with_child_path(&path, |target| target.request_cancellation(unwind, message))
+        .is_none()
+    {
+        let mut message = b"could not find interpreter \"".to_vec();
+        message.extend_from_slice(written_path);
+        message.push(b'"');
+        let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", written_path]);
+        return interp.error_with_code(&message, &code);
+    }
+    Code::Ok
+}
+
 /// `interp target path alias` — the interp-path (from this interp) to the
 /// target interpreter of `alias`, as installed in the interpreter addressed
 /// by `path`. Cheap given the two alias shapes this runtime supports
 /// (same-interp, or child-to-immediate-parent) — see
-/// [`Interp::alias_target_path`]. `cancel`/`share`/`transfer` are the other
-/// three subcommands tclsh advertises here that this runtime does not
-/// implement; unlike `target` they need infrastructure (script cancellation,
-/// cross-interp channel sharing) this runtime has none of.
+/// [`Interp::alias_target_path`].
 fn interp_target(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 4 {
         return interp.wrong_args(b"interp target path alias");
@@ -472,7 +487,7 @@ fn interp_path(obj: *mut TclObj) -> Vec<Vec<u8>> {
 
 /// The `could not find interpreter "a b"` error for a path that failed to
 /// resolve, rendering the path as a Tcl list.
-fn not_found_path(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
+pub(crate) fn not_found_path(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
     let elems: Vec<*mut TclObj> = path.iter().map(|n| obj::new_string_bytes(n)).collect();
     let joined = crate::list::new_list_obj(&elems);
     let rendered = obj_bytes(joined);
@@ -763,22 +778,7 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         script.extend_from_slice(&obj_bytes(a));
     }
-    // `interp eval {} script` runs in the current interp; otherwise descend the
-    // path to the target's parent and eval in the leaf child.
-    let Some((leaf, parent)) = path.split_last() else {
-        return interp.eval_str(&script);
-    };
-    let leaf = leaf.clone();
-    match interp.with_child_path(parent, |a| {
-        let code = a.eval_in_child(&leaf, &script);
-        (code, a.result_bytes())
-    }) {
-        Some((code, result)) => {
-            interp.set_result_bytes(&result);
-            code
-        }
-        None => not_found_path(interp, &path),
-    }
+    interp.eval_in_child(&path, &script)
 }
 
 /// Variable access uses the set implementation directly, so replacing or
@@ -1013,7 +1013,7 @@ mod tests {
     ///                      invokehidden, limit, marktrusted, or recursionlimit
     #[test]
     fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
-        const MUST: &str = "must be alias, aliases, bgerror, children, create, debug, \
+        const MUST: &str = "must be alias, aliases, bgerror, cancel, children, create, debug, \
                             delete, eval, exists, expose, hide, hidden, issafe, \
                             invokehidden, limit, marktrusted, recursionlimit, or target";
         const CHILD_MUST: &str = "must be alias, aliases, bgerror, debug, eval, expose, \

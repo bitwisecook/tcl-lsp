@@ -2433,10 +2433,14 @@ impl CommandRegistry {
         if declared || visible.is_some() {
             return visible.is_some();
         }
-        let Some((ensemble, member)) = crate::commands::tcl::release_gated_runtime_member(name)
+        let Some((ensemble, member, member_surface)) =
+            crate::commands::tcl::release_gated_runtime_member(name)
         else {
             return true;
         };
+        if !member_surface.is_empty() && !surface_admits(member_surface, dialect.as_ref()) {
+            return false;
+        }
         self.get_for_surface(ensemble, dialect)
             .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
             .is_some_and(|sub| sub.name == member)
