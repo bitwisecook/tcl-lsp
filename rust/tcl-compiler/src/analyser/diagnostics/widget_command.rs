@@ -248,16 +248,23 @@ impl Analyser {
             // unknown, and would leave the option-relation check below unable
             // to reach an instance method at all.
             let object_class = registry.object_class(class);
-            let resolved = spec
+            let declared = spec
                 .subcommands
                 .iter()
-                .find(|s: &&SubCommand| s.name == site.subcommand)
-                .or_else(|| {
-                    registry
-                        .instance_methods(class)
-                        .into_iter()
-                        .find(|s| s.name == site.subcommand)
-                });
+                .find(|sub| sub.name == site.subcommand);
+            let resolved = if let Some(sub) = declared {
+                let available = sub.lifecycle.is_unspecified()
+                    || self
+                        .lifecycle_axis(spec)
+                        .and_then(|axis| self.axis_floor(axis))
+                        .is_none_or(|(floor, _)| sub.available_for_version(Some(&floor)));
+                available.then_some(sub)
+            } else {
+                registry
+                    .instance_methods(class)
+                    .into_iter()
+                    .find(|sub| sub.name == site.subcommand)
+            };
             let Some(sub) = resolved else {
                 if object_class.is_some_and(|class| class.allow_unknown_methods) {
                     continue;
