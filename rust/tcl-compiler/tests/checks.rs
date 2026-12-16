@@ -2805,6 +2805,20 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_keeps_a_break_reached_on_a_later_iteration() {
+        let src = "proc stop {} {return -code break}\n\
+                   package require tcltest\n\
+                   ::tcltest::test looping {} -body {\n\
+                       unset -nocomplain first\n\
+                       while {1} {if {[info exists first]} {stop}; set first 1}\n\
+                       list $missing\n\
+                   }\n";
+        let warnings = of_code(src, D, "W210");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].0.contains("'missing'"), "{warnings:?}");
+    }
+
+    #[test]
     fn tcltest_scripts_keep_bindings_on_selected_control_paths() {
         for (body, expected) in [
             (
