@@ -568,8 +568,17 @@ pub fn flatten_clause_list_elements_with_config(
     body_tok: Token,
     config: LexerConfig,
 ) -> Vec<(String, Token)> {
+    read_clause_list_elements(source, body_text, body_tok, config).0
+}
+
+fn read_clause_list_elements(
+    source: &str,
+    body_text: &str,
+    body_tok: Token,
+    config: LexerConfig,
+) -> (Vec<(String, Token)>, bool) {
     if body_tok.kind != TokenType::Str {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
     let body_text = body_text_in_region(
@@ -579,13 +588,25 @@ pub fn flatten_clause_list_elements_with_config(
         body_text,
     );
     let mut elements = Vec::new();
+    let mut exact = config.list_parse == tcl_dialect::ListParse::Strict;
     let mut scan = 0;
-    while let Ok(Some(element)) = tcl_syntax::list::find_element(body_text, scan) {
+    loop {
+        let element = match tcl_syntax::list::find_element(body_text, scan) {
+            Ok(Some(element)) => element,
+            Ok(None) => return (elements, exact),
+            Err(_) => return (elements, false),
+        };
         let raw = &body_text[element.value.clone()];
+        // The source-positioned list retains the outer braced word's
+        // continuations. A continuation can change the list before Tcl
+        // splits it, so the positioned values cannot prove selection there.
+        exact &= !element.has_continuation;
         let text = if element.literal {
             raw.to_owned()
         } else {
-            tcl_lexer::backslash_subst(raw).into_owned()
+            let (value, agrees) = config.read_escapes_with_agreement(raw);
+            exact &= agrees;
+            value.into_owned()
         };
         let start = element.value.start - usize::from(element.braced);
         let (Ok(start), Ok(value_start), Ok(end)) = (
@@ -593,7 +614,7 @@ pub fn flatten_clause_list_elements_with_config(
             u32::try_from(base_offset as usize + element.value.start),
             u32::try_from(base_offset as usize + element.value.end),
         ) else {
-            return Vec::new();
+            return (Vec::new(), false);
         };
         let token = if element.braced {
             Token::with_content_offset(TokenType::Str, Span::new(start, end), 1)
@@ -622,11 +643,17 @@ pub fn flatten_clause_list_elements_with_config(
         };
         elements.push((text, token));
         if element.next <= scan {
-            break;
+            return (elements, false);
         }
         scan = element.next;
     }
-    elements
+}
+
+pub(crate) type CaseListClause = ((String, Token), (String, Token));
+
+pub(crate) struct CaseListClauses {
+    pub clauses: Vec<CaseListClause>,
+    pub exact: bool,
 }
 
 /// Flatten a registry-described case-list into validated pattern/body pairs.
@@ -640,13 +667,32 @@ pub fn flatten_case_list_clauses(
     tok: Token,
     case: &tcl_registry::CaseListSpec,
     config: LexerConfig,
-) -> Vec<((String, Token), (String, Token))> {
-    let elements = flatten_clause_list_elements_with_config(source, text, tok, config);
+) -> Vec<CaseListClause> {
+    read_case_list_clauses(source, text, tok, case, config).clauses
+}
+
+pub(crate) fn read_case_list_clauses(
+    source: &str,
+    text: &str,
+    tok: Token,
+    case: &tcl_registry::CaseListSpec,
+    config: LexerConfig,
+) -> CaseListClauses {
+    let (elements, complete) = read_clause_list_elements(source, text, tok, config);
+    if case.clause_flags.is_empty() {
+        let exact = complete && elements.len().is_multiple_of(2);
+        let mut elements = elements.into_iter();
+        let clauses = std::iter::from_fn(|| {
+            Some((elements.next()?, case_clause_body(source, elements.next()?)))
+        })
+        .collect();
+        return CaseListClauses { clauses, exact };
+    }
     let shape = tcl_syntax::case_list::CaseListShape {
         clause_flags: case.clause_flags,
         clause_value_flags: case.clause_value_flags,
     };
-    tcl_syntax::case_list::split_case_list(text, &shape)
+    let clauses = tcl_syntax::case_list::split_case_list(text, &shape)
         .into_iter()
         .filter_map(|clause| {
             let (Some(pattern_index), Some(body_index)) = (clause.pattern_index, clause.body_index)
@@ -654,24 +700,29 @@ pub fn flatten_case_list_clauses(
                 return None;
             };
             let pattern = elements.get(pattern_index).cloned()?;
-            let mut body = elements.get(body_index).cloned()?;
-            // A non-braced, literal case action is still a script the
-            // case-list command evaluates.  It has no substitution barrier,
-            // so mark the complete list element as script-capable; this is
-            // what lets `puts;unknown` reach both commands.  Dynamic or
-            // backslash-built actions retain their conservative opaque kind.
-            let raw_body = source
-                .get(body.1.span.start() as usize..body.1.span.end() as usize)
-                .unwrap_or_default();
-            if body.1.kind == TokenType::Esc
-                && !tcl_syntax::naming::is_dynamic_word(&body.0)
-                && !raw_body.contains('\\')
-            {
-                body.1 = Token::with_content_offset(TokenType::Str, body.1.span, 0);
-            }
-            Some((pattern, body))
+            let body = elements.get(body_index).cloned()?;
+            Some((pattern, case_clause_body(source, body)))
         })
-        .collect()
+        .collect();
+    CaseListClauses {
+        clauses,
+        exact: false,
+    }
+}
+
+fn case_clause_body(source: &str, mut body: (String, Token)) -> (String, Token) {
+    // A non-braced literal action is a script too. Dynamic or backslash-built
+    // actions retain their opaque token kind.
+    let raw = source
+        .get(body.1.span.start() as usize..body.1.span.end() as usize)
+        .unwrap_or_default();
+    if body.1.kind == TokenType::Esc
+        && !tcl_syntax::naming::is_dynamic_word(&body.0)
+        && !raw.contains('\\')
+    {
+        body.1 = Token::with_content_offset(TokenType::Str, body.1.span, 0);
+    }
+    body
 }
 
 /// Incrementally re-segment `new_text` from the segmentation of

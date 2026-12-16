@@ -311,7 +311,7 @@ impl SwitchSemantics {
         }
         let at = subject.0 - first;
         let fallthrough = self.case_list.fallthrough_body;
-        let (patterns, bodies) = clauses(&mut ops, &arms, (&argv, first), fallthrough)?;
+        let (patterns, bodies) = clauses(&mut ops, input, &arms, (&argv, first), fallthrough)?;
         for pattern in &patterns {
             ops.admissible_text(pattern)?;
         }
@@ -475,7 +475,7 @@ impl CaseSemantics {
                 }
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let clauses = clause_words(&mut ops, &arms, (&argv, first), None)?;
+        let clauses = clause_words(&mut ops, input, &arms, (&argv, first), None)?;
         for pattern in clauses.iter().step_by(2) {
             ops.admissible_text(pattern)?;
         }
@@ -522,15 +522,23 @@ fn exact(input: &dyn AnalysisInputs, id: OperandId) -> Result<ConstValue, Declin
 /// the command's own errors.
 fn clause_words(
     ops: &mut ConstOps<'_>,
+    input: &dyn AnalysisInputs,
     arms: &CaseArms,
     (argv, first): (&[ConstValue], usize),
     fallthrough: Option<&str>,
 ) -> Result<Vec<ConstValue>, DeclineReason> {
     Ok(match arms {
         CaseArms::List(list) => {
-            let elements = ops
-                .list_elements(&argv[list.0 - first])
-                .map_err(|error| ops.decline_value(&error))?;
+            let elements = if let Some(elements) = input.exact_list_elements(*list) {
+                ops.charge(WorkUnits::try_from(elements.len()).unwrap_or(WorkUnits::MAX))?;
+                elements
+                    .iter()
+                    .map(|&element| ConstValue::text(element))
+                    .collect()
+            } else {
+                ops.list_elements(&argv[list.0 - first])
+                    .map_err(|error| ops.decline_value(&error))?
+            };
             if elements.is_empty() || elements.len() % 2 != 0 {
                 return Err(DeclineReason::WrongRepresentation);
             }
@@ -555,11 +563,12 @@ fn clause_words(
 /// pattern is tried.
 fn clauses(
     ops: &mut ConstOps<'_>,
+    input: &dyn AnalysisInputs,
     arms: &CaseArms,
     argv: (&[ConstValue], usize),
     fallthrough: Option<&str>,
 ) -> Result<(Vec<ConstValue>, Vec<bool>), DeclineReason> {
-    let words = clause_words(ops, arms, argv, fallthrough)?;
+    let words = clause_words(ops, input, arms, argv, fallthrough)?;
     let (patterns, bodies): (Vec<ConstValue>, Vec<bool>) = words
         .as_chunks::<2>()
         .0
