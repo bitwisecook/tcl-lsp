@@ -36,7 +36,7 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 use tcl_runtime_api::{Code, Completion};
@@ -44,7 +44,7 @@ use tcl_runtime_api::{Code, Completion};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
-pub(crate) type EventQueue = event::EventQueue<String>;
+pub(crate) type EventQueue = event::EventQueue<String, crate::interp::InterpId>;
 
 pub(crate) fn register(vm: &mut Vm) {
     vm.register("after", cmd_after);
@@ -94,7 +94,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after idle script ?script ...?\"");
             }
             let script = join_args(&args[1..]);
-            let id = vm.events.schedule_after(None, script);
+            let id = vm.events.schedule_after(vm.cur_interp(), None, script);
             ok(after_id(id))
         }
         "cancel" => {
@@ -102,8 +102,9 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after cancel id|command\"");
             }
             let script = join_args(&args[1..]);
+            let interp = vm.cur_interp();
             vm.events
-                .cancel_after(&script, event::parse_after_id(&script));
+                .cancel_after(&interp, &script, event::parse_after_id(&script));
             ok(Value::empty())
         }
         "info" => {
@@ -111,7 +112,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after info ?id?\"");
             }
             let id = args.get(1).map(Value::to_str);
-            report_event_info(vm, vm.events.info(id.as_deref(), false))
+            report_event_info(vm, vm.events.info(&vm.cur_interp(), id.as_deref(), false))
         }
         _ => {
             // A wide-integer delay, a negative one taken as 0.
@@ -123,19 +124,21 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             };
             let ms = u64::try_from(ms).unwrap_or(0);
             if args.len() == 1 {
-                // Bare delay: block, servicing events, until `ms` elapses.
+                // Bare delay: sleep without processing events.
                 return delay(vm, ms);
             }
             let script = join_args(&args[1..]);
-            let id = vm.events.schedule_after(Some(ms), script);
+            let id = vm.events.schedule_after(vm.cur_interp(), Some(ms), script);
             ok(after_id(id))
         }
     }
 }
 
 fn cmd_timer(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let interp = vm.cur_interp();
     let result = event::timer(
         &mut vm.events,
+        interp,
         args,
         |value| value.to_str().to_string(),
         |value| {
@@ -224,7 +227,7 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             vm.events.pop_ready(wallclock)
         };
         let Some(script) = script else { break };
-        run_event(vm, &script);
+        run_event(vm, script);
     }
     ok(Value::empty())
 }
@@ -235,7 +238,7 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
     let wallclock = vm.host().clock().now_micros();
     if let Some(script) = vm.events.pop_ready(wallclock) {
-        run_event(vm, &script);
+        run_event(vm, script);
         return None;
     }
     if let Some(wait) = vm.events.next_wait(wallclock) {
@@ -244,55 +247,114 @@ fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
         }
         let wallclock = vm.host().clock().now_micros();
         if let Some(script) = vm.events.pop_ready(wallclock) {
-            run_event(vm, &script);
+            run_event(vm, script);
         }
     }
     None
 }
 
-/// Bare `after ms`: block, servicing events, until `ms` has elapsed.
 fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
-    let end = Instant::now() + Duration::from_millis(ms);
-    while Instant::now() < end {
-        if vm.events.is_empty() {
-            let remaining = end.saturating_duration_since(Instant::now());
-            std::thread::sleep(remaining.min(Duration::from_millis(50)));
-        } else {
-            process_one(vm);
-        }
+    match event::wait(Duration::from_millis(ms)) {
+        Ok(()) => ok(Value::empty()),
+        Err(error) => vm.cmd_error(error),
     }
-    ok(Value::empty())
 }
 
-/// Evaluate one event script at the global level; a script error is reported as
-/// a background error (C routes event-handler errors to `bgerror`), never
-/// propagated out of the loop.
-fn run_event(vm: &mut Vm, script: &str) {
-    let shift = vm.enter_level(0);
-    let failed = match vm.eval_source(script) {
-        Ok(c) if c.code == Code::Error => Some(c.result.to_str().to_string()),
-        Ok(_) => None,
-        Err(e) => Some(e.message),
-    };
-    if let Some(message) = failed {
-        report_bg_error(vm, &message);
-    }
-    vm.leave_level(shift);
-}
-
-/// Report a background error the way C's `::tcl::Bgerror` does: hand it to the
-/// `bgerror` handler if one is callable; otherwise print the error's `errorInfo`
-/// to stderr (with the `("after" script)` frame the event raised it under). Any
-/// error from the handler itself is swallowed — it must not escape the loop.
-fn report_bg_error(vm: &mut Vm, message: &str) {
-    let handler = vm.bgerror_handler_prefix();
-    if !handler.is_empty() {
-        let script = format!("{handler} {}", tcl_syntax::list::list_element(message));
-        let _ = vm.eval_source(&script);
+fn run_event(
+    vm: &mut Vm,
+    (interp, callback): (crate::interp::InterpId, event::EventCallback<String>),
+) {
+    if !vm.interp_alive(interp) {
         return;
     }
-    let info = vm.take_error_info().unwrap_or_else(|| message.to_string());
-    vm.report_stderr_text(&format!("{info}\n    (\"after\" script)"));
+    vm.in_interp(interp, |vm| {
+        let shift = vm.enter_level(0);
+        match callback {
+            event::EventCallback::Script(script) => {
+                let completion = vm
+                    .eval_source(&script)
+                    .unwrap_or_else(crate::command::completion_from_tcl_error);
+                if completion.code == Code::Error {
+                    queue_bg_error(vm, completion, Some("\"after\" script"));
+                }
+            }
+            event::EventCallback::BackgroundErrors => {
+                while let Some(completion) = vm.pending.background_errors.next_report() {
+                    if deliver_bg_error(vm, completion) == Code::Break || !vm.interp_alive(interp) {
+                        vm.pending.background_errors.discard();
+                        break;
+                    }
+                }
+            }
+        }
+        vm.leave_level(shift);
+    });
+}
+
+pub(crate) fn queue_bg_error(
+    vm: &mut Vm,
+    mut completion: Completion<Value>,
+    context: Option<&str>,
+) {
+    completion.options = vm.completion_options_snapshot(&completion);
+    if let Some(context) = context {
+        let info = crate::command::opt_get(&completion.options, "-errorinfo")
+            .unwrap_or_else(|| completion.result.clone());
+        let info = format!("{}\n    ({context})", info.to_str());
+        completion.options = crate::command::with_return_option(
+            &completion.options,
+            "-errorinfo",
+            Value::string(info),
+        );
+    }
+    let _ = vm.take_error_info();
+    if vm.pending.background_errors.push(completion) {
+        vm.events.schedule_background_errors(vm.cur_interp());
+    }
+}
+
+fn deliver_bg_error(vm: &mut Vm, completion: Completion<Value>) -> Code {
+    use crate::command::opt_get;
+    let handler = vm.bgerror_handler();
+    let words = handler
+        .as_list()
+        .expect("validated background-error prefix");
+    let legacy = vm.runtime_version() == tcl_dialect::TclVersion::V8_4
+        || (&*handler.to_str() == event::DEFAULT_BGERROR_PREFIX
+            && vm.lookup_command(event::DEFAULT_BGERROR_PREFIX).is_none());
+    if legacy {
+        let info =
+            opt_get(&completion.options, "-errorinfo").unwrap_or_else(|| completion.result.clone());
+        let error_code =
+            opt_get(&completion.options, "-errorcode").unwrap_or_else(|| Value::string("NONE"));
+        vm.publish_error(&info.to_str(), &error_code);
+        if vm.lookup_command("::bgerror").is_some() {
+            let result = vm.invoke_command("::bgerror", std::slice::from_ref(&completion.result));
+            if result.code == Code::Error && !vm.is_safe() {
+                vm.report_stderr_text(&format!(
+                    "bgerror failed to handle background error.\n    Original error: {}\n    Error in bgerror: {}",
+                    completion.result.to_str(),
+                    result.result.to_str()
+                ));
+            }
+            return result.code;
+        } else if !vm.is_safe() {
+            vm.report_stderr_text(&info.to_str());
+        }
+    } else if let Some((head, tail)) = words.split_first() {
+        let mut args = tail.to_vec();
+        args.push(completion.result);
+        args.push(completion.options);
+        let result = vm.invoke_command(&head.to_str(), &args);
+        if result.code == Code::Error && !vm.is_safe() {
+            let info = vm
+                .take_error_info()
+                .unwrap_or_else(|| result.result.to_str().to_string());
+            vm.report_stderr_text(&format!("error in background error handler:\n{info}"));
+        }
+        return result.code;
+    }
+    Code::Ok
 }
 
 /// Join the script words with single spaces (a command *prefix*, exactly as C's
