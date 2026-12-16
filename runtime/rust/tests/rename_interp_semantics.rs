@@ -26,6 +26,38 @@
 
 use tcl_runtime::interp::{Code, Interp};
 
+#[test]
+fn interp_cancel_is_release_gated_and_consumed_once() {
+    use tcl_dialect::TclVersion;
+
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(version);
+        assert_eq!(
+            interp.eval_str(
+                b"interp create child;\
+                  set canceled [catch {interp cancel child} result];\
+                  list $canceled [string match {bad option \"cancel\":*} $result] \
+                      [catch {interp eval child {list ready}} result] $result \
+                      [child eval {list again}]"
+            ),
+            Code::Ok
+        );
+        let expected = if version < TclVersion::V8_6 {
+            b"1 1 0 ready again".as_slice()
+        } else {
+            b"0 0 1 {eval canceled} again".as_slice()
+        };
+        assert_eq!(interp.result_bytes(), expected, "{version:?}");
+    }
+}
+
 /// `rename` onto an occupied destination refuses and leaves both
 /// commands intact (`can't rename to "X": command already exists`), rather
 /// than silently destroying the destination.
