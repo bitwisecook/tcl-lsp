@@ -1883,6 +1883,50 @@ fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: 
         .any(|&at| indirection::in_effect(analysis, at, cursor_off))
 }
 
+/// The name `word` reaches `proc_def` under at `call_off` when an in-effect
+/// `rename` moved the procedure there, or `None` when the call names the
+/// procedure's own declaration. After `rename ::n::format ::n::fmt2`, a
+/// `fmt2` in `n` runs the procedure as `::n::fmt2`.
+pub(crate) fn renamed_procedure_name(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+    proc_def: &tcl_compiler::analyser::ProcDef,
+) -> Option<String> {
+    let declared = tcl_syntax::naming::normalise_qualified_name(&proc_def.qualified_name);
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .into_iter()
+        .map(|candidate| tcl_syntax::naming::normalise_qualified_name(&candidate))
+        .find(|key| {
+            *key != declared
+                && analysis
+                    .rename_offsets
+                    .get(key)
+                    .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
+                && rename_chain_reaches(analysis, key, &declared)
+        })
+}
+
+/// Whether following `renamed_commands` back from `name` reaches `declared`.
+fn rename_chain_reaches(analysis: &AnalysisResult, name: &str, declared: &str) -> bool {
+    let mut current = name.to_owned();
+    for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
+        let Some(old) = analysis.renamed_commands.get(&current) else {
+            return false;
+        };
+        current = tcl_syntax::naming::normalise_qualified_name(old);
+        if current == declared {
+            return true;
+        }
+    }
+    false
+}
+
 /// What a `namespace import` makes of a qualified command name at a call.
 enum ImportedAt {
     /// A live import proves the command it aliases, by qualified name.

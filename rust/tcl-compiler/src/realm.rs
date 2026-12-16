@@ -962,6 +962,19 @@ fn record_segment_bindings(
                     namespace: NamespaceTransitionTarget::Current,
                     patterns,
                 } => imports.forget(map, namespace, patterns, at),
+                NamespaceTransition::Export {
+                    namespace: NamespaceTransitionTarget::Current,
+                    patterns,
+                } => imports.export(namespace, patterns),
+                NamespaceTransition::Delete {
+                    namespace: NamespaceTransitionTarget::Named(name),
+                } => {
+                    if let Some(deleted) =
+                        static_subject(name).and_then(|name| qualify_namespace(namespace, name))
+                    {
+                        imports.delete_namespace(map, &deleted, at);
+                    }
+                }
                 _ => {}
             }
         }
@@ -1400,6 +1413,17 @@ struct ImportScan {
     namespace_indices: FxHashMap<String, u32>,
     /// `(namespace, tail)` of every command the document defines itself.
     defined: FxHashSet<(String, String)>,
+    /// The export patterns of each namespace that ran `namespace export`,
+    /// `None` once a pattern this scan cannot read was added.
+    export_patterns: FxHashMap<String, Option<Vec<String>>>,
+}
+
+/// What an import installs in the importing table.
+enum ImportedCommand {
+    /// An exported registry command.
+    Registry(SpecKey),
+    /// A command the document defines in the source namespace.
+    Document,
 }
 
 impl ImportScan {
@@ -1479,7 +1503,10 @@ impl ImportScan {
     /// imports a pattern's commands in hash order, so such a pattern and the
     /// ones after it state nothing. A pattern this scan cannot read states
     /// nothing either. At document level a name the dialect already provides
-    /// keeps its built-in identity.
+    /// keeps its built-in identity against a registry import, and stops an
+    /// unforced import of a document command. An imported document command
+    /// keeps the identity its source has: a proven registry command, or a
+    /// takeover of the name it lands on.
     fn import(
         &mut self,
         map: &mut CommandBindingRealm,
@@ -1498,20 +1525,40 @@ impl ImportScan {
             if source == destination {
                 return;
             }
-            let candidates = self.exported(registry, &source, tail_pattern);
-            let collides = |(tail, _): &(String, SpecKey)| {
+            let candidates = self.importable(registry, &source, tail_pattern);
+            let collides = |(tail, command): &(String, ImportedCommand)| {
                 let key = (destination.to_owned(), tail.clone());
                 self.defined.contains(&key)
                     || self.imported.get(&key).is_some_and(|from| *from != source)
+                    || (matches!(command, ImportedCommand::Document)
+                        && provides_command(registry, destination, tail))
             };
             if !force && candidates.iter().any(collides) {
                 return;
             }
-            for (tail, key) in candidates {
-                if destination == "::" && command_is_available(registry, &tail) {
-                    continue;
+            for (tail, command) in candidates {
+                let binding = match command {
+                    ImportedCommand::Registry(_)
+                        if destination == "::" && command_is_available(registry, &tail) =>
+                    {
+                        continue;
+                    }
+                    ImportedCommand::Registry(key) => Some(FactBinding::Spec(key)),
+                    ImportedCommand::Document => {
+                        let qualified = tcl_syntax::naming::qualify(&source, &tail);
+                        match map.fact_at(&qualified, at) {
+                            Some(binding @ (FactBinding::Spec(_) | FactBinding::TakenOver)) => {
+                                Some(binding)
+                            }
+                            _ => (command_is_available(registry, &tail)
+                                || map.resolves_to_a_command(&tail, at))
+                            .then_some(FactBinding::TakenOver),
+                        }
+                    }
+                };
+                if let Some(binding) = binding {
+                    map.record(&tail, binding, at);
                 }
-                map.record(&tail, FactBinding::Spec(key), at);
                 self.imported
                     .insert((destination.to_owned(), tail), source.clone());
             }
@@ -1551,6 +1598,115 @@ impl ImportScan {
         }
     }
 
+    /// Apply `namespace export ?-clear? ?PATTERN…?` in `namespace`.
+    fn export(&mut self, namespace: &str, patterns: &[TransitionSubject]) {
+        let mut patterns = patterns.iter().map(static_subject).peekable();
+        let entry = self
+            .export_patterns
+            .entry(namespace.to_owned())
+            .or_insert_with(|| Some(Vec::new()));
+        if patterns.peek() == Some(&Some("-clear")) {
+            patterns.next();
+            *entry = Some(Vec::new());
+        }
+        for pattern in patterns {
+            let tail = pattern.and_then(|pattern| {
+                if !tcl_syntax::naming::is_qualified(pattern.as_bytes()) {
+                    return Some(pattern);
+                }
+                import_source(namespace, pattern)
+                    .filter(|(source, _)| source == namespace)
+                    .map(|(_, tail)| tail)
+            });
+            match (tail, entry.as_mut()) {
+                (Some(tail), Some(list)) => list.push(tail.to_owned()),
+                (Some(_), None) => {}
+                (None, _) => *entry = None,
+            }
+        }
+    }
+
+    /// The commands an import from `source` matching `tail_pattern` can
+    /// install: the document's own exported commands there, then the
+    /// exported registry commands the document does not replace.
+    fn importable(
+        &mut self,
+        registry: &CommandRegistry,
+        source: &str,
+        tail_pattern: &str,
+    ) -> Vec<(String, ImportedCommand)> {
+        let registry_commands = self.exported(registry, source, tail_pattern);
+        let exported = self
+            .export_patterns
+            .get(source)
+            .and_then(Option::as_ref)
+            .map_or(&[][..], Vec::as_slice);
+        let mut candidates: Vec<(String, ImportedCommand)> = self
+            .defined
+            .iter()
+            .filter(|(namespace, tail)| {
+                namespace == source
+                    && tcl_syntax::glob::string_match(tail_pattern, tail)
+                    && exported
+                        .iter()
+                        .any(|pattern| tcl_syntax::glob::string_match(pattern, tail))
+            })
+            .map(|(_, tail)| (tail.clone(), ImportedCommand::Document))
+            .collect();
+        candidates.sort_by(|a, b| a.0.cmp(&b.0));
+        candidates.extend(
+            registry_commands
+                .into_iter()
+                .filter(|(tail, _)| !self.defined.contains(&(source.to_owned(), tail.clone())))
+                .map(|(tail, key)| (tail, ImportedCommand::Registry(key))),
+        );
+        candidates
+    }
+
+    /// Apply `namespace delete` of `deleted`: every command in that tree is
+    /// gone, and so is every import of one of them into another namespace.
+    fn delete_namespace(&mut self, map: &mut CommandBindingRealm, deleted: &str, at: u32) {
+        if deleted == "::" {
+            return;
+        }
+        let within = |namespace: &str| {
+            namespace == deleted
+                || namespace
+                    .strip_prefix(deleted)
+                    .is_some_and(|rest| rest.starts_with("::"))
+        };
+        let mut gone: FxHashSet<String> = FxHashSet::default();
+        for (head, facts) in &map.facts {
+            for fact in facts {
+                let qualified = match map.scope_name(fact.scope) {
+                    Some(namespace) => tcl_syntax::naming::qualify(namespace, head),
+                    None => tcl_syntax::naming::normalise_qualified_name(head),
+                };
+                let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(&qualified);
+                if within(namespace) {
+                    gone.insert(qualified);
+                }
+            }
+        }
+        let imported: Vec<((String, String), String)> = self
+            .imported
+            .iter()
+            .filter(|((into, _), from)| within(into) || within(from))
+            .map(|(key, from)| (key.clone(), from.clone()))
+            .collect();
+        for ((into, tail), _) in imported {
+            gone.insert(tcl_syntax::naming::qualify(&into, &tail));
+            self.imported.remove(&(into, tail));
+        }
+        self.defined.retain(|(namespace, _)| !within(namespace));
+        self.export_patterns.retain(|namespace, _| !within(namespace));
+        let mut gone: Vec<String> = gone.into_iter().collect();
+        gone.sort();
+        for qualified in gone {
+            map.record_qualified_slot(&self.namespace_indices, &qualified, FactBinding::Deleted, at);
+        }
+    }
+
     /// The exported, available registry commands in `source` whose tail
     /// matches `tail_pattern`.
     fn exported(
@@ -1587,6 +1743,13 @@ impl ImportScan {
                 .collect()
         })
     }
+}
+
+/// Whether this profile provides a command at `tail` in `namespace`'s own
+/// table, which an unforced import cannot replace.
+fn provides_command(registry: &CommandRegistry, namespace: &str, tail: &str) -> bool {
+    let qualified = tcl_syntax::naming::qualify(namespace, tail);
+    command_is_available(registry, qualified.trim_start_matches(':'))
 }
 
 /// The registry spec for `qualified` when this profile provides it and its

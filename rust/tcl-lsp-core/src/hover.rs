@@ -351,9 +351,27 @@ fn command_declaration_hover_at(
     if let Some(proc_def) = crate::definition::proc_declaration_at(analysis, cursor_offset) {
         return Some(Hover::markdown(proc_hover_text(proc_def)));
     }
+    let namespace = crate::definition::namespace_context_at(
+        &analysis.global_scope,
+        cursor_offset,
+        &analysis.namespace_overrides,
+    );
+    let called_hover = |proc_def: &ProcDef| {
+        let renamed = crate::definition::renamed_procedure_name(
+            analysis,
+            &namespace,
+            word,
+            cursor_offset,
+            proc_def,
+        );
+        Hover::markdown(proc_hover_text_named(
+            proc_def,
+            renamed.as_deref().unwrap_or(&proc_def.qualified_name),
+        ))
+    };
     if let Some(proc_def) = crate::definition::resolved_indirect_head_proc(analysis, cursor_offset)
     {
-        return Some(Hover::markdown(proc_hover_text(proc_def)));
+        return Some(called_hover(proc_def));
     }
     let invocation = crate::definition::invocation_head_at(analysis, cursor_offset)?;
     if let Some(qualified) = invocation.resolved_qualified_name.as_deref()
@@ -370,11 +388,6 @@ fn command_declaration_hover_at(
         }
         return Some(Hover::markdown(format!("**Alias** \u{2192} `{target}`")));
     }
-    let namespace = crate::definition::namespace_context_at(
-        &analysis.global_scope,
-        cursor_offset,
-        &analysis.namespace_overrides,
-    );
     let proc_def = crate::definition::resolve_called_proc(
         analysis,
         source,
@@ -383,7 +396,7 @@ fn command_declaration_hover_at(
         cursor_offset,
         ctx,
     )?;
-    Some(Hover::markdown(proc_hover_text(proc_def)))
+    Some(called_hover(proc_def))
 }
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the
@@ -2682,6 +2695,11 @@ fn braced_var_around(line_text: &str, cursor: usize, config: LexerConfig) -> Opt
 }
 
 fn proc_hover_text(proc_def: &ProcDef) -> String {
+    proc_hover_text_named(proc_def, &proc_def.qualified_name)
+}
+
+/// [`proc_hover_text`] under the command name the call reaches.
+fn proc_hover_text_named(proc_def: &ProcDef, name: &str) -> String {
     let params: Vec<String> = proc_def
         .params
         .iter()
@@ -2694,11 +2712,7 @@ fn proc_hover_text(proc_def: &ProcDef) -> String {
             }
         })
         .collect();
-    let sig = format!(
-        "proc {} {{{}}} {{...}}",
-        proc_def.qualified_name,
-        params.join(" ")
-    );
+    let sig = format!("proc {name} {{{}}} {{...}}", params.join(" "));
     let mut parts = vec![format!("```tcl\n{sig}\n```")];
     if !proc_def.doc.is_empty() {
         // Render `@param` / `@return` /
@@ -4661,6 +4675,39 @@ puts [catch {format %b 4}]
         let after =
             hover(source, 8, 12, &analysis, None).expect("local procedure after alias delete");
         assert!(after.value.contains("proc ::n::format"), "{}", after.value);
+    }
+
+    /// A procedure moved by a qualified `rename` is shown under the name the
+    /// call reaches (#3070).
+    #[test]
+    fn hover_names_the_renamed_procedure_by_its_new_name_issue_3070() {
+        let source = "\
+namespace eval n {}
+proc ::n::format args {return local}
+namespace eval n {puts [format %b 5]}
+rename ::n::format ::n::fmt2
+namespace eval n {puts [catch {format %b 5}]}
+namespace eval n {puts [fmt2 %b 5]}
+puts [n::fmt2 %b 6]
+rename ::n::fmt2 {}
+";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let before = hover(source, 2, 25, &analysis, None).expect("hover before the rename");
+        assert!(
+            before.value.contains("proc ::n::format {args}"),
+            "{}",
+            before.value
+        );
+        for (line, character) in [(5, 25), (6, 9)] {
+            let after = hover(source, line, character, &analysis, None)
+                .expect("hover on the renamed procedure");
+            assert!(
+                after.value.contains("proc ::n::fmt2 {args}"),
+                "{line}:{character}: {}",
+                after.value
+            );
+        }
     }
 
     #[test]
