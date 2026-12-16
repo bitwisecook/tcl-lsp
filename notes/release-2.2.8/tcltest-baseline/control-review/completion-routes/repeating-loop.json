@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T20:05:56Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-16T20:00:19Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-completion-review.s66Blo",
+  "file": "repeating-loop.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "repeating-loop.test",
+        "line0": 1,
+        "col0": 38,
+        "end_line0": 1,
+        "end_col0": 40,
+        "text": "{1",
+        "line1": 2,
+        "col1": 39,
+        "severity": "warning",
+        "code": "W241",
+        "message": "while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+      },
+      {
+        "file": "repeating-loop.test",
+        "line0": 1,
+        "col0": 59,
+        "end_line0": 1,
+        "end_col0": 72,
+        "text": "$neverReached",
+        "line1": 2,
+        "col1": 60,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'neverReached' is read before it is set"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/tmp/chunk02-2959-source-19a036f/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-16T20:05:56Z",
+    "stale": false,
+    "newest_source": "specs/upf.tclspec",
+    "newest_source_mtime": "2026-12-16T20:00:19Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-completion-review.s66Blo",
+  "file": "empty-trap.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 3,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "empty-trap.test",
+        "line0": 1,
+        "col0": 91,
+        "end_line0": 1,
+        "end_col0": 98,
+        "text": "$caught",
+        "line1": 2,
+        "col1": 92,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'caught' is read before it is set"
+      },
+      {
+        "file": "empty-trap.test",
+        "line0": 2,
+        "col0": 0,
+        "end_line0": 2,
+        "end_col0": 192,
+        "text": "::tcltest::test malformed {} -body {try {error fail {} \"\\{\"} trap {} {} {set missing 1} finally {list $missing}} -returnCodes error -match glob -result {can't read \"missing\": no such variable}",
+        "line1": 3,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (192 characters)"
+      },
+      {
+        "file": "empty-trap.test",
+        "line0": 2,
+        "col0": 102,
+        "end_line0": 2,
+        "end_col0": 110,
+        "text": "$missing",
+        "line1": 3,
+        "col1": 103,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}

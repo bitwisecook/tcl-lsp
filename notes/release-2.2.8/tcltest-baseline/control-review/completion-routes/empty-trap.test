@@ -1,0 +1,4 @@
+package require tcltest
+::tcltest::test catches {} -body {try {error fail} trap {} {} {set caught 1} finally {list $caught}} -result 1
+::tcltest::test malformed {} -body {try {error fail {} "\{"} trap {} {} {set missing 1} finally {list $missing}} -returnCodes error -match glob -result {can't read "missing": no such variable}
+::tcltest::cleanupTests

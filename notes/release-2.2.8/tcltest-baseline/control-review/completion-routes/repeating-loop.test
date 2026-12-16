@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test never {} -body {while {1} {continue}; list $neverReached}
