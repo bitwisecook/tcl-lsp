@@ -525,10 +525,41 @@ fn read_path_writes(
         || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
         || (facts.kill.is_none()
             && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
-        || (read.version == 0
+        || (unseen_may_supply_entry(fu, frame, facts, read)
             && frame
                 .unseen
                 .ran_before_must(&fu.ssa, read.block, read.index))
+}
+
+/// Code that runs after a merge can supply its missing entry binding. A
+/// local unbind or opaque definition is still a possible missing origin.
+fn unseen_may_supply_entry(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    facts: NameFacts,
+    read: &Read<'_>,
+) -> bool {
+    if read.version == 0 {
+        return true;
+    }
+    if facts.kill.is_some() {
+        return false;
+    }
+    let Some(symbol) = fu.ssa.var_symbol(read.name) else {
+        return false;
+    };
+    let origin = fu.ssa.binding_version(symbol, read.version);
+    origin == 0
+        || (frame
+            .supp
+            .phi_def
+            .contains_key(&(read.name.to_owned(), origin))
+            && !frame.supp.killed.iter().any(|(name, _)| name == read.name)
+            && !frame
+                .supp
+                .may_defs
+                .keys()
+                .any(|(name, _)| name == read.name))
 }
 
 /// W213's verdict on a destroying read: definite on an unbound place, "may

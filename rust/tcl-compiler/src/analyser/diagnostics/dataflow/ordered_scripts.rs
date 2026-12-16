@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Source-mapped W210 reads in a registry-selected caller-frame script sequence.
+//! Source-mapped W210 reads in ordered words and registry-selected scripts.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{SourceMap, Span, word_parts};
@@ -299,21 +299,27 @@ impl Reads<'_> {
         let config = self.analyser.lexer_config();
         for seg in segment_commands_with_offset_and_config(text, base, config) {
             let tokens = CommandTokens::from_segmented(self.map, config, &seg);
-            self.command(&tokens.word_exprs, flow, depth);
+            self.command(&tokens.word_exprs, 0, flow, depth);
             if flow.normal.is_none() {
                 break;
             }
         }
     }
 
-    fn expression(&mut self, word: &WordExpr, flow: &mut Flow, depth: u32) -> Option<bool> {
+    fn expression(
+        &mut self,
+        word: &WordExpr,
+        origin: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<bool> {
         use crate::tcl_expr_eval::{ConditionReading, FoldPolicy, constant_condition};
         use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
 
         let WordExpr::BracedLiteral { text, source } = word else {
             return None;
         };
-        let base = source.span.start() + 1;
+        let base = origin + source.span.start() + 1;
         let expr = crate::parse_expr_for_profile(text, self.registry.profile());
         let policy = FoldPolicy::from_registry(self.registry);
         let config = self.analyser.lexer_config();
@@ -390,12 +396,12 @@ impl Reads<'_> {
         constant_condition(&expr, policy)
     }
 
-    fn command(&mut self, words: &[WordExpr], flow: &mut Flow, depth: u32) {
-        self.words(words, 0, flow, depth);
+    fn command(&mut self, words: &[WordExpr], base: u32, flow: &mut Flow, depth: u32) {
+        self.words(words, base, flow, depth);
         let Some((head, args)) = words.split_first() else {
             return;
         };
-        let Some(lookup) = resolved_head(self.analyser, head, 0) else {
+        let Some(lookup) = resolved_head(self.analyser, head, base) else {
             self.join(&mut flow.stopped, flow.normal.clone());
             return;
         };
@@ -409,14 +415,15 @@ impl Reads<'_> {
             self.join(&mut flow.stopped, flow.normal.clone());
             return;
         };
-        self.clauses(&call, args, flow, depth);
-        self.effects(&call, args, flow);
+        self.clauses(&call, args, base, flow, depth);
+        self.effects(&call, args, base, flow);
     }
 
     fn clauses(
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
         args: &[WordExpr],
+        base: u32,
         flow: &mut Flow,
         depth: u32,
     ) {
@@ -430,7 +437,7 @@ impl Reads<'_> {
                 .and_then(|effect| effect.current_frame_script_start(&args_ref, self.registry))
                 && let Some([word]) = args.get(start..)
             {
-                self.script_word(word, 0, flow, depth);
+                self.script_word(word, base, flow, depth);
             }
             let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
             for index in crate::ir_helpers::in_frame_expression_arg_indices(
@@ -439,7 +446,7 @@ impl Reads<'_> {
                 &surface,
             ) {
                 if let Some(word) = args.get(index) {
-                    self.expression(word, flow, depth);
+                    self.expression(word, base, flow, depth);
                 }
             }
             return;
@@ -451,7 +458,7 @@ impl Reads<'_> {
             let expression = clause
                 .operand(ArgRole::Expr)
                 .and_then(|index| args.get(index));
-            let condition = expression.and_then(|word| self.expression(word, flow, depth));
+            let condition = expression.and_then(|word| self.expression(word, base, flow, depth));
             let Some(word) = clause
                 .operand(ArgRole::Body)
                 .and_then(|index| args.get(index))
@@ -473,11 +480,11 @@ impl Reads<'_> {
             if clause.timing == ClauseTiming::PerIteration {
                 self.bind_loop_names(call, &mut body);
             }
-            self.script_word(word, 0, &mut body, depth);
+            self.script_word(word, base, &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration
                 && let Some(next) = loop_next
             {
-                self.script_word(next, 0, &mut body, depth);
+                self.script_word(next, base, &mut body, depth);
             }
             match clause.timing {
                 ClauseTiming::Protected => {
@@ -529,7 +536,13 @@ impl Reads<'_> {
         }
     }
 
-    fn effects(&mut self, call: &ResolvedInvocation<'_, '_>, args: &[WordExpr], flow: &mut Flow) {
+    fn effects(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        base: u32,
+        flow: &mut Flow,
+    ) {
         let writes = self.registry.variable_write_projection(call.words);
         let reads = self.registry.variable_read_projection(call.words);
         let traits = call.semantics.traits;
@@ -551,7 +564,10 @@ impl Reads<'_> {
         {
             let span = (0..args.len())
                 .find(|&index| call.words.arguments().literal_at(index) == Some(name))
-                .map(|index| args[index].source().span);
+                .map(|index| {
+                    let span = args[index].source().span;
+                    Span::new(base + span.start(), base + span.end())
+                });
             if let Some(span) = span {
                 self.read(flow, name, span);
             }
@@ -646,6 +662,77 @@ fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
         .collect()
 }
 
+enum Projection {
+    Phases(OrderedCallerScripts),
+    Invocation,
+}
+
+fn projection(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    statement: &Statement,
+    head: &WordExpr,
+    args: &[WordExpr],
+    base: u32,
+) -> Option<Projection> {
+    use tcl_registry::hooks::LoweringHookId;
+
+    let lookup = resolved_head(analyser, head, base)?;
+    let spec = registry.get(&lookup)?;
+    let eager_scripts = args.iter().any(WordExpr::may_substitute_command);
+    if let Some(select) = spec.ordered_caller_scripts {
+        // A lexical verdict cannot account for command table effects
+        // during the host's own substitutions.
+        if eager_scripts {
+            return None;
+        }
+        let values = arguments(args);
+        return select(InvocationArguments::structured(&values)).map(Projection::Phases);
+    }
+    if matches!(statement, Statement::Barrier { .. })
+        && spec.lowering_hook == Some(LoweringHookId::While)
+    {
+        return Some(Projection::Invocation);
+    }
+    if !eager_scripts || !matches!(statement, Statement::Call { .. }) {
+        return None;
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+    if embedded.opaque {
+        return None;
+    }
+    let mut has_ordered_write = false;
+    for words in embedded.all_commands() {
+        let (head, args) = words.split_first()?;
+        let head = head.literal()?;
+        let lookup = analyser
+            .head_identities
+            .resolve(head, statement.span().start() + base);
+        let values: Vec<_> = args
+            .iter()
+            .map(crate::ir_helpers::CommandWord::invocation_word)
+            .collect();
+        let words =
+            InvocationWords::structured(InvocationWord::Literal(lookup.spec_name()), &values);
+        let call = registry
+            .resolve_structured_invocation(words, registry.own_surface_query())
+            .resolved()?;
+        let writes_frame = registry
+            .frame_effect(call.canonical_command)
+            .is_some_and(|effect| {
+                let args: Vec<_> = values
+                    .iter()
+                    .map(|word| word.literal().unwrap_or_default())
+                    .collect();
+                effect.current_frame_script_start(&args, registry).is_some()
+            });
+        has_ordered_write |= writes_frame
+            || call.semantics.value.writes_value_word()
+            || call.semantics.traits.contains(Traits::READS_BEFORE_WRITE);
+    }
+    has_ordered_write.then_some(Projection::Invocation)
+}
+
 pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
@@ -682,28 +769,26 @@ pub(super) fn collect(
             let Some((head, args)) = tokens.word_exprs.split_first() else {
                 continue;
             };
-            // A lexical verdict cannot account for command table effects
-            // during the host's own substitutions.
-            if args.iter().any(WordExpr::may_substitute_command) {
-                continue;
-            }
-            let Some(lookup) = resolved_head(analyser, head, base) else {
-                continue;
-            };
-            let Some(select) = registry
-                .get(&lookup)
-                .and_then(|spec| spec.ordered_caller_scripts)
+            let Some(projection) = projection(analyser, registry, statement, head, args, base)
             else {
-                continue;
-            };
-            let values = arguments(args);
-            let Some(phases) = select(InvocationArguments::structured(&values)) else {
                 continue;
             };
             let Ok(index) = i32::try_from(index) else {
                 continue;
             };
-            let entry = |name: &str| analyser.script_entry_existence(fu, frame, block, index, name);
+            // Synthetic word effects describe what the whole host may do.
+            // Its first argument still sees the state from before those effects.
+            let entry_index = usize::try_from(index).expect("a statement index is nonnegative");
+            let prelude = cfg_block.statements[..entry_index]
+                .iter()
+                .rev()
+                .take_while(|stmt| {
+                    stmt.synthetic_marker().is_some() && stmt.span() == statement.span()
+                })
+                .count();
+            let before = index - i32::try_from(prelude).expect("the prelude precedes the host");
+            let entry =
+                |name: &str| analyser.script_entry_existence(fu, frame, block, before, name);
             let mut reads = Reads {
                 analyser,
                 registry,
@@ -711,7 +796,11 @@ pub(super) fn collect(
                 entry: &entry,
                 first,
             };
-            reads.phases(args, base, phases, &mut Flow::continuing(Facts::default()));
+            let mut flow = Flow::continuing(Facts::default());
+            match projection {
+                Projection::Phases(phases) => reads.phases(args, base, phases, &mut flow),
+                Projection::Invocation => reads.command(&tokens.word_exprs, base, &mut flow, 0),
+            }
             projected.insert((block, index));
         }
     }
