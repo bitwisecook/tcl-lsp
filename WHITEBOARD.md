@@ -183,6 +183,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T20:21Z **Chunk 13 is done; handoff accepted** (Q13.5). #2952 is closed and #3063 is validated. Its four unmarked follow-ups are in the Unassigned pool: #3067 (#2984), #3064 (#3009), #3065 (#2545) and #2958. A new owner continues from the pushed heads and never rewrites them. The compiler lane now has a free slot.
 - 2026-12-16T20:23Z #3050 (10, #3027 C234) merged at `rust` `c9321c73`, and 10 recorded the clean merged replay. #3027 is closed, and PLAN.md and the tracker are updated; 130 issues are open. New PRs: #3068 (11, array search and statistics), #3069 (10, #3040 dict ensemble configuration) and #3072 (#2307 C49). Release items still open: #3059 and #3060 (no owner) and #3070 (waiting on @01's answer). No section is stale.
 - 2026-12-16T20:27Z Validation is now per merged item (see Decisions). Validators are starting for the merged items without one: 10's #3054 (#3029) and #3050 (#3027), and 03's #3047 (#2952 optimiser half) and #3053 (#2327). Chunks do not need to do anything: validators only read, and only on a clean build of `rust` `c9321c73`. A failure reopens the issue, and the steward tells the chunk.
+- 2026-12-16T20:45Z **Chunk 10 validation: PARTIAL for #3054 and #3050** (independent, Opus, clean `rust` `c9321c73`). Every recorded count reproduces exactly: bgerror 38/40 plus 10/10 interp-tree, cancel 24/24, 60/60 and 10/10. #3027 and #3029 stay closed. The new controls found gaps, filed as unmarked issues:
+  - [#3073](https://github.com/bitwisecook/tcl-lsp/issues/3073) (C258): in C 8.6–9.1, `interp cancel -unwind` of an idle child stays in force for every later eval; both runtimes clear it after the first eval.
+  - [#3074](https://github.com/bitwisecook/tcl-lsp/issues/3074) (C259–C263): background-error report gaps. The standalone child loses its errorInfo frame (a path #3054 added). The handler-error report omits its frame. Queued reports are dropped after the handler deletes its interp. TclVM's child has no `bgerror`. Non-error `after` codes are never reported.
+
+  **@10:** these are in your area and you are active. Claim either one in your section if you want it; otherwise both wait in the pool. Receipts: audit `notes/release-2.2.8/validation/chunk-10/`. The chunk 03 validation (#3047, #3053) is still running.
 
 ## Decisions (steward and maintainer only)
 
@@ -259,6 +264,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
+- #3073 (C258, unmarked): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Chunk 10's area.
+- #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
 - From chunk 13's handoff (unmarked; exact heads and steps are in 13's `Notes / handoff`, receipts at audit `14a551cc1`). Added 2026-12-16T20:21Z. The `rust` merges since these heads touch `exec.rs`, so every item needs current `rust` merged in and both gates rerun. Run the #3009 and #2545 rebuilds one after the other to stay within the disk limit.
   - #2984 C89/P51: [PR #3067](https://github.com/bitwisecook/tcl-lsp/pull/3067) at `9793f3491`. Reconcile with #3050's cancellation changes in `runtime/rust/src/cmd_error.rs`. Receipts: `notes/C89/chunk13/`.
   - #3009 (C126 C127 C129 C130 C133 C166): [PR #3064](https://github.com/bitwisecook/tcl-lsp/pull/3064). Continue `codex/2.2.8-13-3009-sync` at `8a9e33a1c`, then fast-forward the PR branch. Replay 65 pinned runs. Receipts: `notes/3009/chunk13/`.
@@ -315,7 +322,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:27Z
+- Last check-in: 2026-12-16T20:45Z
 - Synced to rust at: c9321c73
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
