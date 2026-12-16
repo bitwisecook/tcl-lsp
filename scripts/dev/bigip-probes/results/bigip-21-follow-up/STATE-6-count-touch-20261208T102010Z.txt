@@ -1,0 +1,78 @@
+# STATE-6-count-touch: STATE-6 table keys count forms and idle refresh
+# transcript started 2026-12-08T10:20:10.848Z on client host dev
+# driver: s6_count.py 
+
+======== inventory (2026-12-08T10:20:10.848Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:20:12.896Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+
+======== setup (2026-12-08T10:20:15.616Z) ========
+absent before create: ltm rule __tcl_lsp_probe_fu21_s6c_rule (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s6c_rule.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s6c_rule.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s6c_rule.conf
+  01070151:3: Rule [/Common/__tcl_lsp_probe_fu21_s6c_rule] error: /Common/__tcl_lsp_probe_fu21_s6c_rule:18: error: ["mismatch option:-count"][table keys -subtable $st -notouch -count]
+  /Common/__tcl_lsp_probe_fu21_s6c_rule:19: error: ["mismatch option:-notouch"][table keys -subtable $st -count -notouch]
+  /Common/__tcl_lsp_probe_fu21_s6c_rule:25: error: ["mismatch option:-count"][table keys -subtable $st -notouch -count]
+  
+  Unexpected Error: Loading configuration process failed.
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s6c_rule: REJECTED (merge rc=0)
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:20:18.689Z) ========
+
+======== absence proof (2026-12-08T10:20:18.689Z) ========
+
+======== restored state (2026-12-08T10:20:18.689Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:20:21.301Z

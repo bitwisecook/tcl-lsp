@@ -1,0 +1,11 @@
+ltm pool /Common/checkout-backend {
+    members {
+        /Common/192.0.2.20:8443 {
+            address 192.0.2.20
+        }
+    }
+}
+ltm virtual /Common/checkout {
+    destination /Common/192.0.2.10:443
+    pool /Common/checkout-backend
+}

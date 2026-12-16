@@ -50,7 +50,80 @@ f5 extract device.ucs > device.scf
 
 `fetch` defaults to caching under `$XDG_CACHE_HOME/f5/<host>/<UTC-timestamp>/`
 with a `latest` symlink alongside.  `--output -` streams the SCF to stdout.
-`--format ucs|both` keeps the UCS bytes too.
+`--format ucs|both` keeps the UCS bytes too. With `--transport auto`, an
+initial REST connection failure can fall back to SSH when no request
+bytes were sent, including a connect-phase timeout. REST archive
+creation is disabled pending qualification of acknowledgement and cleanup.
+An incomplete UCS transfer is reported as a fetch error.
+
+### Preview a BIG-IP estate deployment
+
+Run `f5-query estate-plan path/to/estate.json`. The output orders the
+changes from backend pools and listeners to DNS publication and reports
+objects blocked by incomplete observations or unverified ownership. The
+command works offline. The estate library provides an encrypted local
+journal for coordinator recovery on Unix.
+Rust integrations can execute fixture-backed plans with
+`estate::VirtualTransaction`. The journal tracks compensation and reports
+objects still pending rollback.
+[Virtual transaction and recovery](../../design/f5/bigip-estate-operations.md#apply-roll-forward-and-roll-back)
+
+The managed Rust API also previews adding, removing or replacing a
+virtual server's iRule attachments. It saves their original order in the
+plan so a compensating replacement can restore it. Lookup of native operation
+evidence uses the target build and management interface. An operation
+observed on another build does not qualify a write.
+[Managed mutation planning](../../design/f5/bigip-managed-adapter.md#planning-object-and-relationship-mutations)
+
+Use `--archive WRITER=FORMAT:PATH` to supply historical state from an
+SCF, UCS or recognised QKView configuration archive. Bind each file to its
+writer in the manifest.
+[Archive preview](../../design/f5/bigip-estate-operations.md#preview-from-read-only-archives)
+
+[Estate plan example](../../design/f5/examples/checkout-estate.json) ·
+[Journal requirements](../../design/f5/bigip-estate-operations.md#journal-operation-and-recovery)
+
+### Preview an application rollout
+
+Run `f5-query application-plan path/to/release.json` to preview a blue/green
+or canary rollout. The output shows the traffic weights before and after
+each stage and the estate dependencies. Pool members and virtual
+destinations accept IPv4 and IPv6, with optional route domains, ports and
+qualified folders. The command operates on the local manifest and needs
+no appliance connection.
+[Application rollout example](../../design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
+
+### Inspect an SCF graph from Python
+
+Install the `f5orchestrator` binding with maturin. Use `Graph.from_scf`
+to inspect virtual destinations and linked pools. IP hosts are Python
+`ipaddress` values. `FixtureRollout` rehearses a single blue/green
+promotion and rollback in memory.
+[Python usage](../../../rust/tcl-bigip-python/README.md)
+
+### Observe iRule performance
+
+Use `f5-query profile timing /Common/example --host bigip.example.net` to
+read event counters. Use `profile replay --file` with a virtual, rule and
+event to inspect a completed capture. The desktop VS Code command
+**Open BIG-IP Profiler** displays these observations using `f5-query`
+on PATH. Select an event occurrence in **Open trace** to step through
+nested frame entries, exits and recorded opcodes in replay order. **Read connections** shows each BIG-IP leg with its directional
+packet and byte counters. [Profiler usage](../../design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
+
+To see handler-line counts and branch shares, choose **Replay with
+deployed bytecode** in the editor or pass `--bytecode` with `profile replay
+--file`. Pair a saved capture with its matching deployed-handler bytecode
+record. [Offline instruction attribution](../../design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
+
+Use **Open bytecode** to disassemble a captured handler without a trace.
+Select an opcode in the listing to jump to the mapped Tcl command range.
+Select Tcl text to highlight the corresponding opcodes, including ranges
+tracked through edits. Edited or lost ranges are marked in the listing.
+Open **Control-flow graph** on a replay for a Tcl-style listing with clickable
+jump targets and percentages on the branch arrows.
+The CLI equivalent is `f5-query profile disassemble HANDLER.jsonl`.
+[Disassembly and source navigation](../../design/f5/bigip-irule-profiler-v1.md#disassemble-bytecode-and-navigate-to-source)
 
 ### Analyse
 

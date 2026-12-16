@@ -1,0 +1,42 @@
+# /var/log/audit lines on 2026-12-07 (appliance local time) whose cmd_data is a save
+Dec  7 13:02:23 bigip.bitwisecook.org notice tmsh[30326]: 01420002:5: AUDIT - pid=30326 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:02:36 bigip.bitwisecook.org notice tmsh[30421]: 01420002:5: AUDIT - pid=30421 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:02:39 bigip.bitwisecook.org notice tmsh[30499]: 01420002:5: AUDIT - pid=30499 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:02:42 bigip.bitwisecook.org notice tmsh[30631]: 01420002:5: AUDIT - pid=30631 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:03:04 bigip.bitwisecook.org notice tmsh[31347]: 01420002:5: AUDIT - pid=31347 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:03:06 bigip.bitwisecook.org notice tmsh[31526]: 01420002:5: AUDIT - pid=31526 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:03:24 bigip.bitwisecook.org notice tmsh[32373]: 01420002:5: AUDIT - pid=32373 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:03:27 bigip.bitwisecook.org notice tmsh[32506]: 01420002:5: AUDIT - pid=32506 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:03:30 bigip.bitwisecook.org notice tmsh[32650]: 01420002:5: AUDIT - pid=32650 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:03:33 bigip.bitwisecook.org notice tmsh[368]: 01420002:5: AUDIT - pid=368 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:04:23 bigip.bitwisecook.org notice tmsh[2389]: 01420002:5: AUDIT - pid=2389 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:04:26 bigip.bitwisecook.org notice tmsh[2481]: 01420002:5: AUDIT - pid=2481 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:04:29 bigip.bitwisecook.org notice tmsh[2583]: 01420002:5: AUDIT - pid=2583 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:04:32 bigip.bitwisecook.org notice tmsh[2730]: 01420002:5: AUDIT - pid=2730 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:04:35 bigip.bitwisecook.org notice tmsh[2834]: 01420002:5: AUDIT - pid=2834 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save / sys config partitions all
+Dec  7 13:50:06 bigip.bitwisecook.org notice tmsh[29456]: 01420002:5: AUDIT - pid=29456 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 13:54:18 bigip.bitwisecook.org notice tmsh[1787]: 01420002:5: AUDIT - pid=1787 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 13:55:51 bigip.bitwisecook.org notice tmsh[5462]: 01420002:5: AUDIT - pid=5462 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 13:56:23 bigip.bitwisecook.org notice tmsh[6947]: 01420002:5: AUDIT - pid=6947 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 13:56:58 bigip.bitwisecook.org notice tmsh[7084]: 01420002:5: AUDIT - pid=7084 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 14:05:23 bigip.bitwisecook.org notice tmsh[12566]: 01420002:5: AUDIT - pid=12566 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 14:43:22 bigip.bitwisecook.org notice tmsh[20376]: 01420002:5: AUDIT - pid=20376 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 14:46:56 bigip.bitwisecook.org notice tmsh[26524]: 01420002:5: AUDIT - pid=26524 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 14:47:21 bigip.bitwisecook.org notice tmsh[27346]: 01420002:5: AUDIT - pid=27346 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config gtm-only partitions all
+Dec  7 15:28:08 bigip.bitwisecook.org notice tmsh[15724]: 01420002:5: AUDIT - pid=15724 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys config file bnc8_scf no-passphrase
+
+# saved configuration residue, checked 2026-12-08T10:42:34Z
+-rw-r-----. 1 root root 1658630 2026-12-07 13:04:35.254603971 -0800 /config/bigip.conf
+-rw-r-----. 1 root root     161 2026-12-07 14:47:21.067603971 -0800 /config/bigip_gtm.conf
+top-level objects in /config/bigip.conf whose name matches bnc[0-9]: 473
+      1 ltm data-group external 
+      2 ltm data-group internal 
+      5 ltm pool 
+      1 ltm profile one-connect 
+     34 ltm rule 
+      4 ltm virtual 
+    425 set rc 
+      1 sys file data-group 
+objects in /config/bigip_gtm.conf matching bnc[0-9]: 0
+running configuration objects matching bnc[0-9] (ltm): 0
+saved configuration lines naming this run's __tcl_lsp_probe_fu21_ objects: 0

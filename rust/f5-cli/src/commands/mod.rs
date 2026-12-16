@@ -20,12 +20,14 @@
 //!
 //! The handlers here need only file I/O plus the `tcl-bigip` parser.
 
+pub mod application_plan;
 pub mod cleanup;
 pub mod convert;
 pub mod diff;
 pub mod emit;
 pub mod enrich_pcapng;
 pub mod enrich_wireshark;
+pub mod estate_plan;
 pub mod explain;
 pub mod explain_flow;
 pub mod extract;
@@ -35,6 +37,7 @@ pub mod grep;
 pub mod irule;
 pub mod merge;
 pub mod pcap_remap;
+pub mod profile;
 pub mod pull;
 pub mod push;
 pub mod query;

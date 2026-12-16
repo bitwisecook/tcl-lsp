@@ -1,0 +1,1178 @@
+# RE-3-equality: RE-3 equality tier
+# transcript started 2026-12-08T10:07:39.969Z on client host dev
+# driver: expr_probe.py re3
+
+======== inventory (2026-12-08T10:07:39.969Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:07:41.990Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+
+======== setup: rules (each loaded alone; RULE_INIT runs unattached) (2026-12-08T10:07:44.755Z) ========
+-- case m_eqw_a0: expr {{a} matches {a} equals 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eqw_a0 lines matching 'FU21\\|R3E\\|m_eqw_a0\\||__tcl_lsp_probe_fu21_r3e_m_eqw_a0' since line 15071 (2026-12-08T10:07:50.380Z) ========
+  Dec  8 02:07:30 bigip.bitwisecook.org err tmsh[30336]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eqw_a0) was not found.
+  Dec  8 02:07:31 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a0 <RULE_INIT>: FU21|R3E|m_eqw_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a0 <RULE_INIT>: FU21|R3E|m_eqw_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:31 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a0 <RULE_INIT>: FU21|R3E|m_eqw_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:31 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a0 <RULE_INIT>: FU21|R3E|m_eqw_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eqw_a1: expr {({a} matches {a}) equals 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eqw_a1 lines matching 'FU21\\|R3E\\|m_eqw_a1\\||__tcl_lsp_probe_fu21_r3e_m_eqw_a1' since line 15077 (2026-12-08T10:07:55.900Z) ========
+  Dec  8 02:07:35 bigip.bitwisecook.org err tmsh[30472]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eqw_a1) was not found.
+  Dec  8 02:07:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a1 <RULE_INIT>: FU21|R3E|m_eqw_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:37 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a1 <RULE_INIT>: FU21|R3E|m_eqw_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a1 <RULE_INIT>: FU21|R3E|m_eqw_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:37 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a1 <RULE_INIT>: FU21|R3E|m_eqw_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eqw_a2: expr {{a} matches ({a} equals 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eqw_a2 lines matching 'FU21\\|R3E\\|m_eqw_a2\\||__tcl_lsp_probe_fu21_r3e_m_eqw_a2' since line 15083 (2026-12-08T10:08:01.506Z) ========
+  Dec  8 02:07:41 bigip.bitwisecook.org err tmsh[30611]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eqw_a2) was not found.
+  Dec  8 02:07:43 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a2 <RULE_INIT>: FU21|R3E|m_eqw_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:43 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a2 <RULE_INIT>: FU21|R3E|m_eqw_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a2 <RULE_INIT>: FU21|R3E|m_eqw_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:43 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a2 <RULE_INIT>: FU21|R3E|m_eqw_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eqw_b0: expr {1 equals {a} matches {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eqw_b0 lines matching 'FU21\\|R3E\\|m_eqw_b0\\||__tcl_lsp_probe_fu21_r3e_m_eqw_b0' since line 15089 (2026-12-08T10:08:07.112Z) ========
+  Dec  8 02:07:46 bigip.bitwisecook.org err tmsh[30753]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eqw_b0) was not found.
+  Dec  8 02:07:48 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b0 <RULE_INIT>: FU21|R3E|m_eqw_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b0 <RULE_INIT>: FU21|R3E|m_eqw_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:48 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b0 <RULE_INIT>: FU21|R3E|m_eqw_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:48 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b0 <RULE_INIT>: FU21|R3E|m_eqw_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eqw_b1: expr {(1 equals {a}) matches {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eqw_b1 lines matching 'FU21\\|R3E\\|m_eqw_b1\\||__tcl_lsp_probe_fu21_r3e_m_eqw_b1' since line 15095 (2026-12-08T10:08:12.659Z) ========
+  Dec  8 02:07:52 bigip.bitwisecook.org err tmsh[30889]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eqw_b1) was not found.
+  Dec  8 02:07:54 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b1 <RULE_INIT>: FU21|R3E|m_eqw_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:54 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b1 <RULE_INIT>: FU21|R3E|m_eqw_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:54 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b1 <RULE_INIT>: FU21|R3E|m_eqw_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:54 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b1 <RULE_INIT>: FU21|R3E|m_eqw_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eqw_b2: expr {1 equals ({a} matches {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eqw_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eqw_b2 lines matching 'FU21\\|R3E\\|m_eqw_b2\\||__tcl_lsp_probe_fu21_r3e_m_eqw_b2' since line 15101 (2026-12-08T10:08:18.380Z) ========
+  Dec  8 02:07:58 bigip.bitwisecook.org err tmsh[31023]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eqw_b2) was not found.
+  Dec  8 02:07:59 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b2 <RULE_INIT>: FU21|R3E|m_eqw_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:59 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b2 <RULE_INIT>: FU21|R3E|m_eqw_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:59 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b2 <RULE_INIT>: FU21|R3E|m_eqw_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:07:59 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b2 <RULE_INIT>: FU21|R3E|m_eqw_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eq_a0: expr {{a} matches {a} eq 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eq_a0 lines matching 'FU21\\|R3E\\|m_eq_a0\\||__tcl_lsp_probe_fu21_r3e_m_eq_a0' since line 15107 (2026-12-08T10:08:24.062Z) ========
+  Dec  8 02:08:03 bigip.bitwisecook.org err tmsh[31166]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eq_a0) was not found.
+  Dec  8 02:08:05 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a0 <RULE_INIT>: FU21|R3E|m_eq_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:05 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a0 <RULE_INIT>: FU21|R3E|m_eq_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:05 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a0 <RULE_INIT>: FU21|R3E|m_eq_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:05 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a0 <RULE_INIT>: FU21|R3E|m_eq_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eq_a1: expr {({a} matches {a}) eq 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eq_a1 lines matching 'FU21\\|R3E\\|m_eq_a1\\||__tcl_lsp_probe_fu21_r3e_m_eq_a1' since line 15113 (2026-12-08T10:08:29.611Z) ========
+  Dec  8 02:08:09 bigip.bitwisecook.org err tmsh[31301]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eq_a1) was not found.
+  Dec  8 02:08:11 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a1 <RULE_INIT>: FU21|R3E|m_eq_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:11 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a1 <RULE_INIT>: FU21|R3E|m_eq_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:11 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a1 <RULE_INIT>: FU21|R3E|m_eq_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:11 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a1 <RULE_INIT>: FU21|R3E|m_eq_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eq_a2: expr {{a} matches ({a} eq 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eq_a2 lines matching 'FU21\\|R3E\\|m_eq_a2\\||__tcl_lsp_probe_fu21_r3e_m_eq_a2' since line 15119 (2026-12-08T10:08:35.149Z) ========
+  Dec  8 02:08:14 bigip.bitwisecook.org err tmsh[31436]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eq_a2) was not found.
+  Dec  8 02:08:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a2 <RULE_INIT>: FU21|R3E|m_eq_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:16 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a2 <RULE_INIT>: FU21|R3E|m_eq_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:16 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a2 <RULE_INIT>: FU21|R3E|m_eq_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:16 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a2 <RULE_INIT>: FU21|R3E|m_eq_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eq_b0: expr {1 eq {a} matches {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eq_b0 lines matching 'FU21\\|R3E\\|m_eq_b0\\||__tcl_lsp_probe_fu21_r3e_m_eq_b0' since line 15125 (2026-12-08T10:08:40.764Z) ========
+  Dec  8 02:08:20 bigip.bitwisecook.org err tmsh[31572]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eq_b0) was not found.
+  Dec  8 02:08:22 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b0 <RULE_INIT>: FU21|R3E|m_eq_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:22 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b0 <RULE_INIT>: FU21|R3E|m_eq_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:22 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b0 <RULE_INIT>: FU21|R3E|m_eq_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:22 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b0 <RULE_INIT>: FU21|R3E|m_eq_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eq_b1: expr {(1 eq {a}) matches {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eq_b1 lines matching 'FU21\\|R3E\\|m_eq_b1\\||__tcl_lsp_probe_fu21_r3e_m_eq_b1' since line 15131 (2026-12-08T10:08:46.528Z) ========
+  Dec  8 02:08:26 bigip.bitwisecook.org err tmsh[31706]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eq_b1) was not found.
+  Dec  8 02:08:28 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b1 <RULE_INIT>: FU21|R3E|m_eq_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:28 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b1 <RULE_INIT>: FU21|R3E|m_eq_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:28 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b1 <RULE_INIT>: FU21|R3E|m_eq_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:28 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b1 <RULE_INIT>: FU21|R3E|m_eq_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_eq_b2: expr {1 eq ({a} matches {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_eq_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_eq_b2 lines matching 'FU21\\|R3E\\|m_eq_b2\\||__tcl_lsp_probe_fu21_r3e_m_eq_b2' since line 15137 (2026-12-08T10:08:52.165Z) ========
+  Dec  8 02:08:31 bigip.bitwisecook.org err tmsh[31841]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_eq_b2) was not found.
+  Dec  8 02:08:33 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b2 <RULE_INIT>: FU21|R3E|m_eq_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:33 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b2 <RULE_INIT>: FU21|R3E|m_eq_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:33 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b2 <RULE_INIT>: FU21|R3E|m_eq_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:33 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b2 <RULE_INIT>: FU21|R3E|m_eq_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_ee_a0: expr {{a} matches {a} == 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_ee_a0 lines matching 'FU21\\|R3E\\|m_ee_a0\\||__tcl_lsp_probe_fu21_r3e_m_ee_a0' since line 15143 (2026-12-08T10:08:57.831Z) ========
+  Dec  8 02:08:37 bigip.bitwisecook.org err tmsh[31975]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_ee_a0) was not found.
+  Dec  8 02:08:39 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a0 <RULE_INIT>: FU21|R3E|m_ee_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:39 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a0 <RULE_INIT>: FU21|R3E|m_ee_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:39 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a0 <RULE_INIT>: FU21|R3E|m_ee_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a0 <RULE_INIT>: FU21|R3E|m_ee_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_ee_a1: expr {({a} matches {a}) == 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_ee_a1 lines matching 'FU21\\|R3E\\|m_ee_a1\\||__tcl_lsp_probe_fu21_r3e_m_ee_a1' since line 15149 (2026-12-08T10:09:03.545Z) ========
+  Dec  8 02:08:43 bigip.bitwisecook.org err tmsh[32112]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_ee_a1) was not found.
+  Dec  8 02:08:45 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a1 <RULE_INIT>: FU21|R3E|m_ee_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:45 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a1 <RULE_INIT>: FU21|R3E|m_ee_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:45 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a1 <RULE_INIT>: FU21|R3E|m_ee_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:45 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a1 <RULE_INIT>: FU21|R3E|m_ee_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_ee_a2: expr {{a} matches ({a} == 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_ee_a2 lines matching 'FU21\\|R3E\\|m_ee_a2\\||__tcl_lsp_probe_fu21_r3e_m_ee_a2' since line 15155 (2026-12-08T10:09:09.236Z) ========
+  Dec  8 02:08:48 bigip.bitwisecook.org err tmsh[32249]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_ee_a2) was not found.
+  Dec  8 02:08:50 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a2 <RULE_INIT>: FU21|R3E|m_ee_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:50 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a2 <RULE_INIT>: FU21|R3E|m_ee_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:50 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a2 <RULE_INIT>: FU21|R3E|m_ee_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:50 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a2 <RULE_INIT>: FU21|R3E|m_ee_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_ee_b0: expr {1 == {a} matches {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_ee_b0 lines matching 'FU21\\|R3E\\|m_ee_b0\\||__tcl_lsp_probe_fu21_r3e_m_ee_b0' since line 15161 (2026-12-08T10:09:14.908Z) ========
+  Dec  8 02:08:54 bigip.bitwisecook.org err tmsh[32382]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_ee_b0) was not found.
+  Dec  8 02:08:56 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b0 <RULE_INIT>: FU21|R3E|m_ee_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:56 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b0 <RULE_INIT>: FU21|R3E|m_ee_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:56 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b0 <RULE_INIT>: FU21|R3E|m_ee_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:08:56 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b0 <RULE_INIT>: FU21|R3E|m_ee_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_ee_b1: expr {(1 == {a}) matches {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_ee_b1 lines matching 'FU21\\|R3E\\|m_ee_b1\\||__tcl_lsp_probe_fu21_r3e_m_ee_b1' since line 15167 (2026-12-08T10:09:20.389Z) ========
+  Dec  8 02:09:00 bigip.bitwisecook.org err tmsh[32519]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_ee_b1) was not found.
+  Dec  8 02:09:02 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b1 <RULE_INIT>: FU21|R3E|m_ee_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:02 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b1 <RULE_INIT>: FU21|R3E|m_ee_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:02 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b1 <RULE_INIT>: FU21|R3E|m_ee_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:02 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b1 <RULE_INIT>: FU21|R3E|m_ee_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case m_ee_b2: expr {1 == ({a} matches {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_m_ee_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for m_ee_b2 lines matching 'FU21\\|R3E\\|m_ee_b2\\||__tcl_lsp_probe_fu21_r3e_m_ee_b2' since line 15173 (2026-12-08T10:09:25.963Z) ========
+  Dec  8 02:09:05 bigip.bitwisecook.org err tmsh[32658]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_m_ee_b2) was not found.
+  Dec  8 02:09:07 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b2 <RULE_INIT>: FU21|R3E|m_ee_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:07 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b2 <RULE_INIT>: FU21|R3E|m_ee_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:07 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b2 <RULE_INIT>: FU21|R3E|m_ee_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:07 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b2 <RULE_INIT>: FU21|R3E|m_ee_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eqw_a0: expr {{a} matches_glob {a} equals 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eqw_a0 lines matching 'FU21\\|R3E\\|g_eqw_a0\\||__tcl_lsp_probe_fu21_r3e_g_eqw_a0' since line 15179 (2026-12-08T10:09:31.550Z) ========
+  Dec  8 02:09:11 bigip.bitwisecook.org err tmsh[331]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eqw_a0) was not found.
+  Dec  8 02:09:13 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a0 <RULE_INIT>: FU21|R3E|g_eqw_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:13 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a0 <RULE_INIT>: FU21|R3E|g_eqw_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:13 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a0 <RULE_INIT>: FU21|R3E|g_eqw_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:13 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a0 <RULE_INIT>: FU21|R3E|g_eqw_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eqw_a1: expr {({a} matches_glob {a}) equals 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eqw_a1 lines matching 'FU21\\|R3E\\|g_eqw_a1\\||__tcl_lsp_probe_fu21_r3e_g_eqw_a1' since line 15185 (2026-12-08T10:09:37.169Z) ========
+  Dec  8 02:09:16 bigip.bitwisecook.org err tmsh[502]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eqw_a1) was not found.
+  Dec  8 02:09:18 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a1 <RULE_INIT>: FU21|R3E|g_eqw_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:18 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a1 <RULE_INIT>: FU21|R3E|g_eqw_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:18 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a1 <RULE_INIT>: FU21|R3E|g_eqw_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:18 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a1 <RULE_INIT>: FU21|R3E|g_eqw_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eqw_a2: expr {{a} matches_glob ({a} equals 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eqw_a2 lines matching 'FU21\\|R3E\\|g_eqw_a2\\||__tcl_lsp_probe_fu21_r3e_g_eqw_a2' since line 15191 (2026-12-08T10:09:42.778Z) ========
+  Dec  8 02:09:22 bigip.bitwisecook.org err tmsh[639]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eqw_a2) was not found.
+  Dec  8 02:09:24 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a2 <RULE_INIT>: FU21|R3E|g_eqw_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:24 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a2 <RULE_INIT>: FU21|R3E|g_eqw_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:24 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a2 <RULE_INIT>: FU21|R3E|g_eqw_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:24 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a2 <RULE_INIT>: FU21|R3E|g_eqw_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eqw_b0: expr {1 equals {a} matches_glob {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eqw_b0 lines matching 'FU21\\|R3E\\|g_eqw_b0\\||__tcl_lsp_probe_fu21_r3e_g_eqw_b0' since line 15197 (2026-12-08T10:09:48.340Z) ========
+  Dec  8 02:09:28 bigip.bitwisecook.org err tmsh[778]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eqw_b0) was not found.
+  Dec  8 02:09:29 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b0 <RULE_INIT>: FU21|R3E|g_eqw_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:29 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b0 <RULE_INIT>: FU21|R3E|g_eqw_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:29 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b0 <RULE_INIT>: FU21|R3E|g_eqw_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:29 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b0 <RULE_INIT>: FU21|R3E|g_eqw_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eqw_b1: expr {(1 equals {a}) matches_glob {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eqw_b1 lines matching 'FU21\\|R3E\\|g_eqw_b1\\||__tcl_lsp_probe_fu21_r3e_g_eqw_b1' since line 15203 (2026-12-08T10:09:53.904Z) ========
+  Dec  8 02:09:33 bigip.bitwisecook.org err tmsh[911]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eqw_b1) was not found.
+  Dec  8 02:09:35 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b1 <RULE_INIT>: FU21|R3E|g_eqw_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:35 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b1 <RULE_INIT>: FU21|R3E|g_eqw_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:35 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b1 <RULE_INIT>: FU21|R3E|g_eqw_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:35 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b1 <RULE_INIT>: FU21|R3E|g_eqw_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eqw_b2: expr {1 equals ({a} matches_glob {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eqw_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eqw_b2 lines matching 'FU21\\|R3E\\|g_eqw_b2\\||__tcl_lsp_probe_fu21_r3e_g_eqw_b2' since line 15215 (2026-12-08T10:09:59.458Z) ========
+  Dec  8 02:09:39 bigip.bitwisecook.org err tmsh[1050]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eqw_b2) was not found.
+  Dec  8 02:09:41 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b2 <RULE_INIT>: FU21|R3E|g_eqw_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:41 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b2 <RULE_INIT>: FU21|R3E|g_eqw_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:41 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b2 <RULE_INIT>: FU21|R3E|g_eqw_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:41 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b2 <RULE_INIT>: FU21|R3E|g_eqw_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eq_a0: expr {{a} matches_glob {a} eq 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eq_a0 lines matching 'FU21\\|R3E\\|g_eq_a0\\||__tcl_lsp_probe_fu21_r3e_g_eq_a0' since line 15221 (2026-12-08T10:10:05.094Z) ========
+  Dec  8 02:09:44 bigip.bitwisecook.org err tmsh[1185]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eq_a0) was not found.
+  Dec  8 02:09:46 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a0 <RULE_INIT>: FU21|R3E|g_eq_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:46 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a0 <RULE_INIT>: FU21|R3E|g_eq_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:46 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a0 <RULE_INIT>: FU21|R3E|g_eq_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:46 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a0 <RULE_INIT>: FU21|R3E|g_eq_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eq_a1: expr {({a} matches_glob {a}) eq 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eq_a1 lines matching 'FU21\\|R3E\\|g_eq_a1\\||__tcl_lsp_probe_fu21_r3e_g_eq_a1' since line 15227 (2026-12-08T10:10:10.847Z) ========
+  Dec  8 02:09:50 bigip.bitwisecook.org err tmsh[1322]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eq_a1) was not found.
+  Dec  8 02:09:52 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a1 <RULE_INIT>: FU21|R3E|g_eq_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:52 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a1 <RULE_INIT>: FU21|R3E|g_eq_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:52 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a1 <RULE_INIT>: FU21|R3E|g_eq_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:52 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a1 <RULE_INIT>: FU21|R3E|g_eq_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eq_a2: expr {{a} matches_glob ({a} eq 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eq_a2 lines matching 'FU21\\|R3E\\|g_eq_a2\\||__tcl_lsp_probe_fu21_r3e_g_eq_a2' since line 15233 (2026-12-08T10:10:16.508Z) ========
+  Dec  8 02:09:56 bigip.bitwisecook.org err tmsh[1467]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eq_a2) was not found.
+  Dec  8 02:09:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a2 <RULE_INIT>: FU21|R3E|g_eq_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:58 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a2 <RULE_INIT>: FU21|R3E|g_eq_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:58 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a2 <RULE_INIT>: FU21|R3E|g_eq_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:09:58 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a2 <RULE_INIT>: FU21|R3E|g_eq_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eq_b0: expr {1 eq {a} matches_glob {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eq_b0 lines matching 'FU21\\|R3E\\|g_eq_b0\\||__tcl_lsp_probe_fu21_r3e_g_eq_b0' since line 15239 (2026-12-08T10:10:22.097Z) ========
+  Dec  8 02:10:01 bigip.bitwisecook.org err tmsh[1630]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eq_b0) was not found.
+  Dec  8 02:10:03 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b0 <RULE_INIT>: FU21|R3E|g_eq_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:03 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b0 <RULE_INIT>: FU21|R3E|g_eq_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:03 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b0 <RULE_INIT>: FU21|R3E|g_eq_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:03 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b0 <RULE_INIT>: FU21|R3E|g_eq_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eq_b1: expr {(1 eq {a}) matches_glob {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eq_b1 lines matching 'FU21\\|R3E\\|g_eq_b1\\||__tcl_lsp_probe_fu21_r3e_g_eq_b1' since line 15245 (2026-12-08T10:10:27.704Z) ========
+  Dec  8 02:10:07 bigip.bitwisecook.org err tmsh[1793]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eq_b1) was not found.
+  Dec  8 02:10:09 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b1 <RULE_INIT>: FU21|R3E|g_eq_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:09 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b1 <RULE_INIT>: FU21|R3E|g_eq_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:09 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b1 <RULE_INIT>: FU21|R3E|g_eq_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:09 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b1 <RULE_INIT>: FU21|R3E|g_eq_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_eq_b2: expr {1 eq ({a} matches_glob {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_eq_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_eq_b2 lines matching 'FU21\\|R3E\\|g_eq_b2\\||__tcl_lsp_probe_fu21_r3e_g_eq_b2' since line 15252 (2026-12-08T10:10:33.457Z) ========
+  Dec  8 02:10:13 bigip.bitwisecook.org err tmsh[1931]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_eq_b2) was not found.
+  Dec  8 02:10:15 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b2 <RULE_INIT>: FU21|R3E|g_eq_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:15 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b2 <RULE_INIT>: FU21|R3E|g_eq_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:15 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b2 <RULE_INIT>: FU21|R3E|g_eq_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:15 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b2 <RULE_INIT>: FU21|R3E|g_eq_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_ee_a0: expr {{a} matches_glob {a} == 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_ee_a0 lines matching 'FU21\\|R3E\\|g_ee_a0\\||__tcl_lsp_probe_fu21_r3e_g_ee_a0' since line 15258 (2026-12-08T10:10:39.024Z) ========
+  Dec  8 02:10:18 bigip.bitwisecook.org err tmsh[2066]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_ee_a0) was not found.
+  Dec  8 02:10:20 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a0 <RULE_INIT>: FU21|R3E|g_ee_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:20 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a0 <RULE_INIT>: FU21|R3E|g_ee_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:20 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a0 <RULE_INIT>: FU21|R3E|g_ee_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:20 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a0 <RULE_INIT>: FU21|R3E|g_ee_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_ee_a1: expr {({a} matches_glob {a}) == 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_ee_a1 lines matching 'FU21\\|R3E\\|g_ee_a1\\||__tcl_lsp_probe_fu21_r3e_g_ee_a1' since line 15264 (2026-12-08T10:10:44.686Z) ========
+  Dec  8 02:10:24 bigip.bitwisecook.org err tmsh[2204]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_ee_a1) was not found.
+  Dec  8 02:10:26 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a1 <RULE_INIT>: FU21|R3E|g_ee_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:26 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a1 <RULE_INIT>: FU21|R3E|g_ee_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:26 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a1 <RULE_INIT>: FU21|R3E|g_ee_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:26 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a1 <RULE_INIT>: FU21|R3E|g_ee_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_ee_a2: expr {{a} matches_glob ({a} == 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_ee_a2 lines matching 'FU21\\|R3E\\|g_ee_a2\\||__tcl_lsp_probe_fu21_r3e_g_ee_a2' since line 15270 (2026-12-08T10:10:50.297Z) ========
+  Dec  8 02:10:30 bigip.bitwisecook.org err tmsh[2342]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_ee_a2) was not found.
+  Dec  8 02:10:31 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a2 <RULE_INIT>: FU21|R3E|g_ee_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a2 <RULE_INIT>: FU21|R3E|g_ee_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:31 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a2 <RULE_INIT>: FU21|R3E|g_ee_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:31 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a2 <RULE_INIT>: FU21|R3E|g_ee_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_ee_b0: expr {1 == {a} matches_glob {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_ee_b0 lines matching 'FU21\\|R3E\\|g_ee_b0\\||__tcl_lsp_probe_fu21_r3e_g_ee_b0' since line 15276 (2026-12-08T10:10:55.978Z) ========
+  Dec  8 02:10:35 bigip.bitwisecook.org err tmsh[2476]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_ee_b0) was not found.
+  Dec  8 02:10:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b0 <RULE_INIT>: FU21|R3E|g_ee_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b0 <RULE_INIT>: FU21|R3E|g_ee_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:37 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b0 <RULE_INIT>: FU21|R3E|g_ee_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:37 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b0 <RULE_INIT>: FU21|R3E|g_ee_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_ee_b1: expr {(1 == {a}) matches_glob {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_ee_b1 lines matching 'FU21\\|R3E\\|g_ee_b1\\||__tcl_lsp_probe_fu21_r3e_g_ee_b1' since line 15282 (2026-12-08T10:11:01.569Z) ========
+  Dec  8 02:10:41 bigip.bitwisecook.org err tmsh[2618]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_ee_b1) was not found.
+  Dec  8 02:10:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b1 <RULE_INIT>: FU21|R3E|g_ee_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:43 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b1 <RULE_INIT>: FU21|R3E|g_ee_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:43 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b1 <RULE_INIT>: FU21|R3E|g_ee_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:43 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b1 <RULE_INIT>: FU21|R3E|g_ee_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case g_ee_b2: expr {1 == ({a} matches_glob {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_g_ee_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for g_ee_b2 lines matching 'FU21\\|R3E\\|g_ee_b2\\||__tcl_lsp_probe_fu21_r3e_g_ee_b2' since line 15288 (2026-12-08T10:11:07.439Z) ========
+  Dec  8 02:10:47 bigip.bitwisecook.org err tmsh[2753]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_g_ee_b2) was not found.
+  Dec  8 02:10:48 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b2 <RULE_INIT>: FU21|R3E|g_ee_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:48 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b2 <RULE_INIT>: FU21|R3E|g_ee_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:48 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b2 <RULE_INIT>: FU21|R3E|g_ee_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:48 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b2 <RULE_INIT>: FU21|R3E|g_ee_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eqw_a0: expr {{a} matches_regex {a} equals 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eqw_a0 lines matching 'FU21\\|R3E\\|r_eqw_a0\\||__tcl_lsp_probe_fu21_r3e_r_eqw_a0' since line 15294 (2026-12-08T10:11:13.204Z) ========
+  Dec  8 02:10:52 bigip.bitwisecook.org err tmsh[2888]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eqw_a0) was not found.
+  Dec  8 02:10:54 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a0 <RULE_INIT>: FU21|R3E|r_eqw_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:54 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a0 <RULE_INIT>: FU21|R3E|r_eqw_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:54 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a0 <RULE_INIT>: FU21|R3E|r_eqw_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:10:54 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a0 <RULE_INIT>: FU21|R3E|r_eqw_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eqw_a1: expr {({a} matches_regex {a}) equals 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eqw_a1 lines matching 'FU21\\|R3E\\|r_eqw_a1\\||__tcl_lsp_probe_fu21_r3e_r_eqw_a1' since line 15300 (2026-12-08T10:11:18.914Z) ========
+  Dec  8 02:10:58 bigip.bitwisecook.org err tmsh[3023]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eqw_a1) was not found.
+  Dec  8 02:11:00 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a1 <RULE_INIT>: FU21|R3E|r_eqw_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:00 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a1 <RULE_INIT>: FU21|R3E|r_eqw_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:00 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a1 <RULE_INIT>: FU21|R3E|r_eqw_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:00 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a1 <RULE_INIT>: FU21|R3E|r_eqw_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eqw_a2: expr {{a} matches_regex ({a} equals 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eqw_a2 lines matching 'FU21\\|R3E\\|r_eqw_a2\\||__tcl_lsp_probe_fu21_r3e_r_eqw_a2' since line 15306 (2026-12-08T10:11:24.706Z) ========
+  Dec  8 02:11:04 bigip.bitwisecook.org err tmsh[3247]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eqw_a2) was not found.
+  Dec  8 02:11:06 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a2 <RULE_INIT>: FU21|R3E|r_eqw_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:06 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a2 <RULE_INIT>: FU21|R3E|r_eqw_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:06 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a2 <RULE_INIT>: FU21|R3E|r_eqw_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:06 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a2 <RULE_INIT>: FU21|R3E|r_eqw_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eqw_b0: expr {1 equals {a} matches_regex {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eqw_b0 lines matching 'FU21\\|R3E\\|r_eqw_b0\\||__tcl_lsp_probe_fu21_r3e_r_eqw_b0' since line 15312 (2026-12-08T10:11:30.394Z) ========
+  Dec  8 02:11:10 bigip.bitwisecook.org err tmsh[3394]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eqw_b0) was not found.
+  Dec  8 02:11:11 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b0 <RULE_INIT>: FU21|R3E|r_eqw_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:11 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b0 <RULE_INIT>: FU21|R3E|r_eqw_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:11 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b0 <RULE_INIT>: FU21|R3E|r_eqw_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:11 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b0 <RULE_INIT>: FU21|R3E|r_eqw_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eqw_b1: expr {(1 equals {a}) matches_regex {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eqw_b1 lines matching 'FU21\\|R3E\\|r_eqw_b1\\||__tcl_lsp_probe_fu21_r3e_r_eqw_b1' since line 15318 (2026-12-08T10:11:36.211Z) ========
+  Dec  8 02:11:15 bigip.bitwisecook.org err tmsh[3537]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eqw_b1) was not found.
+  Dec  8 02:11:17 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b1 <RULE_INIT>: FU21|R3E|r_eqw_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:17 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b1 <RULE_INIT>: FU21|R3E|r_eqw_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:17 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b1 <RULE_INIT>: FU21|R3E|r_eqw_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:17 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b1 <RULE_INIT>: FU21|R3E|r_eqw_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eqw_b2: expr {1 equals ({a} matches_regex {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eqw_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eqw_b2 lines matching 'FU21\\|R3E\\|r_eqw_b2\\||__tcl_lsp_probe_fu21_r3e_r_eqw_b2' since line 15324 (2026-12-08T10:11:41.924Z) ========
+  Dec  8 02:11:21 bigip.bitwisecook.org err tmsh[3677]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eqw_b2) was not found.
+  Dec  8 02:11:23 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b2 <RULE_INIT>: FU21|R3E|r_eqw_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:23 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b2 <RULE_INIT>: FU21|R3E|r_eqw_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:23 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b2 <RULE_INIT>: FU21|R3E|r_eqw_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:23 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b2 <RULE_INIT>: FU21|R3E|r_eqw_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eq_a0: expr {{a} matches_regex {a} eq 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eq_a0 lines matching 'FU21\\|R3E\\|r_eq_a0\\||__tcl_lsp_probe_fu21_r3e_r_eq_a0' since line 15330 (2026-12-08T10:11:47.644Z) ========
+  Dec  8 02:11:27 bigip.bitwisecook.org err tmsh[3819]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eq_a0) was not found.
+  Dec  8 02:11:29 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a0 <RULE_INIT>: FU21|R3E|r_eq_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:29 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a0 <RULE_INIT>: FU21|R3E|r_eq_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:29 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a0 <RULE_INIT>: FU21|R3E|r_eq_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:29 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a0 <RULE_INIT>: FU21|R3E|r_eq_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eq_a1: expr {({a} matches_regex {a}) eq 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eq_a1 lines matching 'FU21\\|R3E\\|r_eq_a1\\||__tcl_lsp_probe_fu21_r3e_r_eq_a1' since line 15336 (2026-12-08T10:11:53.244Z) ========
+  Dec  8 02:11:33 bigip.bitwisecook.org err tmsh[3962]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eq_a1) was not found.
+  Dec  8 02:11:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a1 <RULE_INIT>: FU21|R3E|r_eq_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:34 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a1 <RULE_INIT>: FU21|R3E|r_eq_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:34 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a1 <RULE_INIT>: FU21|R3E|r_eq_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:34 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a1 <RULE_INIT>: FU21|R3E|r_eq_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eq_a2: expr {{a} matches_regex ({a} eq 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eq_a2 lines matching 'FU21\\|R3E\\|r_eq_a2\\||__tcl_lsp_probe_fu21_r3e_r_eq_a2' since line 15342 (2026-12-08T10:11:58.776Z) ========
+  Dec  8 02:11:38 bigip.bitwisecook.org err tmsh[4099]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eq_a2) was not found.
+  Dec  8 02:11:40 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a2 <RULE_INIT>: FU21|R3E|r_eq_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a2 <RULE_INIT>: FU21|R3E|r_eq_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:40 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a2 <RULE_INIT>: FU21|R3E|r_eq_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:40 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a2 <RULE_INIT>: FU21|R3E|r_eq_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eq_b0: expr {1 eq {a} matches_regex {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eq_b0 lines matching 'FU21\\|R3E\\|r_eq_b0\\||__tcl_lsp_probe_fu21_r3e_r_eq_b0' since line 15348 (2026-12-08T10:12:04.398Z) ========
+  Dec  8 02:11:44 bigip.bitwisecook.org err tmsh[4238]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eq_b0) was not found.
+  Dec  8 02:11:46 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b0 <RULE_INIT>: FU21|R3E|r_eq_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:46 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b0 <RULE_INIT>: FU21|R3E|r_eq_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:46 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b0 <RULE_INIT>: FU21|R3E|r_eq_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:46 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b0 <RULE_INIT>: FU21|R3E|r_eq_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eq_b1: expr {(1 eq {a}) matches_regex {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eq_b1 lines matching 'FU21\\|R3E\\|r_eq_b1\\||__tcl_lsp_probe_fu21_r3e_r_eq_b1' since line 15354 (2026-12-08T10:12:10.016Z) ========
+  Dec  8 02:11:49 bigip.bitwisecook.org err tmsh[4372]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eq_b1) was not found.
+  Dec  8 02:11:51 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b1 <RULE_INIT>: FU21|R3E|r_eq_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:51 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b1 <RULE_INIT>: FU21|R3E|r_eq_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:51 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b1 <RULE_INIT>: FU21|R3E|r_eq_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:51 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b1 <RULE_INIT>: FU21|R3E|r_eq_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_eq_b2: expr {1 eq ({a} matches_regex {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_eq_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_eq_b2 lines matching 'FU21\\|R3E\\|r_eq_b2\\||__tcl_lsp_probe_fu21_r3e_r_eq_b2' since line 15360 (2026-12-08T10:12:15.792Z) ========
+  Dec  8 02:11:55 bigip.bitwisecook.org err tmsh[4506]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_eq_b2) was not found.
+  Dec  8 02:11:57 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b2 <RULE_INIT>: FU21|R3E|r_eq_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:57 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b2 <RULE_INIT>: FU21|R3E|r_eq_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:57 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b2 <RULE_INIT>: FU21|R3E|r_eq_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:11:57 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b2 <RULE_INIT>: FU21|R3E|r_eq_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_ee_a0: expr {{a} matches_regex {a} == 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_ee_a0 lines matching 'FU21\\|R3E\\|r_ee_a0\\||__tcl_lsp_probe_fu21_r3e_r_ee_a0' since line 15366 (2026-12-08T10:12:21.430Z) ========
+  Dec  8 02:12:01 bigip.bitwisecook.org err tmsh[4643]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_ee_a0) was not found.
+  Dec  8 02:12:02 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a0 <RULE_INIT>: FU21|R3E|r_ee_a0|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:02 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a0 <RULE_INIT>: FU21|R3E|r_ee_a0|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:02 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a0 <RULE_INIT>: FU21|R3E|r_ee_a0|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:02 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a0 <RULE_INIT>: FU21|R3E|r_ee_a0|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_ee_a1: expr {({a} matches_regex {a}) == 1}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_ee_a1 lines matching 'FU21\\|R3E\\|r_ee_a1\\||__tcl_lsp_probe_fu21_r3e_r_ee_a1' since line 15372 (2026-12-08T10:12:27.048Z) ========
+  Dec  8 02:12:06 bigip.bitwisecook.org err tmsh[4786]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_ee_a1) was not found.
+  Dec  8 02:12:08 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a1 <RULE_INIT>: FU21|R3E|r_ee_a1|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:08 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a1 <RULE_INIT>: FU21|R3E|r_ee_a1|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:08 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a1 <RULE_INIT>: FU21|R3E|r_ee_a1|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:08 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a1 <RULE_INIT>: FU21|R3E|r_ee_a1|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_ee_a2: expr {{a} matches_regex ({a} == 1)}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_a2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_ee_a2 lines matching 'FU21\\|R3E\\|r_ee_a2\\||__tcl_lsp_probe_fu21_r3e_r_ee_a2' since line 15378 (2026-12-08T10:12:32.718Z) ========
+  Dec  8 02:12:12 bigip.bitwisecook.org err tmsh[4923]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_ee_a2) was not found.
+  Dec  8 02:12:14 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a2 <RULE_INIT>: FU21|R3E|r_ee_a2|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:14 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a2 <RULE_INIT>: FU21|R3E|r_ee_a2|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:14 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a2 <RULE_INIT>: FU21|R3E|r_ee_a2|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:14 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a2 <RULE_INIT>: FU21|R3E|r_ee_a2|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_ee_b0: expr {1 == {a} matches_regex {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b0 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b0.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b0.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b0.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b0: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_ee_b0 lines matching 'FU21\\|R3E\\|r_ee_b0\\||__tcl_lsp_probe_fu21_r3e_r_ee_b0' since line 15384 (2026-12-08T10:12:38.360Z) ========
+  Dec  8 02:12:18 bigip.bitwisecook.org err tmsh[5064]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_ee_b0) was not found.
+  Dec  8 02:12:19 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b0 <RULE_INIT>: FU21|R3E|r_ee_b0|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:19 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b0 <RULE_INIT>: FU21|R3E|r_ee_b0|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b0 <RULE_INIT>: FU21|R3E|r_ee_b0|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:19 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b0 <RULE_INIT>: FU21|R3E|r_ee_b0|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_ee_b1: expr {(1 == {a}) matches_regex {a}}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b1 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b1.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b1.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b1.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b1: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_ee_b1 lines matching 'FU21\\|R3E\\|r_ee_b1\\||__tcl_lsp_probe_fu21_r3e_r_ee_b1' since line 15390 (2026-12-08T10:12:44.097Z) ========
+  Dec  8 02:12:23 bigip.bitwisecook.org err tmsh[5209]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_ee_b1) was not found.
+  Dec  8 02:12:25 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b1 <RULE_INIT>: FU21|R3E|r_ee_b1|RULE_INIT|tmm=0/2|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:25 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b1 <RULE_INIT>: FU21|R3E|r_ee_b1|RULE_INIT|tmm=0/3|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:25 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b1 <RULE_INIT>: FU21|R3E|r_ee_b1|RULE_INIT|tmm=0/0|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:25 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b1 <RULE_INIT>: FU21|R3E|r_ee_b1|RULE_INIT|tmm=0/1|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+-- case r_ee_b2: expr {1 == ({a} matches_regex {a})}
+absent before create: ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b2 (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b2.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b2.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_r_ee_b2.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b2: ACCEPTED (merge rc=0)
+
+======== RULE_INIT and load messages for r_ee_b2 lines matching 'FU21\\|R3E\\|r_ee_b2\\||__tcl_lsp_probe_fu21_r3e_r_ee_b2' since line 15396 (2026-12-08T10:12:49.788Z) ========
+  Dec  8 02:12:29 bigip.bitwisecook.org err tmsh[5345]: 01420006:3: 01020036:3: The requested iRule (__tcl_lsp_probe_fu21_r3e_r_ee_b2) was not found.
+  Dec  8 02:12:31 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b2 <RULE_INIT>: FU21|R3E|r_ee_b2|RULE_INIT|tmm=0/3|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b2 <RULE_INIT>: FU21|R3E|r_ee_b2|RULE_INIT|tmm=0/1|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:31 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b2 <RULE_INIT>: FU21|R3E|r_ee_b2|RULE_INIT|tmm=0/0|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:31 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b2 <RULE_INIT>: FU21|R3E|r_ee_b2|RULE_INIT|tmm=0/2|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+
+======== setup: TCP-only virtual (no pool), all accepted rules attached (2026-12-08T10:12:49.789Z) ========
+absent before create: ltm virtual __tcl_lsp_probe_fu21_r3e_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_r3e_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_r3e_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_r3e_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_r3e_vs: ACCEPTED (merge rc=0)
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_r3e_vs rules { __tcl_lsp_probe_fu21_r3e_m_eqw_a0 __tcl_lsp_probe_fu21_r3e_m_eqw_a1 __tcl_lsp_probe_fu21_r3e_m_eqw_a2 __tcl_lsp_probe_fu21_r3e_m_eqw_b0 __tcl_lsp_probe_fu21_r3e_m_eqw_b1 __tcl_lsp_probe_fu21_r3e_m_eqw_b2 __tcl_lsp_probe_fu21_r3e_m_eq_a0 __tcl_lsp_probe_fu21_r3e_m_eq_a1 __tcl_lsp_probe_fu21_r3e_m_eq_a2 __tcl_lsp_probe_fu21_r3e_m_eq_b0 __tcl_lsp_probe_fu21_r3e_m_eq_b1 __tcl_lsp_probe_fu21_r3e_m_eq_b2 __tcl_lsp_probe_fu21_r3e_m_ee_a0 __tcl_lsp_probe_fu21_r3e_m_ee_a1 __tcl_lsp_probe_fu21_r3e_m_ee_a2 __tcl_lsp_probe_fu21_r3e_m_ee_b0 __tcl_lsp_probe_fu21_r3e_m_ee_b1 __tcl_lsp_probe_fu21_r3e_m_ee_b2 __tcl_lsp_probe_fu21_r3e_g_eqw_a0 __tcl_lsp_probe_fu21_r3e_g_eqw_a1 __tcl_lsp_probe_fu21_r3e_g_eqw_a2 __tcl_lsp_probe_fu21_r3e_g_eqw_b0 __tcl_lsp_probe_fu21_r3e_g_eqw_b1 __tcl_lsp_probe_fu21_r3e_g_eqw_b2 __tcl_lsp_probe_fu21_r3e_g_eq_a0 __tcl_lsp_probe_fu21_r3e_g_eq_a1 __tcl_lsp_probe_fu21_r3e_g_eq_a2 __tcl_lsp_probe_fu21_r3e_g_eq_b0 __tcl_lsp_probe_fu21_r3e_g_eq_b1 __tcl_lsp_probe_fu21_r3e_g_eq_b2 __tcl_lsp_probe_fu21_r3e_g_ee_a0 __tcl_lsp_probe_fu21_r3e_g_ee_a1 __tcl_lsp_probe_fu21_r3e_g_ee_a2 __tcl_lsp_probe_fu21_r3e_g_ee_b0 __tcl_lsp_probe_fu21_r3e_g_ee_b1 __tcl_lsp_probe_fu21_r3e_g_ee_b2 __tcl_lsp_probe_fu21_r3e_r_eqw_a0 __tcl_lsp_probe_fu21_r3e_r_eqw_a1 __tcl_lsp_probe_fu21_r3e_r_eqw_a2 __tcl_lsp_probe_fu21_r3e_r_eqw_b0 __tcl_lsp_probe_fu21_r3e_r_eqw_b1 __tcl_lsp_probe_fu21_r3e_r_eqw_b2 __tcl_lsp_probe_fu21_r3e_r_eq_a0 __tcl_lsp_probe_fu21_r3e_r_eq_a1 __tcl_lsp_probe_fu21_r3e_r_eq_a2 __tcl_lsp_probe_fu21_r3e_r_eq_b0 __tcl_lsp_probe_fu21_r3e_r_eq_b1 __tcl_lsp_probe_fu21_r3e_r_eq_b2 __tcl_lsp_probe_fu21_r3e_r_ee_a0 __tcl_lsp_probe_fu21_r3e_r_ee_a1 __tcl_lsp_probe_fu21_r3e_r_ee_a2 __tcl_lsp_probe_fu21_r3e_r_ee_b0 __tcl_lsp_probe_fu21_r3e_r_ee_b1 __tcl_lsp_probe_fu21_r3e_r_ee_b2 }
+  [rc=0]
+$ tmsh list ltm virtual __tcl_lsp_probe_fu21_r3e_vs rules
+  ltm virtual __tcl_lsp_probe_fu21_r3e_vs {
+      rules {
+          __tcl_lsp_probe_fu21_r3e_m_eqw_a0
+          __tcl_lsp_probe_fu21_r3e_m_eqw_a1
+          __tcl_lsp_probe_fu21_r3e_m_eqw_a2
+          __tcl_lsp_probe_fu21_r3e_m_eqw_b0
+          __tcl_lsp_probe_fu21_r3e_m_eqw_b1
+          __tcl_lsp_probe_fu21_r3e_m_eqw_b2
+          __tcl_lsp_probe_fu21_r3e_m_eq_a0
+          __tcl_lsp_probe_fu21_r3e_m_eq_a1
+          __tcl_lsp_probe_fu21_r3e_m_eq_a2
+          __tcl_lsp_probe_fu21_r3e_m_eq_b0
+          __tcl_lsp_probe_fu21_r3e_m_eq_b1
+          __tcl_lsp_probe_fu21_r3e_m_eq_b2
+          __tcl_lsp_probe_fu21_r3e_m_ee_a0
+          __tcl_lsp_probe_fu21_r3e_m_ee_a1
+          __tcl_lsp_probe_fu21_r3e_m_ee_a2
+          __tcl_lsp_probe_fu21_r3e_m_ee_b0
+          __tcl_lsp_probe_fu21_r3e_m_ee_b1
+          __tcl_lsp_probe_fu21_r3e_m_ee_b2
+          __tcl_lsp_probe_fu21_r3e_g_eqw_a0
+          __tcl_lsp_probe_fu21_r3e_g_eqw_a1
+          __tcl_lsp_probe_fu21_r3e_g_eqw_a2
+          __tcl_lsp_probe_fu21_r3e_g_eqw_b0
+          __tcl_lsp_probe_fu21_r3e_g_eqw_b1
+          __tcl_lsp_probe_fu21_r3e_g_eqw_b2
+          __tcl_lsp_probe_fu21_r3e_g_eq_a0
+          __tcl_lsp_probe_fu21_r3e_g_eq_a1
+          __tcl_lsp_probe_fu21_r3e_g_eq_a2
+          __tcl_lsp_probe_fu21_r3e_g_eq_b0
+          __tcl_lsp_probe_fu21_r3e_g_eq_b1
+          __tcl_lsp_probe_fu21_r3e_g_eq_b2
+          __tcl_lsp_probe_fu21_r3e_g_ee_a0
+          __tcl_lsp_probe_fu21_r3e_g_ee_a1
+          __tcl_lsp_probe_fu21_r3e_g_ee_a2
+          __tcl_lsp_probe_fu21_r3e_g_ee_b0
+          __tcl_lsp_probe_fu21_r3e_g_ee_b1
+          __tcl_lsp_probe_fu21_r3e_g_ee_b2
+          __tcl_lsp_probe_fu21_r3e_r_eqw_a0
+          __tcl_lsp_probe_fu21_r3e_r_eqw_a1
+          __tcl_lsp_probe_fu21_r3e_r_eqw_a2
+          __tcl_lsp_probe_fu21_r3e_r_eqw_b0
+          __tcl_lsp_probe_fu21_r3e_r_eqw_b1
+          __tcl_lsp_probe_fu21_r3e_r_eqw_b2
+          __tcl_lsp_probe_fu21_r3e_r_eq_a0
+          __tcl_lsp_probe_fu21_r3e_r_eq_a1
+          __tcl_lsp_probe_fu21_r3e_r_eq_a2
+          __tcl_lsp_probe_fu21_r3e_r_eq_b0
+          __tcl_lsp_probe_fu21_r3e_r_eq_b1
+          __tcl_lsp_probe_fu21_r3e_r_eq_b2
+          __tcl_lsp_probe_fu21_r3e_r_ee_a0
+          __tcl_lsp_probe_fu21_r3e_r_ee_a1
+          __tcl_lsp_probe_fu21_r3e_r_ee_a2
+          __tcl_lsp_probe_fu21_r3e_r_ee_b0
+          __tcl_lsp_probe_fu21_r3e_r_ee_b1
+          __tcl_lsp_probe_fu21_r3e_r_ee_b2
+      }
+  }
+  [rc=0]
+
+======== traffic rep 1: one TCP connect from client, held 500 ms, closed (2026-12-08T10:12:54.313Z) ========
+client: connected from 192.168.9.80:41376 at 1796724774.809, closed after 500 ms
+
+======== CLIENT_ACCEPTED lines rep 1 lines matching 'FU21\\|R3E\\||TCL error' since line 15404 (2026-12-08T10:12:57.319Z) ========
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a0 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a1 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a2 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b0 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b1 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b2 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a0 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a1 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a2 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b0 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b1 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b2 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a0 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a1 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a2 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b0 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b1 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b2 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a0 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a1 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a2 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b0 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b1 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b2 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a0 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a1 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a2 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b0 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b1 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b2 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a0 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a1 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a2 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b0 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b1 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b2 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a0 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a1 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a2 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b0 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b1 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b2 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a0 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a1 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a2 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b0 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b1 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b2 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a0 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_a0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a1 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_a1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a2 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_a2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b0 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_b0|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b1 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_b1|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:39 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b2 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_b2|CLIENT_ACCEPTED|tmm=0|cport=41376|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+
+======== traffic rep 2: one TCP connect from client, held 500 ms, closed (2026-12-08T10:12:57.319Z) ========
+client: connected from 192.168.9.80:39102 at 1796724777.783, closed after 500 ms
+
+======== CLIENT_ACCEPTED lines rep 2 lines matching 'FU21\\|R3E\\||TCL error' since line 15459 (2026-12-08T10:13:00.272Z) ========
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a0 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a1 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_a2 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b0 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b1 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eqw_b2 <CLIENT_ACCEPTED>: FU21|R3E|m_eqw_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a0 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a1 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_a2 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b0 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b1 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_eq_b2 <CLIENT_ACCEPTED>: FU21|R3E|m_eq_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a0 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a1 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_a2 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b0 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b1 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_m_ee_b2 <CLIENT_ACCEPTED>: FU21|R3E|m_ee_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a0 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a1 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_a2 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b0 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b1 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eqw_b2 <CLIENT_ACCEPTED>: FU21|R3E|g_eqw_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a0 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a1 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_a2 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b0 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b1 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_eq_b2 <CLIENT_ACCEPTED>: FU21|R3E|g_eq_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a0 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a1 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_a2 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b0 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b1 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_g_ee_b2 <CLIENT_ACCEPTED>: FU21|R3E|g_ee_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a0 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a1 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_a2 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b0 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b1 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eqw_b2 <CLIENT_ACCEPTED>: FU21|R3E|r_eqw_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a0 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a1 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_a2 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b0 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b1 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_eq_b2 <CLIENT_ACCEPTED>: FU21|R3E|r_eq_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a0 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_a0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a1 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_a1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_a2 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_a2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b0 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_b0|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b1 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_b1|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<0>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+  Dec  8 02:12:42 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_r3e_r_ee_b2 <CLIENT_ACCEPTED>: FU21|R3E|r_ee_b2|CLIENT_ACCEPTED|tmm=0|cport=39102|code=0|result=<1>|errorCode_before=0/<NONE>|errorCode_after=0/<NONE>|patchlevel=<8.4.6>
+$ tmsh modify ltm virtual __tcl_lsp_probe_fu21_r3e_vs rules none
+  [rc=0]
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:13:00.969Z) ========
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_r3e_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b0
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a2
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a1
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a0
+  [rc=0]
+
+======== absence proof (2026-12-08T10:13:39.256Z) ========
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eqw_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_eq_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_m_ee_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eqw_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_eq_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_g_ee_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eqw_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_eq_b2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_a2 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b0 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b1 = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_r3e_r_ee_b2 = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_r3e_vs = absent (ok)
+
+======== restored state (2026-12-08T10:14:15.726Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:14:18.352Z

@@ -1,0 +1,377 @@
+# SRC-1-costs-repeat: source costs, branch percentages and cross-leg latency
+# transcript started 2026-12-09T08:06:15.131Z on client host dev
+# driver: source_costs.py cost
+
+======== inventory (2026-12-09T08:06:15.131Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-09T08:06:17.246Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+origin on 192.168.9.80:19992; profiler collector on 192.168.9.80:19982
+
+======== setup (root over ssh/tmsh) (2026-12-09T08:06:20.143Z) ========
+absent before create: ltm pool __tcl_lsp_probe_fu21_s1_origin (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_origin.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_origin.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_origin.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s1_origin: ACCEPTED (merge rc=0)
+absent before create: ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_hsl_pool.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_hsl_pool.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_hsl_pool.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool: ACCEPTED (merge rc=0)
+absent before create: sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_hsl.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_hsl.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_hsl.conf
+  [rc=0]
+LOAD sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl: ACCEPTED (merge rc=0)
+absent before create: sys log-config publisher __tcl_lsp_probe_fu21_s1_pub (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_pub.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_pub.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_pub.conf
+  [rc=0]
+LOAD sys log-config publisher __tcl_lsp_probe_fu21_s1_pub: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s1_branch (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_branch.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_branch.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_branch.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s1_branch: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s1_cost (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_cost.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_cost.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_cost.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s1_cost: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s1_lat (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_lat.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_lat.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_lat.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s1_lat: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s1_vs_b (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_vs_b.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_vs_b.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_vs_b.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s1_vs_b: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s1_vs_c (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_vs_c.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_vs_c.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_vs_c.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s1_vs_c: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s1_vs_l (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_vs_l.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_vs_l.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_vs_l.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s1_vs_l: ACCEPTED (merge rc=0)
+absent before create: auth user tclprobefu21_src (ok)
+$ tmsh create auth user tclprobefu21_src password '<password>' partition-access add { all-partitions { role resource-admin } } shell none
+  (no output)
+  [rc=0]
+
+======== [src] auth (2026-12-09T08:06:55.742Z) ========
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_src:<password>]  (admin-set password, before self-change)
+< 401  (60 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 401, "message": "Authentication failed: Password expired. Update password via /mgmt/shared/authz/users.", "restOperationId": 8549476, "kind": ":resterrorresponse"}
+> PATCH /mgmt/shared/authz/users/tclprobefu21_src  [auth=basic tclprobefu21_src:<password>]  (self-service password change)
+  request: {"oldPassword": "<password>", "password": "<password2>"}
+< 200  (259 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"name": "tclprobefu21_src", "displayName": "tclprobefu21_src", "shell": "/bin/false", "generation": 0, "lastUpdateMicros": 0, "kind": "shared:authz:users:usersworkerstate", "selfLink": "https://localhost/mgmt/shared/authz/users/tclprobefu21_src"}
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_src:<password>]
+< 200  (179 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+> POST /mgmt/shared/authn/login  [auth=none]
+  request: {"username": "tclprobefu21_src", "password": "<password2>", "loginProviderName": "tmos"}
+< 200  (134 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"username": "tclprobefu21_src", "loginReference": {"link": "https://localhost/mgmt/cm/system/authn/providers/tmos/1f44a60e-11a7-3c51-a49f-82983026b41b/login"}, "loginProviderName": "tmos", "token": {"token": "<token:src>", "name": "<token:src>", "userName": "tclprobefu21_src", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_src"}, "timeout": 1200, "startTime": "2026-12-09T00:06:39.185-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796803599176222, "expirationMicros": 1796804799185000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:src>"}, "generation": 0, "lastUpdateMicros": 0}
+> GET /mgmt/tm/sys/version  [auth=X-F5-Auth-Token <token:src>]  (token auth)
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+
+======== S4 round 1: timing cycles against the in-rule microsecond clock (2026-12-09T08:06:56.393Z) ========
+$ grep -m1 'cpu MHz' /proc/cpuinfo; grep -c ^processor /proc/cpuinfo
+  cpu MHz		: 3878.400
+  4
+  [rc=0]
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=0 on one connection)
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 48273}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 634547}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:05:56Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (73 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[8321 more chars]
+n=0: executions 40; cycles avg 48273 min 0 max 634547; in-rule clicks delta mean 2.6 us median 2.0 over 40 logged requests on TMM {'2': 40}; avg cycles / 3878.4 MHz = 12.4 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=250 on one connection)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 121257}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 1059834}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:05:59Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (70 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[14041 more chars]
+n=250: executions 40; cycles avg 121257 min 0 max 1059834; in-rule clicks delta mean 21.0 us median 19.0 over 40 logged requests on TMM {'0': 40}; avg cycles / 3878.4 MHz = 31.3 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=500 on one connection)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 217378}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 459567}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:01Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (90 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[19801 more chars]
+n=500: executions 40; cycles avg 217378 min 0 max 459567; in-rule clicks delta mean 45.7 us median 44.0 over 40 logged requests on TMM {'3': 40}; avg cycles / 3878.4 MHz = 56.0 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=1000 on one connection)
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 344479}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 528669}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:03Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (86 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[25318 more chars]
+n=1000: executions 40; cycles avg 344479 min 0 max 528669; in-rule clicks delta mean 77.5 us median 74.0 over 40 logged requests on TMM {'1': 40}; avg cycles / 3878.4 MHz = 88.8 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=2000 on one connection)
+< 200  (22 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 518680}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 671426}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:05Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (94 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[30965 more chars]
+n=2000: executions 40; cycles avg 518680 min 0 max 671426; in-rule clicks delta mean 124.2 us median 121.5 over 40 logged requests on TMM {'0': 40}; avg cycles / 3878.4 MHz = 133.7 us
+RESULT S4 round 1: slope 233.3 cycles/iteration = 60.2 ns at 3878.4 MHz; in-rule clock slope 60.3 ns/iteration; ratio 0.997; executions [40, 40, 40, 40, 40]
+
+======== S4 round 2: timing cycles against the in-rule microsecond clock (2026-12-09T08:07:07.634Z) ========
+$ grep -m1 'cpu MHz' /proc/cpuinfo; grep -c ^processor /proc/cpuinfo
+  cpu MHz		: 3878.400
+  4
+  [rc=0]
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (23 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=0 on one connection)
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 55405}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 228099}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:08Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (100 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[36451 more chars]
+n=0: executions 40; cycles avg 55405 min 0 max 228099; in-rule clicks delta mean 2.7 us median 2.0 over 40 logged requests on TMM {'2': 80}; avg cycles / 3878.4 MHz = 14.3 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=250 on one connection)
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 117608}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 300170}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:10Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (89 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[42211 more chars]
+n=250: executions 40; cycles avg 117608 min 0 max 300170; in-rule clicks delta mean 21.5 us median 20.0 over 40 logged requests on TMM {'0': 40, '1': 40}; avg cycles / 3878.4 MHz = 30.3 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=500 on one connection)
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 242770}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 389288}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:12Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (90 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[47759 more chars]
+n=500: executions 40; cycles avg 242770 min 0 max 389288; in-rule clicks delta mean 51.7 us median 52.0 over 40 logged requests on TMM {'3': 40, '0': 40}; avg cycles / 3878.4 MHz = 62.6 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=1000 on one connection)
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 275878}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 442710}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:14Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (99 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[53360 more chars]
+n=1000: executions 40; cycles avg 275878 min 0 max 442710; in-rule clicks delta mean 63.7 us median 62.5 over 40 logged requests on TMM {'1': 40, '0': 40}; avg cycles / 3878.4 MHz = 71.1 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=2000 on one connection)
+< 200  (22 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 737393}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 927661}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:16Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (102 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[59200 more chars]
+n=2000: executions 40; cycles avg 737393 min 0 max 927661; in-rule clicks delta mean 184.2 us median 178.0 over 40 logged requests on TMM {'0': 40, '3': 40}; avg cycles / 3878.4 MHz = 190.1 us
+RESULT S4 round 2: slope 331.9 cycles/iteration = 85.6 ns at 3878.4 MHz; in-rule clock slope 88.2 ns/iteration; ratio 0.971; executions [40, 40, 40, 40, 40]
+
+======== S4 round 3: timing cycles against the in-rule microsecond clock (2026-12-09T08:07:18.918Z) ========
+$ grep -m1 'cpu MHz' /proc/cpuinfo; grep -c ^processor /proc/cpuinfo
+  cpu MHz		: 3878.400
+  4
+  [rc=0]
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (25 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=0 on one connection)
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 36878}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 177378}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:19Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (78 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[64527 more chars]
+n=0: executions 40; cycles avg 36878 min 0 max 177378; in-rule clicks delta mean 2.1 us median 1.5 over 40 logged requests on TMM {'2': 80, '3': 40}; avg cycles / 3878.4 MHz = 9.5 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=250 on one connection)
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 90420}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 246127}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:21Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (99 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[70143 more chars]
+n=250: executions 40; cycles avg 90420 min 0 max 246127; in-rule clicks delta mean 17.2 us median 16.0 over 40 logged requests on TMM {'0': 40, '1': 40, '2': 40}; avg cycles / 3878.4 MHz = 23.3 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=500 on one connection)
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 193215}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 389441}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:23Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (103 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[75735 more chars]
+n=500: executions 40; cycles avg 193215 min 0 max 389441; in-rule clicks delta mean 39.1 us median 38.0 over 40 logged requests on TMM {'3': 40, '0': 40, '1': 40}; avg cycles / 3878.4 MHz = 49.8 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=1000 on one connection)
+< 200  (23 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 383377}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 569741}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:25Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (94 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[81397 more chars]
+n=1000: executions 40; cycles avg 383377 min 0 max 569741; in-rule clicks delta mean 88.0 us median 84.0 over 40 logged requests on TMM {'1': 40, '0': 40, '3': 40}; avg cycles / 3878.4 MHz = 98.8 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=2000 on one connection)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 116078, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 694400}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 955697}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:06:28Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (79 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[86908 more chars]
+n=2000: executions 40; cycles avg 694400 min 0 max 955697; in-rule clicks delta mean 170.0 us median 167.5 over 40 logged requests on TMM {'0': 40, '3': 40, '2': 40}; avg cycles / 3878.4 MHz = 179.0 us
+RESULT S4 round 3: slope 337.1 cycles/iteration = 86.9 ns at 3878.4 MHz; in-rule clock slope 85.8 ns/iteration; ratio 1.013; executions [40, 40, 40, 40, 40]
+> DELETE /mgmt/shared/authz/tokens/<token:src>  [auth=X-F5-Auth-Token <token:src>]  (revoke own token)
+< 200  (14 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"token": "<token:src>", "name": "<token:src>", "userName": "tclprobefu21_src", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_src"}, "timeout": 1200, "startTime": "2026-12-09T00:06:39.185-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796803599176222, "expirationMicros": 1796804799185000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:src>"}
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-09T08:07:30.613Z) ========
+-- stop the probe profiler if still running
+$ tmsh stop ltm rule-profiler __tcl_lsp_probe_fu21_s1_rp 2>/dev/null; tmsh list ltm rule-profiler one-line | grep -c __tcl_lsp_probe_fu21_s1_
+  0
+  [rc=1]
+$ tmsh delete auth user tclprobefu21_src
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s1_vs_l
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s1_vs_c
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s1_vs_b
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s1_lat
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s1_cost
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s1_branch
+  [rc=0]
+$ tmsh delete sys log-config publisher __tcl_lsp_probe_fu21_s1_pub
+  [rc=0]
+$ tmsh delete sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s1_origin
+  [rc=0]
+
+======== absence proof (2026-12-09T08:07:39.019Z) ========
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s1_origin = absent (ok)
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool = absent (ok)
+CLEANUP-PROOF sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl = absent (ok)
+CLEANUP-PROOF sys log-config publisher __tcl_lsp_probe_fu21_s1_pub = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s1_branch = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s1_cost = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s1_lat = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s1_vs_b = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s1_vs_c = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s1_vs_l = absent (ok)
+CLEANUP-PROOF auth user tclprobefu21_src = absent (ok)
+
+======== restored state (2026-12-09T08:07:46.730Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-09T08:07:49.584Z

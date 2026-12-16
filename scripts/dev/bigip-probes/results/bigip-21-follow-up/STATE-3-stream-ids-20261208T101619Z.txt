@@ -1,0 +1,293 @@
+# STATE-3-stream-ids: STATE-3 distinct client and backend HTTP/2 stream IDs
+# transcript started 2026-12-08T10:16:19.640Z on client host dev
+# driver: s3_streams.py 
+
+======== inventory (2026-12-08T10:16:19.640Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:16:21.619Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+backend: h2c prior-knowledge echo listening on 192.168.9.80:19983
+
+======== setup (2026-12-08T10:16:24.328Z) ========
+absent before create: ltm profile client-ssl __tcl_lsp_probe_fu21_s3id_cssl (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s3id_cssl.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s3id_cssl.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s3id_cssl.conf
+  [rc=0]
+LOAD ltm profile client-ssl __tcl_lsp_probe_fu21_s3id_cssl: ACCEPTED (merge rc=0)
+absent before create: ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2c (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s3id_h2c.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s3id_h2c.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s3id_h2c.conf
+  [rc=0]
+LOAD ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2c: ACCEPTED (merge rc=0)
+absent before create: ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2s (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s3id_h2s.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s3id_h2s.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s3id_h2s.conf
+  [rc=0]
+LOAD ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2s: ACCEPTED (merge rc=0)
+absent before create: ltm pool __tcl_lsp_probe_fu21_s3id_pool (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s3id_pool.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s3id_pool.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s3id_pool.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s3id_pool: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s3id_rule (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s3id_rule.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s3id_rule.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s3id_rule.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s3id_rule: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s3id_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s3id_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s3id_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s3id_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s3id_vs: ACCEPTED (merge rc=0)
+$ tmsh list ltm virtual __tcl_lsp_probe_fu21_s3id_vs
+  ltm virtual __tcl_lsp_probe_fu21_s3id_vs {
+      destination 192.168.9.24:19953
+      ip-protocol tcp
+      mask 255.255.255.255
+      pool __tcl_lsp_probe_fu21_s3id_pool
+      profiles {
+          __tcl_lsp_probe_fu21_s3id_cssl {
+              context clientside
+          }
+          __tcl_lsp_probe_fu21_s3id_h2c {
+              context clientside
+          }
+          __tcl_lsp_probe_fu21_s3id_h2s {
+              context serverside
+          }
+          http { }
+          httprouter { }
+          tcp { }
+      }
+      rules {
+          __tcl_lsp_probe_fu21_s3id_rule
+      }
+      serverssl-use-sni disabled
+      source 0.0.0.0/0
+      source-address-translation {
+          type automap
+      }
+      translate-address enabled
+      translate-port enabled
+      vs-index 11193
+  }
+  [rc=0]
+
+======== row L rep 1 (fresh client connection) (2026-12-08T10:16:43.686Z) ========
+client: TCP from port 39818, ALPN=h2
+client: sent stream 1 /local marker=L1a
+client: response stream 1 headers :status=200 content-length=10 server=BigIP x-lab-local-stream=1
+client: body stream 1 b'local L1a\n'
+client: sent stream 3 /fwd marker=L1b
+client: response stream 3 headers :status=200 content-length=33 x-lab-backend-conn=h2c1:41620 x-lab-backend-marker=L1b x-lab-backend-stream=1
+client: body stream 3 b'backend stream 1 conn h2c1:41620\n'
+
+======== backend observations row L rep 1 (2026-12-08T10:16:44.675Z) ========
+  1796725004.173 ACCEPT conn=h2c1:41620
+  1796725004.174 REQUEST conn=h2c1:41620 server_stream=1 path=/fwd marker=L1b
+  1796725004.174 RESPONSE conn=h2c1:41620 server_stream=1
+  1796725004.176 EOF conn=h2c1:41620
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S3ID\\||TCL error|__tcl_lsp_probe_fu21_s3id_' since line 15626 (2026-12-08T10:16:46.634Z) ========
+  Dec  8 02:16:28 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <CLIENT_ACCEPTED>: FU21|S3ID|CLIENT_ACCEPTED|t=1796724988385|tmm=1|cport=39818
+  Dec  8 02:16:28 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724988438|mk=L1a|path=/local|HTTP2::stream=0/<1>|version=2.0
+  Dec  8 02:16:28 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|RESPOND|t=1796724988438|mk=L1a|rc=0|r=<>
+  Dec  8 02:16:28 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724988439|mk=L1b|path=/fwd|HTTP2::stream=0/<3>|version=2.0
+  Dec  8 02:16:28 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796724988444|mk_exists=1|mk=L1b|HTTP2::stream=0/<1>|backend_stream=<1>|backend_conn=<h2c1:41620>|backend_marker=<L1b>
+
+======== row F rep 1 (fresh client connection) (2026-12-08T10:16:46.635Z) ========
+client: TCP from port 54330, ALPN=h2
+client: sent stream 1 /fwd marker=F1a
+client: response stream 1 headers :status=200 content-length=32 x-lab-backend-conn=h2c2:3963 x-lab-backend-marker=F1a x-lab-backend-stream=1
+client: body stream 1 b'backend stream 1 conn h2c2:3963\n'
+client: sent stream 3 /fwd marker=F1b
+client: response stream 3 headers :status=200 content-length=32 x-lab-backend-conn=h2c2:3963 x-lab-backend-marker=F1b x-lab-backend-stream=3
+client: body stream 3 b'backend stream 3 conn h2c2:3963\n'
+
+======== backend observations row F rep 1 (2026-12-08T10:16:47.593Z) ========
+  1796725007.091 ACCEPT conn=h2c2:3963
+  1796725007.091 REQUEST conn=h2c2:3963 server_stream=1 path=/fwd marker=F1a
+  1796725007.091 RESPONSE conn=h2c2:3963 server_stream=1
+  1796725007.093 REQUEST conn=h2c2:3963 server_stream=3 path=/fwd marker=F1b
+  1796725007.093 RESPONSE conn=h2c2:3963 server_stream=3
+  1796725007.094 EOF conn=h2c2:3963
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S3ID\\||TCL error|__tcl_lsp_probe_fu21_s3id_' since line 15632 (2026-12-08T10:16:49.544Z) ========
+  Dec  8 02:16:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <CLIENT_ACCEPTED>: FU21|S3ID|CLIENT_ACCEPTED|t=1796724991356|tmm=1|cport=54330
+  Dec  8 02:16:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724991360|mk=F1a|path=/fwd|HTTP2::stream=0/<1>|version=2.0
+  Dec  8 02:16:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796724991361|mk_exists=1|mk=F1a|HTTP2::stream=0/<1>|backend_stream=<1>|backend_conn=<h2c2:3963>|backend_marker=<F1a>
+  Dec  8 02:16:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724991362|mk=F1b|path=/fwd|HTTP2::stream=0/<3>|version=2.0
+  Dec  8 02:16:31 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796724991362|mk_exists=1|mk=F1b|HTTP2::stream=0/<3>|backend_stream=<3>|backend_conn=<h2c2:3963>|backend_marker=<F1b>
+
+======== row L rep 2 (fresh client connection) (2026-12-08T10:16:49.544Z) ========
+client: TCP from port 54334, ALPN=h2
+client: sent stream 1 /local marker=L2a
+client: response stream 1 headers :status=200 content-length=10 server=BigIP x-lab-local-stream=1
+client: body stream 1 b'local L2a\n'
+client: sent stream 3 /fwd marker=L2b
+client: response stream 3 headers :status=200 content-length=33 x-lab-backend-conn=h2c3:22554 x-lab-backend-marker=L2b x-lab-backend-stream=1
+client: body stream 3 b'backend stream 1 conn h2c3:22554\n'
+
+======== backend observations row L rep 2 (2026-12-08T10:16:50.497Z) ========
+  1796725009.996 ACCEPT conn=h2c3:22554
+  1796725009.996 REQUEST conn=h2c3:22554 server_stream=1 path=/fwd marker=L2b
+  1796725009.997 RESPONSE conn=h2c3:22554 server_stream=1
+  1796725009.998 EOF conn=h2c3:22554
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S3ID\\||TCL error|__tcl_lsp_probe_fu21_s3id_' since line 15638 (2026-12-08T10:16:52.453Z) ========
+  Dec  8 02:16:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <CLIENT_ACCEPTED>: FU21|S3ID|CLIENT_ACCEPTED|t=1796724994262|tmm=2|cport=54334
+  Dec  8 02:16:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724994265|mk=L2a|path=/local|HTTP2::stream=0/<1>|version=2.0
+  Dec  8 02:16:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|RESPOND|t=1796724994265|mk=L2a|rc=0|r=<>
+  Dec  8 02:16:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724994265|mk=L2b|path=/fwd|HTTP2::stream=0/<3>|version=2.0
+  Dec  8 02:16:34 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796724994266|mk_exists=1|mk=L2b|HTTP2::stream=0/<1>|backend_stream=<1>|backend_conn=<h2c3:22554>|backend_marker=<L2b>
+
+======== row F rep 2 (fresh client connection) (2026-12-08T10:16:52.453Z) ========
+client: TCP from port 54350, ALPN=h2
+client: sent stream 1 /fwd marker=F2a
+client: response stream 1 headers :status=200 content-length=33 x-lab-backend-conn=h2c4:35879 x-lab-backend-marker=F2a x-lab-backend-stream=1
+client: body stream 1 b'backend stream 1 conn h2c4:35879\n'
+client: sent stream 3 /fwd marker=F2b
+client: response stream 3 headers :status=200 content-length=33 x-lab-backend-conn=h2c4:35879 x-lab-backend-marker=F2b x-lab-backend-stream=3
+client: body stream 3 b'backend stream 3 conn h2c4:35879\n'
+
+======== backend observations row F rep 2 (2026-12-08T10:16:53.407Z) ========
+  1796725012.905 ACCEPT conn=h2c4:35879
+  1796725012.905 REQUEST conn=h2c4:35879 server_stream=1 path=/fwd marker=F2a
+  1796725012.905 RESPONSE conn=h2c4:35879 server_stream=1
+  1796725012.907 REQUEST conn=h2c4:35879 server_stream=3 path=/fwd marker=F2b
+  1796725012.907 RESPONSE conn=h2c4:35879 server_stream=3
+  1796725012.908 EOF conn=h2c4:35879
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S3ID\\||TCL error|__tcl_lsp_probe_fu21_s3id_' since line 15644 (2026-12-08T10:16:55.408Z) ========
+  Dec  8 02:16:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <CLIENT_ACCEPTED>: FU21|S3ID|CLIENT_ACCEPTED|t=1796724997170|tmm=2|cport=54350
+  Dec  8 02:16:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724997173|mk=F2a|path=/fwd|HTTP2::stream=0/<1>|version=2.0
+  Dec  8 02:16:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796724997174|mk_exists=1|mk=F2a|HTTP2::stream=0/<1>|backend_stream=<1>|backend_conn=<h2c4:35879>|backend_marker=<F2a>
+  Dec  8 02:16:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796724997176|mk=F2b|path=/fwd|HTTP2::stream=0/<3>|version=2.0
+  Dec  8 02:16:37 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796724997176|mk_exists=1|mk=F2b|HTTP2::stream=0/<3>|backend_stream=<3>|backend_conn=<h2c4:35879>|backend_marker=<F2b>
+
+======== row L rep 3 (fresh client connection) (2026-12-08T10:16:55.408Z) ========
+client: TCP from port 37122, ALPN=h2
+client: sent stream 1 /local marker=L3a
+client: response stream 1 headers :status=200 content-length=10 server=BigIP x-lab-local-stream=1
+client: body stream 1 b'local L3a\n'
+client: sent stream 3 /fwd marker=L3b
+client: response stream 3 headers :status=200 content-length=33 x-lab-backend-conn=h2c5:52838 x-lab-backend-marker=L3b x-lab-backend-stream=1
+client: body stream 3 b'backend stream 1 conn h2c5:52838\n'
+
+======== backend observations row L rep 3 (2026-12-08T10:16:56.392Z) ========
+  1796725015.891 ACCEPT conn=h2c5:52838
+  1796725015.892 REQUEST conn=h2c5:52838 server_stream=1 path=/fwd marker=L3b
+  1796725015.892 RESPONSE conn=h2c5:52838 server_stream=1
+  1796725015.893 EOF conn=h2c5:52838
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S3ID\\||TCL error|__tcl_lsp_probe_fu21_s3id_' since line 15650 (2026-12-08T10:16:58.346Z) ========
+  Dec  8 02:16:40 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <CLIENT_ACCEPTED>: FU21|S3ID|CLIENT_ACCEPTED|t=1796725000155|tmm=3|cport=37122
+  Dec  8 02:16:40 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796725000159|mk=L3a|path=/local|HTTP2::stream=0/<1>|version=2.0
+  Dec  8 02:16:40 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|RESPOND|t=1796725000159|mk=L3a|rc=0|r=<>
+  Dec  8 02:16:40 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796725000159|mk=L3b|path=/fwd|HTTP2::stream=0/<3>|version=2.0
+  Dec  8 02:16:40 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796725000161|mk_exists=1|mk=L3b|HTTP2::stream=0/<1>|backend_stream=<1>|backend_conn=<h2c5:52838>|backend_marker=<L3b>
+
+======== row F rep 3 (fresh client connection) (2026-12-08T10:16:58.346Z) ========
+client: TCP from port 37128, ALPN=h2
+client: sent stream 1 /fwd marker=F3a
+client: response stream 1 headers :status=200 content-length=33 x-lab-backend-conn=h2c6:53644 x-lab-backend-marker=F3a x-lab-backend-stream=1
+client: body stream 1 b'backend stream 1 conn h2c6:53644\n'
+client: sent stream 3 /fwd marker=F3b
+client: response stream 3 headers :status=200 content-length=33 x-lab-backend-conn=h2c6:53644 x-lab-backend-marker=F3b x-lab-backend-stream=3
+client: body stream 3 b'backend stream 3 conn h2c6:53644\n'
+
+======== backend observations row F rep 3 (2026-12-08T10:16:59.342Z) ========
+  1796725018.839 ACCEPT conn=h2c6:53644
+  1796725018.840 REQUEST conn=h2c6:53644 server_stream=1 path=/fwd marker=F3a
+  1796725018.840 RESPONSE conn=h2c6:53644 server_stream=1
+  1796725018.842 REQUEST conn=h2c6:53644 server_stream=3 path=/fwd marker=F3b
+  1796725018.842 RESPONSE conn=h2c6:53644 server_stream=3
+  1796725018.843 EOF conn=h2c6:53644
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S3ID\\||TCL error|__tcl_lsp_probe_fu21_s3id_' since line 15656 (2026-12-08T10:17:01.322Z) ========
+  Dec  8 02:16:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <CLIENT_ACCEPTED>: FU21|S3ID|CLIENT_ACCEPTED|t=1796725003106|tmm=3|cport=37128
+  Dec  8 02:16:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796725003108|mk=F3a|path=/fwd|HTTP2::stream=0/<1>|version=2.0
+  Dec  8 02:16:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796725003109|mk_exists=1|mk=F3a|HTTP2::stream=0/<1>|backend_stream=<1>|backend_conn=<h2c6:53644>|backend_marker=<F3a>
+  Dec  8 02:16:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_REQUEST>: FU21|S3ID|HTTP_REQUEST|t=1796725003111|mk=F3b|path=/fwd|HTTP2::stream=0/<3>|version=2.0
+  Dec  8 02:16:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s3id_rule <HTTP_RESPONSE>: FU21|S3ID|HTTP_RESPONSE|t=1796725003111|mk_exists=1|mk=F3b|HTTP2::stream=0/<3>|backend_stream=<3>|backend_conn=<h2c6:53644>|backend_marker=<F3b>
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:17:01.322Z) ========
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s3id_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s3id_rule
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s3id_pool
+  [rc=0]
+$ tmsh delete ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2s
+  [rc=0]
+$ tmsh delete ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2c
+  [rc=0]
+$ tmsh delete ltm profile client-ssl __tcl_lsp_probe_fu21_s3id_cssl
+  [rc=0]
+
+======== absence proof (2026-12-08T10:17:05.276Z) ========
+CLEANUP-PROOF ltm profile client-ssl __tcl_lsp_probe_fu21_s3id_cssl = absent (ok)
+CLEANUP-PROOF ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2c = absent (ok)
+CLEANUP-PROOF ltm profile http2 __tcl_lsp_probe_fu21_s3id_h2s = absent (ok)
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s3id_pool = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s3id_rule = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s3id_vs = absent (ok)
+
+======== restored state (2026-12-08T10:17:09.373Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:17:12.103Z

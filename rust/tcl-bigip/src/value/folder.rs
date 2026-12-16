@@ -198,6 +198,22 @@ impl ObjectPath {
         })
     }
 
+    /// Parse a canonical, fully qualified object name for managed identity.
+    ///
+    /// # Errors
+    /// Rejects relative, empty or noncanonical path segments.
+    pub fn parse_qualified(text: &str) -> Result<Self, ValueError> {
+        let path = Self::parse(text)?;
+        if path.to_string() != text || text.split('/').any(|segment| matches!(segment, "." | ".."))
+        {
+            return Err(ValueError(format!(
+                "ObjectPath: invalid qualified name {}",
+                py_repr(text)
+            )));
+        }
+        Ok(path)
+    }
+
     /// Like [`ObjectPath::parse`] but returns `None` instead of erroring.
     #[must_use]
     pub fn try_parse(text: &str) -> Option<Self> {

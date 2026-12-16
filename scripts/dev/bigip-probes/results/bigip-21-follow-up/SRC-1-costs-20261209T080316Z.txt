@@ -1,0 +1,835 @@
+# SRC-1-costs: source costs, branch percentages and cross-leg latency
+# transcript started 2026-12-09T08:03:16.176Z on client host dev
+# driver: source_costs.py 
+
+======== inventory (2026-12-09T08:03:16.176Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-09T08:03:18.303Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+origin on 192.168.9.80:19992; profiler collector on 192.168.9.80:19982
+
+======== setup (root over ssh/tmsh) (2026-12-09T08:03:21.101Z) ========
+absent before create: ltm pool __tcl_lsp_probe_fu21_s1_origin (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_origin.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_origin.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_origin.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s1_origin: ACCEPTED (merge rc=0)
+absent before create: ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_hsl_pool.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_hsl_pool.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_hsl_pool.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool: ACCEPTED (merge rc=0)
+absent before create: sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_hsl.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_hsl.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_hsl.conf
+  [rc=0]
+LOAD sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl: ACCEPTED (merge rc=0)
+absent before create: sys log-config publisher __tcl_lsp_probe_fu21_s1_pub (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_pub.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_pub.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_pub.conf
+  [rc=0]
+LOAD sys log-config publisher __tcl_lsp_probe_fu21_s1_pub: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s1_branch (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_branch.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_branch.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_branch.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s1_branch: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s1_cost (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_cost.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_cost.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_cost.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s1_cost: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s1_lat (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_lat.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_lat.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_lat.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s1_lat: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s1_vs_b (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_vs_b.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_vs_b.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_vs_b.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s1_vs_b: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s1_vs_c (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_vs_c.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_vs_c.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_vs_c.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s1_vs_c: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s1_vs_l (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s1_vs_l.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s1_vs_l.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s1_vs_l.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s1_vs_l: ACCEPTED (merge rc=0)
+absent before create: auth user tclprobefu21_src (ok)
+$ tmsh create auth user tclprobefu21_src password '<password>' partition-access add { all-partitions { role resource-admin } } shell none
+  (no output)
+  [rc=0]
+
+======== [src] auth (2026-12-09T08:03:55.599Z) ========
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_src:<password>]  (admin-set password, before self-change)
+< 401  (60 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 401, "message": "Authentication failed: Password expired. Update password via /mgmt/shared/authz/users.", "restOperationId": 8544244, "kind": ":resterrorresponse"}
+> PATCH /mgmt/shared/authz/users/tclprobefu21_src  [auth=basic tclprobefu21_src:<password>]  (self-service password change)
+  request: {"oldPassword": "<password>", "password": "<password2>"}
+< 200  (244 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"name": "tclprobefu21_src", "displayName": "tclprobefu21_src", "shell": "/bin/false", "generation": 0, "lastUpdateMicros": 0, "kind": "shared:authz:users:usersworkerstate", "selfLink": "https://localhost/mgmt/shared/authz/users/tclprobefu21_src"}
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_src:<password>]
+< 200  (171 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+> POST /mgmt/shared/authn/login  [auth=none]
+  request: {"username": "tclprobefu21_src", "password": "<password2>", "loginProviderName": "tmos"}
+< 200  (133 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"username": "tclprobefu21_src", "loginReference": {"link": "https://localhost/mgmt/cm/system/authn/providers/tmos/1f44a60e-11a7-3c51-a49f-82983026b41b/login"}, "loginProviderName": "tmos", "token": {"token": "<token:src>", "name": "<token:src>", "userName": "tclprobefu21_src", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_src"}, "timeout": 1200, "startTime": "2026-12-09T00:03:39.022-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796803419014848, "expirationMicros": 1796804619022000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:src>"}, "generation": 0, "lastUpdateMicros": 0}
+> GET /mgmt/tm/sys/version  [auth=X-F5-Auth-Token <token:src>]  (token auth)
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+
+======== S1: deployed revision at start (2026-12-09T08:03:56.228Z) ========
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_branch  [auth=X-F5-Auth-Token <token:src>]  (deployed revision (start))
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestate", "name": "__tcl_lsp_probe_fu21_s1_branch", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_s1_branch", "generation": 115951, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_branch?ver=21.1.0.1", "apiAnonymous": "when HTTP_REQUEST {\n    set fu21_src1_marker branch\n    set p [HTTP::path]\n    if {[string match \"/api/*\" $p]} {\n        set n [string length $p]\n    } else {\n        set n [string length $p]\n    }\n    for {set i 0} {$i < 3} {incr i} {\n        set m $i\n    }\n}"}
+revision start: generation 115951; sha256(apiAnonymous) 19e636a15ddad60d105da8721c1905cfcfd14627b1fafa8e1d51e868d95b4be1
+
+======== S2: resident bytecode capture for the deployed revision (lab control, root) (2026-12-09T08:03:56.249Z) ========
+  rc=0
+  {'readable bytes': 10296971264, 'header candidates': 11843, 'valid dimensions': 1224, 'source matches': 4}
+  Scanned 10296971264 mapped bytes. Matched 1 unique records.
+$ validate_tmm_irule_goldens.py tmm-opcodes.json branch-rule.scf branch-rule.jsonl
+  {
+    "records": 1,
+    "exported_rules": 1,
+    "matched_rules": 1,
+    "records_by_rule_including_shared_bodies": {
+      "Common/__tcl_lsp_probe_fu21_s1_branch": 1
+    },
+    "opcode_counts": {
+      "done": 1,
+      "incrScalarStkImm": 1,
+      "invokeStk1": 1,
+      "jump1": 2,
+      "jumpFalse1": 1,
+      "jumpTrue1": 1,
+      "loadScalarStk": 5,
+      "lt": 1,
+      "pop": 6,
+      "push1": 18,
+      "storeScalarStk": 6,
+      "strlen": 2,
+      "strmatch": 1,
+      "tryCvtToNumeric": 1
+    }
+  }
+  [rc=0]
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_branch  [auth=X-F5-Auth-Token <token:src>]  (source for capture match)
+< 200  (28 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[569 more chars]
+captured 1 resident bodies; 1 with the HTTP_REQUEST body of this revision; distinct code streams 1
+
+======== decoded instruction map (source 234 bytes, 72 code bytes, 13 commands) (2026-12-09T08:04:25.212Z) ========
+     0  01 00           push1                     body line 1: set fu21_src1_marker branch
+     2  01 01           push1                     body line 1: set fu21_src1_marker branch
+     4  13              storeScalarStk            body line 1: set fu21_src1_marker branch
+     5  03              pop                       body line 1: set fu21_src1_marker branch
+     6  01 02           push1                     body line 2: set p [HTTP::path]
+     8  01 03           push1                     body line 2: HTTP::path
+    10  06 01           invokeStk1                body line 2: HTTP::path
+    12  13              storeScalarStk            body line 2: set p [HTTP::path]
+    13  03              pop                       body line 2: set p [HTTP::path]
+    14  01 04           push1                     body line 3: string match "/api/*" $p
+    16  01 02           push1                     body line 3: string match "/api/*" $p
+    18  0c              loadScalarStk             body line 3: string match "/api/*" $p
+    19  4e 00           strmatch                  body line 3: string match "/api/*" $p
+    21  40              tryCvtToNumeric           body line 3: if {[string match "/api/*" $p]} {
+    22  26 0b           jumpFalse1       -> 33    body line 3: if {[string match "/api/*" $p]} {
+    24  01 05           push1                     body line 4: set n [string length $p]
+    26  01 02           push1                     body line 4: string length $p
+    28  0c              loadScalarStk             body line 4: string length $p
+    29  4c              strlen                    body line 4: string length $p
+    30  13              storeScalarStk            body line 4: set n [string length $p]
+    31  22 09           jump1            -> 40    body line 3: if {[string match "/api/*" $p]} {
+    33  01 05           push1                     body line 6: set n [string length $p]
+    35  01 02           push1                     body line 6: string length $p
+    37  0c              loadScalarStk             body line 6: string length $p
+    38  4c              strlen                    body line 6: string length $p
+    39  13              storeScalarStk            body line 6: set n [string length $p]
+    40  03              pop                       body line 3: if {[string match "/api/*" $p]} {
+    41  01 06           push1                     body line 8: set i 0
+    43  01 07           push1                     body line 8: set i 0
+    45  13              storeScalarStk            body line 8: set i 0
+    46  03              pop                       body line 8: for {set i 0} {$i < 3} {incr i} {
+    47  22 0e           jump1            -> 61    body line 8: for {set i 0} {$i < 3} {incr i} {
+    49  01 08           push1                     body line 9: set m $i
+    51  01 06           push1                     body line 9: set m $i
+    53  0c              loadScalarStk             body line 9: set m $i
+    54  13              storeScalarStk            body line 9: set m $i
+    55  03              pop                       body line 8: for {set i 0} {$i < 3} {incr i} {
+    56  01 06           push1                     body line 8: incr i
+    58  1e 01           incrScalarStkImm          body line 8: incr i
+    60  03              pop                       body line 8: for {set i 0} {$i < 3} {incr i} {
+    61  01 06           push1                     body line 8: for {set i 0} {$i < 3} {incr i} {
+    63  0c              loadScalarStk             body line 8: for {set i 0} {$i < 3} {incr i} {
+    64  01 09           push1                     body line 8: for {set i 0} {$i < 3} {incr i} {
+    66  2f              lt                        body line 8: for {set i 0} {$i < 3} {incr i} {
+    67  24 ee           jumpTrue1        -> 49    body line 8: for {set i 0} {$i < 3} {incr i} {
+    69  01 0a           push1                     body line 8: for {set i 0} {$i < 3} {incr i} {
+    71  00              done                      body line None: 
+
+======== S3: branch fixture -- 780 /api/ and 220 fallback requests, 50 profiled batches of 20 (2026-12-09T08:04:25.212Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_s1_rp (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_s1_rp", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_s1_vs_b"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_s1_branch"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule-vm", "bytecode"], "period": 600000, "publisher": "/Common/__tcl_lsp_probe_fu21_s1_pub", "state": "enabled"}
+< 200  (35 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_s1_rp", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_s1_rp", "generation": 115959, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_s1_rp?ver=21.1.0.1", "occMask": ["event", "rule-vm", "bytecode"], "period": 600000, "publisher": "/Common/__tcl_lsp_probe_fu21_s1_pub", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_s1_pub?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_s1_branch"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_branch?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_s1_vs_b"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_s1_vs_b?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 0)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 0)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 0: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 1)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 1)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 1: 20 requests (Counter({'api': 18, 'other': 2})); 1280 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 2)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 2)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 2: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 3)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 3)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 3: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 4)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 4)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 4: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 5)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 5)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 5: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 6)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 6)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 6: 20 requests (Counter({'api': 12, 'other': 8})); 1268 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 7)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 7)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 7: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 8)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 8)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 8: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 9)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 9)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 9: 20 requests (Counter({'api': 13, 'other': 7})); 1270 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 10)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 10)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 10: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 11)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 11)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 11: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 12)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 12)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 12: 20 requests (Counter({'api': 13, 'other': 7})); 1270 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 13)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 13)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 13: 20 requests (Counter({'api': 18, 'other': 2})); 1280 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 14)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 14)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 14: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 15)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 15)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 15: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 16)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 16)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 16: 20 requests (Counter({'api': 16, 'other': 4})); 1276 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 17)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 17)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 17: 20 requests (Counter({'api': 13, 'other': 7})); 1270 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 18)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 18)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 18: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 19)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 19)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 19: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 20)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 20)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 20: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 21)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 21)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 21: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 22)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 22)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 22: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 23)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (24 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 23)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 23: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 24)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 24)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 24: 20 requests (Counter({'api': 19, 'other': 1})); 1282 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 25)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 25)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 25: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 26)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 26)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 26: 20 requests (Counter({'api': 19, 'other': 1})); 1282 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 27)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 27)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 27: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 28)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 28)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 28: 20 requests (Counter({'api': 19, 'other': 1})); 1282 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 29)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 29)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 29: 20 requests (Counter({'api': 18, 'other': 2})); 1280 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 30)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 30)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 30: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 31)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 31)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 31: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 32)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 32)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 32: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 33)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 33)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 33: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 34)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 34)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 34: 20 requests (Counter({'api': 13, 'other': 7})); 1270 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 35)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 35)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 35: 20 requests (Counter({'api': 16, 'other': 4})); 1276 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 36)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 36)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 36: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 37)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 37)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 37: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 38)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 38)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 38: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 39)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 39)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 39: 20 requests (Counter({'api': 10, 'other': 10})); 1264 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 40)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 40)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 40: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 41)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 41)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 41: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 42)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 42)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 42: 20 requests (Counter({'api': 18, 'other': 2})); 1280 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 43)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 43)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 43: 20 requests (Counter({'api': 17, 'other': 3})); 1278 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 44)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 44)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 44: 20 requests (Counter({'api': 16, 'other': 4})); 1276 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 45)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 45)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 45: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 46)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 46)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 46: 20 requests (Counter({'api': 18, 'other': 2})); 1280 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 47)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 47)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 47: 20 requests (Counter({'api': 15, 'other': 5})); 1274 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 48)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 48)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 48: 20 requests (Counter({'api': 16, 'other': 4})); 1276 records; replay {'ok': 20}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (start batch 49)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[132 more chars]
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:src>]  (stop batch 49)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_s1_rp"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[130 more chars]
+batch 49: 20 requests (Counter({'api': 14, 'other': 6})); 1272 records; replay {'ok': 20}
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_s1_rp  [auth=X-F5-Auth-Token <token:src>]  (delete)
+< 200  (27 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_s1_rp = absent (ok)
+
+======== S3 results (2026-12-09T08:05:19.325Z) ========
+profiler records: 63760 -> SRC-1-costs-20261209T080316Z.branch-records.txt; truncation notices 0
+observed bytecode stream (58 instructions): push1 push1 storeScalarStk push1 push1 invokeStk1 storeScalarStk push1 push1 loadScalarStk strmatch tryCvtToNumeric jumpFalse1 push1 push1 loadScalarStk strlen storeScalarStk push1 push1 storeScalarStk jump1 push1 loadScalarStk push1 lt push1 push1 loadScalarStk storeScalarStk push1 incrScalarStkImm push1 loadScalarStk push1 lt push1 push1 loadScalarStk storeScalarStk push1 incrScalarStkImm push1 loadScalarStk push1 lt push1 push1 loadScalarStk storeScalarStk push1 incrScalarStkImm push1 loadScalarStk push1 lt push1 done
+observed bytecode stream (60 instructions): push1 push1 storeScalarStk push1 push1 invokeStk1 storeScalarStk push1 push1 loadScalarStk strmatch tryCvtToNumeric jumpFalse1 push1 push1 loadScalarStk strlen storeScalarStk jump1 pop push1 push1 storeScalarStk jump1 push1 loadScalarStk push1 lt push1 push1 loadScalarStk storeScalarStk push1 incrScalarStkImm push1 loadScalarStk push1 lt push1 push1 loadScalarStk storeScalarStk push1 incrScalarStkImm push1 loadScalarStk push1 lt push1 push1 loadScalarStk storeScalarStk push1 incrScalarStkImm push1 loadScalarStk push1 lt push1 done
+client tally (kind, HTTP status): {('api', 200): 780, ('other', 200): 220}
+origin tally (first path segment): {'api': 780, 'other': 220}
+replay status per request: {'exact': 1000}
+RESULT S3 branch site pc 22 (jumpFalse1 -> 33, fall-through 24): evaluations 1000; taken 220 (22.0%); fallthrough 780 (78.0%); by request kind {'api': {'fall': 780}, 'other': {'taken': 220}}
+RESULT S3 branch site pc 67 (jumpTrue1 -> 49, fall-through 69): evaluations 4000; taken 3000 (75.0%); fallthrough 1000 (25.0%); by request kind {'api': {'taken': 2340, 'fall': 780}, 'other': {'taken': 660, 'fall': 220}}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_branch  [auth=X-F5-Auth-Token <token:src>]  (deployed revision (end))
+< 200  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestate", "name": "__tcl_lsp_probe_fu21_s1_branch", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_s1_branch", "generation": 115951, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_branch?ver=21.1.0.1", "apiAnonymous": "when HTTP_REQUEST {\n    set fu21_src1_marker branch\n    set p [HTTP::path]\n    if {[string match \"/api/*\" $p]} {\n        set n [string length $p]\n    } else {\n        set n [string length $p]\n    }\n    for {set i 0} {$i < 3} {incr i} {\n        set m $i\n    }\n}"}
+revision end: generation 115951; sha256(apiAnonymous) 19e636a15ddad60d105da8721c1905cfcfd14627b1fafa8e1d51e868d95b4be1
+RESULT S1: revision unchanged across the capture True (generation 115951, sha256 19e636a15ddad60d105da8721c1905cfcfd14627b1fafa8e1d51e868d95b4be1)
+
+======== S4: timing cycles against the in-rule microsecond clock (2026-12-09T08:05:19.347Z) ========
+$ grep -m1 'cpu MHz' /proc/cpuinfo; grep -c ^processor /proc/cpuinfo
+  cpu MHz		: 3878.400
+  4
+  [rc=0]
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (22 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=0 on one connection)
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 115952, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 28495}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 564891}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:04:19Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (66 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[7403 more chars]
+n=0: executions 40; cycles avg 28495 min 0 max 564891; in-rule clicks delta mean 1.6 us median 1.0 over 40 logged requests on TMM {'1': 40}; avg cycles / 3878.4 MHz = 7.3 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=50 on one connection)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 115952, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 62936}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 290939}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:04:22Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (87 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[13312 more chars]
+n=50: executions 40; cycles avg 62936 min 0 max 290939; in-rule clicks delta mean 6.8 us median 6.0 over 40 logged requests on TMM {'0': 40}; avg cycles / 3878.4 MHz = 16.2 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=200 on one connection)
+< 200  (22 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 115952, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 75792}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 208462}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:04:24Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (92 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[19032 more chars]
+n=200: executions 40; cycles avg 75792 min 0 max 208462; in-rule clicks delta mean 13.8 us median 13.0 over 40 logged requests on TMM {'0': 40}; avg cycles / 3878.4 MHz = 19.5 us
+> POST /mgmt/tm/ltm/rule  [auth=X-F5-Auth-Token <token:src>]
+  request: {"command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:reset-statsstate", "partition": "Common", "command": "reset-stats", "name": "/Common/__tcl_lsp_probe_fu21_s1_cost"}
+> GET /mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats  [auth=X-F5-Auth-Token <token:src>]  (after 40 requests with n=1000 on one connection)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule:rulestats", "generation": 115952, "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/stats?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats": {"nestedStats": {"kind": "tm:ltm:rule:rulestats", "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_s1_cost/~Common~__tcl_lsp_probe_fu21_s1_cost:HTTP_REQUEST/stats?ver=21.1.0.1", "entries": {"aborts": {"value": 0}, "avgCycles": {"value": 343196}, "eventType": {"description": "HTTP_REQUEST"}, "failures": {"value": 0}, "maxCycles": {"value": 773779}, "minCycles": {"value": 0}, "tmName": {"description": "/Common/__tcl_lsp_probe_fu21_s1_cost"}, "priority": {"value": 500}, "totalExecutions": {"value": 40}}}}}}
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:04:26Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|cost| lines)
+< 200  (70 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[24833 more chars]
+n=1000: executions 40; cycles avg 343196 min 0 max 773779; in-rule clicks delta mean 80.2 us median 75.0 over 40 logged requests on TMM {'2': 40}; avg cycles / 3878.4 MHz = 88.5 us
+RESULT S4: slope 309.9 cycles/iteration = 79.9 ns at 3878.4 MHz; in-rule clock slope 78.8 ns/iteration; ratio 1.014; executions [40, 40, 40, 40]
+
+======== S5: cross-leg event times against packet ground truth (2026-12-09T08:05:28.455Z) ========
+client requests (id, origin delay ms, client port, send time, status): [('L00', 200, 52784, 1796803530.4566517, 200), ('L01', 50, 52786, 1796803530.9587135, 200), ('L02', 200, 52790, 1796803531.3109546, 200), ('L03', 50, 52804, 1796803531.813237, 200), ('L04', 200, 52814, 1796803532.1658394, 200), ('L05', 50, 52830, 1796803532.669081, 200), ('L06', 200, 52840, 1796803533.0215523, 200), ('L07', 50, 52846, 1796803533.5234885, 200), ('L08', 200, 52852, 1796803533.876022, 200), ('L09', 50, 52864, 1796803534.3787022, 200), ('L10', 200, 52876, 1796803534.7311578, 200), ('L11', 50, 52886, 1796803535.2337234, 200)]
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T08:04:30Z  [auth=X-F5-Auth-Token <token:src>]  (read FU21SRC|lat| lines)
+< 200  (73 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[46775 more chars]
+276 packets, 72 with payload; 108 event lines over REST -> SRC-1-costs-20261209T080316Z.latency.txt
+L00: delay 200 ms; server leg linked by SNAT tuple 192.168.9.24:29688 = packet source 192.168.9.24.29688: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 200.81 ms vs server-leg packets 200.53 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 201.22 ms vs client-leg packets 201.43 ms; origin receive->send 200.08 ms
+L01: delay 50 ms; server leg linked by SNAT tuple 192.168.9.24:17872 = packet source 192.168.9.24.17872: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 50.98 ms vs server-leg packets 50.58 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 51.23 ms vs client-leg packets 51.50 ms; origin receive->send 50.16 ms
+L02: delay 200 ms; server leg linked by SNAT tuple 192.168.9.24:52790 = packet source 192.168.9.24.52790: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 200.80 ms vs server-leg packets 200.63 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 201.09 ms vs client-leg packets 201.25 ms; origin receive->send 200.14 ms
+L03: delay 50 ms; server leg linked by SNAT tuple 192.168.9.24:52804 = packet source 192.168.9.24.52804: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 50.95 ms vs server-leg packets 50.55 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 51.33 ms vs client-leg packets 51.55 ms; origin receive->send 50.09 ms
+L04: delay 200 ms; server leg linked by SNAT tuple 192.168.9.24:52814 = packet source 192.168.9.24.52814: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 201.10 ms vs server-leg packets 200.73 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 201.53 ms vs client-leg packets 201.75 ms; origin receive->send 200.15 ms
+L05: delay 50 ms; server leg linked by SNAT tuple 192.168.9.24:52830 = packet source 192.168.9.24.52830: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 50.95 ms vs server-leg packets 50.67 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 51.50 ms vs client-leg packets 51.82 ms; origin receive->send 50.16 ms
+L06: delay 200 ms; server leg linked by SNAT tuple 192.168.9.24:24637 = packet source 192.168.9.24.24637: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 200.69 ms vs server-leg packets 200.57 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 200.97 ms vs client-leg packets 201.15 ms; origin receive->send 200.07 ms
+L07: delay 50 ms; server leg linked by SNAT tuple 192.168.9.24:52846 = packet source 192.168.9.24.52846: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 51.08 ms vs server-leg packets 50.70 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 51.30 ms vs client-leg packets 51.85 ms; origin receive->send 50.15 ms
+L08: delay 200 ms; server leg linked by SNAT tuple 192.168.9.24:52852 = packet source 192.168.9.24.52852: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 201.18 ms vs server-leg packets 200.84 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 201.49 ms vs client-leg packets 201.74 ms; origin receive->send 200.21 ms
+L09: delay 50 ms; server leg linked by SNAT tuple 192.168.9.24:59215 = packet source 192.168.9.24.59215: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 50.93 ms vs server-leg packets 50.62 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 51.23 ms vs client-leg packets 51.53 ms; origin receive->send 50.07 ms
+L10: delay 200 ms; server leg linked by SNAT tuple 192.168.9.24:52876 = packet source 192.168.9.24.52876: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 200.91 ms vs server-leg packets 200.63 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 201.20 ms vs client-leg packets 201.70 ms; origin receive->send 200.08 ms
+L11: delay 50 ms; server leg linked by SNAT tuple 192.168.9.24:52886 = packet source 192.168.9.24.52886: True; BIG-IP HTTP_REQUEST_SEND->HTTP_RESPONSE 51.04 ms vs server-leg packets 50.86 ms; BIG-IP HTTP_REQUEST->HTTP_RESPONSE_RELEASE 51.32 ms vs client-leg packets 51.56 ms; origin receive->send 50.18 ms
+RESULT S5: 12/12 requests correlated; legs linked 12/12; clock offset (this host minus appliance) bounded to [17.1796, 17.1797] s (width 0.06 ms, consistent True); interval disagreement max 0.55 ms median 0.27 ms
+$ date +%s.%N
+  1796803521.033745506
+  [rc=0]
+this host after ssh date: 1796803538.215512
+> DELETE /mgmt/shared/authz/tokens/<token:src>  [auth=X-F5-Auth-Token <token:src>]  (revoke own token)
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"token": "<token:src>", "name": "<token:src>", "userName": "tclprobefu21_src", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_src"}, "timeout": 1200, "startTime": "2026-12-09T00:03:39.022-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796803419014848, "expirationMicros": 1796804619022000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:src>"}
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-09T08:05:38.249Z) ========
+-- stop the probe profiler if still running
+$ tmsh stop ltm rule-profiler __tcl_lsp_probe_fu21_s1_rp 2>/dev/null; tmsh list ltm rule-profiler one-line | grep -c __tcl_lsp_probe_fu21_s1_
+  0
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_s1_rp
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_s1_rp) was not found.
+  [rc=1]
+$ tmsh delete auth user tclprobefu21_src
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s1_vs_l
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s1_vs_c
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s1_vs_b
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s1_lat
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s1_cost
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s1_branch
+  [rc=0]
+$ tmsh delete sys log-config publisher __tcl_lsp_probe_fu21_s1_pub
+  [rc=0]
+$ tmsh delete sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s1_origin
+  [rc=0]
+
+======== absence proof (2026-12-09T08:05:47.520Z) ========
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s1_origin = absent (ok)
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s1_hsl_pool = absent (ok)
+CLEANUP-PROOF sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_s1_hsl = absent (ok)
+CLEANUP-PROOF sys log-config publisher __tcl_lsp_probe_fu21_s1_pub = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s1_branch = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s1_cost = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s1_lat = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s1_vs_b = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s1_vs_c = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s1_vs_l = absent (ok)
+CLEANUP-PROOF auth user tclprobefu21_src = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_s1_rp = absent (ok)
+
+======== restored state (2026-12-09T08:05:56.074Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-09T08:05:58.878Z

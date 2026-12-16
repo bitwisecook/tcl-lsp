@@ -1,0 +1,685 @@
+# PROF-2-lifecycle: managed rule-profiler lifecycle over iControl REST
+# transcript started 2026-12-09T07:52:51.620Z on client host dev
+# driver: prof_lifecycle.py 
+
+======== inventory (2026-12-09T07:52:51.620Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-09T07:52:53.507Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+collectors: TCP on 192.168.9.80 ports {'a': 19986, 'b': 19985}
+
+======== setup (root over ssh/tmsh) (2026-12-09T07:52:56.205Z) ========
+absent before create: ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_a (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_pool_a.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_pool_a.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_pool_a.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_a: ACCEPTED (merge rc=0)
+absent before create: sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_a (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_a.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_a.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_a.conf
+  [rc=0]
+LOAD sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_a: ACCEPTED (merge rc=0)
+absent before create: sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_a (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_pub_a.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_pub_a.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_pub_a.conf
+  [rc=0]
+LOAD sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_a: ACCEPTED (merge rc=0)
+absent before create: ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_b (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_pool_b.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_pool_b.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_pool_b.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_b: ACCEPTED (merge rc=0)
+absent before create: sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_b (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_b.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_b.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_hsl_b.conf
+  [rc=0]
+LOAD sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_b: ACCEPTED (merge rc=0)
+absent before create: sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_b (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_pub_b.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_pub_b.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_pub_b.conf
+  [rc=0]
+LOAD sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_b: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_p2_rule (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_rule.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_rule.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_rule.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_p2_rule: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_p2_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_p2_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_p2_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_p2_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_p2_vs: ACCEPTED (merge rc=0)
+absent before create: auth user tclprobefu21_pra (ok)
+$ tmsh create auth user tclprobefu21_pra password '<password>' partition-access add { all-partitions { role resource-admin } } shell none
+  (no output)
+  [rc=0]
+
+======== [pra] auth (2026-12-09T07:53:23.227Z) ========
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_pra:<password>]  (admin-set password, before self-change)
+< 401  (63 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 401, "message": "Authentication failed: Password expired. Update password via /mgmt/shared/authz/users.", "restOperationId": 8530208, "kind": ":resterrorresponse"}
+> PATCH /mgmt/shared/authz/users/tclprobefu21_pra  [auth=basic tclprobefu21_pra:<password>]  (self-service password change)
+  request: {"oldPassword": "<password>", "password": "<password2>"}
+< 200  (227 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"name": "tclprobefu21_pra", "displayName": "tclprobefu21_pra", "shell": "/bin/false", "generation": 0, "lastUpdateMicros": 0, "kind": "shared:authz:users:usersworkerstate", "selfLink": "https://localhost/mgmt/shared/authz/users/tclprobefu21_pra"}
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_pra:<password>]
+< 200  (178 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+> POST /mgmt/shared/authn/login  [auth=none]
+  request: {"username": "tclprobefu21_pra", "password": "<password2>", "loginProviderName": "tmos"}
+< 200  (131 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"username": "tclprobefu21_pra", "loginReference": {"link": "https://localhost/mgmt/cm/system/authn/providers/tmos/1f44a60e-11a7-3c51-a49f-82983026b41b/login"}, "loginProviderName": "tmos", "token": {"token": "<token:pra>", "name": "<token:pra>", "userName": "tclprobefu21_pra", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_pra"}, "timeout": 1200, "startTime": "2026-12-08T23:53:06.655-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796802786648631, "expirationMicros": 1796803986655000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:pra>"}, "generation": 0, "lastUpdateMicros": 0}
+> GET /mgmt/tm/sys/version  [auth=X-F5-Auth-Token <token:pra>]  (token auth)
+< 200  (407 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+
+======== P0: partial setup (2026-12-09T07:53:24.235Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_badpub (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create with nonexistent publisher)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_badpub", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 1000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_nopub", "state": "enabled"}
+< 400  (34 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "01070277:3: The requested Log Publisher (/Common/__tcl_lsp_probe_fu21_p2_nopub) was not found.", "errorStack": [], "apiError": 3}
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_badpub  [auth=X-F5-Auth-Token <token:pra>]  (readback)
+< 404  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_badpub) was not found.", "errorStack": [], "apiError": 3}
+RESULT P0 nonexistent publisher: create 400; readback 404
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_badvs (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create with nonexistent virtual)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_badvs", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_novs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 1000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 400  (30 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "01070277:3: The requested virtual server (/Common/__tcl_lsp_probe_fu21_p2_novs) was not found.", "errorStack": [], "apiError": 3}
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_badvs  [auth=X-F5-Auth-Token <token:pra>]  (readback)
+< 404  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_badvs) was not found.", "errorStack": [], "apiError": 3}
+RESULT P0 nonexistent virtual: create 400; readback 404
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_zero (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create with period 0)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_zero", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 0, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 400  (21 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "01070712:3: The value (0) is outside the acceptable value set [value equal to or greater than 100] for period in type LTM Rule Profiler for item /Common/__tcl_lsp_probe_fu21_p2_rp_zero", "errorStack": [], "apiError": 3}
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_zero  [auth=X-F5-Auth-Token <token:pra>]  (readback)
+< 404  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_zero) was not found.", "errorStack": [], "apiError": 3}
+RESULT P0 period 0: create 400; readback 404
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_p50 (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create with period 50 ms)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_p50", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 50, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 400  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "01070712:3: The value (50) is outside the acceptable value set [value equal to or greater than 100] for period in type LTM Rule Profiler for item /Common/__tcl_lsp_probe_fu21_p2_rp_p50", "errorStack": [], "apiError": 3}
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_p50  [auth=X-F5-Auth-Token <token:pra>]  (readback)
+< 404  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_p50) was not found.", "errorStack": [], "apiError": 3}
+RESULT P0 period 50 ms: create 400; readback 404
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start a profiler that does not exist)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_never"}
+< 404  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_never) was not found.", "errorStack": [], "apiError": 3}
+RESULT P0 start missing: 404
+
+======== P1: normal lifecycle (2026-12-09T07:53:27.138Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_norm (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_norm", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (48 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_norm", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_norm", "generation": 115776, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_norm?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_norm  [auth=X-F5-Auth-Token <token:pra>]  (readback)
+< 200  (23 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_norm", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_norm", "generation": 115776, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_norm?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__ …[260 more chars]
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_norm/stats  [auth=X-F5-Auth-Token <token:pra>]  (runtime stats)
+< 403  (13 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 403, "message": "Operation is not allowed on component /ltm/rule-profiler.", "errorStack": [], "apiError": 1}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_norm"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_norm"}
+client 07:53:27.905Z GET /p2/n1 from port 50884 (new connection; X-TMM 2)
+client 07:53:27.905Z GET /p2/n2 from port 50888 (new connection; X-TMM 1)
+client 07:53:27.906Z GET /p2/n3 from port 50904 (new connection; X-TMM 1)
+before stop: collector a received 4 records; per request {'n1': 0, 'n2': 0, 'n3': 0}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_norm"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_norm"}
+after stop: collector a received 16 records; per request {'n1': 4, 'n2': 4, 'n3': 4}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802793766261,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,50884,0,192.168.9.24,19958,0
+  1796802793766281,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,50884,0,192.168.9.24,19958,0
+  ...
+  1796802793766854,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400068352,192.168.9.80,50888,0,192.168.9.24,19958,0
+  1796802793766857,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400068352,192.168.9.80,50888,0,192.168.9.24,19958,0
+  1796802793766860,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,50904,0,192.168.9.24,19958,0
+  1796802793766865,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,50904,0,192.168.9.24,19958,0
+  1796802793766870,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,50904,0,192.168.9.24,19958,0
+  1796802793766874,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,50904,0,192.168.9.24,19958,0
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:53:22Z  [auth=X-F5-Auth-Token <token:pra>]  (profiler notices (P1))
+< 400  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "No log message found that matches query. File may be empty\n", "errorStack": [], "apiError": 3}
+  (none)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_norm  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 200  (29 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_norm = absent (ok)
+RESULT P1: per-request records {'n1': 4, 'n2': 4, 'n3': 4}; delete 200
+
+======== P2: timer expiry (period 3000 ms) (2026-12-09T07:53:37.664Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_exp", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 3000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (40 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_exp", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp", "generation": 115780, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 3000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+idle 5 s after start with no matching traffic
+client 07:53:43.386Z GET /p2/e0 from port 39400 (new connection; X-TMM 1)
+client 07:53:44.385Z GET /p2/e1 from port 39404 (new connection; X-TMM 0)
+client 07:53:45.385Z GET /p2/e2 from port 39412 (new connection; X-TMM 2)
+client 07:53:47.886Z GET /p2/e3 from port 59562 (new connection; X-TMM 3)
+client 07:53:50.385Z GET /p2/e4 from port 59576 (new connection; X-TMM 1)
+first match 5.0 s after start; requests at +0, +1, +2, +4.5, +7 s
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp  [auth=X-F5-Auth-Token <token:pra>]  (readback after the period, no stop issued)
+< 200  (23 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_exp", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp", "generation": 115780, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 3000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_ …[256 more chars]
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp/stats  [auth=X-F5-Auth-Token <token:pra>]  (runtime stats)
+< 403  (13 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 403, "message": "Operation is not allowed on component /ltm/rule-profiler.", "errorStack": [], "apiError": 1}
+15 s after first match, no stop issued: collector a received 20 records; per request {'e0': 4, 'e1': 4, 'e2': 4, 'e3': 4, 'e4': 0}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802809229636,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,39400,0,192.168.9.24,19958,0
+  1796802809229699,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,39400,0,192.168.9.24,19958,0
+  ...
+  1796802811229197,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,39412,0,192.168.9.24,19958,0
+  1796802811229201,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,39412,0,192.168.9.24,19958,0
+  1796802813729826,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+  1796802813729868,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+  1796802813729874,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+  1796802813729877,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+record arrival times at collector (UTC, count): [('07:53:38.384Z', 1), ('07:53:38.384Z', 1), ('07:53:38.384Z', 1), ('07:53:38.384Z', 1), ('07:53:46.396Z', 2), ('07:53:46.396Z', 2), ('07:53:47.395Z', 4), ('07:53:48.396Z', 3), ('07:53:48.396Z', 1), ('07:53:50.896Z', 4)]
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:53:35Z  [auth=X-F5-Auth-Token <token:pra>]  (profiler notices (P2 after expiry, before stop))
+< 400  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "No log message found that matches query. File may be empty\n", "errorStack": [], "apiError": 3}
+  (none)
+
+======== P2: stop after expiry, then restart (2026-12-09T07:53:58.441Z) ========
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop after expiry)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+after the late stop: collector a received 20 records; per request {'e0': 4, 'e1': 4, 'e2': 4, 'e3': 4, 'e4': 0}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802809229636,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,39400,0,192.168.9.24,19958,0
+  1796802809229699,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,39400,0,192.168.9.24,19958,0
+  ...
+  1796802811229197,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,39412,0,192.168.9.24,19958,0
+  1796802811229201,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,39412,0,192.168.9.24,19958,0
+  1796802813729826,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+  1796802813729868,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+  1796802813729874,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+  1796802813729877,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7507,0x70376509135360,192.168.9.80,59562,0,192.168.9.24,19958,0
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (restart after expiry)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+client 07:54:03.478Z GET /p2/e5 from port 58296 (new connection; X-TMM 1)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp"}
+restart capture: collector a received 8 records; per request {'e5': 4}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802826338449,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,58296,0,192.168.9.24,19958,0
+  1796802826338481,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,58296,0,192.168.9.24,19958,0
+  iRule profiler is started
+  iRule profiler is started
+  1796802826338449,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,58296,0,192.168.9.24,19958,0
+  1796802826338481,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,58296,0,192.168.9.24,19958,0
+  1796802826338486,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,58296,0,192.168.9.24,19958,0
+  1796802826338489,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,58296,0,192.168.9.24,19958,0
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:53:57Z  [auth=X-F5-Auth-Token <token:pra>]  (profiler notices (P2 restart))
+< 400  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "No log message found that matches query. File may be empty\n", "errorStack": [], "apiError": 3}
+  (none)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 200  (29 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp = absent (ok)
+
+======== P2b: timer expiry on one TMM (one keep-alive connection, period 3000 ms) (2026-12-09T07:54:10.238Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp1 (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_exp1", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 3000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (35 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_exp1", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp1", "generation": 115786, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp1?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 3000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp1"}
+< 200  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp1"}
+client 07:54:10.982Z GET /p2/k0 from port 55038 (keep-alive; X-TMM 2)
+client 07:54:11.981Z GET /p2/k1 from port 55038 (keep-alive; X-TMM 2)
+client 07:54:12.981Z GET /p2/k2 from port 55038 (keep-alive; X-TMM 2)
+client 07:54:13.781Z GET /p2/k3 from port 55038 (keep-alive; X-TMM 2)
+client 07:54:14.481Z GET /p2/k4 from port 55038 (keep-alive; X-TMM 2)
+client 07:54:15.981Z GET /p2/k5 from port 55038 (keep-alive; X-TMM 2)
+requests at +0, +1, +2, +2.8, +3.5, +5 s on one connection
+port 55038: 4 HTTP_REQUEST entries for 6 requests
+  entry timestamps (us, appliance clock): [1796802836824135, 1796802836824172, 1796802836824182, 1796802836824192]
+keep-alive, no stop issued: collector a received 20 records; per request {'k0': '?', 'k1': '?', 'k2': '?', 'k3': '?', 'k4': '?', 'k5': '?', 'entries': 4}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802836824135,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  1796802836824164,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  ...
+  1796802836824187,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  1796802836824190,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  1796802836824192,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  1796802836824194,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  1796802836824197,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+  1796802836824198,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,55038,0,192.168.9.24,19958,0
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp1"}
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_exp1"}
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_exp1  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 200  (25 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp1 = absent (ok)
+RESULT P2b: keep-alive single TMM: {'k0': '?', 'k1': '?', 'k2': '?', 'k3': '?', 'k4': '?', 'k5': '?', 'entries': 4}
+RESULT P2: records without stop {'e0': 4, 'e1': 4, 'e2': 4, 'e3': 4, 'e4': 0}; after late stop {'e0': 4, 'e1': 4, 'e2': 4, 'e3': 4, 'e4': 0}; late stop 200; restart 200 -> {'e5': 4}
+
+======== P4: duplicate start and stop (2026-12-09T07:54:22.678Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_dup (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_dup", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (42 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_dup", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup", "generation": 115790, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_dup?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (duplicate start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+client 07:54:23.454Z GET /p2/u1 from port 45892 (new connection; X-TMM 2)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+< 200  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (duplicate stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_dup"}
+after stops: collector a received 8 records; per request {'u1': 4}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802846312266,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,45892,0,192.168.9.24,19958,0
+  1796802846312308,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,45892,0,192.168.9.24,19958,0
+  iRule profiler is started
+  iRule profiler is started
+  1796802846312266,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,45892,0,192.168.9.24,19958,0
+  1796802846312308,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,45892,0,192.168.9.24,19958,0
+  1796802846312315,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,45892,0,192.168.9.24,19958,0
+  1796802846312319,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,45892,0,192.168.9.24,19958,0
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:54:08Z  [auth=X-F5-Auth-Token <token:pra>]  (profiler notices (P4))
+< 200  (88 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+   …[712 more chars]
+  (none)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_dup  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 200  (27 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_dup = absent (ok)
+RESULT P4: start 200 start 200; stop 200 stop 200; records {'u1': 4}
+
+======== P5: overlapping profilers on the same virtual and rule (2026-12-09T07:54:30.296Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ova (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_ova", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (39 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_ova", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_ova", "generation": 115796, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_ova?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ovb (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_ovb", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_b", "state": "enabled"}
+< 400  (27 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "01071bdd:4: Cannot modify /Common/__tcl_lsp_probe_fu21_p2_rp_ovb (Another profiler is already enabled) - /Common/__tcl_lsp_probe_fu21_p2_rp_ova", "errorStack": [], "apiError": 3}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_ova"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_ova"}
+client 07:54:31.675Z GET /p2/o1 from port 41170 (new connection; X-TMM 1)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_ovb"}
+< 404  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_ovb) was not found.", "errorStack": [], "apiError": 3}
+client 07:54:31.694Z GET /p2/o2 from port 41186 (new connection; X-TMM 1)
+client 07:54:31.695Z GET /p2/o3 from port 41192 (new connection; X-TMM 1)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_ova"}
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_ova"}
+client 07:54:31.714Z GET /p2/o4 from port 41202 (new connection; X-TMM 1)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (stop)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_ovb"}
+< 404  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_ovb) was not found.", "errorStack": [], "apiError": 3}
+profiler A (started first, stopped first): collector a received 16 records; per request {'o1': 4, 'o2': 4, 'o3': 4, 'o4': 0}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802854554572,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400069376,192.168.9.80,41170,0,192.168.9.24,19958,0
+  1796802854554592,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400069376,192.168.9.80,41170,0,192.168.9.24,19958,0
+  ...
+  1796802854554611,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400068352,192.168.9.80,41186,0,192.168.9.24,19958,0
+  1796802854554613,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400068352,192.168.9.80,41186,0,192.168.9.24,19958,0
+  1796802854554615,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400067840,192.168.9.80,41192,0,192.168.9.24,19958,0
+  1796802854554617,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400067840,192.168.9.80,41192,0,192.168.9.24,19958,0
+  1796802854554620,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400067840,192.168.9.80,41192,0,192.168.9.24,19958,0
+  1796802854554622,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400067840,192.168.9.80,41192,0,192.168.9.24,19958,0
+profiler B (started second, stopped last): collector b received 0 records; per request {'o1': 0, 'o2': 0, 'o3': 0, 'o4': 0}; records for other ports 0
+  (none)
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:54:28Z  [auth=X-F5-Auth-Token <token:pra>]  (profiler notices (P5))
+< 400  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "No log message found that matches query. File may be empty\n", "errorStack": [], "apiError": 3}
+  (none)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_ova  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 200  (30 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ova = absent (ok)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_ovb  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 404  (23 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 404, "message": "01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_ovb) was not found.", "errorStack": [], "apiError": 3}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ovb = absent (ok)
+RESULT P5: A {'o1': 4, 'o2': 4, 'o3': 4, 'o4': 0}; B {'o1': 0, 'o2': 0, 'o3': 0, 'o4': 0}
+
+======== P6: delete a running profiler (2026-12-09T07:54:39.191Z) ========
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_del (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_del", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (41 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_del", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_del", "generation": 115800, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_del?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 60000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:pra>]  (start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_del"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_del"}
+client 07:54:39.914Z GET /p2/x1 from port 41094 (new connection; X-TMM 0)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_del  [auth=X-F5-Auth-Token <token:pra>]  (delete)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_del = absent (ok)
+client 07:54:40.594Z GET /p2/x2 from port 41110 (new connection; X-TMM 0)
+after delete without stop: collector a received 4 records; per request {'x1': 0, 'x2': 0}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:54:36Z  [auth=X-F5-Auth-Token <token:pra>]  (profiler notices (P6))
+< 400  (22 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "No log message found that matches query. File may be empty\n", "errorStack": [], "apiError": 3}
+  (none)
+RESULT P6: delete while running 200; records {'x1': 0, 'x2': 0}
+> DELETE /mgmt/shared/authz/tokens/<token:pra>  [auth=X-F5-Auth-Token <token:pra>]  (revoke own token)
+< 200  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"token": "<token:pra>", "name": "<token:pra>", "userName": "tclprobefu21_pra", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_pra"}, "timeout": 1200, "startTime": "2026-12-08T23:53:06.655-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796802786648631, "expirationMicros": 1796803986655000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:pra>"}
+
+======== P3: client disconnect and recovery (2026-12-09T07:54:46.632Z) ========
+absent before create: auth user tclprobefu21_prd (ok)
+$ tmsh create auth user tclprobefu21_prd password '<password>' partition-access add { all-partitions { role resource-admin } } shell none
+  (no output)
+  [rc=0]
+
+======== [prd] auth (2026-12-09T07:54:48.761Z) ========
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_prd:<password>]  (admin-set password, before self-change)
+< 401  (51 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 401, "message": "Authentication failed: Password expired. Update password via /mgmt/shared/authz/users.", "restOperationId": 8532480, "kind": ":resterrorresponse"}
+> PATCH /mgmt/shared/authz/users/tclprobefu21_prd  [auth=basic tclprobefu21_prd:<password>]  (self-service password change)
+  request: {"oldPassword": "<password>", "password": "<password2>"}
+< 200  (229 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"name": "tclprobefu21_prd", "displayName": "tclprobefu21_prd", "shell": "/bin/false", "generation": 0, "lastUpdateMicros": 0, "kind": "shared:authz:users:usersworkerstate", "selfLink": "https://localhost/mgmt/shared/authz/users/tclprobefu21_prd"}
+> GET /mgmt/tm/sys/version  [auth=basic tclprobefu21_prd:<password>]
+< 200  (659 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+> POST /mgmt/shared/authn/login  [auth=none]
+  request: {"username": "tclprobefu21_prd", "password": "<password2>", "loginProviderName": "tmos"}
+< 200  (134 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"username": "tclprobefu21_prd", "loginReference": {"link": "https://localhost/mgmt/cm/system/authn/providers/tmos/1f44a60e-11a7-3c51-a49f-82983026b41b/login"}, "loginProviderName": "tmos", "token": {"token": "<token:prd>", "name": "<token:prd>", "userName": "tclprobefu21_prd", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_prd"}, "timeout": 1200, "startTime": "2026-12-08T23:54:32.659-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796802872649431, "expirationMicros": 1796804072659000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:prd>"}, "generation": 0, "lastUpdateMicros": 0}
+> GET /mgmt/tm/sys/version  [auth=X-F5-Auth-Token <token:prd>]  (token auth)
+< 200  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:sys:version:versionstats", "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1", "entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Build": {"description": "0.0.26"}, "Date": {"description": "Tue Jul 14 05:03:24 PDT 2026"}, "Edition": {"description": "Point Release 1"}, "FIPS Module": {"description": "Cryptographic Module for BIG-IP"}, "Product": {"description": "BIG-IP"}, "Title": {"description": "Main Package"}, "Version": {"description": "21.1.0.1"}}}}}}
+absent before create: ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_disc (ok)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:prd>]  (session 1 create)
+  request: {"name": "__tcl_lsp_probe_fu21_p2_rp_disc", "partition": "Common", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "eventFilter": ["HTTP_REQUEST"], "occMask": ["event", "rule"], "period": 600000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "state": "enabled"}
+< 200  (49 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_disc", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_disc", "generation": 115805, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_disc?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 600000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_p2_rule?ver=21.1.0.1"}], "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}], "eventFilter": [{"name": "HTTP_REQUEST"}]}
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:prd>]  (session 1 start)
+  request: {"command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_disc"}
+< 200  (17 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:startstate", "partition": "Common", "command": "start", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_disc"}
+client 07:54:50.578Z GET /p2/d1 from port 54174 (new connection; X-TMM 2)
+client 07:54:50.579Z GET /p2/d2 from port 54184 (new connection; X-TMM 1)
+> DELETE /mgmt/shared/authz/tokens/<token:prd>  [auth=X-F5-Auth-Token <token:prd>]  (session 1 abandons its token)
+< 200  (15 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"token": "<token:prd>", "name": "<token:prd>", "userName": "tclprobefu21_prd", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_prd"}, "timeout": 1200, "startTime": "2026-12-08T23:54:32.659-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796802872649431, "expirationMicros": 1796804072659000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:prd>"}
+session 1 is gone: token revoked, client state dropped; traffic continues
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_disc  [auth=X-F5-Auth-Token <token:prd>]  (old token after revocation)
+< 401  (13 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 401, "message": "X-F5-Auth-Token does not exist.", "referer": "192.168.9.80", "restOperationId": 8532704, "kind": ":resterrorresponse"}
+client 07:54:50.608Z GET /p2/d3 from port 54194 (new connection; X-TMM 1)
+
+======== P3: session 2 reconnects (2026-12-09T07:54:52.609Z) ========
+> POST /mgmt/shared/authn/login  [auth=none]
+  request: {"username": "tclprobefu21_prd", "password": "<password2>", "loginProviderName": "tmos"}
+< 200  (132 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"username": "tclprobefu21_prd", "loginReference": {"link": "https://localhost/mgmt/cm/system/authn/providers/tmos/1f44a60e-11a7-3c51-a49f-82983026b41b/login"}, "loginProviderName": "tmos", "token": {"token": "<token:prd2>", "name": "<token:prd2>", "userName": "tclprobefu21_prd", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_prd"}, "timeout": 1200, "startTime": "2026-12-08T23:54:35.568-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796802875559947, "expirationMicros": 1796804075568000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:prd2>"}, "generation": 0, "lastUpdateMicros": 0}
+> GET /mgmt/tm/ltm/rule-profiler?$select=name,period,state,vsFilter,publisher  [auth=X-F5-Auth-Token <token:prd2>]  (discover session-owned profilers by prefix)
+< 200  (20 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilercollectionstate", "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler?$select=name%2Cperiod%2Cstate%2CvsFilter%2Cpublisher&ver=21.1.0.1", "items": [{"name": "__tcl_lsp_probe_fu21_p2_rp_disc", "period": 600000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "vsFilter": ["/Common/__tcl_lsp_probe_fu21_p2_vs"], "vsFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/virtual/~Common~__tcl_lsp_probe_fu21_p2_vs?ver=21.1.0.1"}]}]}
+discovered probe-owned profilers: ['__tcl_lsp_probe_fu21_p2_rp_disc']
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_disc  [auth=X-F5-Auth-Token <token:prd2>]  (session 2 inspects)
+< 200  (18 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:rule-profilerstate", "name": "__tcl_lsp_probe_fu21_p2_rp_disc", "partition": "Common", "fullPath": "/Common/__tcl_lsp_probe_fu21_p2_rp_disc", "generation": 115805, "selfLink": "https://localhost/mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_disc?ver=21.1.0.1", "occMask": ["event", "rule"], "period": 600000, "publisher": "/Common/__tcl_lsp_probe_fu21_p2_pub_a", "publisherReference": {"link": "https://localhost/mgmt/tm/sys/log-config/publisher/~Common~__tcl_lsp_probe_fu21_p2_pub_a?ver=21.1.0.1"}, "state": "enabled", "ruleFilter": ["/Common/__tcl_lsp_probe_fu21_p2_rule"], "ruleFilterReference": [{"link": "https://localhost/mgmt/tm/ltm/rule/~Common~_ …[261 more chars]
+> GET /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_disc/stats  [auth=X-F5-Auth-Token <token:prd2>]  (runtime stats)
+< 403  (13 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 403, "message": "Operation is not allowed on component /ltm/rule-profiler.", "errorStack": [], "apiError": 1}
+client 07:54:52.794Z GET /p2/d4 from port 54198 (new connection; X-TMM 0)
+> POST /mgmt/tm/ltm/rule-profiler  [auth=X-F5-Auth-Token <token:prd2>]  (session 2 stops)
+  request: {"command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_disc"}
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"kind": "tm:ltm:rule-profiler:stopstate", "partition": "Common", "command": "stop", "name": "/Common/__tcl_lsp_probe_fu21_p2_rp_disc"}
+after recovery stop: collector a received 20 records; per request {'d1': 4, 'd2': 4, 'd3': 4, 'd4': 4}; records for other ports 0
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  iRule profiler is started
+  1796802875650426,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7503,0x70371400068608,192.168.9.80,54184,0,192.168.9.24,19958,0
+  1796802875650451,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7503,0x70371400068608,192.168.9.80,54184,0,192.168.9.24,19958,0
+  ...
+  1796802875650631,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7400,0x70368770998016,192.168.9.80,54198,0,192.168.9.24,19958,0
+  1796802875650633,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7400,0x70368770998016,192.168.9.80,54198,0,192.168.9.24,19958,0
+  1796802875651052,RP_EVENT_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,54174,0,192.168.9.24,19958,0
+  1796802875651072,RP_RULE_ENTRY,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,54174,0,192.168.9.24,19958,0
+  1796802875651076,RP_RULE_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,/Common/__tcl_lsp_probe_fu21_p2_rule,7505,0x70373954398976,192.168.9.80,54174,0,192.168.9.24,19958,0
+  1796802875651080,RP_EVENT_EXIT,/Common/__tcl_lsp_probe_fu21_p2_vs,HTTP_REQUEST,7505,0x70373954398976,192.168.9.80,54174,0,192.168.9.24,19958,0
+> GET /mgmt/tm/sys/log/ltm/stats?options=range,2026-12-09T07:54:50Z  [auth=X-F5-Auth-Token <token:prd2>]  (profiler notices (P3))
+< 400  (19 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"code": 400, "message": "No log message found that matches query. File may be empty\n", "errorStack": [], "apiError": 3}
+  (none)
+> DELETE /mgmt/tm/ltm/rule-profiler/~Common~__tcl_lsp_probe_fu21_p2_rp_disc  [auth=X-F5-Auth-Token <token:prd2>]  (delete)
+< 200  (31 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_disc = absent (ok)
+RESULT P3: discovered True; records per request {'d1': 4, 'd2': 4, 'd3': 4, 'd4': 4}; delete 200
+> DELETE /mgmt/shared/authz/tokens/<token:prd2>  [auth=X-F5-Auth-Token <token:prd2>]  (revoke session 2 token)
+< 200  (16 ms)  headers: {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
+  {"token": "<token:prd2>", "name": "<token:prd2>", "userName": "tclprobefu21_prd", "authProviderName": "tmos", "user": {"link": "https://localhost/mgmt/shared/authz/users/tclprobefu21_prd"}, "timeout": 1200, "startTime": "2026-12-08T23:54:35.568-0800", "address": "192.168.9.80", "partition": "[All]", "generation": 1, "lastUpdateMicros": 1796802875559947, "expirationMicros": 1796804075568000, "kind": "shared:authz:tokens:authtokenitemstate", "selfLink": "https://localhost/mgmt/shared/authz/tokens/<token:prd2>"}
+collector a: 112 records with arrival time -> PROF-2-lifecycle-20261209T075251Z.collector-a.txt
+collector b: 0 records with arrival time -> PROF-2-lifecycle-20261209T075251Z.collector-b.txt
+client port -> X-TMM: {50884: '2', 50888: '1', 50904: '1', 39400: '1', 39404: '0', 39412: '2', 59562: '3', 59576: '1', 58296: '1', 55038: '2', 45892: '2', 41170: '1', 41186: '1', 41192: '1', 41202: '1', 41094: '0', 41110: '0', 54174: '2', 54184: '1', 54194: '1', 54198: '0'}
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-09T07:55:01.563Z) ========
+-- stop and delete any probe rule-profiler by prefix
+$ for p in $(tmsh list ltm rule-profiler one-line 2>/dev/null | grep -o '__tcl_lsp_probe_fu21_p2_rp_[a-z0-9_]*'); do tmsh stop ltm rule-profiler $p; tmsh delete ltm rule-profiler $p; done; tmsh list ltm rule-profiler one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_p2_
+  0
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_disc
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_disc) was not found.
+  [rc=1]
+$ tmsh delete auth user tclprobefu21_prd
+  [rc=0]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_del
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_del) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ovb
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_ovb) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ova
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_ova) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_dup
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_dup) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp1
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_exp1) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_exp) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_norm
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_norm) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_p50
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_p50) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_zero
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_zero) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_badvs
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_badvs) was not found.
+  [rc=1]
+$ tmsh delete ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_badpub
+  01020036:3: The requested LTM Rule Profiler (/Common/__tcl_lsp_probe_fu21_p2_rp_badpub) was not found.
+  [rc=1]
+$ tmsh delete auth user tclprobefu21_pra
+  [rc=0]
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_p2_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_p2_rule
+  [rc=0]
+$ tmsh delete sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_b
+  [rc=0]
+$ tmsh delete sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_b
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_b
+  [rc=0]
+$ tmsh delete sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_a
+  [rc=0]
+$ tmsh delete sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_a
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_a
+  [rc=0]
+
+======== absence proof (2026-12-09T07:55:17.302Z) ========
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_a = absent (ok)
+CLEANUP-PROOF sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_a = absent (ok)
+CLEANUP-PROOF sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_a = absent (ok)
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_p2_hsl_pool_b = absent (ok)
+CLEANUP-PROOF sys log-config destination remote-high-speed-log __tcl_lsp_probe_fu21_p2_hsl_b = absent (ok)
+CLEANUP-PROOF sys log-config publisher __tcl_lsp_probe_fu21_p2_pub_b = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_p2_rule = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_p2_vs = absent (ok)
+CLEANUP-PROOF auth user tclprobefu21_pra = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_badpub = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_badvs = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_zero = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_p50 = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_norm = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_exp1 = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_dup = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ova = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_ovb = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_del = absent (ok)
+CLEANUP-PROOF auth user tclprobefu21_prd = absent (ok)
+CLEANUP-PROOF ltm rule-profiler __tcl_lsp_probe_fu21_p2_rp_disc = absent (ok)
+
+======== restored state (2026-12-09T07:55:32.226Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-09T07:55:34.981Z

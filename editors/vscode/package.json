@@ -569,6 +569,11 @@
         "category": "Tcl"
       },
       {
+        "command": "tclLsp.openBigipProfiler",
+        "title": "Open BIG-IP Profiler",
+        "category": "Tcl"
+      },
+      {
         "command": "tclLsp.openSpecStudio",
         "title": "Open Tcl Spec Studio",
         "category": "Tcl"
@@ -793,6 +798,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "tclLsp.openBigipProfiler",
+          "when": "!isWeb"
+        },
         {
           "command": "tclLsp.restartServer"
         },

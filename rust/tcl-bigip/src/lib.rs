@@ -58,5 +58,8 @@ pub mod value;
 pub mod vex;
 pub mod wireshark_profile;
 
+/// Shared object schema and version-scoped native capability evidence.
+pub use tcl_registry::bigip as schema;
+
 pub use error::BigipError;
 pub use range::{Position, Range};

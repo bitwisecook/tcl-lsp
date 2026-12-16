@@ -1,0 +1,21 @@
+{
+  "records": 1,
+  "exported_rules": 1,
+  "matched_rules": 1,
+  "records_by_rule_including_shared_bodies": {
+    "/Common/__tcl_lsp_bytecode_golden_probe": 1
+  },
+  "opcode_counts": {
+    "concat1": 1,
+    "contains": 1,
+    "done": 1,
+    "ends_with": 1,
+    "invokeStk1": 2,
+    "loadScalarStk": 8,
+    "matches_regex": 1,
+    "pop": 5,
+    "push1": 26,
+    "starts_with": 1,
+    "storeScalarStk": 5
+  }
+}

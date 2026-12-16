@@ -1,0 +1,14 @@
+ltm rule Common/__tcl_lsp_probe_fu21_s1_branch {
+when HTTP_REQUEST {
+    set fu21_src1_marker branch
+    set p [HTTP::path]
+    if {[string match "/api/*" $p]} {
+        set n [string length $p]
+    } else {
+        set n [string length $p]
+    }
+    for {set i 0} {$i < 3} {incr i} {
+        set m $i
+    }
+}
+}

@@ -202,6 +202,82 @@ fn read_members(ucs_bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, UcsError> {
     Ok(members)
 }
 
+/// A recognised configuration member, with its parser partition.
+pub struct ConfigMember {
+    pub path: String,
+    pub partition: String,
+    pub source: String,
+}
+
+/// Read root and partition BIG-IP configuration from a gzip-tar snapshot.
+/// Only the documented configuration paths are read into memory.
+///
+/// # Errors
+/// Returns an error for an invalid archive, duplicate config member,
+/// invalid UTF-8, or a read exceeding the byte limits.
+pub fn config_members(
+    bytes: &[u8],
+    config_limit: u64,
+    expanded_limit: u64,
+) -> Result<Vec<ConfigMember>, UcsError> {
+    if !is_ucs_bytes(bytes) {
+        return Err(UcsError::new("expected a gzip-tar configuration snapshot"));
+    }
+    let mut archive = Archive::new(flate2::read::MultiGzDecoder::new(bytes).take(expanded_limit));
+    let archive_error = |error| UcsError::new(format!("invalid configuration snapshot: {error}"));
+    let mut members = std::collections::BTreeMap::new();
+    let mut remaining = config_limit;
+    for member in archive.entries().map_err(archive_error)? {
+        let mut member = member.map_err(archive_error)?;
+        if !member.header().entry_type().is_file() {
+            continue;
+        }
+        let path = member.path().map_err(archive_error)?;
+        let Some(path) = path.to_str() else { continue };
+        let path = path.strip_prefix("./").unwrap_or(path);
+        let path = path.strip_prefix('/').unwrap_or(path);
+        let (partition, file) = if let Some(file) = path.strip_prefix("config/") {
+            split_partition_member(path).unwrap_or(("Common", file))
+        } else {
+            continue;
+        };
+        if matches!(partition, "." | "..") || !matches!(file, "bigip.conf" | "bigip_gtm.conf") {
+            continue;
+        }
+        let path = path.to_owned();
+        let partition = partition.to_owned();
+        if members.contains_key(&path) {
+            return Err(UcsError::new(format!(
+                "duplicate configuration member {path}"
+            )));
+        }
+        remaining = remaining
+            .checked_sub(member.size())
+            .ok_or_else(|| UcsError::new("snapshot configuration exceeds its size limit"))?;
+        let mut source = String::new();
+        member.read_to_string(&mut source).map_err(archive_error)?;
+        members.insert(
+            path.clone(),
+            ConfigMember {
+                path,
+                partition,
+                source,
+            },
+        );
+    }
+    let mut expanded = archive.into_inner();
+    std::io::copy(&mut expanded, &mut std::io::sink()).map_err(archive_error)?;
+    if expanded.limit() == 0 {
+        return Err(UcsError::new("expanded snapshot exceeds its size limit"));
+    }
+    if members.is_empty() {
+        return Err(UcsError::new(
+            "snapshot has no recognised configuration members",
+        ));
+    }
+    Ok(members.into_values().collect())
+}
+
 /// Extract `ucs_bytes` and return a concatenated SCF text.
 ///
 /// When `include_extras` is true, any additional `config/*.conf` files not in

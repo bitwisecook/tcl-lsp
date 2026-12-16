@@ -1,0 +1,37 @@
+{
+  "bigip_version": "21.1.0.1",
+  "build": "0.0.26",
+  "tmm_variant": "vadc x86_64 pgo_use",
+  "tmm_sha256": "c512cab24c2b5430f9b9e29f74b8d051972810d937d6e83a3e129f8e3afb3ada",
+  "source_command": "tmsh -q -c \"cd /; list ltm rule recursive\"",
+  "capture_tool": "../../../lib/fu21/capture_tmm_irule_bytecode.py",
+  "validation_tool": "../../../lib/fu21/validate_tmm_irule_goldens.py",
+  "opcode_table": "tmm-opcodes.json",
+  "probe": {
+    "event": "RULE_INIT",
+    "result": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "opcode_pcs": {
+      "contains": 19,
+      "starts_with": 29,
+      "ends_with": 39,
+      "matches_regex": 49
+    },
+    "temporary_rule_and_fragment_removal_verified": true
+  },
+  "sha256": {
+    "opcode-probe.scf": "5cacd08b098accc478ecf5c0302368b7b6d581664d8ba05b49fa9e407bcd9b23",
+    "opcode-probe.jsonl": "a48393669cf1ec6956b82cb131c74bc7302cb07412af3209a701a9bf79c24ed6",
+    "probe-validation.json": "a47720460b6420ab0ced4dae82dd9c1682d2ac262f42e7682fcc5aef719bb26b"
+  },
+  "withheld": [
+    "irules.scf",
+    "compiled.jsonl",
+    "validation.json"
+  ],
+  "withheld_reason": "45-rule resident lab corpus kept local pending redistribution review"
+}

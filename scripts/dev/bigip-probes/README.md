@@ -24,6 +24,9 @@ input; nothing runs in CI.
 | `lib/tclcheck.tcl` | Stock-Tcl acceptance checker. Stubs only iRule-specific commands. |
 | `controls/*.tcl` | Stock-Tcl controls, run with `tclsh8.4` and `tclsh8.5` **on the appliance itself**. |
 | `results/*` | Raw transcripts from the 2026-08-26 run. |
+| `lib/fu21/*.py` | Drivers for the [BIG-IP 21.1 follow-up](../../../docs/design/f5/bigip-21-follow-up-runbook.md) comparisons. `lab.py` holds the shared run contract; each other file is one case (`expr_probe.py` serves LOAD-2 arithmetic and RE-3 equality). They run on the client host and reach the appliance as `ssh bigip`. |
+| `irules/bigip-21-follow-up/<case>/*.conf` | The exact objects each follow-up driver merged, written before the merge. A `*.rejected-<stamp>.conf` file is a body the appliance refused at load. |
+| `results/bigip-21-follow-up/*` | Follow-up transcripts, named `<case>-<UTC stamp>.txt`, plus raw side records that share the stem. `2026-12-07-run/` holds appliance logs and cleanup checks recovered for the earlier, non-conforming run. |
 
 ## Running a suite
 
@@ -116,3 +119,12 @@ virtuals with no trap, so run those only on an appliance where no object of
 those names exists and verify it is clean afterwards. No suite runs
 `save sys config`, so nothing a probe leaves behind survives a reboot. The
 measurements doc's methodology section states the contract in full.
+
+### BIG-IP 21.1 follow-up drivers
+
+`lib/fu21/lab.py` applies the same contract to every follow-up driver:
+- Objects are named `__tcl_lsp_probe_fu21_*`.
+- The transcript records the inventory and initial state, and each name is checked absent before it is created. A collision aborts the run.
+- Teardown is registered with `atexit` and on `SIGINT`/`SIGTERM`, and deletes objects in reverse creation order. Each delete is followed by an absence proof, and the restored state is recorded.
+- The configuration is never saved.
+- Traffic cases attach rules only to their own probe virtual, so each transcript records `e4_conforming: false` and the reason.

@@ -1,0 +1,7 @@
+# derived from appliance-audit-2026-12-07.txt by matching mcpd AUDIT create/delete records for /Common/bnc* names
+created names: 268; deleted names: 264
+created but not explicitly deleted:
+  /Common/bnc6_np_a_svc.app
+  /Common/bnc6_np_chk_a_svc.app
+  /Common/bnc7_s.app
+  /Common/bnc7_s.app/bnc7_s

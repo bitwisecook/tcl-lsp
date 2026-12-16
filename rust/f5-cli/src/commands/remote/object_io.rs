@@ -30,34 +30,11 @@
 //! tildes).
 
 use serde_json::Value;
+use tcl_bigip_rest::api::object_path;
+use tcl_bigip_rest::http::Method;
 
 use super::auth::Credentials;
 use super::rest;
-
-/// Convert `/Common/foo` -> `~Common~foo` (iControl REST format).
-fn encode_path(full_path: &str) -> String {
-    if full_path.starts_with('/') {
-        full_path.replace('/', "~")
-    } else {
-        // Percent-encode everything but the RFC 3986 unreserved set.
-        percent_encode(full_path)
-    }
-}
-
-/// Percent-encode every byte that is not an unreserved character
-/// (`A-Z a-z 0-9 _ . - ~`), encoding all others including `/`.
-fn percent_encode(s: &str) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::with_capacity(s.len());
-    for &b in s.as_bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-' | b'~') {
-            out.push(b as char);
-        } else {
-            let _ = write!(out, "%{b:02X}");
-        }
-    }
-    out
-}
 
 /// Every object kind `push` and `pull` handle, with the `(module, type)` URI
 /// segments each maps to.
@@ -105,6 +82,12 @@ fn kind_to_endpoint(kind: &str) -> Result<(&'static str, &'static str), String> 
         })
 }
 
+fn response_kind(module: &str, object_type: &str) -> String {
+    let path = object_type.replace('/', ":");
+    let leaf = object_type.rsplit('/').next().unwrap_or(object_type);
+    format!("tm:{module}:{path}:{leaf}state")
+}
+
 /// The PUT/POST endpoint a `--dry-run` would target, plus the human verb label.
 pub struct DryRunPlan {
     /// `would <verb> <kind> <target>` line printed to stderr.
@@ -145,17 +128,18 @@ pub fn pull_object(
     timeout: f64,
 ) -> Result<Value, String> {
     let (module, otype) = kind_to_endpoint(kind)?;
-    let encoded = encode_path(full_path);
-    let path = format!("/mgmt/tm/{module}/{otype}/{encoded}");
-    let resp = rest::request(credentials, "GET", &path, None, insecure, timeout)?;
-    if resp.status >= 400 {
-        return Err(format!(
-            "GET {full_path}: HTTP {}: {}",
-            resp.status,
-            rest::repr_bytes(&resp.body, 200)
-        ));
-    }
-    serde_json::from_slice(&resp.body).map_err(|e| e.to_string())
+    let path = object_path(&format!("/mgmt/tm/{module}/{otype}"), full_path);
+    let api = rest::api(credentials, insecure, timeout).map_err(|error| error.to_string())?;
+    api.object(tcl_bigip_rest::api::ObjectRequest {
+        method: Method::GET,
+        path: &path,
+        payload: None,
+        kind: &response_kind(module, otype),
+        full_path: Some(full_path),
+        projected: false,
+    })
+    .map(tcl_bigip_rest::http::Response::into_body)
+    .map_err(|error| error.to_string())
 }
 
 /// PUT (default) or POST (`create`) one object via iControl REST.
@@ -173,7 +157,7 @@ pub fn push_object(
 ) -> Result<Value, String> {
     let (module, otype) = kind_to_endpoint(kind)?;
     let (method, path) = if create {
-        ("POST", format!("/mgmt/tm/{module}/{otype}"))
+        (Method::POST, format!("/mgmt/tm/{module}/{otype}"))
     } else {
         let full_path = payload
             .get("fullPath")
@@ -185,25 +169,21 @@ pub fn push_object(
             return Err("payload must include fullPath or name".to_owned());
         };
         (
-            "PUT",
-            format!("/mgmt/tm/{module}/{otype}/{}", encode_path(full_path)),
+            Method::PUT,
+            object_path(&format!("/mgmt/tm/{module}/{otype}"), full_path),
         )
     };
-    // Compact body, using the default `(',', ':')`-style separators (no spaces).
-    let body = serde_json::to_vec(payload).map_err(|e| e.to_string())?;
-    let resp = rest::request(credentials, method, &path, Some(&body), insecure, timeout)?;
-    if resp.status >= 400 {
-        return Err(format!(
-            "{method} {path}: HTTP {}: {}",
-            resp.status,
-            rest::repr_bytes(&resp.body, 200)
-        ));
-    }
-    if resp.body.is_empty() {
-        Ok(Value::Object(serde_json::Map::new()))
-    } else {
-        serde_json::from_slice(&resp.body).map_err(|e| e.to_string())
-    }
+    let api = rest::api(credentials, insecure, timeout).map_err(|error| error.to_string())?;
+    api.object(tcl_bigip_rest::api::ObjectRequest {
+        method,
+        path: &path,
+        payload: Some(payload),
+        kind: &response_kind(module, otype),
+        full_path: payload.get("fullPath").and_then(Value::as_str),
+        projected: false,
+    })
+    .map(tcl_bigip_rest::http::Response::into_body)
+    .map_err(|error| error.to_string())
 }
 
 /// A JSON string field, treating empty strings as absent.

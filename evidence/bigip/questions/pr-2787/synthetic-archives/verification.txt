@@ -1,0 +1,48 @@
+[LAB-12] Non-appliance synthetic fixture checks. No live appliance export used.
+f5-query 2.2.6-447+g7a870de5
+
+[LAB-12] $ tar -tzf synthetic.ucs
+VERSION
+config/bigip.conf
+config/partitions/Tenant/bigip.conf
+
+[LAB-12] $ tar -tzf synthetic.qkview
+VERSION
+config/bigip.conf
+config/partitions/Tenant/bigip.conf
+var/log/ltm
+stats/virtual.csv
+
+[LAB-12] $ tar -tzf missing-config.ucs
+VERSION
+var/log/ltm
+
+[LAB-12] $ f5-query extract --no-passphrase-prompt synthetic.ucs
+4:ltm pool /Common/checkout-backend {
+11:ltm virtual /Common/checkout {
+19:ltm rule test {
+
+[LAB-12] $ f5-query extract --no-passphrase-prompt --passphrase-env LAB2787_FIXTURE_PHRASE synthetic-encrypted.ucs
+2b20b9152e63716d778ee596e629f613271efbfecd71ac50bbc38721dd6e8ec5  plain.scf
+2b20b9152e63716d778ee596e629f613271efbfecd71ac50bbc38721dd6e8ec5  encrypted.scf
+[LAB-12] clear and decrypted SCF matched byte for byte
+
+[LAB-12] $ f5-query extract --no-passphrase-prompt synthetic-encrypted.ucs
+error: this UCS archive is encrypted and requires a passphrase; set the F5_UCS_PASSPHRASE environment variable or pass it explicitly
+
+[LAB-12] $ f5-query estate-plan checkout-estate.json --archive east-a=ucs:missing-config.ucs
+error: opening archive for writer "east-a": snapshot has no recognised configuration members
+
+[LAB-12] $ f5-query estate-plan checkout-estate.json --archive east-a=scf:synthetic.scf
+error: estate observations overlap with an explicitly bound archive
+
+[LAB-12] Archive-only fixture uses the checkout estate manifest with inline observed state omitted.
+
+[LAB-12] $ f5-query estate-plan checkout-estate-archive-only.json --archive east-a=scf:synthetic.scf
+returned JSON sections: archive_sources, archive_access, steps
+
+[LAB-12] $ f5-query estate-plan checkout-estate-archive-only.json --archive east-a=ucs:synthetic.ucs
+returned JSON sections: archive_sources, archive_access, steps
+
+[LAB-12] $ f5-query estate-plan checkout-estate-archive-only.json --archive east-a=qkview:synthetic.qkview
+returned JSON sections: archive_sources, archive_access, steps

@@ -12,6 +12,7 @@ rust/f5-xc
 rust/tcl-bigip
 rust/tcl-bigip-io
 rust/tcl-bigip-query
+rust/tcl-bigip-rest
 rust/tcl-bytecode
 rust/tcl-cli
 rust/tcl-cli-support

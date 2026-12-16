@@ -1,0 +1,361 @@
+# STATE-4-field-getters: STATE-4 selected-member field getters around LB::reselect
+# transcript started 2026-12-08T10:17:55.745Z on client host dev
+# driver: s4_fields.py 
+
+======== inventory (2026-12-08T10:17:55.745Z) ========
+$ tmsh show sys version
+  
+  Sys::Version
+  Main Package 
+    Product      BIG-IP
+    Version      21.1.0.1
+    Build        0.0.26
+    Edition      Point Release 1
+    Date         Tue Jul 14 05:03:24 PDT 2026
+    FIPS Module  Cryptographic Module for BIG-IP
+  [rc=0]
+$ tmsh list sys provision one-line | grep -v '{ }'
+  sys provision apm { level nominal }
+  sys provision asm { level nominal }
+  sys provision ltm { level nominal }
+  [rc=0]
+$ tmsh show sys tmm-info | grep -E '^Sys::TMM'
+  Sys::TMM: 0.0      
+  Sys::TMM: 0.1      
+  Sys::TMM: 0.2      
+  Sys::TMM: 0.3      
+  [rc=0]
+
+======== initial state (2026-12-08T10:17:57.704Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+backend: HTTP/1.1 echo on 192.168.9.80:19984; nothing listens on 192.168.9.80:19985; 192.168.9.251 did not answer ping or ARP from the client host before the run
+
+======== setup (2026-12-08T10:18:00.366Z) ========
+absent before create: ltm pool __tcl_lsp_probe_fu21_s4f_pa (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s4f_pa.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s4f_pa.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s4f_pa.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s4f_pa: ACCEPTED (merge rc=0)
+absent before create: ltm pool __tcl_lsp_probe_fu21_s4f_pb (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s4f_pb.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s4f_pb.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s4f_pb.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s4f_pb: ACCEPTED (merge rc=0)
+absent before create: ltm pool __tcl_lsp_probe_fu21_s4f_pc (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s4f_pc.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s4f_pc.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s4f_pc.conf
+  [rc=0]
+LOAD ltm pool __tcl_lsp_probe_fu21_s4f_pc: ACCEPTED (merge rc=0)
+absent before create: ltm rule __tcl_lsp_probe_fu21_s4f_rule (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s4f_rule.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s4f_rule.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s4f_rule.conf
+  [rc=0]
+LOAD ltm rule __tcl_lsp_probe_fu21_s4f_rule: ACCEPTED (merge rc=0)
+absent before create: ltm virtual __tcl_lsp_probe_fu21_s4f_vs (ok)
+$ tmsh load sys config merge file /var/tmp/__tcl_lsp_probe_fu21_s4f_vs.conf; rm -f /var/tmp/__tcl_lsp_probe_fu21_s4f_vs.conf
+  Loading configuration...
+    /var/tmp/__tcl_lsp_probe_fu21_s4f_vs.conf
+  [rc=0]
+LOAD ltm virtual __tcl_lsp_probe_fu21_s4f_vs: ACCEPTED (merge rc=0)
+$ tmsh list ltm virtual __tcl_lsp_probe_fu21_s4f_vs; tmsh list ltm pool __tcl_lsp_probe_fu21_s4f_pa __tcl_lsp_probe_fu21_s4f_pb __tcl_lsp_probe_fu21_s4f_pc
+  ltm virtual __tcl_lsp_probe_fu21_s4f_vs {
+      destination 192.168.9.24:19954
+      ip-protocol tcp
+      mask 255.255.255.255
+      pool __tcl_lsp_probe_fu21_s4f_pa
+      profiles {
+          http { }
+          tcp { }
+      }
+      rules {
+          __tcl_lsp_probe_fu21_s4f_rule
+      }
+      serverssl-use-sni disabled
+      source 0.0.0.0/0
+      source-address-translation {
+          type automap
+      }
+      translate-address enabled
+      translate-port enabled
+      vs-index 11194
+  }
+  ltm pool __tcl_lsp_probe_fu21_s4f_pa {
+      members {
+          192.168.9.80:19984 {
+              address 192.168.9.80
+          }
+          192.168.9.80:19985 {
+              address 192.168.9.80
+          }
+      }
+  }
+  ltm pool __tcl_lsp_probe_fu21_s4f_pb {
+      members {
+          192.168.9.251:19984 {
+              address 192.168.9.251
+          }
+          192.168.9.80:19984 {
+              address 192.168.9.80
+          }
+      }
+  }
+  ltm pool __tcl_lsp_probe_fu21_s4f_pc {
+      members {
+          192.168.9.80:19984 {
+              address 192.168.9.80
+          }
+      }
+  }
+  [rc=0]
+
+======== row ports rep 1 (2026-12-08T10:18:17.181Z) ========
+client: curl rc=0 after 0.043s
+  echo /s4f/ports marker=ports1
+  
+  curl: http_code=200 time_total=0.002773
+
+======== backend observations ports rep 1 (2026-12-08T10:18:18.183Z) ========
+  1796725097.681 REQUEST from 192.168.9.24:7333 /s4f/ports marker=ports1
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15678 (2026-12-08T10:18:20.159Z) ========
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|ports1/ports|1|HTTP_REQUEST|cport=35904|tmm=2
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|ports1/ports|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports1/ports|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports1/ports|4|LB_FAILED reselect|guard=1|rc=0|r=<>
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports1/ports|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|ports1/ports|6|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <SERVER_CONNECTED>: FU21|S4F|ports1/ports|7|SERVER_CONNECTED|server=192.168.9.80:19984
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|ports1/ports|8|HTTP_RESPONSE|status=200|conn=p19984:7333
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|ports1/ports|9|HTTP_RESPONSE|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:01 bigip.bitwisecook.org info tmm2[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|ports1/ports|10|CLIENT_CLOSED
+
+======== row ports_none rep 1 (2026-12-08T10:18:20.160Z) ========
+client: curl rc=56 after 0.006s
+  
+  curl: http_code=000 time_total=0.001264
+  curl: (56) Recv failure: Connection reset by peer
+
+======== backend observations ports_none rep 1 (2026-12-08T10:18:21.142Z) ========
+  (none)
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15689 (2026-12-08T10:18:23.126Z) ========
+  Dec  8 02:18:04 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|ports_none1/ports_none|1|HTTP_REQUEST|cport=35906|tmm=0
+  Dec  8 02:18:04 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|ports_none1/ports_none|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:04 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports_none1/ports_none|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:04 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports_none1/ports_none|4|LB_FAILED reselect|guard=0|rc=none|r=<none>
+  Dec  8 02:18:04 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports_none1/ports_none|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:04 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|ports_none1/ports_none|6|CLIENT_CLOSED
+  Dec  8 02:18:04 bigip.bitwisecook.org err tmm[7400]: 01230140:3: RST sent from 192.168.9.24:19954 to 192.168.9.80:35906, [0x313fa11:4703] {peer} TCP RST from remote system
+
+======== row addrs rep 1 (2026-12-08T10:18:23.126Z) ========
+client: curl rc=0 after 12.009s
+  echo /s4f/addrs marker=addrs1
+  
+  curl: http_code=200 time_total=12.002550
+
+======== backend observations addrs rep 1 (2026-12-08T10:18:36.118Z) ========
+  1796725115.616 REQUEST from 192.168.9.24:33421 /s4f/addrs marker=addrs1
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15697 (2026-12-08T10:18:38.116Z) ========
+  Dec  8 02:18:07 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|addrs1/addrs|1|HTTP_REQUEST|cport=35912|tmm=0
+  Dec  8 02:18:07 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|addrs1/addrs|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs1/addrs|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs1/addrs|4|LB_FAILED reselect|guard=1|rc=0|r=<>
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs1/addrs|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|addrs1/addrs|6|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <SERVER_CONNECTED>: FU21|S4F|addrs1/addrs|7|SERVER_CONNECTED|server=192.168.9.80:19984
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|addrs1/addrs|8|HTTP_RESPONSE|status=200|conn=p19984:33421
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|addrs1/addrs|9|HTTP_RESPONSE|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:19 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|addrs1/addrs|10|CLIENT_CLOSED
+
+======== row addrs_none rep 1 (2026-12-08T10:18:38.116Z) ========
+client: curl rc=56 after 12.006s
+  
+  curl: http_code=000 time_total=12.001079
+  curl: (56) Recv failure: Connection reset by peer
+
+======== backend observations addrs_none rep 1 (2026-12-08T10:18:51.104Z) ========
+  (none)
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15708 (2026-12-08T10:18:53.109Z) ========
+  Dec  8 02:18:22 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|addrs_none1/addrs_none|1|HTTP_REQUEST|cport=58526|tmm=3
+  Dec  8 02:18:22 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|addrs_none1/addrs_none|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:34 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs_none1/addrs_none|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:34 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs_none1/addrs_none|4|LB_FAILED reselect|guard=0|rc=none|r=<none>
+  Dec  8 02:18:34 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs_none1/addrs_none|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:34 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|addrs_none1/addrs_none|6|CLIENT_CLOSED
+  Dec  8 02:18:34 bigip.bitwisecook.org err tmm3[7400]: 01230140:3: RST sent from 192.168.9.24:19954 to 192.168.9.80:58526, [0x313fa11:14753] {peer} TCP retransmit timeout
+
+======== row xpool rep 1 (2026-12-08T10:18:53.109Z) ========
+client: curl rc=0 after 0.007s
+  echo /s4f/xpool marker=xpool1
+  
+  curl: http_code=200 time_total=0.001505
+
+======== backend observations xpool rep 1 (2026-12-08T10:18:54.057Z) ========
+  1796725133.556 REQUEST from 192.168.9.24:34747 /s4f/xpool marker=xpool1
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15716 (2026-12-08T10:18:56.066Z) ========
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|xpool1/xpool|1|HTTP_REQUEST|cport=35126|tmm=1
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|xpool1/xpool|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|xpool1/xpool|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|xpool1/xpool|4|LB_FAILED reselect|guard=1|rc=0|r=<>
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|xpool1/xpool|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|xpool1/xpool|6|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pc 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pc>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <SERVER_CONNECTED>: FU21|S4F|xpool1/xpool|7|SERVER_CONNECTED|server=192.168.9.80:19984
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|xpool1/xpool|8|HTTP_RESPONSE|status=200|conn=p19984:34747
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|xpool1/xpool|9|HTTP_RESPONSE|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pc 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pc>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:37 bigip.bitwisecook.org info tmm1[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|xpool1/xpool|10|CLIENT_CLOSED
+
+======== row ports rep 2 (2026-12-08T10:18:56.066Z) ========
+client: curl rc=0 after 0.006s
+  echo /s4f/ports marker=ports2
+  
+  curl: http_code=200 time_total=0.002011
+
+======== backend observations ports rep 2 (2026-12-08T10:18:57.003Z) ========
+  1796725136.503 REQUEST from 192.168.9.24:22887 /s4f/ports marker=ports2
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15727 (2026-12-08T10:18:58.983Z) ========
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|ports2/ports|1|HTTP_REQUEST|cport=51906|tmm=0
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|ports2/ports|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports2/ports|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports2/ports|4|LB_FAILED reselect|guard=1|rc=0|r=<>
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports2/ports|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|ports2/ports|6|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <SERVER_CONNECTED>: FU21|S4F|ports2/ports|7|SERVER_CONNECTED|server=192.168.9.80:19984
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|ports2/ports|8|HTTP_RESPONSE|status=200|conn=p19984:22887
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|ports2/ports|9|HTTP_RESPONSE|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:40 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|ports2/ports|10|CLIENT_CLOSED
+
+======== row ports_none rep 2 (2026-12-08T10:18:58.984Z) ========
+client: curl rc=56 after 0.005s
+  
+  curl: http_code=000 time_total=0.001117
+  curl: (56) Recv failure: Connection reset by peer
+
+======== backend observations ports_none rep 2 (2026-12-08T10:18:59.952Z) ========
+  (none)
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15738 (2026-12-08T10:19:01.965Z) ========
+  Dec  8 02:18:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|ports_none2/ports_none|1|HTTP_REQUEST|cport=51918|tmm=3
+  Dec  8 02:18:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|ports_none2/ports_none|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports_none2/ports_none|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports_none2/ports_none|4|LB_FAILED reselect|guard=0|rc=none|r=<none>
+  Dec  8 02:18:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|ports_none2/ports_none|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:18:43 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|ports_none2/ports_none|6|CLIENT_CLOSED
+  Dec  8 02:18:43 bigip.bitwisecook.org err tmm3[7400]: 01230140:3: RST sent from 192.168.9.24:19954 to 192.168.9.80:51918, [0x313fa11:4703] {peer} TCP RST from remote system
+
+======== row addrs rep 2 (2026-12-08T10:19:01.966Z) ========
+client: curl rc=0 after 12.007s
+  echo /s4f/addrs marker=addrs2
+  
+  curl: http_code=200 time_total=12.001666
+
+======== backend observations addrs rep 2 (2026-12-08T10:19:14.939Z) ========
+  1796725154.437 REQUEST from 192.168.9.24:40668 /s4f/addrs marker=addrs2
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15746 (2026-12-08T10:19:16.937Z) ========
+  Dec  8 02:18:46 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|addrs2/addrs|1|HTTP_REQUEST|cport=51924|tmm=3
+  Dec  8 02:18:46 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|addrs2/addrs|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs2/addrs|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs2/addrs|4|LB_FAILED reselect|guard=1|rc=0|r=<>
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs2/addrs|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|addrs2/addrs|6|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <SERVER_CONNECTED>: FU21|S4F|addrs2/addrs|7|SERVER_CONNECTED|server=192.168.9.80:19984
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|addrs2/addrs|8|HTTP_RESPONSE|status=200|conn=p19984:40668
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|addrs2/addrs|9|HTTP_RESPONSE|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:18:58 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|addrs2/addrs|10|CLIENT_CLOSED
+
+======== row addrs_none rep 2 (2026-12-08T10:19:16.937Z) ========
+client: curl rc=56 after 12.006s
+  
+  curl: http_code=000 time_total=12.000889
+  curl: (56) Recv failure: Connection reset by peer
+
+======== backend observations addrs_none rep 2 (2026-12-08T10:19:29.945Z) ========
+  (none)
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15757 (2026-12-08T10:19:31.935Z) ========
+  Dec  8 02:19:01 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|addrs_none2/addrs_none|1|HTTP_REQUEST|cport=44546|tmm=0
+  Dec  8 02:19:01 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|addrs_none2/addrs_none|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:19:13 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs_none2/addrs_none|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:19:13 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs_none2/addrs_none|4|LB_FAILED reselect|guard=0|rc=none|r=<none>
+  Dec  8 02:19:13 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|addrs_none2/addrs_none|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pb 192.168.9.251 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pb>|addr=0/<192.168.9.251>|port=0/<19984>
+  Dec  8 02:19:13 bigip.bitwisecook.org info tmm[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|addrs_none2/addrs_none|6|CLIENT_CLOSED
+  Dec  8 02:19:13 bigip.bitwisecook.org err tmm[7400]: 01230140:3: RST sent from 192.168.9.24:19954 to 192.168.9.80:44546, [0x313fa11:14753] {peer} TCP retransmit timeout
+
+======== row xpool rep 2 (2026-12-08T10:19:31.935Z) ========
+client: curl rc=0 after 0.006s
+  echo /s4f/xpool marker=xpool2
+  
+  curl: http_code=200 time_total=0.001651
+
+======== backend observations xpool rep 2 (2026-12-08T10:19:32.934Z) ========
+  1796725172.433 REQUEST from 192.168.9.24:27257 /s4f/xpool marker=xpool2
+
+======== appliance /var/log/ltm lines matching 'FU21\\|S4F\\||TCL error|RST sent.*192.168.9.24:19954|__tcl_lsp_probe_fu21_s4f_' since line 15765 (2026-12-08T10:19:34.900Z) ========
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_REQUEST>: FU21|S4F|xpool2/xpool|1|HTTP_REQUEST|cport=35268|tmm=3
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|xpool2/xpool|2|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|xpool2/xpool|3|LB_FAILED before|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|xpool2/xpool|4|LB_FAILED reselect|guard=1|rc=0|r=<>
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_FAILED>: FU21|S4F|xpool2/xpool|5|LB_FAILED after|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pa 192.168.9.80 19985>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pa>|addr=0/<192.168.9.80>|port=0/<19985>
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <LB_SELECTED>: FU21|S4F|xpool2/xpool|6|LB_SELECTED|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pc 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pc>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <SERVER_CONNECTED>: FU21|S4F|xpool2/xpool|7|SERVER_CONNECTED|server=192.168.9.80:19984
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|xpool2/xpool|8|HTTP_RESPONSE|status=200|conn=p19984:27257
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <HTTP_RESPONSE>: FU21|S4F|xpool2/xpool|9|HTTP_RESPONSE|server=0/</Common/__tcl_lsp_probe_fu21_s4f_pc 192.168.9.80 19984>|pool=0/</Common/__tcl_lsp_probe_fu21_s4f_pc>|addr=0/<192.168.9.80>|port=0/<19984>
+  Dec  8 02:19:16 bigip.bitwisecook.org info tmm3[7400]: Rule /Common/__tcl_lsp_probe_fu21_s4f_rule <CLIENT_CLOSED>: FU21|S4F|xpool2/xpool|10|CLIENT_CLOSED
+
+======== teardown (probe-owned names only, reverse creation order) (2026-12-08T10:19:34.943Z) ========
+$ tmsh delete ltm virtual __tcl_lsp_probe_fu21_s4f_vs
+  [rc=0]
+$ tmsh delete ltm rule __tcl_lsp_probe_fu21_s4f_rule
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s4f_pc
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s4f_pb
+  [rc=0]
+$ tmsh delete ltm pool __tcl_lsp_probe_fu21_s4f_pa
+  [rc=0]
+
+======== absence proof (2026-12-08T10:19:38.320Z) ========
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s4f_pa = absent (ok)
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s4f_pb = absent (ok)
+CLEANUP-PROOF ltm pool __tcl_lsp_probe_fu21_s4f_pc = absent (ok)
+CLEANUP-PROOF ltm rule __tcl_lsp_probe_fu21_s4f_rule = absent (ok)
+CLEANUP-PROOF ltm virtual __tcl_lsp_probe_fu21_s4f_vs = absent (ok)
+
+======== restored state (2026-12-08T10:19:41.560Z) ========
+$ for k in 'ltm virtual' 'ltm pool' 'ltm rule' 'ltm profile client-ssl' 'ltm profile http2' 'ltm profile one-connect' 'ltm data-group internal' 'ltm rule-profiler'; do printf '%s: %s\n' "$k" "$(tmsh list $k one-line 2>/dev/null | grep -c __tcl_lsp_probe_fu21_)"; done
+  ltm virtual: 0
+  ltm pool: 0
+  ltm rule: 0
+  ltm profile client-ssl: 0
+  ltm profile http2: 0
+  ltm profile one-connect: 0
+  ltm data-group internal: 0
+  ltm rule-profiler: 0
+  [rc=0]
+$ tmsh list ltm virtual one-line 2>/dev/null | grep -c . ; echo virtuals-total
+  17
+  virtuals-total
+  [rc=0]
+save sys config: NOT RUN
+# transcript ended 2026-12-08T10:19:44.180Z

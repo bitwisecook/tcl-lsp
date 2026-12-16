@@ -547,6 +547,27 @@ pub enum Command {
         format: FormatArgs,
     },
 
+    /// Observe iRule timing and connection statistics or replay captured traces.
+    Profile {
+        #[command(subcommand)]
+        command: ProfileCommand,
+    },
+
+    /// Preview a BIG-IP estate deployment from a JSON manifest.
+    EstatePlan {
+        /// Manifest and optional observed state.
+        manifest: PathBuf,
+        /// Associate a read-only snapshot with a designated writer.
+        #[arg(long, value_name = "WRITER=FORMAT:PATH")]
+        archive: Vec<String>,
+    },
+
+    /// Preview a blue/green or canary application rollout from a JSON manifest.
+    ApplicationPlan {
+        /// Release policy and estate topology.
+        manifest: PathBuf,
+    },
+
     /// Pull SCF or UCS from a live BIG-IP device (REST or SSH).
     // Help strings are clap-visible plain text (the env-var names carry
     // underscores), so no Markdown backticks.
@@ -780,6 +801,81 @@ pub enum Command {
     Irule {
         #[command(subcommand)]
         action: IruleCommand,
+    },
+}
+
+#[derive(Debug, clap::Args)]
+pub struct ProfileConnection {
+    /// BIG-IP hostname or configured alias.
+    #[arg(long)]
+    pub host: Option<String>,
+    /// BIG-IP username.
+    #[arg(long)]
+    pub user: Option<String>,
+    /// Management HTTPS port.
+    #[arg(long)]
+    pub port: Option<u16>,
+    /// Allow a certificate that the trust store cannot verify.
+    #[arg(long)]
+    pub insecure: bool,
+    /// Fail when credentials are missing.
+    #[arg(long)]
+    pub no_prompt: bool,
+}
+
+#[derive(Debug, clap::Subcommand)]
+pub enum ProfileCommand {
+    /// Read cumulative event timing without changing the rule.
+    Timing {
+        /// Full rule path, for example /Common/checkout.
+        rule: String,
+        /// Compare the deployed rule with this local source file.
+        #[arg(long)]
+        source: Option<PathBuf>,
+        /// Number of samples, five seconds apart.
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..=120))]
+        samples: u32,
+        #[command(flatten)]
+        connection: ProfileConnection,
+    },
+    /// Read observed connection tuples for a client-side listener port.
+    Connections {
+        /// Client-side listener port.
+        client_server_port: u16,
+        #[command(flatten)]
+        connection: ProfileConnection,
+    },
+    /// Disassemble a captured deployed-handler bytecode record.
+    Disassemble {
+        /// Captured bytecode record.
+        #[arg(value_name = "BYTECODE")]
+        bytecode: PathBuf,
+    },
+    /// Replay log records from a file or from a read-only LTM log query.
+    Replay {
+        /// Full virtual path.
+        #[arg(long)]
+        virtual_path: String,
+        /// Full rule path.
+        #[arg(long)]
+        rule: String,
+        /// Event name.
+        #[arg(long)]
+        event: String,
+        /// Capture file, oldest first by default.
+        #[arg(long, required_unless_present = "since")]
+        file: Option<PathBuf>,
+        /// Read the LTM log since this UTC timestamp.
+        #[arg(long, conflicts_with = "file")]
+        since: Option<String>,
+        /// The input file contains newest-first lines.
+        #[arg(long, requires = "file")]
+        newest_first: bool,
+        /// Captured deployed-handler bytecode record from the same capture.
+        #[arg(long, requires = "file")]
+        bytecode: Option<PathBuf>,
+        #[command(flatten)]
+        connection: ProfileConnection,
     },
 }
 
