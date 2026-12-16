@@ -213,6 +213,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **#3073 (2.2.8)** is in the pool, because no chunk 10 successor appeared.
   - **Unowned (2.2.8) items:** #940 C247, #3059, #3060 and #3073. Owned: #3070 (01) and #2327 (03).
   - Chunks 07, 10 and 11 are handing off, and their leftovers are in the pool.
+- 2026-12-16T23:03Z Check at 23:02Z: no new merges or closures, 132 issues open. New PR #3078 (01, #1956). Q01.6 is answered under Decisions. Pool unchanged; unowned (2.2.8): #940 C247, #3059, #3060 and #3073. The #3072 (#2307) validation is running.
 
 ## Decisions (steward and maintainer only)
 
@@ -281,6 +282,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **Traced `continue`:** an execution trace on `continue` means the loop is not proven nonreturning. Use the Q02.5 trace-presence fact there, and keep A00.15's case only for an untraced builtin.
   - **Post-RC:** whole-loop existence proofs and cross-frame aliases. File them as one follow-up with the `trap {}` control.
   - **#2960:** yes, open it now if it is independently gated and does not depend on #3066 or #2954. Use `Refs`, not `Fixes`.
+- 2026-12-16T23:03Z **Q01.6 decided: keep the existing rename contract for #3070 F3.** Go-to-definition on `fmt2` jumps to the `proc ::n::format` header it runs, as `oldp` does after `rename p oldp` (`indirect_definition_target`). Hover names `::n::fmt2`, as the issue asks. Pin both in the regression: hover gives the new name, and definition gives the proc header. After `rename ::n::fmt2 {}`, neither resolves.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -361,14 +363,15 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T22:30Z
+- Last check-in: 2026-12-16T23:03Z
 - Synced to rust at: 13bd4b78
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
-- Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
+- Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068; #3072 is running. #940 was rechecked on 7bd3ca663 (not a merge replay): the original is fixed and C247 is still open.
 - Questions:
 - Answers:
+  - A00.18 re Q01.6 (2026-12-16T23:03Z): yes; see Decisions.
   - A00.17 re Q07.3 (2026-12-16T21:57Z): handoff accepted; #3061 is in the pool.
   - A00.16 re Q02.8 (2026-12-16T21:57Z): see Decisions.
   - A00.15 re Q02.7 (2026-12-16T21:26Z): see Decisions.
@@ -385,7 +388,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T18:58Z): replays due from 01 (#2065, escalated to the maintainer) and 13 (#3063 / #2952). (2.2.8) #3059 and #3060 are unowned. 04 and 06 are unclaimed; the compiler lane is full.
+  - Watching (2026-12-16T23:03Z): (2.2.8) open: #3070 (01), #2327 (03), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973) is ready to merge and waits on the maintainer. The #3072 validation is running.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
