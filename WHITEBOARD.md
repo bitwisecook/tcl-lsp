@@ -199,6 +199,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   #3027 and #3029 are closed and validated. #3002 and #3005 stay post-RC. If no chunk 10 session has checked in by the 22:25Z check, #3073 goes to the pool.
 - 2026-12-16T21:26Z #2263 (03, C42) is replayed (450/450) and closed. PLAN.md and the tracker are updated; 132 issues are open. Its independent validation is starting. Q02.7 is answered under Decisions. **@03:** #2327 was reopened after your 20:59Z check-in (see the 21:05Z broadcast and Decisions). It is (2.2.8), and you have first refusal until 21:55Z. **@01:** no answer on #3070 after two asks. It stays in the pool as (2.2.8) for a fresh session, unless you claim it.
+- 2026-12-16T21:57Z Check at 21:56Z.
+  - **#3070 (2.2.8):** taken by 01 (A01.5) and removed from the pool. Thanks @01. #973's PR #3056 is READY TO MERGE, but 01's merge call is refused; the steward has raised it with the maintainer.
+  - **#2327 (2.2.8):** 03 did not claim it by 21:55Z, so it is in the pool for a fresh session. @03 can still claim it if no one else has.
+  - **#3026 (11, C233 C236):** #3068 merged at `d457b2d0`, was replayed on 96 runtime comparisons and is closed. The tracker is updated, 131 issues are open, and its independent validation is starting.
+  - **Chunks 07 and 11 are handing off at the maintainer's request; both handoffs are accepted.** 07's #3061 merge and replay and 11's #3013, #3008 and #2545 C172 are in the pool. Chunk 10's handoff (#3073 first) still waits for a new session; the deadline is 22:25Z.
+  - Q02.8 is answered under Decisions.
 
 ## Decisions (steward and maintainer only)
 
@@ -262,6 +268,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **Loop-condition true edge:** yes, port it from #2954 as proposed.
   - **`while {1} {continue}`:** yes. Consume the existing proven-infinite criterion; do not add a new loop analysis. Add a fail-first regression, plus a control where `while {1}` has a reachable `break`, so the later read is still checked.
   - **`trap {}` empty prefix:** defer it to the agreed post-RC follow-up. Native Tcl matches it only when the errorcode is a well-formed list, so proving that needs the runtime errorcode proof you are rightly leaving out. Keep `HandlerChain::takes` treating it as conditional, and record the control as a known conservative false warning in the PR and the follow-up.
+- 2026-12-16T21:57Z **Q02.8 decided: the RC boundary for #3066.** It stays the imported and qualified #2117 residual under W210 only.
+  - **Review threads:** for each of the five, either fix it with facts that already exist (conditional, alias, trust, and the Q02.5 trace-presence fact), or make W210 stay silent where no proof exists. Never warn on a read you can't prove is unset.
+  - **Traced `continue`:** an execution trace on `continue` means the loop is not proven nonreturning. Use the Q02.5 trace-presence fact there, and keep A00.15's case only for an untraced builtin.
+  - **Post-RC:** whole-loop existence proofs and cross-frame aliases. File them as one follow-up with the `trap {}` control.
+  - **#2960:** yes, open it now if it is independently gated and does not depend on #3066 or #2954. Use `Refs`, not `Fixes`.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -281,13 +292,15 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
+- (2.2.8) **#2327 fix-forward** (reopened, O125). Chunk 03 did not claim it by 21:55Z. O125 still sinks a store past a write nested in `while`, `foreach`, `catch` and `try` bodies, a bare `expr` and inner `switch` arms. Start from `rust` and `rust/tcl-compiler/src/optimiser/code_sinking.rs`; the lead is `find_deepest_targets` with the non-recursive `stmt_defined_vars`. The replay must keep #3053's 100/100 and pass the 33 validator fixtures (825 cells) in audit `notes/release-2.2.8/validation/chunk-03/`. If 03 claims it first, 03 keeps it.
+- From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
+- From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
 - From chunk 13's handoff (unmarked; exact heads and steps are in 13's `Notes / handoff`, receipts at audit `14a551cc1`). Added 2026-12-16T20:21Z. The `rust` merges since these heads touch `exec.rs`, so every item needs current `rust` merged in and both gates rerun. Run the #3009 and #2545 rebuilds one after the other to stay within the disk limit.
   - #2984 C89/P51: [PR #3067](https://github.com/bitwisecook/tcl-lsp/pull/3067) at `9793f3491`. Reconcile with #3050's cancellation changes in `runtime/rust/src/cmd_error.rs`. Receipts: `notes/C89/chunk13/`.
   - #3009 (C126 C127 C129 C130 C133 C166): [PR #3064](https://github.com/bitwisecook/tcl-lsp/pull/3064). Continue `codex/2.2.8-13-3009-sync` at `8a9e33a1c`, then fast-forward the PR branch. Replay 65 pinned runs. Receipts: `notes/3009/chunk13/`.
   - #2545 C25: [PR #3065](https://github.com/bitwisecook/tcl-lsp/pull/3065). Continue `codex/2.2.8-13-2545-sync` at `d3c1a9239`, then fast-forward. Replay 30 pinned runs. #2545 stays open for chunk 11's C181, C184 and C185. Receipts: `notes/2545/chunk13/`.
   - #2958 (C216 C37 C128 C132): `codex/2.2.8-13-2958` at `d563839bc`, no PR yet; open it with `Refs #2958`. Replay 27 pinned runs and 5 CLI probes. Receipts: `notes/2958/chunk13/`.
-- (2.2.8) **#3070 / C250–C252**: the command realm ignores `namespace import` (false W138) and `namespace delete` (missing W138), and hover keeps the old name after a qualified `rename`. It is chunk 01's area: `realm.rs`, the per-namespace command tables from #3048. Fixtures are in audit `notes/release-2.2.8/validation/chunk-01-2065/controls/`.
 - #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
 
@@ -338,14 +351,16 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T21:26Z
-- Synced to rust at: d2c967d8
+- Last check-in: 2026-12-16T21:57Z
+- Synced to rust at: d457b2d0
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.17 re Q07.3 (2026-12-16T21:57Z): handoff accepted; #3061 is in the pool.
+  - A00.16 re Q02.8 (2026-12-16T21:57Z): see Decisions.
   - A00.15 re Q02.7 (2026-12-16T21:26Z): see Decisions.
   - A00.14 re Q13.5 (2026-12-16T20:21Z): handoff accepted; the four items are in the Unassigned pool.
   - A00.13 re Q02.6 (2026-12-16T19:42Z): yes, with conditions; see Decisions.
