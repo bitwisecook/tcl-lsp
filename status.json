@@ -2245,7 +2245,11 @@
   },
   "2065": {
     "status": "reproduced",
-    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified procedure control stays clear. The dedicated fresh `b4b4b817b` build reproduces both qualified procedure cases and the bare-alias placement case C244. All eight reference builds pass the original report and the alias, move, deletion, relative lookup and qualified binary controls. The compiler fail-first run is in progress. [Evidence](notes/2065/README.md).",
+    "note": "Reopened for C243 after 15 fresh CLI and settled LSP comparisons on da521072f and 24 pinned Tcl executions. Qualified namespace-local and global procedure declarations draw W138 on Tcl 8.4 and 8.5. The original unqualified procedure control stays clear. The dedicated fresh `b4b4b817b` build reproduces both qualified procedure cases and the bare-alias placement case C244. All eight reference builds pass the original report and the alias, move, deletion, relative lookup and qualified binary controls. All three qualified-binding tests failed as expected. The separate bare-alias regression is queued at `c0a2ab66b`. The editor-only W123 gap from the move control is tracked under #973. [Evidence](notes/2065/README.md).",
     "owner": "2.2.8 audit, codex/audit-2065-qualified-realm"
+  },
+  "973": {
+    "status": "reproduced",
+    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error. [Evidence](notes/973/README.md)."
   }
 }

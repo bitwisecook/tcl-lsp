@@ -2141,5 +2141,12 @@
     "status": "reproduced",
     "title": "The realm places an unqualified interpreter alias in the declaration namespace",
     "evidence": "Fresh b4b4b817b CLI and settled LSP report W138 at CLI 5:14 and LSP 4:13 on Tcl 8.4 and 8.5 after a bare alias is created inside namespace eval. All eight Tcl pins call the globally installed alias from both scopes. [Exact alias fixture](notes/2065/README.md#c244-global-placement-of-bare-interp-aliases) [Existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7758257977)."
+  },
+  {
+    "key": "C245",
+    "github_issue": "973",
+    "status": "reproduced",
+    "title": "Settled LSP keeps a deleted rename target visible",
+    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. [Exact repro and native control](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426)."
   }
 ]

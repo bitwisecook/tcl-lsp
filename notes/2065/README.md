@@ -18,8 +18,12 @@ The fresh `b4b4b817b` products reproduce both qualified `format` warnings on the
 
 The [qualified command move control](repros/qualified-command-move-control.tcl) moves the builtin into `::n`, replaces it with a procedure, deletes that procedure and restores a global replacement. All eight pinned references print `7`, `local`, `1` and `replacement` on separate lines, with exit 0 and empty stderr.
 
+All three realm tests at `b4b4b817b` failed for the expected missing bindings. The additional product replay also confirms the original unqualified repros stay clear and W202 fires on the rooted and qualified-shadow calls on Tcl 8.4. Settled LSP still navigates to the deleted procedure in the move control and omits its W123. The CLI and the native runs show the command has been removed. [Reopened W123 issue](../973/README.md)
+
 ## C244 Global placement of bare interp aliases
 
 Run [the alias fixture](repros/bare-alias-namespace-control.tcl) with `tclsh9.0`. All eight pinned releases print `%b 5` twice, exit 0 and leave stderr empty. Tcl 9.0.5 uses `TclAliasCreate` in `generic/tclInterp.c`. Its `Tcl_NRCreateCommand` call delegates to `Tcl_CreateObjCommand`, which installs unqualified names in the global table.
 
 Fresh `b4b4b817b` CLI and settled LSP agree on all five profiles. Tcl 8.4 and 8.5 report W138 at CLI 5:14 and LSP 4:13 on the call outside `::n`. The call inside `::n` and all calls under Tcl 8.6–9.1 stay clear. The realm currently records the alias in the declaration's namespace. [Existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/2065#issuecomment-7758257977)
+
+[The alias lifetime control](repros/bare-alias-lifetime-control.tcl) preserves the local procedure while the global alias is installed and deleted. All eight Tcl pins print `local`, `%b 2`, `local` and `1`. They exit 0 with empty stderr. Commit `c0a2ab66b` adds its fail-first Rust test. Run `cargo test --locked -p tcl-compiler --lib bare_interp_alias_changes_the_global_command_slot -- --nocapture`.

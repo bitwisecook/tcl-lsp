@@ -131,4 +131,5 @@
 1956	clay::define declares no class to the analyser, so nothing in a clay-based file navigates
 1710	Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage
 1655	analyser: lift the two remaining abstention limits in clay's factory-prefix walk
+973	W123 doesn't fire for a call through a proc/class/alias/rename target deleted earlier in the file
 940	preview version: Considering {} as a list

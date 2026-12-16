@@ -55,6 +55,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 - **#2994 / C240:** Fresh `49ad99f01` CLI and settled LSP report W123 for a TclOO instance reached only through the namespace path. Hover and completion already resolve its method, and the qualified control stays clear. All pinned TclOO releases run both calls. [Repro](../2994/README.md)
 - **#2992 / C242.** Fresh `f95c03d89` CLI and settled LSP agree on W001 after the fixture adds a literal subcommand to the built-in `dict` map. All seven supported Tcl pins execute the call and catch the expected error after restoration. [Repro](../3040/README.md)
+- **#973 / C245.** Reopened for a deleted rename target that remains live in settled editor diagnostics and navigation. The CLI reports W123 across all five Tcl profiles, and every pinned Tcl interpreter catches an invalid command error. The local procedure deletion control agrees in both products. [Exact repro and controls](../973/README.md)
 
 ## 5. Engine parity with C Tcl
 

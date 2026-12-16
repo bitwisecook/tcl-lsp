@@ -4588,5 +4588,12 @@
     "title": "Command identity realm misses namespace-local shadows",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2065",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 973,
+    "state": "open",
+    "title": "W123 doesn't fire for a call through a proc/class/alias/rename target deleted earlier in the file",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/973",
+    "added_after_initial_inventory": true
   }
 ]

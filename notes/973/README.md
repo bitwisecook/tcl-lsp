@@ -1,0 +1,7 @@
+# #973 Deleted rename target remains visible in the editor
+
+Fresh CLI and settled LSP from `b4b4b817b`, based on `rust` `f95c03d89`, disagree on [the moved builtin fixture](../2065/repros/qualified-command-move-control.tcl) under all five Tcl profiles. The CLI emits W123 at 8:18 after the qualified deletion. Settled LSP omits W123 at 7:17. On Tcl 9.0, hover and definition at that call still reach the deleted procedure `::n::builtin_format` at line 5.
+
+All eight pinned Tcl releases print `7` from the moved builtin and `local` from its replacement. [The caught error fixture](repros/caught-command-error.tcl) then prints `1` and `invalid command name "builtin_format"`, followed by `replacement` from the restored global slot. All eight runs exit 0 with empty stderr. [The local procedure control](repros/deleted-local-proc.tcl) omits the earlier move. Both products retain W123 at that deleted call on all five profiles.
+
+Run `python3 .claude/skills/tcl-probe/tcl_probe.py diag FILE --tcl-bin /path/to/tcl --dialect tcl9.0 --require-fresh --show-suppressed`. Open the same file in an isolated LSP workspace and wait for settled diagnostics. Query hover and definition inside `builtin_format` on line 8. Run `tclsh9.0 repros/caught-command-error.tcl` for the native error and restoration control. The issue belongs to the editor's settled command resolution and deleted-name diagnostics. [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426)
