@@ -1,0 +1,34 @@
+    Finished `test` profile [unoptimized] target(s) in 0.70s
+     Running unittests src/lib.rs (target/debug/build/tcl-compiler/d2199a2ffef03f9f/out/tcl_compiler-d2199a2ffef03f9f)
+
+running 27 tests
+test analyser::diagnostics::tests::info_exists_still_folds_across_my_when_no_method_reaches_the_caller_frame ... ok
+test analyser::diagnostics::tests::dynamic_apply_lambda_word_is_still_a_caller_frame_read ... ok
+test analyser::param_traits::tests::caller_frame_literal_targets_excludes_other_frames_and_cells ... ok
+test analyser::param_traits::tests::caller_frame_literal_targets_records_written_and_read_only ... ok
+test analyser::diagnostics::tests::w220_counts_caller_frame_reads_through_upvar ... ok
+test analyser::param_traits::tests::caller_frame_params_is_narrower_than_the_var_traits ... ok
+test analyser::param_traits::tests::caller_frame_scans_follow_the_resolved_head ... ok
+test analyser::param_traits::tests::caller_frame_upvar_params_accepts_only_the_caller_frame_level ... ok
+test cfg_builder::global_write_info::tests::caller_frame_upvar_is_not_a_global_write ... ok
+test cfg_builder::global_write_info::tests::uplevel_caller_frame_is_not_a_global_write ... ok
+test cfg_builder::upvar_info::tests::caller_alias_inside_the_selected_caller_frame_reaches_past_it ... ok
+test analyser::diagnostics::fp::ds::fp_ds_11_caller_frame_write_is_not_an_enclosing_dead_store ... ok
+test cfg_builder::upvar_info::tests::current_frame_alias_pairs_compose_inside_the_selected_caller_frame ... ok
+test cfg_builder::upvar_info::tests::current_frame_body_retains_nested_caller_frame_effects ... ok
+test cfg_builder::upvar_info::tests::dynamic_current_frame_alias_target_widens_the_selected_caller_frame ... ok
+test cfg_builder::upvar_info::tests::late_alias_to_eval_preserves_an_enclosing_caller_frame ... ok
+test cfg_builder::upvar_info::tests::late_alias_to_relative_one_uplevel_reaches_past_an_enclosing_caller_frame ... ok
+test cfg_builder::upvar_info::tests::level_hash_zero_is_not_a_caller_frame_binding ... ok
+test cfg_builder::upvar_info::tests::late_alias_to_relative_zero_uplevel_preserves_an_enclosing_caller_frame ... ok
+test cfg_builder::upvar_info::tests::nested_relative_zero_preserves_the_caller_frame ... ok
+test cfg_builder::upvar_info::tests::uplevel_dynamic_body_is_an_opaque_caller_frame_barrier ... ok
+test cfg_builder::upvar_info::tests::uplevel_literal_body_records_caller_frame_writes ... ok
+test cfg_builder::upvar_info::tests::rebound_list_constructor_widens_caller_frame_effects ... ok
+test sccp::tests::upframe_body_models_upvar_alias_unset_in_the_caller_frame ... ok
+test analyser::per_item::tests::a_caller_frame_upvar_defines_no_global_cell ... ok
+test unseen_effects::tests::a_spelled_caller_frame_write_is_by_name_only_under_sound ... ok
+test analyser::diagnostics::oo_receiver_frame_tests::computed_or_caller_frame_definitions_reaching_a_method_abstain ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 7171 filtered out; finished in 2.43s
+
