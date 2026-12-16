@@ -1,0 +1,5 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+execution-trace-dispatched-set	tcl8.6	∅	∅	∅
+execution-trace-dispatched-set	tcl9.0	∅	∅	∅
+rebound-dispatched-set	tcl8.6	∅	∅	∅
+rebound-dispatched-set	tcl9.0	∅	∅	∅
