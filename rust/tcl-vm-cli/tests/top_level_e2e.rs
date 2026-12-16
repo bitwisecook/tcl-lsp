@@ -422,6 +422,44 @@ puts b
     );
 }
 
+#[test]
+fn compiled_catch_body_revalidates_its_local_store() {
+    let script = r"proc rebind {} {rename ::set ::stockset; proc ::set args {return NEW}}
+proc p {} {list [catch {rebind; set q ORIGINAL} m] $m}
+puts [p]
+";
+    assert_releases(&["8.4"], script, false, ("0 ORIGINAL\n", "", 0));
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("0 NEW\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_templates_can_suspend_and_resume() {
+    let script = r"proc p {} {set x [list pre[yield PAUSE]post]; return $x}
+puts [coroutine co p]
+puts [co RESUME]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("PAUSE\npreRESUMEpost\n", "", 0),
+    );
+}
+
+#[test]
+fn list_in_an_eval_uses_the_releases_command_entry_rules() {
+    let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
+puts [eval {list [replaceList]}]
+";
+    assert_releases(&["8.4", "8.5"], script, false, ("NEW\n", "", 0));
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, ("X\n", "", 0));
+}
+
 /// A `return -code error` reaching the file is settled at top level and
 /// logs the `return` command.
 #[test]

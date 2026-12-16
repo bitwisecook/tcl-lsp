@@ -518,6 +518,8 @@ proc listed_exists {} {list [info exists pub]}
 proc listed_exists_value {} {set y [list [info exists pub]]}
 proc listed {x} {list $x}
 proc indexed {x} {lindex $x 0}
+proc indexed_end {x} {lindex $x end}
+proc indexed_before {x} {lindex $x -1}
 proc expression_word {x} {puts [expr $x+1]}
 proc expression_braced {x} {puts [expr {$x+1}]}
 ";
@@ -572,6 +574,14 @@ proc expression_braced {x} {puts [expr {$x+1}]}
             "listIndexImm 0"
         };
         assert!(indexed.contains(&index_op), "{dialect}: {indexed:?}");
+        for name in ["indexed_end", "indexed_before"] {
+            let body = instructions(name);
+            assert_eq!(
+                body.contains(&"listIndex"),
+                matches!(dialect, "tcl8.4" | "tcl8.5"),
+                "{dialect}: {body:?}"
+            );
+        }
         let word = instructions("expression_word");
         assert!(word.contains(&"exprStk"), "{dialect}: {word:?}");
         let braced = instructions("expression_braced");
