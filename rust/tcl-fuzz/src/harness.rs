@@ -265,6 +265,53 @@ mod tests {
     }
 
     #[cfg(unix)]
+    fn run_shell(command: &str, timeout: Duration) -> Outcome {
+        run_backend(
+            Path::new("/bin/sh"),
+            &["-c".to_owned(), command.to_owned()],
+            Path::new("unused.tcl"),
+            timeout,
+        )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn large_stdout_and_stderr_are_captured_byte_for_byte() {
+        let outcome = run_shell(
+            "head -c 262144 /dev/zero; printf '\n '; head -c 262145 /dev/zero >&2; printf '\n\n' >&2",
+            Duration::from_secs(2),
+        );
+        let stdout = "\0".repeat(262_144) + "\n ";
+        let stderr = "\0".repeat(262_145) + "\n\n";
+        assert!(
+            matches!(
+                &outcome,
+                Outcome::Ran { stdout: out, stderr: err, errored: false }
+                    if out == &stdout && err == &stderr
+            ),
+            "expected complete stdout and stderr",
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_respects_timeout_when_a_descendant_holds_the_pipes_open() {
+        assert_eq!(
+            run_shell("sleep 2 & exit 0", Duration::from_millis(100)),
+            Outcome::Timeout
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_respects_timeout_while_the_process_is_alive() {
+        assert_eq!(
+            run_shell("printf starting; exec sleep 2", Duration::from_millis(100)),
+            Outcome::Timeout
+        );
+    }
+
+    #[cfg(unix)]
     #[test]
     fn signal_is_not_an_ordinary_exit() {
         let run = |command: &str| {
