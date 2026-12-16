@@ -385,4 +385,19 @@ trace add variable ::q read read_q
             assert_eq!(run_file(version, &source), expected, "{version:?}: {body}");
         }
     }
+
+    let direct = [
+        ("set y [list [set ::q] [expr {1+1}]]; puts $y", "0 "),
+        ("puts [format %s%s [set ::q] x[expr {1+1}]]", "0x"),
+    ];
+    for (index, (body, prefix)) in direct.into_iter().enumerate() {
+        let source = format!("{setup}{body}");
+        let expected = format!("TRACE\n{prefix}hijack\n");
+        for version in TclVersion::ALL {
+            if let Some(output) = oracle(version, 1_100 + index, &source) {
+                assert_eq!(output, expected, "tclsh {version:?}: {body}");
+            }
+            assert_eq!(run_file(version, &source), expected, "{version:?}: {body}");
+        }
+    }
 }
