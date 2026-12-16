@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "in review",
-    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is in review at `9b808f7ee`. Both gates, all 30 smoke tests and all 32 CI checks passed on that revision. Re-review found a factory shadowed by a TclOO instance. Fresh `029aa3b42` reproduces both phantom tables and the editor test failed as expected. The clean `d86dbe7e0` replay clears both phantom receivers and preserves the rooted factory. All 24 native controls and the earlier receiver and preview controls pass. The clean suite retry passed all 17,038 tests and doctests after the interrupted linker run. The local gates are running on `d86dbe7e0`. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
+    "note": "[PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is in review at `9b808f7ee`. Both gates, all 30 smoke tests and all 32 CI checks passed on that revision. Re-review found a factory shadowed by a TclOO instance. Fresh `029aa3b42` reproduces both phantom tables and the editor test failed as expected. The clean `d86dbe7e0` replay clears both phantom receivers and preserves the rooted factory. All 24 native controls and the earlier receiver and preview controls pass. The clean suite retry passed all 17,038 tests and doctests after the interrupted linker run. `make rust-check` passed on `d86dbe7e0` and `make prep-pr` is running. C237–C239 retain the wider registry work. [Evidence](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
@@ -2250,7 +2250,7 @@
   },
   "973": {
     "status": "reproduced",
-    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error and run the recreated name. The exploratory replay also shows both products omit W123 before recreation of a proc, alias or class. The dedicated `3d9a275b4` worktree has separate index and editor regressions ready for their fresh fail-first run. [Evidence](notes/973/README.md).",
+    "note": "Reopened for C245. Fresh `b4b4b817b` CLI reports W123 at 8:18 after the moved target is deleted on all five Tcl profiles. Settled LSP omits W123 at 7:17 and still navigates to the deleted procedure. All eight Tcl references catch the expected invalid command error and run the recreated name. The exploratory replay also shows both products omit W123 before recreation of a proc, alias or class. The dedicated `989e552ab` worktree has three index and editor regressions ready for their fresh fail-first run. [Evidence](notes/973/README.md).",
     "owner": "2.2.8 audit, codex/audit-973-command-lifetime"
   }
 }
