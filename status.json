@@ -2265,7 +2265,7 @@
   },
   "3070": {
     "status": "reproduced",
-    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Unmarked for 2.2.8. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)",
+    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Marked (2.2.8) by the maintainer on 2026-12-16. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)",
     "owner": "unassigned"
   },
   "3071": {
