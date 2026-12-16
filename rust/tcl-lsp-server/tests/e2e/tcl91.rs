@@ -1139,3 +1139,22 @@ namespace eval app {
     );
     assert!(hover_text(&lsp.hover(&uri, 7, 11)).contains("::A::alpha"));
 }
+
+#[test]
+fn named_instance_receivers_include_classes_created_by_a_metaclass() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+oo::class create Meta {superclass oo::class; method extra {} {return extra}}
+Meta create K {}
+K extra
+K extr
+",
+    );
+    let hover = hover_text(&lsp.hover(&uri, 3, 3));
+    assert!(hover.contains("::Meta::extra"), "{hover:?}");
+    assert!(labels(&lsp.completion(&uri, 4, 5)).contains("extra"));
+    assert!(codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+}
