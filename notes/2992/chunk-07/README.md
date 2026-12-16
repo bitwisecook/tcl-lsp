@@ -148,3 +148,7 @@ configuration, including when a call contains two map options. All nine
 focused tests pass. All seven native Tcl pins agree on the denied calls
 and on dispatch through the real replacement result.
 [Fail-first and green tests](review/redirected-replace/) · [Native results](review/redirected-replace/native.tsv)
+
+Fresh settled LSP on `32eff28c9` reports W001 at zero-based lines 5,
+9, 12 and 15 on Tcl 8.5, 8.6, 9.0 and 9.1. The qualified
+implementation control remains callable. [Release-profile results](review/redirected-replace/green/)
