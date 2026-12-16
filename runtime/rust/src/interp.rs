@@ -1123,6 +1123,8 @@ pub struct InterpState {
     /// Pushed before the command dispatches and truncated after, as
     /// `arg_locs`, so the argv each names stays live.
     compiled_literals: RefCell<Vec<(usize, usize)>>,
+    /// Argument vector invoked through an execution trace.
+    traced_argv: Cell<Option<usize>>,
     /// Whether the commands now running are compiled as part of a procedure
     /// body, whose compile creates the locals it names (C's
     /// `envPtr->procPtr`): a body and the literal scripts and command
@@ -1540,6 +1542,7 @@ impl Interp {
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
             compiled_literals: RefCell::new(Vec::new()),
+            traced_argv: Cell::new(None),
             proc_body: Cell::new(false),
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
@@ -8594,6 +8597,14 @@ impl Interp {
         })
     }
 
+    /// Compiler inputs for an exception command that runs without tracing.
+    pub(crate) fn compiled_exception_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
+        if self.traced_argv.get() == Some(argv.as_ptr() as usize) {
+            return None;
+        }
+        self.compiled_words(argv)
+    }
+
     /// Whether the release compiles the structured control command `argv`
     /// where it stands ([`tcl_registry::release_compilation::compiles_control`]):
     /// its bodies then run as code of the script holding it, an error leaving
@@ -8913,10 +8924,12 @@ impl Interp {
         } else {
             0
         };
+        let outer_traced_argv = self.traced_argv.replace(Some(argv.as_ptr() as usize));
         let code = match prebound_command {
             Some(command) => self.invoke(command, argv),
             None => self.dispatch_inner(argv),
         };
+        self.traced_argv.set(outer_traced_argv);
         // (D) remove the step traces installed above (they are the last pushed).
         if installed > 0 {
             self.remove_installed_step_traces(installed);

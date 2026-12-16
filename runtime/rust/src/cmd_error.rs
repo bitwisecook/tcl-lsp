@@ -130,7 +130,7 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// makes one of a plain name, and any other script finds only those of the
 /// procedure frame it runs in (`TclFindCompiledLocal`).
 fn catch_compiled_body(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
-    let literal = interp.compiled_words(argv)?;
+    let literal = interp.compiled_exception_words(argv)?;
     let vars: Vec<Vec<u8>> = argv[2..].iter().map(|&var| obj_bytes(var)).collect();
     (vars
         .iter()
@@ -518,7 +518,7 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// a non-empty list, every handler and `finally` script literal, and a
 /// handler only in a procedure body, whose compile makes its locals.
 fn try_compiled_body(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
-    let literal = interp.compiled_words(argv)?;
+    let literal = interp.compiled_exception_words(argv)?;
     let mut j = 2;
     while j < argv.len() {
         let Ok(kind) = HANDLER_TYPES.index_of(&obj_bytes(argv[j])) else {
