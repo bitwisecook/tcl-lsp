@@ -4200,13 +4200,7 @@ impl Analyser {
         words: (&[bool], &[bool]),
         scope_path: &[usize],
     ) {
-        use tcl_cmd_core::ensemble::SUBCOMMANDS;
-
-        let Some(operation) = args
-            .get(1)
-            .and_then(|op| SUBCOMMANDS.index_of_str(op).ok())
-            .map(|index| SUBCOMMANDS.names()[index])
-        else {
+        let Some(operation) = Self::namespace_ensemble_operation(args) else {
             return;
         };
         // `create` operates on the *current* namespace, with no explicit name
@@ -4323,6 +4317,12 @@ impl Analyser {
         if is_configure {
             self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
         }
+    }
+
+    fn namespace_ensemble_operation(args: &[String]) -> Option<&'static str> {
+        let operations = tcl_cmd_core::ensemble::SUBCOMMANDS;
+        let index = operations.index_of_str(args.get(1)?).ok()?;
+        operations.names().get(index).copied()
     }
 
     fn namespace_ensemble_option_specs(&self) -> Vec<&'static tcl_registry::hover::OptionSpec> {
@@ -4498,7 +4498,7 @@ impl Analyser {
 
     /// Apply source facts W001 can use from a load-time configure.
     /// The navigation tables above keep the written declarations.
-    fn record_load_time_ensemble_configuration(
+    pub(super) fn record_load_time_ensemble_configuration(
         &mut self,
         args: &[String],
         arg_tokens: &[Token],
@@ -4508,6 +4508,7 @@ impl Analyser {
         use tcl_cmd_core::ensemble::ConfigOption;
 
         if self.interpreter_execution == InterpreterExecution::Skipped
+            || Self::namespace_ensemble_operation(args) != Some("configure")
             || single_words.get(2) != Some(&true)
             || expanded_words.iter().take(3).any(|&word| word)
             || args.len() != arg_tokens.len()

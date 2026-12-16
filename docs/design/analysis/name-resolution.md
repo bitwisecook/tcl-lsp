@@ -297,7 +297,9 @@ by a registry-resolved dictionary replacement during a straight-line load
 script. The analyser reads these keys at each subsequent dispatch. Reading
 the map leaves the evidence in force. A later assignment that can execute
 expires it, so a saved map restoration falls back to the release-specific
-registry signature. A bare receiver can reach the global builtin through
+registry signature. Setters in command substitutions use the same execution
+facts, including the reachability of expression substitutions. A bare
+receiver can reach the global builtin through
 normal namespace command lookup. An explicit subcommand list can restrict
 access to mapped keys, and leading parameters can shift the subcommand away
 from the first argument. W001 uses the added keys when neither condition

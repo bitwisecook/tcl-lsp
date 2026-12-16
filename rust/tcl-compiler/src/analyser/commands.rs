@@ -5306,17 +5306,17 @@ impl Analyser {
         let enclosing = self.interpreter_execution;
         self.interpreter_execution = execution.within(enclosing);
         match region {
-            NestedCommandRegion::Substitution => self.dispatch_nested_interp(site, hook),
+            NestedCommandRegion::Substitution => self.dispatch_nested_execution_hooks(site, hook),
             NestedCommandRegion::Expression | NestedCommandRegion::ScriptArgument => {
                 self.conditional_depth += 1;
-                self.dispatch_nested_interp(site, hook);
+                self.dispatch_nested_execution_hooks(site, hook);
                 self.conditional_depth -= 1;
             }
         }
         self.interpreter_execution = enclosing;
     }
 
-    fn dispatch_nested_interp(
+    fn dispatch_nested_execution_hooks(
         &mut self,
         site: &DispatchSite<'_>,
         lexical_hook: Option<tcl_registry::hooks::AnalyserHookId>,
@@ -5336,6 +5336,12 @@ impl Analyser {
             self.resolve_analyser_hook(resolved, site.args)
         };
         match hook {
+            Some(Hook::NamespaceEnsemble) => self.record_load_time_ensemble_configuration(
+                site.args,
+                site.arg_tokens,
+                (site.arg_single, site.arg_expand_in.get(1..).unwrap_or(&[])),
+                site.scope_path,
+            ),
             Some(Hook::InterpEval) if site.args.len() >= 3 => {
                 let resolved = resolved.to_owned();
                 if !self.handle_interp_eval_command(site.args, site.arg_tokens, site.scope_path) {
