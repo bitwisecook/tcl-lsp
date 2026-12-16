@@ -2114,7 +2114,7 @@
   },
   "2998": {
     "status": "investigating",
-    "note": "Tracks C29, C30. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C29, C30. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 ran the 154-case upstream matrix on fresh `32922c361`. [Release totals and failing IDs](notes/2998/chunk-12/README.md). Tcl 9.0.5 init finishes with three failures, tcltest still stops at file attributes, and Tcl 9.1 library startup stops at tcl::InitAutoPath. Runtime fixes remain."
   },
   "2999": {
     "status": "investigating",
