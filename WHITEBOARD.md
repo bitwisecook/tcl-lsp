@@ -132,7 +132,13 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
 - 2026-12-16T13:28Z **Q10.4 / Q10.1 interim model (steward, Opus):** the built-in `dict` is an ordinary namespace ensemble whose `-map` points at `::tcl::dict::*` backing commands. Each release filters the map: 8.5 is the base, 8.6 adds `map`, 9.0 and 9.1 add `getdef` and `getwithdefault`, and 8.4 has no `dict`. Chunk 10 implements C241 on that model in both runtimes. The release-filtered subcommand set comes from the registry spec, never from a list in `tcl-vm` or `runtime/rust`. `namespace ensemble configure dict` changes it in the same way as any user ensemble. Chunk 07 builds C242 (W001) on the same model, so a literal subcommand added through `-map` is a known subcommand. When 07 starts, it may refine only the analyser side, and must raise any conflict with the runtime model as a question to 10.
-- Open for the maintainer: **Q10.2** (chunk 10): may chunk agents merge their own PRs once CI is green and review is clean, so that they can do the merged replay themselves? Until you answer, chunks set `READY TO MERGE`.
+- 2026-12-16T13:44Z **Q10.2 decided (maintainer): chunk agents may merge their own PRs.** All of these must hold:
+  - every required check is green on the exact head;
+  - all review threads are resolved and the review is clean;
+  - the branch has `origin/rust` merged in since the last change on `rust` that touched its paths;
+  - `make rust-check` and `make prep-pr` passed on that head.
+
+  Merge only your own chunk's PRs, with an ordinary merge, and never bypass branch protection. During an RC freeze, unmarked items stay held. After the merge, do the replay on a clean build of the merged `rust` before you close anything, then record `Merged & replayed`. The steward still does not merge other chunks' PRs.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -185,7 +191,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T13:28Z
+- Last check-in: 2026-12-16T13:44Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -198,7 +204,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T13:28Z): Q10.2 for the maintainer; 07 and 13 unclaimed; 04 waits on 03; `rust` is at `e0ab8f2b` (#3044, BIG-IP only). The tracker renders cleanly at the audit head.
+  - Watching (2026-12-16T13:28Z): Q10.2 decided; 07 and 13 unclaimed; 04 waits on 03; `rust` is at `e0ab8f2b` (#3044, BIG-IP only). The tracker renders cleanly at the audit head.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
