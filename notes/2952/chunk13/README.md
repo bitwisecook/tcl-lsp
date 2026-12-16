@@ -26,3 +26,17 @@ The literal array control uses the array slot and a stack key in C Tcl.
 
 Regression commit `b3bb52cfc` is on `codex/2.2.8-13-2952`. The product test
 is `cargo test -p tcl-vm-cli --test top_level_e2e returned_increment_uses_the_substituted_variable_name`.
+
+## Candidate replay
+
+Pushed candidate `f57e7500ef0a0c5c7df3ef1d611595ebd01e0135` merges
+`rust` `3cc1251de`. The inline increment emitter evaluates computed targets
+with the ordinary word emitter, then uses the existing name-on-stack
+increment. Literal locals still use their original local-slot path.
+
+The TclVM CLI regression failed on the baseline at the 8.4 missing `$name`
+read and passed on the candidate across all five profiles. All 20 fresh
+TclVM file and source comparisons match the corresponding pinned Tcl exit
+status, stdout, stderr and result. The ordered control prints
+`order {target amount}`, with one evaluation of each word. Independent code
+review found no C217 blocker. [Candidate receipt](candidate-vm.txt)

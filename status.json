@@ -1929,8 +1929,8 @@
     "note": "Tracks P58. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2952": {
-    "status": "reproduced",
-    "note": "Fresh products reproduce the C217 O126 deletion and a related compiled return case. TclVM treats a computed target in return [incr …] as a written local name. The unoptimised statement and literal controls pass. All five CLI/settled LSP profiles agree. See [the exact fixtures and rewrite comparisons](notes/2822/follow-up/README.md)."
+    "status": "partly fixed",
+    "note": "Fresh products reproduce the C217 O126 deletion and a related compiled return case. TclVM treats a computed target in return [incr …] as a written local name. The unoptimised statement and literal controls pass. All five CLI/settled LSP profiles agree. See [the exact fixtures and rewrite comparisons](notes/2822/follow-up/README.md). O126 fix merged via #3047 at c700a85c8. Chunk 13 reproduced the compiled return bug on fresh df34b7b46 across all five profiles. Pushed f57e7500e passes the fail-first TclVM CLI regression and all 20 exact file/source comparisons against Tcl 8.4.20–9.1.0. The codegen change still needs gate, PR and merged replay. See [chunk 13 baseline and candidate](notes/2952/chunk13/README.md)."
   },
   "2953": {
     "status": "reproduced",
