@@ -1199,17 +1199,7 @@ impl Analyser {
         // deleted away, with no later re-establishment, must not resolve
         // here either.
         let absolute = format!("::{name}");
-        if self
-            .result
-            .proc_def_in_effect_at(&absolute, range.start())
-            .is_some_and(|def| {
-                self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-            })
-            || self.result.all_classes.get(&absolute).is_some_and(|def| {
-                !def.via_define
-                    && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-            })
-        {
+        if self.global_definition_live_for_call(&absolute, range.start()) {
             return BindingKnowledge::Must(BindingTarget::document(&absolute));
         }
         // A bareword `link` installed in the enclosing object's namespace.
@@ -1233,6 +1223,18 @@ impl Analyser {
         }
         // No path resolves the head: proved absent — W123's verdict.
         BindingKnowledge::Absent
+    }
+
+    /// Whether the global procedure or class `absolute` is live for a call
+    /// at `call_off`, read from the procedure declaration in effect there.
+    fn global_definition_live_for_call(&self, absolute: &str, call_off: u32) -> bool {
+        self.result
+            .proc_def_in_effect_at(absolute, call_off)
+            .is_some_and(|def| self.fact_live_for_call(absolute, def.name_span.start(), call_off))
+            || self.result.all_classes.get(absolute).is_some_and(|def| {
+                !def.via_define
+                    && self.fact_live_for_call(absolute, def.name_span.start(), call_off)
+            })
     }
 
     /// Walk every recorded command invocation, record the ones the oracle
