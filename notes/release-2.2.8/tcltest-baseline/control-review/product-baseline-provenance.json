@@ -1,0 +1,10 @@
+{
+  "revision": "1b39ab5c9ef33d2aa10e6d00d97e426f33163945",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-native/tmp/product-2959-replay/products/debug/tcl",
+    "mtime": "2026-12-16T18:24:49Z",
+    "stale": false,
+    "newest_source": "rust/bigip-conf-tree-rs.rev",
+    "newest_source_mtime": "2026-12-16T18:02:36Z"
+  }
+}

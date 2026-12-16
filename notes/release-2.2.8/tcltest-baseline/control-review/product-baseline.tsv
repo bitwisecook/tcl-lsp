@@ -1,0 +1,13 @@
+case	profile	visible W210
+braced-switch	tcl8.6	Variable 'found' is read before it is set at 3:59
+eager-switch-read	tcl8.6	Variable 'missing' is read before it is set at 3:8
+inline-switch	tcl8.6	∅
+loop-break	tcl8.6	Variable 'found' is read before it is set at 3:51
+loop-continue	tcl8.6	Variable 'found' is read before it is set at 3:54
+loop-early-break	tcl8.6	Variable 'found' is read before it is set at 3:51
+read-after-dynamic-switch	tcl8.6	Variable 'missing' is read before it is set at 3:53
+rebound-handler	tcl8.6	Variable 'handled' is read before it is set at 3:115
+selected-handler	tcl8.6	Variable 'found' is read before it is set at 3:58
+selected-switch-read	tcl8.6	∅
+unselected-handler	tcl8.6	Variable 'found' is read before it is set at 3:60
+unselected-switch-read	tcl8.6	∅
