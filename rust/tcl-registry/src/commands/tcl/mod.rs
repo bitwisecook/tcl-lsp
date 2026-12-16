@@ -221,6 +221,7 @@ mod yieldto;
 mod zlib;
 
 use crate::spec::CommandSpec;
+use tcl_dialect::model::SpecSurface;
 
 /// Return all Tcl core command specifications.
 // Flat declarative `vec![spec(), ...]` — splitting hurts
@@ -269,14 +270,23 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
 }
 
 /// The registered private members that share their parent ensemble's release gate.
-pub(crate) const fn release_gated_runtime_member(
+pub(crate) fn release_gated_runtime_member(
     name: &str,
-) -> Option<(&'static str, &'static str)> {
-    match name.as_bytes() {
-        b"tcl::array::for" | b"::tcl::array::for" => Some(("array", "for")),
-        b"tcl::string::insert" | b"::tcl::string::insert" => Some(("string", "insert")),
-        _ => None,
+) -> Option<(&'static str, &str, &'static [SpecSurface])> {
+    let name = name.strip_prefix("::").unwrap_or(name);
+    if let Some(member) = name.strip_prefix("tcl::array::") {
+        return match member {
+            "for" => Some(("array", member, &[])),
+            "anymore" | "donesearch" | "nextelement" | "startsearch" | "statistics" => {
+                let array = crate::private_tcl_namespaces::PRIVATE_TCL_NAMESPACES
+                    .iter()
+                    .find(|row| row.namespace == "array")?;
+                Some(("array", member, array.ensemble_surface))
+            }
+            _ => None,
+        };
     }
+    (name == "tcl::string::insert").then_some(("string", "insert", &[]))
 }
 
 /// `tcl` dialect specs for commands `a` through `l` (~half of the
