@@ -22,6 +22,8 @@ use std::time::Duration;
 
 use tcl_syntax::list::join_list;
 
+use std::collections::VecDeque;
+
 use crate::CmdError;
 use crate::prefix::{OptionTable, Resolution, scan};
 
@@ -34,11 +36,13 @@ pub const DEFAULT_BGERROR_PREFIX: &str = "::tcl::Bgerror";
 
 /// Tcl requires a nonempty list for a configured background-error handler.
 #[must_use]
-pub fn invalid_bgerror_prefix() -> CmdError {
-    CmdError::with_error_code(
-        "cmdPrefix must be list of length >= 1",
-        "TCL OPERATION INTERP BGERRORFORMAT",
-    )
+pub fn invalid_bgerror_prefix(release: tcl_dialect::TclVersion) -> CmdError {
+    let message = "cmdPrefix must be list of length >= 1";
+    if release < tcl_dialect::TclVersion::V8_6 {
+        CmdError::new(message)
+    } else {
+        CmdError::with_error_code(message, "TCL OPERATION INTERP BGERRORFORMAT")
+    }
 }
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
@@ -107,9 +111,55 @@ impl Deadline {
 }
 
 struct Event<S> {
-    id: u64,
+    id: Option<u64>,
     deadline: Option<Deadline>,
-    script: S,
+    callback: EventCallback<S>,
+}
+
+/// One ready callback from the shared event queue.
+pub enum EventCallback<S> {
+    /// Script registered by `after` or `timer`.
+    Script(S),
+    /// Internal idle callback for an interpreter's pending background errors.
+    BackgroundErrors,
+}
+
+/// Reports share one idle callback from the first report until the drain ends.
+pub struct BackgroundErrors<E> {
+    pending: VecDeque<E>,
+    scheduled: bool,
+}
+
+impl<E> Default for BackgroundErrors<E> {
+    fn default() -> Self {
+        Self {
+            pending: VecDeque::new(),
+            scheduled: false,
+        }
+    }
+}
+
+impl<E> BackgroundErrors<E> {
+    /// Queue a report and return whether the caller needs to schedule an idle callback.
+    pub fn push(&mut self, error: E) -> bool {
+        self.pending.push_back(error);
+        !std::mem::replace(&mut self.scheduled, true)
+    }
+
+    /// Take the next report. An empty queue ends the active drain.
+    pub fn next_report(&mut self) -> Option<E> {
+        let report = self.pending.pop_front();
+        if report.is_none() {
+            self.scheduled = false;
+        }
+        report
+    }
+
+    /// Discard the remaining reports when a handler returns `break`.
+    pub fn discard(&mut self) {
+        self.pending.clear();
+        self.scheduled = false;
+    }
 }
 
 /// The interpreter's shared ID space and timer/idle queues.
@@ -132,11 +182,20 @@ impl<S: Clone + PartialEq> EventQueue<S> {
         let id = self.next_id;
         self.next_id += 1;
         self.pending.push(Event {
-            id,
+            id: Some(id),
             deadline,
-            script,
+            callback: EventCallback::Script(script),
         });
         id
+    }
+
+    /// Schedule the internal background-error handler without allocating a Tcl event ID.
+    pub fn schedule_background_errors(&mut self) {
+        self.pending.push(Event {
+            id: None,
+            deadline: None,
+            callback: EventCallback::BackgroundErrors,
+        });
     }
 
     /// Schedule an `after` script or idle callback.
@@ -155,7 +214,7 @@ impl<S: Clone + PartialEq> EventQueue<S> {
         if let Some(index) = self
             .pending
             .iter()
-            .rposition(|event| &event.script == script)
+            .rposition(|event| matches!(&event.callback, EventCallback::Script(s) if s == script))
         {
             self.pending.remove(index);
         } else if let Some(id) = id {
@@ -164,7 +223,7 @@ impl<S: Clone + PartialEq> EventQueue<S> {
     }
 
     fn cancel_id(&mut self, id: u64) {
-        if let Some(index) = self.pending.iter().position(|event| event.id == id) {
+        if let Some(index) = self.pending.iter().position(|event| event.id == Some(id)) {
             self.pending.remove(index);
         }
     }
@@ -176,11 +235,17 @@ impl<S: Clone + PartialEq> EventQueue<S> {
     /// Returns a lookup error for a specified ID with no pending callback.
     pub fn info(&self, id: Option<&str>, timer: bool) -> Result<EventInfo<S>, CmdError> {
         let Some(id) = id else {
-            let ids = self.pending.iter().rev().map(|event| after_id(event.id));
+            let ids = self
+                .pending
+                .iter()
+                .rev()
+                .filter_map(|event| event.id)
+                .map(after_id);
             return Ok(EventInfo::Ids(join_list(ids)));
         };
         if let Some(event) =
-            parse_after_id(id).and_then(|id| self.pending.iter().find(|event| event.id == id))
+            parse_after_id(id).and_then(|id| self.pending.iter().find(|event| event.id == Some(id)))
+            && let EventCallback::Script(script) = &event.callback
         {
             let (kind, time) = match event.deadline {
                 None => ("idle", None),
@@ -191,7 +256,7 @@ impl<S: Clone + PartialEq> EventQueue<S> {
                 Some(_) => ("timer", None),
             };
             return Ok(EventInfo::Callback {
-                script: event.script.clone(),
+                script: script.clone(),
                 kind,
                 time,
             });
@@ -222,7 +287,7 @@ impl<S: Clone + PartialEq> EventQueue<S> {
 
     /// Pop a ready event, taking monotonic timers before wall-clock timers
     /// and breaking deadline ties in registration order.
-    pub fn pop_ready(&mut self, wallclock: i128) -> Option<S> {
+    pub fn pop_ready(&mut self, wallclock: i128) -> Option<EventCallback<S>> {
         let monotonic = monotonic_now();
         let due = self
             .pending
@@ -237,18 +302,18 @@ impl<S: Clone + PartialEq> EventQueue<S> {
             })
             .min();
         match due {
-            Some((_, index)) => Some(self.pending.remove(index).script),
+            Some((_, index)) => Some(self.pending.remove(index).callback),
             None => self.pop_idle(),
         }
     }
 
     /// Pop the oldest idle callback without servicing timers.
-    pub fn pop_idle(&mut self) -> Option<S> {
+    pub fn pop_idle(&mut self) -> Option<EventCallback<S>> {
         let index = self
             .pending
             .iter()
             .position(|event| event.deadline.is_none())?;
-        Some(self.pending.remove(index).script)
+        Some(self.pending.remove(index).callback)
     }
 }
 

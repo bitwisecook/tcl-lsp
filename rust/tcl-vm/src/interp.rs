@@ -849,6 +849,8 @@ pub(crate) struct ProcedureBodyDispatch {
 /// Deferred control requests handed from builtins to the explicit VM stack.
 #[derive(Default)]
 pub(crate) struct PendingControl {
+    /// Event completions waiting for the background-error idle handler.
+    pub(crate) background_errors: tcl_cmd_core::event::BackgroundErrors<Completion<Value>>,
     /// Body deferred by `eval`/`uplevel`/`apply` to the explicit stack.
     pub(crate) eval: Option<crate::exec::EvalReq>,
     /// Catch body whose completion is absorbed by the catch epilogue.
@@ -4554,7 +4556,9 @@ impl Vm {
     pub(crate) fn bgerror_apply(&mut self, args: &[Value]) -> Completion<Value> {
         if let [prefix] = args {
             if prefix.as_list().map_or(true, |words| words.is_empty()) {
-                return completion_from_cmd_error(tcl_cmd_core::event::invalid_bgerror_prefix());
+                return completion_from_cmd_error(tcl_cmd_core::event::invalid_bgerror_prefix(
+                    self.runtime_version(),
+                ));
             }
             self.bgerror_handler = prefix.clone();
         }

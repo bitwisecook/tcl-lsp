@@ -249,7 +249,6 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return err(interp, &m);
         }
     }
-    interp.process_bg_errors();
     // Drain everything ready *now* (does not wait for future timers); for
     // `idletasks`, only idle handlers.
     loop {
@@ -261,11 +260,8 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 .pop_ready(interp.host().clock().now_micros())
         };
         let Some(script) = script else { break };
-        if run_event(interp, &script) == Code::Error {
-            return Code::Error;
-        }
+        run_event(interp, script);
     }
-    interp.process_bg_errors();
     interp.set_result_bytes(b"");
     Code::Ok
 }
@@ -276,7 +272,8 @@ fn process_one(interp: &mut Interp) -> Code {
     let host = interp.host();
     let script = interp.events_mut().pop_ready(host.clock().now_micros());
     if let Some(script) = script {
-        return run_event(interp, &script);
+        run_event(interp, script);
+        return Code::Ok;
     }
     let wait = interp.events_mut().next_wait(host.clock().now_micros());
     if let Some(wait) = wait {
@@ -285,25 +282,25 @@ fn process_one(interp: &mut Interp) -> Code {
         }
         let script = interp.events_mut().pop_ready(host.clock().now_micros());
         if let Some(script) = script {
-            return run_event(interp, &script);
+            run_event(interp, script);
         }
     }
     Code::Ok
 }
 
-/// Evaluate one event script at the global level; a script error is reported as
-/// a background error (C's event handlers route errors to `bgerror`).
-fn run_event(interp: &mut Interp, script: &[u8]) -> Code {
-    let code = interp.eval_uplevel(0, script);
+fn run_event(interp: &mut Interp, callback: event::EventCallback<Vec<u8>>) {
+    let event::EventCallback::Script(script) = callback else {
+        interp.process_bg_errors();
+        return;
+    };
+    let code = interp.eval_uplevel(0, &script);
     if code == Code::Error {
-        let msg = interp.result_bytes();
+        let message = interp.result_bytes();
         interp.append_frame_noline(b"\"after\" script");
         let options = crate::cmd_error::completion_options(interp, code);
-        interp.report_bg_error(&msg, &obj_bytes(options));
+        interp.report_bg_error(&message, &obj_bytes(options));
         crate::interp::drop_fresh(options);
-        interp.process_bg_errors();
     }
-    Code::Ok
 }
 
 /// Bare `after ms`: block, servicing events, until `ms` has elapsed.
@@ -392,6 +389,19 @@ mod tests {
         assert_eq!(
             String::from_utf8_lossy(&result),
             "::tcl::Bgerror {{default first}} {record custom} {{default first} {custom {second message} 1 EXAMPLE}}"
+        );
+    }
+
+    #[test]
+    fn background_errors_run_at_their_idle_position() {
+        assert_eq!(
+            ok(
+                &mut Interp::new(),
+                b"set events {}; proc bgerror {msg} {lappend ::events [list default $msg]}; \
+                  after 0 {error first}; after 0 {lappend ::events timer}; \
+                  after idle {lappend ::events idle}; update; set events"
+            ),
+            b"timer idle {default first}"
         );
     }
 

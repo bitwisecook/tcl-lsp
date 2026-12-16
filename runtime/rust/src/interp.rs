@@ -1166,7 +1166,7 @@ pub struct InterpState {
     bgerror: RefCell<Vec<u8>>,
     /// Queued background errors `(message, options)`, drained by `update` (Tcl
     /// defers them to the event loop rather than firing at the error site).
-    bg_queue: RefCell<Vec<(Vec<u8>, Vec<u8>)>>,
+    bg_queue: RefCell<tcl_cmd_core::event::BackgroundErrors<(Vec<u8>, Vec<u8>)>>,
     /// The event loop's pending timer + idle events (`after`/`vwait`/`update`).
     events: RefCell<crate::cmd_event::EventQueue>,
     /// Live coroutines (`coroutine`/`yield`), keyed by command name. Each holds
@@ -1540,7 +1540,7 @@ impl Interp {
             exit_code: Cell::new(None),
             measure_overhead: Cell::new(0.0),
             bgerror: RefCell::new(Vec::new()),
-            bg_queue: RefCell::new(Vec::new()),
+            bg_queue: RefCell::default(),
             events: RefCell::new(crate::cmd_event::EventQueue::new(0)),
             coros: RefCell::new(std::collections::BTreeMap::new()),
             ensemble_rewrite: RefCell::new(None),
@@ -6901,7 +6901,9 @@ impl Interp {
             None => Ok(self.bgerror_handler()),
             Some(p) => {
                 if crate::list::list_length(p).unwrap_or(0) < 1 {
-                    return Err(tcl_cmd_core::event::invalid_bgerror_prefix());
+                    return Err(tcl_cmd_core::event::invalid_bgerror_prefix(
+                        self.runtime_version(),
+                    ));
                 }
                 let bytes = obj_bytes(p);
                 self.set_bgerror_handler(&bytes);
@@ -6914,9 +6916,13 @@ impl Interp {
     /// etc.) for later processing by `update` — Tcl defers it to the event loop
     /// rather than firing at the error site.
     pub(crate) fn report_bg_error(&mut self, msg: &[u8], options: &[u8]) {
-        self.bg_queue
+        let schedule = self
+            .bg_queue
             .borrow_mut()
             .push((msg.to_vec(), options.to_vec()));
+        if schedule {
+            self.events_mut().schedule_background_errors();
+        }
     }
 
     /// Mutable access to the event loop's pending-event queue (`after`/`vwait`/
@@ -7022,19 +7028,19 @@ impl Interp {
     /// Process queued background errors (called by `update`): invoke the
     /// `interp bgerror` handler as `{*}$handler $msg $options` for each.
     pub(crate) fn process_bg_errors(&mut self) {
-        // Drain in FIFO order; processing one may queue more.
-        while !self.bg_queue.borrow().is_empty() {
-            let batch: Vec<(Vec<u8>, Vec<u8>)> = std::mem::take(&mut self.bg_queue.borrow_mut());
-            for (msg, options) in batch {
-                let result = self.result_bytes();
-                let saved = self.save_trace_completion();
-                let code = self.deliver_bg_error(&msg, &options);
-                self.restore_trace_completion(saved);
-                self.set_result_bytes(&result);
-                if code == Code::Break {
-                    self.bg_queue.borrow_mut().clear();
-                    return;
-                }
+        loop {
+            let report = self.bg_queue.borrow_mut().next_report();
+            let Some((msg, options)) = report else {
+                break;
+            };
+            let result = self.result_bytes();
+            let saved = self.save_trace_completion();
+            let code = self.deliver_bg_error(&msg, &options);
+            self.restore_trace_completion(saved);
+            self.set_result_bytes(&result);
+            if code == Code::Break {
+                self.bg_queue.borrow_mut().discard();
+                break;
             }
         }
     }
@@ -7977,12 +7983,6 @@ impl Interp {
         // leaves `::errorInfo`/`::errorCode` set, exactly as a `catch` would.
         if code == Code::Error {
             self.publish_error();
-        }
-        // Between top-level commands, drain any queued background errors with the
-        // current handler — the event loop's behaviour, so errors from one
-        // command don't leak into a later command's intercepted handler.
-        if !self.bg_queue.borrow().is_empty() {
-            self.process_bg_errors();
         }
     }
 

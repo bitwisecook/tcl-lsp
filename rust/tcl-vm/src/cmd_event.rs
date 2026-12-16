@@ -224,7 +224,7 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             vm.events.pop_ready(wallclock)
         };
         let Some(script) = script else { break };
-        run_event(vm, &script);
+        run_event(vm, script);
     }
     ok(Value::empty())
 }
@@ -235,7 +235,7 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
     let wallclock = vm.host().clock().now_micros();
     if let Some(script) = vm.events.pop_ready(wallclock) {
-        run_event(vm, &script);
+        run_event(vm, script);
         return None;
     }
     if let Some(wait) = vm.events.next_wait(wallclock) {
@@ -244,7 +244,7 @@ fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
         }
         let wallclock = vm.host().clock().now_micros();
         if let Some(script) = vm.events.pop_ready(wallclock) {
-            run_event(vm, &script);
+            run_event(vm, script);
         }
     }
     None
@@ -264,28 +264,44 @@ fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
     ok(Value::empty())
 }
 
-/// Evaluate one event script at the global level; a script error is reported as
-/// a background error (C routes event-handler errors to `bgerror`), never
-/// propagated out of the loop.
-fn run_event(vm: &mut Vm, script: &str) {
+fn run_event(vm: &mut Vm, callback: event::EventCallback<String>) {
     let shift = vm.enter_level(0);
-    let completion = vm
-        .eval_source(script)
-        .unwrap_or_else(crate::command::completion_from_tcl_error);
-    if completion.code == Code::Error {
-        report_bg_error(vm, completion);
+    match callback {
+        event::EventCallback::Script(script) => {
+            let completion = vm
+                .eval_source(&script)
+                .unwrap_or_else(crate::command::completion_from_tcl_error);
+            if completion.code == Code::Error {
+                queue_bg_error(vm, completion);
+            }
+        }
+        event::EventCallback::BackgroundErrors => {
+            while let Some(completion) = vm.pending.background_errors.next_report() {
+                if deliver_bg_error(vm, completion) == Code::Break {
+                    vm.pending.background_errors.discard();
+                    break;
+                }
+            }
+        }
     }
     vm.leave_level(shift);
 }
 
-fn report_bg_error(vm: &mut Vm, completion: Completion<Value>) {
-    use crate::command::opt_get;
-
+fn queue_bg_error(vm: &mut Vm, mut completion: Completion<Value>) {
     let options = vm.completion_options_snapshot(&completion);
-    let info = opt_get(&options, "-errorinfo").unwrap_or_else(|| completion.result.clone());
+    let info = crate::command::opt_get(&options, "-errorinfo")
+        .unwrap_or_else(|| completion.result.clone());
     let info = format!("{}\n    (\"after\" script)", info.to_str());
+    completion.options =
+        crate::command::with_return_option(&options, "-errorinfo", Value::string(info));
     let _ = vm.take_error_info();
+    if vm.pending.background_errors.push(completion) {
+        vm.events.schedule_background_errors();
+    }
+}
 
+fn deliver_bg_error(vm: &mut Vm, completion: Completion<Value>) -> Code {
+    use crate::command::opt_get;
     let handler = vm.bgerror_handler();
     let words = handler
         .as_list()
@@ -294,8 +310,11 @@ fn report_bg_error(vm: &mut Vm, completion: Completion<Value>) {
         || (&*handler.to_str() == event::DEFAULT_BGERROR_PREFIX
             && vm.lookup_command(event::DEFAULT_BGERROR_PREFIX).is_none());
     if legacy {
-        let error_code = opt_get(&options, "-errorcode").unwrap_or_else(|| Value::string("NONE"));
-        vm.publish_error(&info, &error_code);
+        let info =
+            opt_get(&completion.options, "-errorinfo").unwrap_or_else(|| completion.result.clone());
+        let error_code =
+            opt_get(&completion.options, "-errorcode").unwrap_or_else(|| Value::string("NONE"));
+        vm.publish_error(&info.to_str(), &error_code);
         if vm.lookup_command("::bgerror").is_some() {
             let result = vm.invoke_command("::bgerror", std::slice::from_ref(&completion.result));
             if result.code == Code::Error && !vm.is_safe() {
@@ -305,17 +324,14 @@ fn report_bg_error(vm: &mut Vm, completion: Completion<Value>) {
                     result.result.to_str()
                 ));
             }
+            return result.code;
         } else if !vm.is_safe() {
-            vm.report_stderr_text(&info);
+            vm.report_stderr_text(&info.to_str());
         }
     } else if let Some((head, tail)) = words.split_first() {
         let mut args = tail.to_vec();
         args.push(completion.result);
-        args.push(crate::command::with_return_option(
-            &options,
-            "-errorinfo",
-            Value::string(info),
-        ));
+        args.push(completion.options);
         let result = vm.invoke_command(&head.to_str(), &args);
         if result.code == Code::Error && !vm.is_safe() {
             let info = vm
@@ -323,7 +339,9 @@ fn report_bg_error(vm: &mut Vm, completion: Completion<Value>) {
                 .unwrap_or_else(|| result.result.to_str().to_string());
             vm.report_stderr_text(&format!("error in background error handler:\n{info}"));
         }
+        return result.code;
     }
+    Code::Ok
 }
 
 /// Join the script words with single spaces (a command *prefix*, exactly as C's

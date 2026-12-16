@@ -270,3 +270,15 @@ fn background_errors_use_the_configured_prefix_and_completion_options() {
         "::tcl::Bgerror\n{default first}\nrecord custom\n{default first} {custom {second message} 1 EXAMPLE}\n"
     );
 }
+
+#[test]
+fn background_errors_run_at_their_idle_position() {
+    assert_eq!(
+        out(
+            "set events {}; proc bgerror {msg} {lappend ::events [list default $msg]}; \
+             after 0 {error first}; after 0 {lappend ::events timer}; \
+             after idle {lappend ::events idle}; update; puts $events"
+        ),
+        "timer idle {default first}\n"
+    );
+}
