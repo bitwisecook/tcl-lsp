@@ -1,0 +1,55 @@
+case	Tcl	result
+loop-break	8.4.20	1
+loop-break	8.5.19	1
+loop-break	8.6.18	1
+loop-break	9.0.5	1
+loop-break	9.1.0	1
+loop-continue	8.4.20	2
+loop-continue	8.5.19	2
+loop-continue	8.6.18	2
+loop-continue	9.0.5	2
+loop-continue	9.1.0	2
+loop-early-break	8.4.20	can't read "found": no such variable
+loop-early-break	8.5.19	can't read "found": no such variable
+loop-early-break	8.6.18	can't read "found": no such variable
+loop-early-break	9.0.5	can't read "found": no such variable
+loop-early-break	9.1.0	can't read "found": no such variable
+selected-handler	8.6.18	1
+selected-handler	9.0.5	1
+selected-handler	9.1.0	1
+unselected-handler	8.6.18	can't read "found": no such variable
+unselected-handler	9.0.5	can't read "found": no such variable
+unselected-handler	9.1.0	can't read "found": no such variable
+rebound-handler	8.6.18	can't read "handled": no such variable
+rebound-handler	9.0.5	can't read "handled": no such variable
+rebound-handler	9.1.0	can't read "handled": no such variable
+inline-switch	8.4.20	1
+inline-switch	8.5.19	1
+inline-switch	8.6.18	1
+inline-switch	9.0.5	1
+inline-switch	9.1.0	1
+braced-switch	8.4.20	1
+braced-switch	8.5.19	1
+braced-switch	8.6.18	1
+braced-switch	9.0.5	1
+braced-switch	9.1.0	1
+selected-switch-read	8.4.20	can't read "found": no such variable
+selected-switch-read	8.5.19	can't read "found": no such variable
+selected-switch-read	8.6.18	can't read "found": no such variable
+selected-switch-read	9.0.5	can't read "found": no such variable
+selected-switch-read	9.1.0	can't read "found": no such variable
+unselected-switch-read	8.4.20	2
+unselected-switch-read	8.5.19	2
+unselected-switch-read	8.6.18	2
+unselected-switch-read	9.0.5	2
+unselected-switch-read	9.1.0	2
+eager-switch-read	8.4.20	can't read "missing": no such variable
+eager-switch-read	8.5.19	can't read "missing": no such variable
+eager-switch-read	8.6.18	can't read "missing": no such variable
+eager-switch-read	9.0.5	can't read "missing": no such variable
+eager-switch-read	9.1.0	can't read "missing": no such variable
+read-after-dynamic-switch	8.4.20	can't read "missing": no such variable
+read-after-dynamic-switch	8.5.19	can't read "missing": no such variable
+read-after-dynamic-switch	8.6.18	can't read "missing": no such variable
+read-after-dynamic-switch	9.0.5	can't read "missing": no such variable
+read-after-dynamic-switch	9.1.0	can't read "missing": no such variable
