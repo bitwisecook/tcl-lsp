@@ -268,6 +268,26 @@ fn push_caller_side_def(effects: &mut CallerSideEffects, name: &str) {
     }
 }
 
+fn project_caller_name_list(
+    effects: &mut CallerSideEffects,
+    literal: Option<&str>,
+    escapes: tcl_dialect::EscapeSyntax,
+) {
+    let Some(names) =
+        literal.and_then(|value| tcl_syntax::list::split_list_in(value, escapes).ok())
+    else {
+        effects.opaque = true;
+        return;
+    };
+    for name in names {
+        if is_var_name(&name) && !name.contains(':') {
+            push_caller_side_def(effects, &name);
+        } else {
+            effects.opaque = true;
+        }
+    }
+}
+
 /// How far out of a procedure's own frame its `upvar` / `uplevel` effects
 /// reach, as far as the summary can tell.
 ///
@@ -454,27 +474,15 @@ impl UpvarInfo {
                 }
             }
         }
-        for param in &self.caller_name_lists {
-            let Some(index) = params.iter().position(|name| name == param) else {
-                effects.opaque = true;
-                continue;
-            };
-            let literal = match call_args.argv_at(index) {
-                InvocationArgument::Word(InvocationWord::Literal(value)) => Some(value),
-                InvocationArgument::Missing => match self.param_defaults.get(param) {
-                    None => continue,
-                    Some(default) => default.as_deref(),
-                },
-                InvocationArgument::Word(_) | InvocationArgument::Indeterminate => None,
-            };
-            if let Some(names) =
-                literal.and_then(|value| tcl_syntax::list::split_list_in(value, escapes).ok())
-            {
-                for name in names {
-                    if is_var_name(&name) && !name.contains(':') {
-                        push_caller_side_def(&mut effects, &name);
-                    } else {
-                        effects.opaque = true;
+        if !self.caller_name_lists.is_empty() {
+            if call_args.exact_argv_len() == Some(params.len()) {
+                for (index, param) in params.iter().enumerate() {
+                    if self.caller_name_lists.contains(param) {
+                        project_caller_name_list(
+                            &mut effects,
+                            call_args.literal_at(index),
+                            escapes,
+                        );
                     }
                 }
             } else {
@@ -689,6 +697,7 @@ fn caller_list_formal<'a>(
     else {
         return None;
     };
+    crate::registry_invocation::invocation_word(vars).literal()?;
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let formal = is_dollar_param_ref(&iterator.list_arg, config)?;
     if source.provenance != Provenance::Source
@@ -712,6 +721,13 @@ fn caller_list_formal<'a>(
         return None;
     };
     trusted_command(alias_tokens, registry, bindings, namespace)?;
+    if alias_tokens
+        .words()
+        .iter()
+        .any(|word| matches!(word, WordExpr::Expand { .. } | WordExpr::Opaque { .. }))
+    {
+        return None;
+    }
     let local = caller_list_write(write, params, registry, bindings, namespace, config)?;
     if local == item || params.iter().any(|name| name == local) {
         return None;
@@ -720,9 +736,19 @@ fn caller_list_formal<'a>(
     let [invocation] = resolved.as_slice() else {
         return None;
     };
+    let transitions = invocation.facts.state_transitions.declared()?;
+    if transitions
+        .facts()
+        .iter()
+        .filter(|fact| matches!(fact.transition, StateTransition::VariableCellAlias(_)))
+        .count()
+        != 1
+    {
+        return None;
+    }
     let mut observed = UpvarInfo::default();
     record_upvar_call(
-        invocation.facts.state_transitions.declared(),
+        Some(transitions),
         &invocation.arguments,
         std::slice::from_ref(item),
         &mut observed,
@@ -2064,7 +2090,6 @@ pub(super) fn name_param_defaults(
         .param_targets
         .values()
         .chain(info.uplevel_param_writes.iter())
-        .chain(info.caller_name_lists.iter())
         .map(String::as_str)
         .collect();
     if named.is_empty() {
