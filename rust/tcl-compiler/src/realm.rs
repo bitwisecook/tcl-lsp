@@ -2004,6 +2004,25 @@ namespace forget test\ntest post\n";
     }
 
     #[test]
+    fn qualified_procedures_resolve_in_an_implicitly_created_parent() {
+        let src = "namespace eval n::inner {}\n\
+                   proc ::n::format args {return local}\n\
+                   namespace eval n {puts [format %b 5]}\n\
+                   puts [catch {::format %b 5}]\n";
+        let map = map_for(src);
+        assert_eq!(
+            resolved_at(&map, src, "format %b 5"),
+            RealmBinding::Rebound,
+            "creating n::inner also creates the command table for n"
+        );
+        assert_eq!(
+            resolved_at(&map, src, "::format %b 5"),
+            RealmBinding::Command("unchanged"),
+            "the explicitly global format remains the catalogue command"
+        );
+    }
+
+    #[test]
     fn qualified_relative_heads_prefer_the_local_command_table() {
         let src = "namespace eval n {\n\
                        namespace eval tcl::tm {proc path args {return local}}\n\
