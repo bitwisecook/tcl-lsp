@@ -1,0 +1,362 @@
+[
+  {
+    "pin": "8.4.20",
+    "case": "rebound-eval",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.4.20",
+    "case": "rebound-set",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.4.20",
+    "case": "escaped-script",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4",
+      "/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval set\\ unlike\\ 1] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.4.20",
+    "case": "guarded-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4",
+      "/tmp/chunk02-2954-review-native.W557WI/guarded-loop.tcl"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": "",
+    "matches": true
+  },
+  {
+    "pin": "8.4.20",
+    "case": "negated-guard",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4",
+      "/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.4.20",
+    "case": "unset-in-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4",
+      "/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.5.19",
+    "case": "rebound-eval",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.5.19",
+    "case": "rebound-set",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.5.19",
+    "case": "escaped-script",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5",
+      "/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval set\\ unlike\\ 1] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.5.19",
+    "case": "guarded-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5",
+      "/tmp/chunk02-2954-review-native.W557WI/guarded-loop.tcl"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": "",
+    "matches": true
+  },
+  {
+    "pin": "8.5.19",
+    "case": "negated-guard",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5",
+      "/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.5.19",
+    "case": "unset-in-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5",
+      "/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.6.18",
+    "case": "rebound-eval",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.6.18",
+    "case": "rebound-set",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.6.18",
+    "case": "escaped-script",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6",
+      "/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval set\\ unlike\\ 1] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.6.18",
+    "case": "guarded-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6",
+      "/tmp/chunk02-2954-review-native.W557WI/guarded-loop.tcl"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": "",
+    "matches": true
+  },
+  {
+    "pin": "8.6.18",
+    "case": "negated-guard",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6",
+      "/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "8.6.18",
+    "case": "unset-in-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6",
+      "/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.0.5",
+    "case": "rebound-eval",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.0.5",
+    "case": "rebound-set",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.0.5",
+    "case": "escaped-script",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0",
+      "/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval set\\ unlike\\ 1] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.0.5",
+    "case": "guarded-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0",
+      "/tmp/chunk02-2954-review-native.W557WI/guarded-loop.tcl"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": "",
+    "matches": true
+  },
+  {
+    "pin": "9.0.5",
+    "case": "negated-guard",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0",
+      "/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.0.5",
+    "case": "unset-in-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0",
+      "/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.1.0",
+    "case": "rebound-eval",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename eval saved_eval][proc eval args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-eval.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.1.0",
+    "case": "rebound-set",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1",
+      "/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[rename set saved_set][proc set args {return ok}][eval {set x 1}] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/rebound-set.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.1.0",
+    "case": "escaped-script",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1",
+      "/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval set\\ unlike\\ 1] $x\"\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/escaped-script.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.1.0",
+    "case": "guarded-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1",
+      "/tmp/chunk02-2954-review-native.W557WI/guarded-loop.tcl"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": "",
+    "matches": true
+  },
+  {
+    "pin": "9.1.0",
+    "case": "negated-guard",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1",
+      "/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/negated-guard.tcl\" line 4)\n",
+    "matches": true
+  },
+  {
+    "pin": "9.1.0",
+    "case": "unset-in-loop",
+    "command": [
+      "/workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1",
+      "/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts $x\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/chunk02-2954-review-native.W557WI/unset-in-loop.tcl\" line 4)\n",
+    "matches": true
+  }
+]

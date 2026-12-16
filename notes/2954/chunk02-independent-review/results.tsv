@@ -1,0 +1,31 @@
+pin	case	status	first_error	matches
+8.4.20	rebound-eval	1	"can't read ""x"": no such variable"	True
+8.4.20	rebound-set	1	"can't read ""x"": no such variable"	True
+8.4.20	escaped-script	1	"can't read ""x"": no such variable"	True
+8.4.20	guarded-loop	0		True
+8.4.20	negated-guard	1	"can't read ""x"": no such variable"	True
+8.4.20	unset-in-loop	1	"can't read ""x"": no such variable"	True
+8.5.19	rebound-eval	1	"can't read ""x"": no such variable"	True
+8.5.19	rebound-set	1	"can't read ""x"": no such variable"	True
+8.5.19	escaped-script	1	"can't read ""x"": no such variable"	True
+8.5.19	guarded-loop	0		True
+8.5.19	negated-guard	1	"can't read ""x"": no such variable"	True
+8.5.19	unset-in-loop	1	"can't read ""x"": no such variable"	True
+8.6.18	rebound-eval	1	"can't read ""x"": no such variable"	True
+8.6.18	rebound-set	1	"can't read ""x"": no such variable"	True
+8.6.18	escaped-script	1	"can't read ""x"": no such variable"	True
+8.6.18	guarded-loop	0		True
+8.6.18	negated-guard	1	"can't read ""x"": no such variable"	True
+8.6.18	unset-in-loop	1	"can't read ""x"": no such variable"	True
+9.0.5	rebound-eval	1	"can't read ""x"": no such variable"	True
+9.0.5	rebound-set	1	"can't read ""x"": no such variable"	True
+9.0.5	escaped-script	1	"can't read ""x"": no such variable"	True
+9.0.5	guarded-loop	0		True
+9.0.5	negated-guard	1	"can't read ""x"": no such variable"	True
+9.0.5	unset-in-loop	1	"can't read ""x"": no such variable"	True
+9.1.0	rebound-eval	1	"can't read ""x"": no such variable"	True
+9.1.0	rebound-set	1	"can't read ""x"": no such variable"	True
+9.1.0	escaped-script	1	"can't read ""x"": no such variable"	True
+9.1.0	guarded-loop	0		True
+9.1.0	negated-guard	1	"can't read ""x"": no such variable"	True
+9.1.0	unset-in-loop	1	"can't read ""x"": no such variable"	True

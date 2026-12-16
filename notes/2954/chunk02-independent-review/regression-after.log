@@ -1,0 +1,34 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-lsp-core)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-spec-hooks)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-bigip-query)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-diagram)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-explorer)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/f5-xc)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-cli)
+    Finished `test` profile [unoptimized] target(s) in 2m 51s
+     Running tests/value_transfers_cli_diag.rs (target/debug/build/tcl-cli/d8238a8f7478c8af/out/value_transfers_cli_diag-d8238a8f7478c8af)
+
+running 7 tests
+test w210_distinguishes_an_existence_query_in_a_frozen_loop_2954 ... ok
+test w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954 ... ok
+test w210_carries_the_existence_guard_into_a_frozen_loop_2954 ... ok
+test w210_keeps_eager_reads_when_script_dispatch_is_uncertain_2954 ... ok
+test w210_ignores_the_library_role_for_a_namespace_local_parray_2954 ... ok
+test w210_checks_the_read_at_its_place_in_substitution_order_2954 has been running for over 60 seconds
+test w210_uses_the_resolved_command_for_name_roles_2954 ... ok
+test w210_checks_the_read_at_its_place_in_substitution_order_2954 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 107.93s
+
