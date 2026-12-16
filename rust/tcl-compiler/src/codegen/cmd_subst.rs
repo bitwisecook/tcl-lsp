@@ -2319,7 +2319,9 @@ impl CodegenCtx<'_> {
                     self.emit(Op::STR_RANGE, vec![]);
                 }
             }
-            "equal" if sargs.len() == 2 => {
+            // STR_EQ is also used for expressions and exact patterns. Legacy
+            // string equal needs the command's character-unit comparison.
+            "equal" if sargs.len() == 2 && self.vm_release() >= tcl_dialect::TclVersion::V9_0 => {
                 self.emit_inline_string_2arg_op(prev_inline, sargs, Op::STR_EQ);
             }
             "compare" if sargs.len() == 2 => {
