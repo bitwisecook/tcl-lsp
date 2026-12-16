@@ -145,8 +145,8 @@ pub(crate) fn installed_incr() -> fn(&mut Interp, &[*mut TclObj]) -> Code {
     }
 }
 
-/// `incr varName ?increment?` — overrides `builtins::incr`'s store/result tail
-/// only; the numeric-tower add is unchanged.
+/// `incr varName ?increment?` with the release's operand reads and a
+/// trace-safe store.
 #[cfg(have_tommath)]
 fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 || argv.len() > 3 {
@@ -158,18 +158,45 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
+    let increment = argv.get(2).copied();
+    let increment_first = interp.runtime_version().incr_reads_increment_first();
+    if let Err(error) = increment
+        .filter(|_| increment_first)
+        .map(crate::typed_value::wide_int)
+        .transpose()
+    {
+        return incr_operand_error(interp, &error, true);
+    }
     let cur = match interp.read_for_incr(&base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
-    // `TclIncrObj` checks the current value, then the increment.
-    for operand in cur.iter().chain(argv.get(2)) {
-        if let Err(error) = crate::typed_value::incr_operand(*operand) {
-            return interp.report_typed_error(&error);
+    if increment_first {
+        if let Err(error) = cur.map(crate::typed_value::wide_int).transpose() {
+            return incr_operand_error(interp, &error, false);
+        }
+    } else {
+        // TclIncrObj checks that both operands are numbers before it refuses
+        // a double. At each step it checks the variable before the increment.
+        let mut double = None;
+        for (operand, is_increment) in cur
+            .map(|obj| (obj, false))
+            .into_iter()
+            .chain(increment.map(|obj| (obj, true)))
+        {
+            if let Err(error) = crate::typed_value::incr_operand(operand) {
+                if crate::typed_value::double(operand).is_err() {
+                    return incr_operand_error(interp, &error, is_increment);
+                }
+                double.get_or_insert((error, is_increment));
+            }
+        }
+        if let Some((error, is_increment)) = double {
+            return incr_operand_error(interp, &error, is_increment);
         }
     }
     let one = crate::obj::new_wide_int_obj(1);
-    let amount = if argv.len() == 3 { argv[2] } else { one };
+    let amount = increment.unwrap_or(one);
 
     let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
     crate::interp::drop_fresh(one); // the transient `1` (used or not) is no longer needed
@@ -182,6 +209,19 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(()) => Code::Ok,
         Err(e) => crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e),
     }
+}
+
+#[cfg(have_tommath)]
+fn incr_operand_error(
+    interp: &mut Interp,
+    error: &crate::typed_value::TypedError,
+    is_increment: bool,
+) -> Code {
+    let code = interp.report_typed_error(error);
+    if is_increment {
+        interp.append_frame_noline(b"reading increment");
+    }
+    code
 }
 
 /// `can't <verb> "<name>": parent namespace doesn't exist` — the qualified-into-
