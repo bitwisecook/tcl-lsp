@@ -77,3 +77,9 @@ python3 replay.py 3009 /path/to/tclvm --reference /path/to/reference-bin
 ```
 
 This repeats all 65 runtime comparisons.
+
+[PR #3064](https://github.com/bitwisecook/tcl-lsp/pull/3064) is open at
+`45d5b5afe143eaa9058c3deecf70e941b32d71ac`, synced to `rust` `e48bf4fc3`.
+`make rust-check` passed at `cf68bdc5d`. `make prep-pr` passed at
+`45d5b5afe` with all 30 smoke tests. Review, exact-head CI and clean merged
+replay are pending.
