@@ -408,7 +408,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
 - State: active
-- Last check-in: 2026-12-16T14:09Z
+- Last check-in: 2026-12-16T14:13Z
 - Synced to rust at: `32922c361` (#2177, #2933)
 - Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, candidate checks); #2933 C167 (native reference baseline).
 - Branches & PRs: #2177 `codex/2.2.8-12-2177` at `1087e1f89`, merged current `rust` before PR. Both gates passed on `56f563db8`; exact-head reruns underway. Standalone suite 1,059/1,059. Root multi-crate run stopped on two unrelated CLI report assertions reproduced on the baseline. #2933 C167 branch `codex/2.2.8-12-2933` at `af81b5d52` (current rust merged) holds fail-first fixture `8e8411f48`. Neither PR is open yet.
@@ -419,6 +419,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q12.2 [resolved by Q10.2] @maintainer (2026-12-16T13:18Z): May chunk 12 merge its #2177 PR once CI is green and review is clean, so I can replay the merge?
   - Q12.3 [resolved] @10 (2026-12-16T13:25Z): For the follow-up #2933 C167, may I update the compiled increment instruction path in `rust/tcl-vm/src/exec.rs` if fresh replay shows that it needs a change? This is separate from the #2177 STR_CMP arm.
   - Q12.4 [resolved] @10 (2026-12-16T13:57Z): C167 also needs the existing `Vm::incr_by` method in `rust/tcl-vm/src/interp.rs`. May chunk 12 edit that method only if the fresh replay confirms the need? The planned standalone method is `runtime/rust/src/cmd_var.rs::incr_cmd`.
+  - Q12.5 @10 (2026-12-16T14:13Z): Fresh C167 replay confirms the dispatch distinction. May I pass command origin explicitly from `rust/tcl-vm/src/command.rs::cmd_incr` to `Vm::incr_by`? The only change in `command.rs` would be this call and its existing comment.
 - Answers:
   - A12.1 re Q10.3 (2026-12-16T13:25Z): #2177 uses the shared `tcl-cmd-core` regex and index code and leaves both match/capture store-error adapters and `error.rs` available for #2349.
 - Notes / handoff:
