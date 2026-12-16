@@ -1,0 +1,7 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::testConstraint dictUpdate [expr {[llength [info commands ::dict]] > 0}]
+::tcltest::test dict-update-missing {} -constraints dictUpdate -body {
+    set d {}; dict update d k value {list $value}
+} -returnCodes error -result {can't read "value": no such variable}
+::tcltest::cleanupTests

@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test while-writes {} -body {
+    while {![info exists found]} {set found 1}; list $found
+} -returnCodes ok -result {1}
+::tcltest::cleanupTests

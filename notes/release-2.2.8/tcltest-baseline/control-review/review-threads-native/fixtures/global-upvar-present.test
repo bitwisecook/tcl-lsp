@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test global-upvar-present {} -body {
+    set ::known 1; upvar #0 ::known linked; list $linked
+} -returnCodes ok -result {1}
+::tcltest::cleanupTests

@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test unbraced-if-false {} -body {
+    if 0 {list $absent}; return ok
+} -returnCodes return -result {ok}
+::tcltest::cleanupTests

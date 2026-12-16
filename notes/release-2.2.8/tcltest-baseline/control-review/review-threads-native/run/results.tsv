@@ -1,0 +1,51 @@
+patchlevel	case	script_exit	total	passed	skipped	failed	expected_tcl_completion	expected_tcl_result	verdict
+8.4.20	dict-update-present	0	1	0	1	0	ok	1	skip
+8.4.20	dict-update-missing	0	1	0	1	0	error	"can't read ""value"": no such variable"	skip
+8.4.20	computed-array-present	0	1	1	0	0	ok	1	pass
+8.4.20	computed-array-before-write	0	1	1	0	0	error	"can't read ""a(k)"": no such variable"	pass
+8.4.20	unbraced-if-false	0	1	1	0	0	return	ok	pass
+8.4.20	unbraced-if-true	0	1	1	0	0	ok	1	pass
+8.4.20	global-upvar-present	0	1	1	0	0	ok	1	pass
+8.4.20	global-upvar-missing	0	1	1	0	0	error	"can't read ""linked"": no such variable"	pass
+8.4.20	while-writes	0	1	1	0	0	ok	1	pass
+8.4.20	while-break-before-write	0	1	1	0	0	error	"can't read ""found"": no such variable"	pass
+8.5.19	dict-update-present	0	1	1	0	0	ok	1	pass
+8.5.19	dict-update-missing	0	1	1	0	0	error	"can't read ""value"": no such variable"	pass
+8.5.19	computed-array-present	0	1	1	0	0	ok	1	pass
+8.5.19	computed-array-before-write	0	1	1	0	0	error	"can't read ""a(k)"": no such variable"	pass
+8.5.19	unbraced-if-false	0	1	1	0	0	return	ok	pass
+8.5.19	unbraced-if-true	0	1	1	0	0	ok	1	pass
+8.5.19	global-upvar-present	0	1	1	0	0	ok	1	pass
+8.5.19	global-upvar-missing	0	1	1	0	0	error	"can't read ""linked"": no such variable"	pass
+8.5.19	while-writes	0	1	1	0	0	ok	1	pass
+8.5.19	while-break-before-write	0	1	1	0	0	error	"can't read ""found"": no such variable"	pass
+8.6.18	dict-update-present	0	1	1	0	0	ok	1	pass
+8.6.18	dict-update-missing	0	1	1	0	0	error	"can't read ""value"": no such variable"	pass
+8.6.18	computed-array-present	0	1	1	0	0	ok	1	pass
+8.6.18	computed-array-before-write	0	1	1	0	0	error	"can't read ""a(k)"": no such variable"	pass
+8.6.18	unbraced-if-false	0	1	1	0	0	return	ok	pass
+8.6.18	unbraced-if-true	0	1	1	0	0	ok	1	pass
+8.6.18	global-upvar-present	0	1	1	0	0	ok	1	pass
+8.6.18	global-upvar-missing	0	1	1	0	0	error	"can't read ""linked"": no such variable"	pass
+8.6.18	while-writes	0	1	1	0	0	ok	1	pass
+8.6.18	while-break-before-write	0	1	1	0	0	error	"can't read ""found"": no such variable"	pass
+9.0.5	dict-update-present	0	1	1	0	0	ok	1	pass
+9.0.5	dict-update-missing	0	1	1	0	0	error	"can't read ""value"": no such variable"	pass
+9.0.5	computed-array-present	0	1	1	0	0	ok	1	pass
+9.0.5	computed-array-before-write	0	1	1	0	0	error	"can't read ""a(k)"": no such variable"	pass
+9.0.5	unbraced-if-false	0	1	1	0	0	return	ok	pass
+9.0.5	unbraced-if-true	0	1	1	0	0	ok	1	pass
+9.0.5	global-upvar-present	0	1	1	0	0	ok	1	pass
+9.0.5	global-upvar-missing	0	1	1	0	0	error	"can't read ""linked"": no such variable"	pass
+9.0.5	while-writes	0	1	1	0	0	ok	1	pass
+9.0.5	while-break-before-write	0	1	1	0	0	error	"can't read ""found"": no such variable"	pass
+9.1.0	dict-update-present	0	1	1	0	0	ok	1	pass
+9.1.0	dict-update-missing	0	1	1	0	0	error	"can't read ""value"": no such variable"	pass
+9.1.0	computed-array-present	0	1	1	0	0	ok	1	pass
+9.1.0	computed-array-before-write	0	1	1	0	0	error	"can't read ""a(k)"": no such variable"	pass
+9.1.0	unbraced-if-false	0	1	1	0	0	return	ok	pass
+9.1.0	unbraced-if-true	0	1	1	0	0	ok	1	pass
+9.1.0	global-upvar-present	0	1	1	0	0	ok	1	pass
+9.1.0	global-upvar-missing	0	1	1	0	0	error	"can't read ""linked"": no such variable"	pass
+9.1.0	while-writes	0	1	1	0	0	ok	1	pass
+9.1.0	while-break-before-write	0	1	1	0	0	error	"can't read ""found"": no such variable"	pass

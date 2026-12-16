@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test computed-array-present {} -body {
+    set key k; set a($key) 1; list $a(k)
+} -returnCodes ok -result {1}
+::tcltest::cleanupTests

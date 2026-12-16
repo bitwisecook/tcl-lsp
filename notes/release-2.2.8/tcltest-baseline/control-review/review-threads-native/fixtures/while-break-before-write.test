@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test while-break-before-write {} -body {
+    while {![info exists found]} {break; set found 1}; list $found
+} -returnCodes error -result {can't read "found": no such variable}
+::tcltest::cleanupTests

@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test computed-array-before-write {} -body {
+    set key k; list $a(k); set a($key) 1
+} -returnCodes error -result {can't read "a(k)": no such variable}
+::tcltest::cleanupTests

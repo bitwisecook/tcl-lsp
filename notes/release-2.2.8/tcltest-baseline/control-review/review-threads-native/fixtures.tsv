@@ -1,0 +1,11 @@
+case	expected_tcl_completion	expected_tcl_result	requires_dict_update	sha256
+dict-update-present	ok	1	True	37b064b2362bdb47fb0a19642d0557930eee2003df06c2f4b0993eb8e88f0ee7
+dict-update-missing	error	"can't read ""value"": no such variable"	True	480f6cfa5d897c11e8edd501884edfbdba1c6ba309f924382be155a6e6c871ff
+computed-array-present	ok	1	False	9f5b08dc1b01d4cbd369cef54d61a616797d46d0e40c5a04adf0f0e13966fe82
+computed-array-before-write	error	"can't read ""a(k)"": no such variable"	False	397e461403e2e0a3607d94d0fd0e26e93391ae0798a518f569dfba96b3f6604b
+unbraced-if-false	return	ok	False	8ef2fd33eb324e78bf8d5ae64870fcac863df808bb9b6e2d6248298c7b032b33
+unbraced-if-true	ok	1	False	a313b25b94bfde50e2c64e1f8a1f4c3244857514be17ce5be19a5503f13798ea
+global-upvar-present	ok	1	False	6b7b2e91cd42877c3dfa2688ea55e3c868d2de7ce1e8d13da95dc3cc41e62388
+global-upvar-missing	error	"can't read ""linked"": no such variable"	False	dc1aa57e88245ada9f6ff8cbfd63ae122570ceb57a2483358573576401f8a851
+while-writes	ok	1	False	64f16005b1421074f04a5241da62dd751f36fbcd7a8347266bbb986ff0b5a09b
+while-break-before-write	error	"can't read ""found"": no such variable"	False	fa4f3b33240ccf18a525a286630183e561c85f9edf94a8c398e7835af673a581

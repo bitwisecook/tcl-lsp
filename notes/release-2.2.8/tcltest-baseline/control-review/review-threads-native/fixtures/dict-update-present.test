@@ -1,0 +1,7 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::testConstraint dictUpdate [expr {[llength [info commands ::dict]] > 0}]
+::tcltest::test dict-update-present {} -constraints dictUpdate -body {
+    set d {k 1}; dict update d k value {list $value}
+} -returnCodes ok -result {1}
+::tcltest::cleanupTests

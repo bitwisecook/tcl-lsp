@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::configure -verbose {pass error}
+::tcltest::test global-upvar-missing {} -body {
+    upvar #0 ::known linked; list $linked
+} -returnCodes error -result {can't read "linked": no such variable}
+::tcltest::cleanupTests
