@@ -194,23 +194,6 @@ impl CommandVisibilityError {
 /// this deep) usage.
 const CONTROL_FALLBACK_DEPTH_LIMIT: RecursionLimit = RecursionLimit(24);
 
-/// Tcl's initial package-selection policy. Merely defining the environment
-/// variable opts in; its value is intentionally ignored, matching Tcl 9.0.4.
-#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-fn initial_package_prefer() -> PackagePrefer {
-    if std::env::var_os("TCL_PKG_PREFER_LATEST").is_some() {
-        PackagePrefer::Latest
-    } else {
-        PackagePrefer::Stable
-    }
-}
-
-/// A browser-WASM interpreter has no process environment from which to opt in.
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-fn initial_package_prefer() -> PackagePrefer {
-    PackagePrefer::Stable
-}
-
 /// Native-stack safety net for `TclOO` method dispatch (`cmd_oo.rs::run_step`).
 ///
 /// Unlike ordinary proc-to-proc calls, which the trampoline
@@ -2421,7 +2404,7 @@ impl InterpState {
             ns_unknown_depth: 0,
             package_state: PackageState::default(),
             package_unknown: None,
-            package_prefer: initial_package_prefer(),
+            package_prefer: PackagePrefer::default(),
             var_traces: HashMap::new(),
             var_trace_book: VarTraceBook::default(),
             cmd_traces: HashMap::new(),
@@ -2766,7 +2749,7 @@ impl Vm {
     /// the `tcl_platform`/`env` arrays and the `argv`/`argv0`/`argc` scalars,
     /// so library scripts (tcltest) that read them at load time work.
     fn bootstrap_globals(&mut self) {
-        self.rebootstrap_host_globals();
+        self.rebootstrap_host_globals(true);
         self.write_scalar_raw("argv", Value::list(Vec::new()));
         self.write_scalar_raw("argv0", Value::string("tcltest"));
         self.write_scalar_raw("argc", Value::int(0));
@@ -2786,7 +2769,7 @@ impl Vm {
         }
     }
 
-    fn rebootstrap_host_globals(&mut self) {
+    fn rebootstrap_host_globals(&mut self, fresh: bool) {
         // The embedder's own bookkeeping, not a store a body made: a host
         // swapped in after the stores were confined still gets its globals.
         let confined = std::mem::replace(&mut self.limits.confined_stores, false);
@@ -2795,6 +2778,9 @@ impl Vm {
             "bytecode",
             env!("CARGO_PKG_VERSION"),
         );
+        if fresh && snapshot.prefers_latest_package() {
+            self.package_prefer = PackagePrefer::Latest;
+        }
         for name in tcl_platform::bootstrap::HOST_ARRAYS {
             self.unset_global_raw(name);
         }
@@ -3033,7 +3019,7 @@ impl Vm {
             self.system_encoding = system_encoding;
             self.reset_standard_channel_configs();
         }
-        self.rebootstrap_host_globals();
+        self.rebootstrap_host_globals(false);
         if self.is_safe {
             self.scrub_host_globals_for_safe();
         }

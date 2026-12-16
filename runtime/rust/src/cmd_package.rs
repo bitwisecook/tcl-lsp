@@ -48,6 +48,7 @@ pub struct PackageState {
     /// `package ifneeded` — name → version → loader, so forgetting or
     /// selecting one package touches only its own loaders.
     ifneeded: BTreeMap<Vec<u8>, BTreeMap<Vec<u8>, Loader>>,
+    preference: PackagePrefer,
     /// `package unknown` — the handler command prefix.
     unknown: Vec<u8>,
     /// Packages whose selected loaders are running, innermost last: the
@@ -73,6 +74,10 @@ impl PackageState {
         let mut p = PackageState::default();
         p.provide_core(version);
         p
+    }
+
+    pub(crate) fn prefer_latest(&mut self) {
+        self.preference = PackagePrefer::Latest;
     }
 
     /// Install the core packages a bare interpreter of `version` pre-provides,
@@ -519,9 +524,7 @@ fn best_ifneeded(
             .iter()
             .map(|requirement| requirement.as_ref())
             .collect();
-        // `package prefer` is not implemented here, so preserve Tcl's initial
-        // preference: stable providers win when one satisfies the request.
-        select_package_version_for(&versions, &requirements, PackagePrefer::Stable, release)
+        select_package_version_for(&versions, &requirements, packages.preference, release)
     }?;
     let (version, loader) = loaders.iter().nth(selected)?;
     Some((version.clone(), loader.clone()))

@@ -1609,7 +1609,7 @@ impl Interp {
             .borrow()
             .reset_process_state_if_owner(self.runtime_version(), system_encoding);
         let mut interp = self.clone();
-        interp.rebootstrap_host_globals();
+        interp.rebootstrap_host_globals(false);
         if interp.is_safe.get() {
             interp.scrub_host_globals_for_safe();
         }
@@ -3472,7 +3472,7 @@ impl Interp {
         set(self, b"::argv", b"");
         set(self, b"::argv0", b"");
         set(self, b"::argc", b"0");
-        self.rebootstrap_host_globals();
+        self.rebootstrap_host_globals(true);
     }
 
     fn set_global_raw(&mut self, name: &[u8], value: &[u8]) {
@@ -3491,9 +3491,12 @@ impl Interp {
 
     /// Replace the complete host-derived bootstrap surface without firing Tcl
     /// variable traces between its clear and install phases.
-    fn rebootstrap_host_globals(&mut self) {
+    fn rebootstrap_host_globals(&mut self, fresh: bool) {
         let snapshot =
             tcl_platform::bootstrap::snapshot(&*self.host(), "treewalk", env!("CARGO_PKG_VERSION"));
+        if fresh && snapshot.prefers_latest_package() {
+            self.packages.borrow_mut().prefer_latest();
+        }
         self.disarm_env_trace();
         for name in tcl_platform::bootstrap::HOST_ARRAYS {
             self.var_unset_at(format!("::{name}").as_bytes(), 0);
