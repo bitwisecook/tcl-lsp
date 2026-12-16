@@ -94,10 +94,17 @@ exclude = [
     "rust/.deps/f5q-rs/rust/tcl-bigip-query",
     "rust/.deps/f5q-rs/rust/f5-cli",
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip",
-    "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree",
-    "rust/.deps/bigip-conf-rs/rust/tcl-bigip-io",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-archive",
     "rust/.deps/bigip-conf-rs/rust/tcl-f5mku",
-    "rust/.deps/bigip-control-rs/rust/tcl-bigip-rest",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-object",
+    "rust/.deps/bigip-control-rs/crates/bigip-control",
+    "rust/.deps/bigip-control-rs/crates/bigip-device",
+    "rust/.deps/bigip-control-rs/crates/bigip-journal",
+    "rust/.deps/bigip-control-rs/crates/bigip-model",
+    "rust/.deps/bigip-control-rs/crates/bigip-orchestrator",
+    "rust/.deps/bigip-control-rs/crates/bigip-profiler",
+    "rust/.deps/bigip-control-rs/bindings/protocol",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
@@ -229,7 +236,7 @@ codegen-units = 16
 debug = "line-tables-only"
 
 # Decompression and crypto are 20-50x slower unoptimised, and the UCS-archive
-# tests (tcl-bigip-io, bigip-report-gen) gunzip + KDF real fixtures on every
+# tests (bigip-archive, bigip-report-gen) gunzip + KDF real fixtures on every
 # run — measured ~157 s of dev-profile test time spent inside these three
 # crates' hot loops.  Optimising just them barely moves compile time.
 [profile.dev.package.miniz_oxide]

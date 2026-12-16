@@ -273,7 +273,7 @@ feeds, and the `f5` CLI.
   — application releases, traffic allocation policy, promotion and recovery.
 - [BIG-IP management stack manual](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/README.md)
   — layer-by-layer API usage, qualification and recovery.
-- [iControl REST adapter route catalogue](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/data/v21-routes.json)
+- [iControl REST adapter route catalogue](https://github.com/bitwisecook/bigip-control-rs/blob/main/catalogue/v21-routes.json)
   — versioned paths, route origins and method observations.
 - [tmsh topic reference](https://clouddocs.f5.com/cli/tmsh-reference/latest/)
   — F5's published shell commands and configuration topics.

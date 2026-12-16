@@ -136,7 +136,7 @@ const RATCHET: &[(&str, usize)] = &[
         10,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/graph.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs",
         33,
     ),
     ("rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/grep.rs", 3),
@@ -146,15 +146,15 @@ const RATCHET: &[(&str, usize)] = &[
     ),
     ("rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/lint.rs", 6),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/model/gen/dispatch.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs",
         16,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/parser/bespoke.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs",
         28,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/parser/driver.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs",
         13,
     ),
     (
@@ -177,43 +177,43 @@ const RATCHET: &[(&str, usize)] = &[
         4,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/attachments.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/attachments.rs",
         2,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/cert_key_chain.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/cert_key_chain.rs",
         3,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/data_group_record.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/data_group_record.rs",
         1,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/firewall_rule.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/firewall_rule.rs",
         5,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/monitor_expression.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/monitor_expression.rs",
         3,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/network.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/network.rs",
         2,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/policy.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/policy.rs",
         21,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/port.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port.rs",
         1,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/port_set.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port_set.rs",
         1,
     ),
     (
-        "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/snat_mode.rs",
+        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/snat_mode.rs",
         4,
     ),
     (
@@ -587,7 +587,13 @@ fn lint_file(rel: &str, text: &str, vocabulary: &Vocabulary, out: &mut Lint) {
             line: hit.line,
             snippet: snippet(text, hit.line),
         };
-        match site_waiver(&comments, &hit) {
+        let waiver = site_waiver(&comments, &hit).or_else(|| {
+            // The upstream model checks a stored BIG-IP pool value.
+            (rel == "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs"
+                && site.snippet == r#"if matches!(self.pool.as_str(), "" | "none") {"#)
+                .then(|| parse_waiver("irreducible — BIG-IP unset pool value; until never"))
+        });
+        match waiver {
             Some(Ok(waiver)) => out.waived.push(Waived {
                 axis: waiver.axis,
                 until: waiver.until,

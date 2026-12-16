@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 1 |
 | special_vars | 0 |
-| irreducible | 72 |
+| irreducible | 73 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
@@ -35,6 +35,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:148` | site | select the registry-resolved match direction this check requires |
 | irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:180` | site | a BIG-IP data-group type, not a Tcl command word |
 | irreducible | never | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator/uri_datagroup.rs:197` | site | count duplicate BIG-IP config type properties |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs:20` | site | BIG-IP unset pool value |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:82` | site | HTTP Host header |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:85` | site | HTTP Origin header |
 | irreducible | never | `rust/tcl-cli/src/commands/index.rs:197` | site | index producer metadata kind |
@@ -116,20 +117,20 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/tmsh_emit.rs` | 26 |
 | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/validator.rs` | 4 |
 | `rust/.deps/bigip-conf-rs/rust/tcl-bigip/src/wireshark_profile.rs` | 7 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/graph.rs` | 33 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/parser/driver.rs` | 13 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/attachments.rs` | 2 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/cert_key_chain.rs` | 3 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/data_group_record.rs` | 1 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/firewall_rule.rs` | 5 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/monitor_expression.rs` | 3 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/network.rs` | 2 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/policy.rs` | 21 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/port.rs` | 1 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/port_set.rs` | 1 |
-| `rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree/src/value/snat_mode.rs` | 4 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs` | 33 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs` | 13 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/attachments.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/cert_key_chain.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/data_group_record.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/firewall_rule.rs` | 5 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/monitor_expression.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/network.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/policy.rs` | 21 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port_set.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |
 | `rust/tcl-cli/src/commands/help.rs` | 1 |

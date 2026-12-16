@@ -19,7 +19,7 @@ up the protected rule, proves absence and tears down.
                    kind (ltm data-group internal) and a rule-source PATCH
   F  HA            inventory of failover/sync groups (standalone lab)
 
-Fence names follow ``rust/tcl-bigip-rest/src/lifecycle/fence.rs``: SHA-256 of
+Fence names follow ``crates/bigip-model/src/lifecycle/fence.rs``: SHA-256 of
 the JSON array ["tcl-lsp-cooperative-fence-v1", object, state, revision],
 base64url without padding. The probe prefix replaces ``tcl_lsp_fence_`` so
 teardown can find every fence.

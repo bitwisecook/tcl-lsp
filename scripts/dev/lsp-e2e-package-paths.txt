@@ -5,7 +5,8 @@
 runtime/rust
 rust/f5-xc
 rust/.deps/bigip-conf-rs/rust/tcl-bigip
-rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-object
 rust/.deps/f5q-rs/rust/tcl-bigip-query
 rust/tcl-bytecode
 rust/tcl-cache

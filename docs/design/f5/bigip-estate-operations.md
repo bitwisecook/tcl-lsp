@@ -48,9 +48,9 @@ presentation. Verify cross-authority links from known identity, discovery
 and network placement. Equal names or VIP addresses alone are insufficient.
 Archived configurations can seed an offline plan, and a live apply refreshes
 affected observations first.
-[Device and traffic groups](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/model/gen/cm.rs) ·
-[DNS objects](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/model/gen/gtm.rs) ·
-[Object reference graph](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/graph.rs) ·
+[Device and traffic groups](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/model/gen/cm.rs) ·
+[DNS objects](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/model/gen/gtm.rs) ·
+[Object reference graph](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/graph.rs) ·
 [Report model](https://github.com/bitwisecook/bigip-report/blob/main/report/rust/src/model.rs)
 
 ## Use the estate planner
@@ -64,7 +64,7 @@ The payload describes desired state for a backend adapter. Each adapter
 must validate that payload against the explicit manifest references before
 qualification. [Example input](examples/checkout-estate.json)
 
-The `tcl-bigip-rest::estate` library validates the manifest and uses the
+The `bigip-control::estate` library validates the manifest and uses the
 same planner for offline snapshots and observations refreshed through
 `Plan::observe_appliances`. Native refresh currently has qualified
 projections for rule source and virtual rule attachments. Unqualified
@@ -82,8 +82,8 @@ must share the same local database and use stable authority IDs. A native
 mutation backend still needs lab qualification. The checked retirement
 service re-evaluates incoming references against a fresh complete inventory
 and persists intent before submitting a deletion.
-[Estate API](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/estate.rs) ·
-[Appliance API](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/appliance.rs)
+[Estate API](https://github.com/bitwisecook/bigip-control-rs/blob/main/crates/bigip-orchestrator/src/estate.rs) ·
+[Appliance API](https://github.com/bitwisecook/bigip-control-rs/blob/main/crates/bigip-device/src/appliance.rs)
 
 
 ### Preview from read-only archives
@@ -368,7 +368,7 @@ single-host implementation detail. A caller who distributes the work
 supplies storage that meets the same checkpoint
 and claim contract, and operates encryption, key management, backups
 and retention for that storage.
-[Journal implementation](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/estate/journal.rs)
+[Journal implementation](https://github.com/bitwisecook/bigip-control-rs/blob/main/crates/bigip-journal/src/lib.rs)
 
 ## Retire unused objects
 

@@ -61,7 +61,7 @@ An incomplete UCS transfer is reported as a fetch error.
 Use the Rust driver's route catalogue to find a route template and see
 which appliance profiles advertised it. The entries distinguish advertised
 methods from exercised methods and record the capture context.
-[v21 endpoint inventory](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/data/v21-routes.json)
+[v21 endpoint inventory](https://github.com/bitwisecook/bigip-control-rs/blob/main/catalogue/v21-routes.json)
 
 ### Preview a BIG-IP estate deployment
 

@@ -9,7 +9,8 @@ rust/bpf-tcl-ir
 rust/.deps/f5q-rs/rust/f5-cli
 rust/f5-xc
 rust/.deps/bigip-conf-rs/rust/tcl-bigip
-rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-object
 rust/.deps/f5q-rs/rust/tcl-bigip-query
 rust/tcl-bytecode
 rust/tcl-cli
@@ -26,7 +27,6 @@ rust/tcl-engine-api
 rust/tcl-engine-tclvm
 rust/tcl-engine-wasm
 rust/tcl-explorer
-rust/.deps/bigip-conf-rs/rust/tcl-f5mku
 rust/tcl-fuzz
 rust/tcl-host-native
 rust/tcl-irule-test
@@ -55,4 +55,4 @@ rust/tcl-vm
 rust/tcl-vm-cli
 rust/xtask
 rust/vendor/unicode-segmentation
-rust/.deps/bigip-conf-rs/rust/tcl-bigip-io
+rust/.deps/bigip-conf-tree-rs/crates/bigip-archive

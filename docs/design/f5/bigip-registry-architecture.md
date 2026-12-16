@@ -20,7 +20,7 @@ rename, and semantic tokens: every place that asks "what does this property
 reference?" hits the same dispatch.
 
 The catalogue is a compile-time static in `rust/tcl-registry/src/bigip/`;
-the typed values it describes live in `rust/bigip-conf-tree/src/value/`.
+the typed values it describes live in `crates/bigip-conf-tree/src/value/`.
 The tree crate builds object graphs and links. `tcl-bigip` uses the schema for
 tmsh emission, and `tcl-bigip-query` uses it for DSL projection.
 
@@ -100,7 +100,7 @@ properties *can* point somewhere, without saying how to parse the value.
 ## Typed values
 
 The value types the registry's vocabulary describes are concrete Rust types
-in `rust/bigip-conf-tree/src/value/`. Each round-trips to its canonical F5
+in `crates/bigip-conf-tree/src/value/`. Each round-trips to its canonical F5
 spelling through `Display` and parses through `parse` / `try_parse`, so a
 reconstructed object compares equal to the parsed one.
 
@@ -194,8 +194,8 @@ still need qualification for managed equality. Generated object projections also
 fields such as virtual destinations. Migrate the property descriptors,
 generated readers and writers together. Preserve compatible SCF and query
 behaviour as each managed projection is adopted.
-[Value types](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/value/mod.rs) ·
-[Generated LTM model](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/model/gen/ltm.rs)
+[Value types](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/value/mod.rs) ·
+[Generated LTM model](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/model/gen/ltm.rs)
 
 Start with the objects a rollout uses: pool members, virtual destinations,
 FQDNs, references and traffic weights. Follow with typed iRule source and
@@ -423,7 +423,7 @@ them.
 
 Adding a new typed value:
 
-1. Define the type in `rust/bigip-conf-tree/src/value/` with `Display` +
+1. Define the type in `crates/bigip-conf-tree/src/value/` with `Display` +
    `parse` / `try_parse`, and re-export it from `value/mod.rs`.
 2. Give the property its `BigipPropertySpec` fields in the relevant
    `rust/tcl-registry/src/bigip/data/*.rs` file — at minimum `value_type`,
