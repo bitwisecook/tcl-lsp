@@ -1,0 +1,18 @@
+cargo test --locked --no-fail-fast -p tcl-lsp-server at 046ea9c2a17921699998eb6210922c6f6f6c4880
+
+     Running unittests src/lib.rs (target/debug/build/tcl-lsp-server/f3f0364b75d7a452/out/tcl_lsp_server-f3f0364b75d7a452)
+test result: ok. 662 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.60s
+     Running unittests src/main.rs (target/debug/build/tcl-lsp-server/4a09b5ee597e875e/out/tcl_lsp_server-4a09b5ee597e875e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/81e46c9ee7a2413b/out/e2e-81e46c9ee7a2413b)
+test tk_dialect::classic_tk_release_canvas_and_menu_methods ... ok
+test tk_dialect::classic_tk_release_constructor_options ... ok
+test result: ok. 1868 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1767.67s
+     Running tests/preview_tickets_e2e.rs (target/debug/build/tcl-lsp-server/7024d784da078299/out/preview_tickets_e2e-7024d784da078299)
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.35s
+     Running tests/smoke.rs (target/debug/build/tcl-lsp-server/52cb7a75729afe5f/out/smoke-52cb7a75729afe5f)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+     Running tests/stdio_deadlock.rs (target/debug/build/tcl-lsp-server/033b34cf1475a46e/out/stdio_deadlock-033b34cf1475a46e)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+   Doc-tests tcl_lsp_server
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
