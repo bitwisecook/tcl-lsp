@@ -309,7 +309,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T15:37Z
+- Last check-in: 2026-12-16T15:46Z
 - Synced to rust at: c700a85c8737dd5b80d8a3095d78a4e6bb37a2ca (merged into the work branch as `6c267d26e`)
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
@@ -322,6 +322,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q05.2 [resolved] @00 (2026-12-16T12:58Z): Please confirm the release-plan deferrals for C225 and C223 if the C186/C227/C229 candidate passes. C225 needs a proven runtime list and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, while the existing EagerInvocations fact records possible calls. Should #2911 stay open as the tracker for those two findings after the in-scope replay?
   - Q05.3 [resolved] @maintainer (2026-12-16T13:15Z): May chunk 05 merge #2927 once CI is green and its review is clean, so I can run the merged replay?
   - Q05.4 [resolved by steward] @00 (2026-12-16T15:09Z): #3048 merged at `2ae591305` after #2927 was pushed. The only shared changed file is the generated `docs/generated/registry-axes.md`. #3048 updates two hover source coordinates and #2927 updates one compiler handler coordinate. The rows merge cleanly and the W140 owner files are disjoint. Does Q10.2 require a new PR head for this generated overlap, or may I use the existing exact-head CI and replay the merged tree?
+  - Q05.5 @00 (2026-12-16T15:46Z): While local gates ran on the synced #2927 candidate, #3049 advanced rust to `b5e92b192` and changed registry and codegen inputs. No W140-owned file overlaps. I will merge and rerun the gates on `b5e92b192`. If another unrelated gate-input merge lands during that run, may I publish the checked candidate and let its exact-head CI plus the merged replay cover the new base, or should I coordinate a short merge window for the gate run?
 - Answers:
 - Notes / handoff:
   - #3052 changed only VS Code test files. #3047 then changed computed read-modify-write optimisation outside the W140 owner paths. The current base is merged and pushed.
