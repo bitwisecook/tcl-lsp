@@ -20,9 +20,7 @@
 //! C ref `tclVar.c` (`Tcl_ArrayObjCmd`). Operates on the array variables the
 //! frame/namespace var tables already hold (`a(key)`).
 //!
-//! Implemented: `set`/`get`/`names`/`exists`/`size`/`unset`. (`statistics`,
-//! `nextelement`/`startsearch` searches, `-exact`/`-regexp` name modes follow.)
-
+use tcl_cmd_core::array::search;
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
@@ -32,13 +30,40 @@ use crate::obj::TclObj;
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"array", array_cmd);
     interp.register_builtin(b"::tcl::array::for", qualified_array_for);
+    interp.register_builtin(b"::tcl::array::anymore", |i, a| {
+        qualified_search(i, a, b"anymore")
+    });
+    interp.register_builtin(b"::tcl::array::donesearch", |i, a| {
+        qualified_search(i, a, b"donesearch")
+    });
+    interp.register_builtin(b"::tcl::array::nextelement", |i, a| {
+        qualified_search(i, a, b"nextelement")
+    });
+    interp.register_builtin(b"::tcl::array::startsearch", |i, a| {
+        qualified_search(i, a, b"startsearch")
+    });
+    interp.register_builtin(b"::tcl::array::statistics", |i, a| {
+        qualified_search(i, a, b"statistics")
+    });
 }
 
 /// This build's `array` subcommands, in the order the unknown-subcommand
 /// message lists them. Their argument shapes and variable roles live in the
 /// registry rather than a second runtime table.
 const SUBCOMMANDS: &[&[u8]] = &[
-    b"default", b"exists", b"for", b"get", b"names", b"set", b"size", b"unset",
+    b"anymore",
+    b"default",
+    b"donesearch",
+    b"exists",
+    b"for",
+    b"get",
+    b"names",
+    b"nextelement",
+    b"set",
+    b"size",
+    b"startsearch",
+    b"statistics",
+    b"unset",
 ];
 
 /// The subcommand names alone, for the shared ensemble scan and its miss
@@ -46,8 +71,7 @@ const SUBCOMMANDS: &[&[u8]] = &[
 /// `tcl_cmd_core::ensemble` (its enumeration keeps a comma before `or`).
 /// `default` and `for` are Tcl 9 additions, so the scan and the sentence both
 /// take the emulated release's slice of the table — under an 8.6 pin `array f`
-/// must not reach `for`, and `array d` must not be made ambiguous by
-/// `default`.
+/// must not reach `for`.
 fn subcommand_names(interp: &Interp) -> &'static [&'static [u8]] {
     crate::environment::release_subcommands(
         interp.dialect_profile(),
@@ -63,6 +87,9 @@ fn subcommand_names(interp: &Interp) -> &'static [&'static [u8]] {
 /// lookup and callback spelling.
 fn array_trace_target_index(interp: &Interp, argv: &[*mut TclObj], sub: &[u8]) -> Option<usize> {
     let canonical = core::str::from_utf8(sub).ok()?;
+    if search::legacy_trace_before_arity(canonical, interp.runtime_version()) {
+        return argv.get(2).map(|_| 2);
+    }
     let words: Vec<InvocationWord<'_>> = std::iter::once(InvocationWord::Literal(canonical))
         .chain(argv[2..].iter().map(|_| InvocationWord::Dynamic))
         .collect();
@@ -129,6 +156,14 @@ fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Some(index) => names[index],
         None => return unknown_subcommand(interp, &word),
     };
+    if argv.len() == 2
+        && search::legacy_trace_before_arity(
+            &String::from_utf8_lossy(sub),
+            interp.runtime_version(),
+        )
+    {
+        return interp.wrong_args(b"array option arrayName ?arg ...?");
+    }
     array_member(interp, argv, sub)
 }
 
@@ -137,6 +172,13 @@ fn qualified_array_for(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"::tcl::array::for {key value} arrayName script");
     };
     array_member(interp, &[head, head, variables, array, body], b"for")
+}
+
+fn qualified_search(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
+    let mut args = Vec::with_capacity(argv.len() + 1);
+    args.push(argv[0]);
+    args.extend_from_slice(argv);
+    array_member(interp, &args, sub)
 }
 
 fn array_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
@@ -186,6 +228,21 @@ fn array_cmd_after_trace(
     target: Option<&tcl_runtime_api::ArrayTarget>,
 ) -> Code {
     let sub_str = String::from_utf8_lossy(sub);
+    if let Some(result) = search::dispatch(
+        interp,
+        &sub_str,
+        &argv[2..],
+        target,
+        interp.runtime_version(),
+    ) {
+        return match result {
+            Ok(value) => {
+                interp.set_result(value);
+                Code::Ok
+            }
+            Err(error) => interp.report_cmd_error(error),
+        };
+    }
     // The read-side + `unset` are the shared `tcl_cmd_core::array` core (over
     // this runtime's `VarStore`/`Frames`/`ValueOps`); a fresh-or-borrowed result
     // object is retained by `set_result`.
@@ -506,7 +563,7 @@ mod tests {
     ///   array default e a  -> 0        ;  array default ex a -> 0
     #[test]
     fn array_ensemble_and_default_option_resolve_like_tclsh() {
-        const MUST: &str = "must be default, exists, for, get, names, set, size, or unset";
+        const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
         const DEFAULT_MUST: &str = "must be get, set, exists, or unset";
         leak_free(|i| {
             let err_of = |i: &mut Interp, src: &[u8]| {
@@ -516,10 +573,14 @@ mod tests {
             run(i, b"array set a {x 1}");
             assert_eq!(run(i, b"array e a"), b"1");
             assert_eq!(run(i, b"array ex a"), b"1");
-            assert_eq!(run(i, b"array n a"), b"x");
+            assert_eq!(run(i, b"array na a"), b"x");
             assert_eq!(
                 err_of(i, b"array s a"),
                 format!("unknown or ambiguous subcommand \"s\": {MUST}")
+            );
+            assert_eq!(
+                err_of(i, b"array n a"),
+                format!("unknown or ambiguous subcommand \"n\": {MUST}")
             );
             assert_eq!(
                 err_of(i, b"array {} a"),
