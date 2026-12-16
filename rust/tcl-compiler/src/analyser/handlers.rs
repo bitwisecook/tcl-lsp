@@ -141,13 +141,15 @@ pub(super) fn interp_path_key(path: &str) -> String {
 /// The analyser's path keys separate simple list elements by a space.
 /// Only use those keys as an existence proof when that spelling
 /// preserves every element of the Tcl list.
-fn interp_path_has_exact_key(path: &str) -> bool {
-    tcl_syntax::list::split_list(path).is_ok_and(|parts| {
-        parts
-            .iter()
-            .map(std::borrow::Cow::as_ref)
-            .eq(path.split_whitespace())
-    })
+fn interp_path_has_exact_key(path: &str, config: &tcl_lexer::LexerConfig) -> bool {
+    tcl_syntax::word_rules::WordValueRules::from_config(config)
+        .split_list(path)
+        .is_ok_and(|parts| {
+            parts
+                .iter()
+                .map(std::borrow::Cow::as_ref)
+                .eq(path.split_whitespace())
+        })
 }
 
 /// A path with zero list elements selects the current interpreter.
@@ -3665,7 +3667,7 @@ impl Analyser {
         match created_interpreter(transitions) {
             Some((Some(tcl_registry::TransitionSubject::Literal(path)), safe)) => {
                 let key = self.qualified_interp_key(&path);
-                let proven = proven && interp_path_has_exact_key(&path);
+                let proven = proven && interp_path_has_exact_key(&path, &self.lexer_config());
                 self.record_interp_creation(key, safe, body_site, proven);
             }
             Some((Some(tcl_registry::TransitionSubject::Unknown { .. }), _)) => {
@@ -3751,6 +3753,7 @@ impl Analyser {
         }
         let load_time = !self.scope_path_in_proc_body(scope_path);
         let mut reached = self.interpreter_execution.is_definite();
+        let config = self.lexer_config();
         for fact in transitions.facts() {
             let StateTransition::Interpreter(InterpreterTransition::Delete { interpreter }) =
                 &fact.transition
@@ -3761,7 +3764,7 @@ impl Analyser {
                 self.dynamic_interp_ops = true;
                 break;
             };
-            if !interp_path_has_exact_key(word) {
+            if !interp_path_has_exact_key(word, &config) {
                 self.dynamic_interp_ops = true;
                 break;
             }
