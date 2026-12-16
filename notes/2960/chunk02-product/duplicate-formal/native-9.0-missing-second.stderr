@@ -1,0 +1,9 @@
+can't read "second": no such variable
+    while executing
+"return $second"
+    (procedure "p" line 4)
+    invoked from within
+"p"
+    invoked from within
+"puts [p]"
+    (file "/tmp/chunk02-2960-duplicate-formal.dYqQEh/missing-second.tcl" line 9)

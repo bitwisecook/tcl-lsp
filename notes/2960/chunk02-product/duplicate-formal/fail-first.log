@@ -1,0 +1,20 @@
+running 1 test
+test loop_selected_caller_writes_use_the_first_formal_binding_2960 ... FAILED
+
+failures:
+
+---- loop_selected_caller_writes_use_the_first_formal_binding_2960 stdout ----
+
+thread 'loop_selected_caller_writes_use_the_first_formal_binding_2960' (637015) panicked at rust/tcl-compiler/tests/caller_frame_effects.rs:122:5:
+assertion `left == right` failed
+  left: {}
+ right: {"second"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    loop_selected_caller_writes_use_the_first_formal_binding_2960
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.95s
+
+error: test failed, to rerun pass `-p tcl-compiler --test caller_frame_effects`
