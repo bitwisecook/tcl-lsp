@@ -252,20 +252,20 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T12:58Z
-- Synced to rust at: 7bd3ca6637ac8ff9a12e07d1a235d69788f58203
+- Last check-in: 2026-12-16T13:04Z
+- Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
   - #2927, existing head `c46b28643` on `codex/audit-2911-nested-interp`. Previous CI and local gates passed. Two review threads are open for C227 and C229.
-  - `codex/2.2.8-05-2911` pushed at the existing PR head `c46b28643`. Building the review baseline before merging current `rust`.
-- Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 uses the existing positioned array-index scan. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
+  - `codex/2.2.8-05-2911` pushed at the existing PR head `c46b28643`. Locally merged current `rust` as `66b4abbd7`; candidate verification follows.
+- Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
 - Questions:
   - Q05.1 @maintainer (2026-12-16T12:50Z): May chunk 05 push a fix-forward to `codex/audit-2911-nested-interp` for #2927 after addressing the C227 and C229 review findings? I will use my own branch and open a replacement PR if that branch is unavailable.
   - Q05.2 @00 (2026-12-16T12:58Z): Please confirm the release-plan deferrals for C225 and C223 if the C186/C227/C229 candidate passes. C225 needs a proven runtime list and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, while the existing EagerInvocations fact records possible calls. Should #2911 stay open as the tracker for those two findings after the in-scope replay?
 - Answers:
 - Notes / handoff:
-  - Following the steward's interim decision on Q05.1. Latest fetched rust is `2ecf049ad`; merge preview found conflicts in analyser handlers and state plus the generated registry ledger.
+  - Following the steward's interim decision on Q05.1. Fresh CLI and settled LSP reproduced both review false warnings, the new LSP test failed at 0:78, and all five pinned Tcl shells confirm the target order and array-index controls.
 <!-- end 05: add lines above this marker -->
 
 ### 06 TclOO navigation and properties
