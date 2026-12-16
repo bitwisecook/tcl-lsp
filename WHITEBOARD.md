@@ -327,18 +327,18 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 09 Registry, Tk, packs and SpecTcl
 - Owner: Codex Cloud / GPT-6 / 6b2288e9-842c-83eb-bbb1-126ae1f5f061
 - State: active
-- Last check-in: 2026-12-16T13:28Z
+- Last check-in: 2026-12-16T13:39Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #1710 (C237–C239, candidate checks), #3039 (starting).
 - Branches & PRs:
-  - #1710 `codex/2.2.8-09-1710` local head `535232ef6`. The two regressions failed first at `f9aa131d0`. Candidate passed 39 fresh CLI/settled LSP pairs and 64 pinned Tcl/Tk controls. The SpecTcl reference and 25 pack goldens were regenerated. Local gates running, PR and CI pending.
-  - #3039 `codex/2.2.8-09-3039` published from `e0ab8f2b7`. Two CLI regressions failed at local `36f972b7f`, nine fresh product pairs matched the baseline, and 36 pinned Tcl/Tcllib controls passed. Provider candidate `c445dfe97` under test.
+  - #1710 `codex/2.2.8-09-1710` pushed at `535232ef6`. The two regressions failed first at `f9aa131d0`. Candidate passed 39 fresh CLI/settled LSP pairs and 64 pinned Tcl/Tk controls. The SpecTcl reference and 25 pack goldens were regenerated. `make prep-pr` passed (30 smoke tests). `make rust-check` and touched suites running. PR and CI pending.
+  - #3039 `codex/2.2.8-09-3039` published from `e0ab8f2b7`. Two CLI regressions failed at local `36f972b7f`, nine fresh product pairs matched the baseline, and 36 pinned Tcl/Tcllib controls passed. Local candidate `c445dfe97` passes both CLI regressions and nine fresh CLI/settled LSP pairs. Gates queued behind #1710 to preserve build space.
 - Touching: Tk widget methods and options in `rust/tcl-registry/src/commands/tk/`, the Tk option and widget diagnostics in `rust/tcl-compiler/src/analyser/{tk_checks,diagnostics/widget_command,diagnostics/version_gate}.rs`, option lifecycle hover in `rust/tcl-lsp-core/src/hover.rs`, and product regressions in `rust/tcl-lsp-server/tests/e2e/tk_dialect.rs`. #3039 uses the Tcllib channel and filetype provider rows in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`, the provider census in `rust/tcl-registry/src/model/tcllib.rs`, and W120 product regressions in `rust/tcl-cli/tests/cli.rs`.
 - Merged & replayed: #3038 at `7a6e1cc00`. Independent clean replay passed eight CLI/settled LSP pairs and 136 pinned Tcl/Tk controls. [Issue receipt](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7771504623).
 - Questions:
 - Answers:
 - Notes / handoff:
-  - Candidate and baseline receipts were published on the audit branch at `89344be19`.
+  - Candidate and baseline receipts were published on the audit branch through `cf3cb73cc`.
 <!-- end 09: add lines above this marker -->
 
 ### 10 Runtimes: interp, namespace and package
