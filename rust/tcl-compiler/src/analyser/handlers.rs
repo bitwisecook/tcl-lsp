@@ -7121,7 +7121,7 @@ impl Analyser {
             .into_iter()
             .take_while(|seg| seg.span.start() < stop_off)
         {
-            if !self.static_statement_falls_through(&seg, depth) {
+            if !self.static_statement_falls_through(&seg, depth, None) {
                 return false;
             }
         }
@@ -7209,6 +7209,7 @@ impl Analyser {
                         }
                         let completion = self.selected_arms_completion(
                             &controls.arms,
+                            (qname, &std::collections::HashMap::new()),
                             depth,
                             |analyser, span, depth| {
                                 analyser.static_proc_body_completion(qname, span, depth, stack)
@@ -7219,7 +7220,7 @@ impl Analyser {
                         }
                         continue;
                     }
-                    if !self.static_statement_falls_through(&seg, depth + 1) {
+                    if !self.static_statement_falls_through(&seg, depth + 1, None) {
                         return None;
                     }
                 }
@@ -7255,7 +7256,12 @@ impl Analyser {
             .is_some_and(|layout| layout.name_arg < seg.args().len())
     }
 
-    fn static_statement_falls_through(&mut self, seg: &SegmentedCommand, depth: u32) -> bool {
+    fn static_statement_falls_through(
+        &mut self,
+        seg: &SegmentedCommand,
+        depth: u32,
+        selection: Option<(&str, &std::collections::HashMap<String, String>)>,
+    ) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return false;
         }
@@ -7373,11 +7379,17 @@ impl Analyser {
             return false;
         }
 
-        self.selected_arms_completion(&selected, depth, |analyser, span, depth| {
-            analyser
-                .static_prefix_falls_through(span, span.end(), depth)
-                .then_some(ProcBodyCompletion::FallsThrough)
-        })
+        let empty_env = std::collections::HashMap::new();
+        self.selected_arms_completion(
+            &selected,
+            selection.unwrap_or(("", &empty_env)),
+            depth,
+            |analyser, span, depth| {
+                analyser
+                    .static_prefix_falls_through(span, span.end(), depth)
+                    .then_some(ProcBodyCompletion::FallsThrough)
+            },
+        )
         .is_some()
     }
 
@@ -7386,14 +7398,14 @@ impl Analyser {
     fn selected_arms_completion(
         &mut self,
         selected: &[ControlArm],
+        (proc_qname, env): (&str, &std::collections::HashMap<String, String>),
         depth: u32,
         mut prove_arm: impl FnMut(&mut Self, Span, u32) -> Option<ProcBodyCompletion>,
     ) -> Option<ProcBodyCompletion> {
-        let env = std::collections::HashMap::new();
         let mut selected_body = None;
         let mut selection_unknown = false;
         for arm in selected {
-            match self.control_body_is_selected("", arm, &env, depth + 1) {
+            match self.control_body_is_selected(proc_qname, arm, env, depth + 1) {
                 Some(true) if selected_body.is_none() => selected_body = Some(arm.body_span),
                 Some(true) => return None,
                 Some(false) => {}
@@ -7531,7 +7543,7 @@ impl Analyser {
             if seg.span.start() >= stop_off {
                 break;
             }
-            if !self.static_statement_falls_through(&seg, 0) {
+            if !self.static_statement_falls_through(&seg, 0, Some((proc_qname, env))) {
                 return None;
             }
             self.apply_static_provenance_statement(proc_qname, &seg, env, 0)?;
@@ -7775,7 +7787,7 @@ impl Analyser {
             return false;
         };
         for seg in statements {
-            if self.static_statement_falls_through(&seg, depth) {
+            if self.static_statement_falls_through(&seg, depth, None) {
                 continue;
             }
             let Some(registry) = self.registry.as_deref() else {
