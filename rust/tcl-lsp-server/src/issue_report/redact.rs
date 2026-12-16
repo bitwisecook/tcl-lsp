@@ -124,6 +124,23 @@ impl Redactor {
     }
 }
 
+/// Name the autoload index without exposing a path outside the workspace
+/// and home. Its fingerprint keeps distinct indexes distinct during replay.
+pub(super) fn autoload_index_path(index: &Path, root: &Path, home: Option<&Path>) -> String {
+    let relative = |path: &Path| {
+        path.to_string_lossy()
+            .replace(std::path::MAIN_SEPARATOR, "/")
+    };
+    if let Ok(path) = index.strip_prefix(root) {
+        return relative(path);
+    }
+    if let Some(path) = home.and_then(|home| index.strip_prefix(home).ok()) {
+        return format!("~/{}", relative(path));
+    }
+    let digest = crate::sha256_hex(index.as_os_str().as_encoded_bytes());
+    format!("[external]/{digest}/tclIndex")
+}
+
 fn with_slash(short: &str) -> String {
     if short.is_empty() {
         String::new()
@@ -195,6 +212,33 @@ pub(super) fn home_dir() -> Option<std::path::PathBuf> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn autoload_index_paths_keep_their_identity_without_external_directories() {
+        let home = Path::new("/home/ada");
+        let root = home.join("project");
+        let external = Path::new("/private/customer-a/tclIndex");
+        let label = autoload_index_path(external, &root, Some(home));
+
+        assert_eq!(
+            autoload_index_path(&root.join("lib/tclIndex"), &root, Some(home)),
+            "lib/tclIndex"
+        );
+        assert_eq!(
+            autoload_index_path(&home.join("lib/tclIndex"), &root, Some(home)),
+            "~/lib/tclIndex"
+        );
+        assert!(label.starts_with("[external]/"));
+        assert!(!label.contains("customer-a"));
+        assert_eq!(
+            label,
+            autoload_index_path(external, Path::new("/tmp/replay/workspace"), Some(home))
+        );
+        assert_ne!(
+            label,
+            autoload_index_path(Path::new("/private/customer-b/tclIndex"), &root, Some(home))
+        );
+    }
 
     fn redactor() -> Redactor {
         Redactor::new(
