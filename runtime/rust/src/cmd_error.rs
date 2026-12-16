@@ -811,6 +811,68 @@ mod tests {
     }
 
     #[test]
+    fn try_validates_handler_variable_lists_before_evaluating_body() {
+        use tcl_dialect::TclVersion;
+
+        for release in [TclVersion::V8_6, TclVersion::V9_0] {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                run(i, b"set variables \"message \\{options\"; proc run {variables} {set ::visited no; set status [catch {try {set ::visited yes; error boom} on error $variables {return $message}} result]; list $status $result $::visited}");
+                assert_eq!(
+                    run(i, b"run $variables"),
+                    br#"1 {unmatched open brace in list} no"#,
+                    "{release:?}: malformed on list"
+                );
+                assert_eq!(
+                    run(i, b"run {message options}"),
+                    b"2 boom yes",
+                    "{release:?}: valid two-name control"
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set vars \"message \\{options\"; set side no; set rc [catch {try {set side yes; set side} on error $vars {set ::selected yes}} result]; list $rc $result $side [info exists selected]"),
+                    br#"1 {unmatched open brace in list} no 0"#,
+                    "{release:?}: malformed unmatched handler",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set vars \"message \\{options\"; set side no; set fin no; set rc [catch {try {set side yes; error boom {} {MY ERR}} trap {MY ERR} $vars {set ::selected yes} finally {set ::fin yes}} result]; list $rc $result $side [info exists selected] $fin"),
+                    br#"1 {unmatched open brace in list} no 0 no"#,
+                    "{release:?}: malformed trap prevents finally",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set side no; set fin no; set rc [catch {try {set side yes; error boom {} {MY ERR}} trap {MY ERR} {message options extra} {list $message [info exists extra]} finally {set ::fin yes}} result]; list $rc $result $side [info exists extra] $fin"),
+                    b"0 {boom 0} yes 0 yes",
+                    "{release:?}: trap/finally with more than two names",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set side no; set rc [catch {try {set side yes; error boom} on error {message options extra} {list $message [info exists extra]}} result]; list $rc $result $side [info exists extra]"),
+                    b"0 {boom 0} yes 0",
+                    "{release:?}: on accepts extra list names",
+                );
+            });
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    run(i, b"set side no; set rc [catch {try {set side yes; error boom} on error \"message \\{options\" {set ::selected yes}} result]; list $rc $result $side [info exists selected]"),
+                    br#"1 {unmatched open brace in list} no 0"#,
+                    "{release:?}: malformed literal handler list",
+                );
+            });
+        }
+    }
+
+    #[test]
     fn try_on_and_trap_and_finally() {
         leak_free(|i| {
             // on ok: the body succeeded; handler result becomes try's result.
