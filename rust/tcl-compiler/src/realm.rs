@@ -1080,7 +1080,7 @@ fn record_binding_transition(
             }
         }
         CommandBindingTransition::Move { from, to } => {
-            record_move(map, namespace_indices, from, to, at, registry)
+            record_move(map, namespace_indices, from, to, at, registry);
         }
         CommandBindingTransition::Delete { interpreter, name } => {
             // `rename OLD {}` carries no interpreter; `interp alias {} NAME
@@ -1240,7 +1240,7 @@ fn record_move(
         // then be read under the built-in's grammar.
         match inherited_spec(map, old, at, registry) {
             Some(key) => {
-                map.record_both_spellings(namespace_indices, new, FactBinding::Spec(key), at)
+                map.record_both_spellings(namespace_indices, new, FactBinding::Spec(key), at);
             }
             None if map.resolve(old, at).is_rebound() => {
                 map.record_both_spellings(namespace_indices, new, FactBinding::TakenOver, at);
