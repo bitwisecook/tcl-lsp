@@ -61,6 +61,7 @@ on:
       # BIG-IP report generator + demo sources (query engine, model, renderer).
       - "rust/bigip-report-gen/python/**"
       - "rust/bigip-report-gen/rust/**"
+      - "rust/bigip-report-gen/assets/**"
       - "rust/bigip-report-gen/frontend/**"
       - "rust/bigip-query-wasm/**"
       - "rust/bigip-report-gen/wasm/**"
@@ -115,8 +116,8 @@ jobs:
           fetch-depth: 0
 
       # Stamp the version from a PRISTINE tree, before anything below regenerates
-      # tracked files (build-wasm.sh rewrites assets/, the front-end build rewrites
-      # dist/). `tcl-version` prefers TCL_LSP_VERSION over `git describe`, so it
+      # tracked files such as the report front-end dist/. `tcl-version` prefers
+      # TCL_LSP_VERSION over `git describe`, so it
       # cannot later mistake CI's own build output for a developer's edits and mark
       # a published build `.dirty`.
       - name: Fetch tagged BIG-IP dependencies
