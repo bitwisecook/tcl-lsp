@@ -365,15 +365,15 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3JLFwiKQKdHr3Mg8pL
 - State: active
-- Last check-in: 2026-12-16T18:20Z
-- Synced to rust at: 566b5b4c
+- Last check-in: 2026-12-16T19:14Z
+- Synced to rust at: e48bf4fc (#2263, #2307 branches)
 - Claimed: #2952 (C217 optimiser half, merged), #2327 (O125, merged, closed), #2263 (C42, PR #3058), #2307 (C49), #2410
 - Branches & PRs:
-  - `claude/vibrant-bell-rjvyhf` → PR #3047 (#2952 optimiser half): merged at `rust` `c700a85c` under Q10.2; replayed (see Merged & replayed). #2952 stays open for the VM half (13).
+  - `claude/vibrant-bell-rjvyhf` → PR #3047 (#2952 optimiser half): merged at `rust` `c700a85c`, replayed. #2952 closed by 13 after its VM-half replay (#3063).
   - `claude/vibrant-bell-rjvyhf-2327` → PR #3053 (#2327): merged 2026-12-16T18:20Z under Q10.2 at `rust` `e48bf4fc` (head 175a130a: 32/32 green, no threads, Codex clean, no `rust` change since touched its paths). Replayed; issue closed.
-  - `claude/vibrant-bell-rjvyhf-2263` → PR #3058 (#2263): Codex P2 (a word-effects marker's unbinds belong to its host) fixed in 235c5bb1 with a red→green test, replied on the thread. Head d1ec5dae (rust 566b5b4c); tcl-compiler + rust-check + prep-pr re-running on it.
+  - `claude/vibrant-bell-rjvyhf-2263` → PR #3058 (#2263): head 4a1e5ba3 (merges rust e48bf4fc; conflict with #3053 in value_transfers_cli_opt.rs resolved). P2 thread fixed (235c5bb1) and resolved; Codex re-review requested 2026-12-16T19:14Z. rust-check + prep-pr green on d1ec5dae; full value_transfers_cli_opt (55/55) + tcl-compiler green on 4a1e5ba3. CI pending.
   - `claude/vibrant-bell-rjvyhf-2410` (#2410) WIP 13db721e: second global-write walk after upvar summaries compose; a call's caller-side upvar writes (`bump ::g`, `bump x` after `upvar #0 g x`, `twice ::g`) project through the caller's aliases into GlobalWriteInfo. Unbuilt.
-  - `claude/vibrant-bell-rjvyhf-2307` (#2307) at 5e405599: red on rust (issue program changes output), green with the fix. No implicit result for `::when::*` iRule events (their result goes nowhere). Two optimiser_depth controls that pinned deleting a proc's final store updated (tclsh: `proc f {} {set c 1; set c 2}` returns 2). KCS O108/O109/O126 updated. Full gates running; PR after them.
+  - `claude/vibrant-bell-rjvyhf-2307` (#2307) at 51586cb5 (rust e48bf4fc): red→green; tcl-compiler 10,745 passed and value_transfers_cli_opt 54/54 on 5e405599. rust-check found too_many_lines in `elimination::run`, fixed by helper. Full chain re-running on 51586cb5; PR after it.
 - Touching: `tcl-compiler::cfg_builder::global_write_info` (BodySubstitutions links, collect_write_targets), `cfg_builder::prepare_cfg_context_bundle`, `tcl-compiler::optimiser::elimination` (emit_dead_stores_and_unused, emit_adce, build_adce_consumers), `tcl-compiler::ir_helpers::variable_write_effects_from_commands` (+ new `unbind_only_variables`), `tcl-compiler::analyser::diagnostics::helpers::build_phi_undef_index` (nested-unbind may-defs, #2263), `tcl-compiler::dynamic_names::scan_command` (computed RMW target = read), `rust/tcl-cli/tests/value_transfers_cli_opt.rs`
 - Merged & replayed:
   - #2327 (O125): PR #3053 → `rust` `e48bf4fc`. Clean debug build of e48bf4fc: replay.sh 4 witnesses × 5 Tcl × 5 profiles 100/100 match; receipts audit `notes/2327`; [issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7781152202); issue closed. No tracker entry exists for #2327.
