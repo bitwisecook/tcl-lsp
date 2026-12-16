@@ -35,7 +35,7 @@ use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
-pub(crate) type EventQueue = event::EventQueue<Vec<u8>>;
+pub(crate) type EventQueue = event::EventQueue<Vec<u8>, crate::interp::EventOwner>;
 
 /// Register the event-loop commands.
 pub fn install(interp: &mut Interp) {
@@ -77,6 +77,7 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             b""
         }
     };
+    let owner = interp.event_owner();
     match scanned {
         b"idle" => {
             if argv.len() < 3 {
@@ -86,7 +87,7 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 );
             }
             let script = join_args(&argv[2..]);
-            let id = interp.events_mut().schedule_after(None, script);
+            let id = interp.events_mut().schedule_after(owner, None, script);
             set_after_id(interp, id);
             Code::Ok
         }
@@ -99,7 +100,7 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             let script = join_args(&argv[2..]);
             let id = event::parse_after_id(&String::from_utf8_lossy(&script));
-            interp.events_mut().cancel_after(&script, id);
+            interp.events_mut().cancel_after(&owner, &script, id);
             interp.set_result_bytes(b"");
             Code::Ok
         }
@@ -108,7 +109,7 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return err(interp, b"wrong # args: should be \"after info ?id?\"");
             }
             let id = argv.get(2).map(word);
-            let result = interp.events_mut().info(id.as_deref(), false);
+            let result = interp.events_mut().info(&owner, id.as_deref(), false);
             report_event_info(interp, result)
         }
         _ => {
@@ -131,7 +132,7 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return delay(interp, ms);
             }
             let script = join_args(&argv[2..]);
-            let id = interp.events_mut().schedule_after(Some(ms), script);
+            let id = interp.events_mut().schedule_after(owner, Some(ms), script);
             set_after_id(interp, id);
             Code::Ok
         }
@@ -145,6 +146,7 @@ fn word(obj: &*mut TclObj) -> String {
 fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let result = event::timer(
         &mut interp.events_mut(),
+        interp.event_owner(),
         &argv[1..],
         word,
         |&obj| {
@@ -215,7 +217,7 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if now != before {
             break;
         }
-        if interp.events_mut().is_empty() {
+        if interp.ready_event_queue().is_empty() {
             // Nothing left to service and the variable hasn't changed: C would
             // report "can't wait … would wait forever"; we return so a missing
             // event source doesn't hang the test runner.
@@ -253,10 +255,10 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `idletasks`, only idle handlers.
     loop {
         let script = if idletasks {
-            interp.events_mut().pop_idle()
+            interp.ready_event_queue().pop_idle()
         } else {
             interp
-                .events_mut()
+                .ready_event_queue()
                 .pop_ready(interp.host().clock().now_micros())
         };
         let Some(script) = script else { break };
@@ -270,17 +272,23 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// event is ready yet. Returns `Ok` even when nothing ran.
 fn process_one(interp: &mut Interp) -> Code {
     let host = interp.host();
-    let script = interp.events_mut().pop_ready(host.clock().now_micros());
+    let script = interp
+        .ready_event_queue()
+        .pop_ready(host.clock().now_micros());
     if let Some(script) = script {
         run_event(interp, script);
         return Code::Ok;
     }
-    let wait = interp.events_mut().next_wait(host.clock().now_micros());
+    let wait = interp
+        .ready_event_queue()
+        .next_wait(host.clock().now_micros());
     if let Some(wait) = wait {
         if let Err(error) = event::wait(wait) {
             return interp.report_cmd_error(error);
         }
-        let script = interp.events_mut().pop_ready(host.clock().now_micros());
+        let script = interp
+            .ready_event_queue()
+            .pop_ready(host.clock().now_micros());
         if let Some(script) = script {
             run_event(interp, script);
         }
@@ -288,26 +296,31 @@ fn process_one(interp: &mut Interp) -> Code {
     Code::Ok
 }
 
-fn run_event(interp: &mut Interp, callback: event::EventCallback<Vec<u8>>) {
-    let event::EventCallback::Script(script) = callback else {
-        interp.process_bg_errors();
-        return;
-    };
-    let code = interp.eval_uplevel(0, &script);
-    if code == Code::Error {
-        let message = interp.result_bytes();
-        interp.append_frame_noline(b"\"after\" script");
-        let options = crate::cmd_error::completion_options(interp, code);
-        interp.report_bg_error(&message, &obj_bytes(options));
-        crate::interp::drop_fresh(options);
-    }
+fn run_event(
+    interp: &mut Interp,
+    (owner, callback): (crate::interp::EventOwner, event::EventCallback<Vec<u8>>),
+) {
+    interp.run_event_for(owner, |target| {
+        let event::EventCallback::Script(script) = callback else {
+            target.process_bg_errors();
+            return;
+        };
+        let code = target.eval_uplevel(0, &script);
+        if code == Code::Error {
+            let message = target.result_bytes();
+            target.append_frame_noline(b"\"after\" script");
+            let options = crate::cmd_error::completion_options(target, code);
+            target.report_bg_error(&message, &obj_bytes(options));
+            crate::interp::drop_fresh(options);
+        }
+    });
 }
 
 /// Bare `after ms`: block, servicing events, until `ms` has elapsed.
 fn delay(interp: &mut Interp, ms: u64) -> Code {
     let end = deadline_after(ms);
     while Instant::now() < end {
-        if interp.events_mut().is_empty() {
+        if interp.ready_event_queue().is_empty() {
             let remaining = end.saturating_duration_since(Instant::now());
             std::thread::sleep(remaining.min(Duration::from_millis(50)));
         } else if process_one(interp) == Code::Error {

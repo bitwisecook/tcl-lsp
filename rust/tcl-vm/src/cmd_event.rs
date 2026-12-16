@@ -44,7 +44,7 @@ use tcl_runtime_api::{Code, Completion};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
-pub(crate) type EventQueue = event::EventQueue<String>;
+pub(crate) type EventQueue = event::EventQueue<String, crate::interp::InterpId>;
 
 pub(crate) fn register(vm: &mut Vm) {
     vm.register("after", cmd_after);
@@ -94,7 +94,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after idle script ?script ...?\"");
             }
             let script = join_args(&args[1..]);
-            let id = vm.events.schedule_after(None, script);
+            let id = vm.events.schedule_after(vm.cur_interp(), None, script);
             ok(after_id(id))
         }
         "cancel" => {
@@ -102,8 +102,9 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after cancel id|command\"");
             }
             let script = join_args(&args[1..]);
+            let interp = vm.cur_interp();
             vm.events
-                .cancel_after(&script, event::parse_after_id(&script));
+                .cancel_after(&interp, &script, event::parse_after_id(&script));
             ok(Value::empty())
         }
         "info" => {
@@ -111,7 +112,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after info ?id?\"");
             }
             let id = args.get(1).map(Value::to_str);
-            report_event_info(vm, vm.events.info(id.as_deref(), false))
+            report_event_info(vm, vm.events.info(&vm.cur_interp(), id.as_deref(), false))
         }
         _ => {
             // A wide-integer delay, a negative one taken as 0.
@@ -127,15 +128,17 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return delay(vm, ms);
             }
             let script = join_args(&args[1..]);
-            let id = vm.events.schedule_after(Some(ms), script);
+            let id = vm.events.schedule_after(vm.cur_interp(), Some(ms), script);
             ok(after_id(id))
         }
     }
 }
 
 fn cmd_timer(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let interp = vm.cur_interp();
     let result = event::timer(
         &mut vm.events,
+        interp,
         args,
         |value| value.to_str().to_string(),
         |value| {
@@ -264,39 +267,56 @@ fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
     ok(Value::empty())
 }
 
-fn run_event(vm: &mut Vm, callback: event::EventCallback<String>) {
-    let shift = vm.enter_level(0);
-    match callback {
-        event::EventCallback::Script(script) => {
-            let completion = vm
-                .eval_source(&script)
-                .unwrap_or_else(crate::command::completion_from_tcl_error);
-            if completion.code == Code::Error {
-                queue_bg_error(vm, completion);
+fn run_event(
+    vm: &mut Vm,
+    (interp, callback): (crate::interp::InterpId, event::EventCallback<String>),
+) {
+    if !vm.interp_alive(interp) {
+        return;
+    }
+    vm.in_interp(interp, |vm| {
+        let shift = vm.enter_level(0);
+        match callback {
+            event::EventCallback::Script(script) => {
+                let completion = vm
+                    .eval_source(&script)
+                    .unwrap_or_else(crate::command::completion_from_tcl_error);
+                if completion.code == Code::Error {
+                    queue_bg_error(vm, completion, Some("\"after\" script"));
+                }
             }
-        }
-        event::EventCallback::BackgroundErrors => {
-            while let Some(completion) = vm.pending.background_errors.next_report() {
-                if deliver_bg_error(vm, completion) == Code::Break {
-                    vm.pending.background_errors.discard();
-                    break;
+            event::EventCallback::BackgroundErrors => {
+                while let Some(completion) = vm.pending.background_errors.next_report() {
+                    if deliver_bg_error(vm, completion) == Code::Break || !vm.interp_alive(interp) {
+                        vm.pending.background_errors.discard();
+                        break;
+                    }
                 }
             }
         }
-    }
-    vm.leave_level(shift);
+        vm.leave_level(shift);
+    });
 }
 
-fn queue_bg_error(vm: &mut Vm, mut completion: Completion<Value>) {
-    let options = vm.completion_options_snapshot(&completion);
-    let info = crate::command::opt_get(&options, "-errorinfo")
-        .unwrap_or_else(|| completion.result.clone());
-    let info = format!("{}\n    (\"after\" script)", info.to_str());
-    completion.options =
-        crate::command::with_return_option(&options, "-errorinfo", Value::string(info));
+pub(crate) fn queue_bg_error(
+    vm: &mut Vm,
+    mut completion: Completion<Value>,
+    context: Option<&str>,
+) {
+    completion.options = vm.completion_options_snapshot(&completion);
+    if let Some(context) = context {
+        let info = crate::command::opt_get(&completion.options, "-errorinfo")
+            .unwrap_or_else(|| completion.result.clone());
+        let info = format!("{}\n    ({context})", info.to_str());
+        completion.options = crate::command::with_return_option(
+            &completion.options,
+            "-errorinfo",
+            Value::string(info),
+        );
+    }
     let _ = vm.take_error_info();
     if vm.pending.background_errors.push(completion) {
-        vm.events.schedule_background_errors();
+        vm.events.schedule_background_errors(vm.cur_interp());
     }
 }
 

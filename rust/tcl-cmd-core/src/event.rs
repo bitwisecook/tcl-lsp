@@ -110,7 +110,8 @@ impl Deadline {
     }
 }
 
-struct Event<S> {
+struct Event<S, I> {
+    interp: I,
     id: Option<u64>,
     deadline: Option<Deadline>,
     callback: EventCallback<S>,
@@ -162,13 +163,13 @@ impl<E> BackgroundErrors<E> {
     }
 }
 
-/// The interpreter's shared ID space and timer/idle queues.
-pub struct EventQueue<S> {
-    pending: Vec<Event<S>>,
+/// A shared timer and idle queue whose entries are owned by interpreters.
+pub struct EventQueue<S, I> {
+    pending: Vec<Event<S, I>>,
     next_id: u64,
 }
 
-impl<S: Clone + PartialEq> EventQueue<S> {
+impl<S: Clone + PartialEq, I: PartialEq> EventQueue<S, I> {
     /// Start with the engine's initial event ID.
     #[must_use]
     pub const fn new(first_id: u64) -> Self {
@@ -178,10 +179,11 @@ impl<S: Clone + PartialEq> EventQueue<S> {
         }
     }
 
-    fn schedule(&mut self, deadline: Option<Deadline>, script: S) -> u64 {
+    fn schedule(&mut self, interp: I, deadline: Option<Deadline>, script: S) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
         self.pending.push(Event {
+            interp,
             id: Some(id),
             deadline,
             callback: EventCallback::Script(script),
@@ -190,8 +192,9 @@ impl<S: Clone + PartialEq> EventQueue<S> {
     }
 
     /// Schedule the internal background-error handler without allocating a Tcl event ID.
-    pub fn schedule_background_errors(&mut self) {
+    pub fn schedule_background_errors(&mut self, interp: I) {
         self.pending.push(Event {
+            interp,
             id: None,
             deadline: None,
             callback: EventCallback::BackgroundErrors,
@@ -199,33 +202,41 @@ impl<S: Clone + PartialEq> EventQueue<S> {
     }
 
     /// Schedule an `after` script or idle callback.
-    pub fn schedule_after(&mut self, delay_ms: Option<u64>, script: S) -> u64 {
+    pub fn schedule_after(&mut self, interp: I, delay_ms: Option<u64>, script: S) -> u64 {
         let deadline = delay_ms.map(|ms| {
             let delay = i64::try_from(ms).unwrap_or(i64::MAX);
             Deadline::Monotonic(
                 monotonic_now().saturating_add(delay.saturating_mul(MICROS_PER_MILLISECOND)),
             )
         });
-        self.schedule(deadline, script)
+        self.schedule(interp, deadline, script)
     }
 
     /// Remove the newest callback with this script, falling back to an ID.
-    pub fn cancel_after(&mut self, script: &S, id: Option<u64>) {
-        if let Some(index) = self
-            .pending
-            .iter()
-            .rposition(|event| matches!(&event.callback, EventCallback::Script(s) if s == script))
-        {
+    pub fn cancel_after(&mut self, interp: &I, script: &S, id: Option<u64>) {
+        if let Some(index) = self.pending.iter().rposition(|event| {
+            &event.interp == interp
+                && matches!(&event.callback, EventCallback::Script(s) if s == script)
+        }) {
             self.pending.remove(index);
         } else if let Some(id) = id {
-            self.cancel_id(id);
+            self.cancel_id(interp, id);
         }
     }
 
-    fn cancel_id(&mut self, id: u64) {
-        if let Some(index) = self.pending.iter().position(|event| event.id == Some(id)) {
+    fn cancel_id(&mut self, interp: &I, id: u64) {
+        if let Some(index) = self
+            .pending
+            .iter()
+            .position(|event| &event.interp == interp && event.id == Some(id))
+        {
             self.pending.remove(index);
         }
+    }
+
+    /// Drop callbacks for interpreters that can no longer run them.
+    pub fn retain_interpreters(&mut self, mut retain: impl FnMut(&I) -> bool) {
+        self.pending.retain(|event| retain(&event.interp));
     }
 
     /// The list of IDs, or an individual callback's script and kind.
@@ -233,19 +244,27 @@ impl<S: Clone + PartialEq> EventQueue<S> {
     /// # Errors
     ///
     /// Returns a lookup error for a specified ID with no pending callback.
-    pub fn info(&self, id: Option<&str>, timer: bool) -> Result<EventInfo<S>, CmdError> {
+    pub fn info(
+        &self,
+        interp: &I,
+        id: Option<&str>,
+        timer: bool,
+    ) -> Result<EventInfo<S>, CmdError> {
         let Some(id) = id else {
             let ids = self
                 .pending
                 .iter()
                 .rev()
+                .filter(|event| &event.interp == interp)
                 .filter_map(|event| event.id)
                 .map(after_id);
             return Ok(EventInfo::Ids(join_list(ids)));
         };
-        if let Some(event) =
-            parse_after_id(id).and_then(|id| self.pending.iter().find(|event| event.id == Some(id)))
-            && let EventCallback::Script(script) = &event.callback
+        if let Some(event) = parse_after_id(id).and_then(|id| {
+            self.pending
+                .iter()
+                .find(|event| &event.interp == interp && event.id == Some(id))
+        }) && let EventCallback::Script(script) = &event.callback
         {
             let (kind, time) = match event.deadline {
                 None => ("idle", None),
@@ -287,7 +306,7 @@ impl<S: Clone + PartialEq> EventQueue<S> {
 
     /// Pop a ready event, taking monotonic timers before wall-clock timers
     /// and breaking deadline ties in registration order.
-    pub fn pop_ready(&mut self, wallclock: i128) -> Option<EventCallback<S>> {
+    pub fn pop_ready(&mut self, wallclock: i128) -> Option<(I, EventCallback<S>)> {
         let monotonic = monotonic_now();
         let due = self
             .pending
@@ -301,19 +320,21 @@ impl<S: Clone + PartialEq> EventQueue<S> {
                     .then_some((deadline, index))
             })
             .min();
-        match due {
-            Some((_, index)) => Some(self.pending.remove(index).callback),
-            None => self.pop_idle(),
-        }
+        let Some((_, index)) = due else {
+            return self.pop_idle();
+        };
+        let event = self.pending.remove(index);
+        Some((event.interp, event.callback))
     }
 
     /// Pop the oldest idle callback without servicing timers.
-    pub fn pop_idle(&mut self) -> Option<EventCallback<S>> {
+    pub fn pop_idle(&mut self) -> Option<(I, EventCallback<S>)> {
         let index = self
             .pending
             .iter()
             .position(|event| event.deadline.is_none())?;
-        Some(self.pending.remove(index).callback)
+        let event = self.pending.remove(index);
+        Some((event.interp, event.callback))
     }
 }
 
@@ -407,8 +428,9 @@ fn deadline(time_us: i64, monotonic: bool) -> Result<Deadline, CmdError> {
 /// # Errors
 ///
 /// Reports invalid subcommands, arity, times, units, sleep modes and event IDs.
-pub fn timer<V, S: Clone + PartialEq>(
-    events: &mut EventQueue<S>,
+pub fn timer<V, S: Clone + PartialEq, I: PartialEq>(
+    events: &mut EventQueue<S, I>,
+    interp: I,
     args: &[V],
     word: impl Fn(&V) -> String,
     wide_int: impl Fn(&V) -> Result<i64, CmdError>,
@@ -434,23 +456,31 @@ pub fn timer<V, S: Clone + PartialEq>(
         ("at" | "in", [time, unit, body]) => {
             let time = duration_us(wide_int(time)?, Some(&word(unit)), 1)?;
             let deadline = deadline(time, subcommand == "in")?;
-            Ok(TimerResult::Scheduled(
-                events.schedule(Some(deadline), script(body)),
-            ))
+            Ok(TimerResult::Scheduled(events.schedule(
+                interp,
+                Some(deadline),
+                script(body),
+            )))
         }
         ("at" | "in", _) => Err(wrong_args(&format!("timer {subcommand} time unit script"))),
         ("cancel", [id]) => {
             if let Some(id) = parse_after_id(&word(id)) {
-                events.cancel_id(id);
+                events.cancel_id(&interp, id);
             }
             Ok(TimerResult::Empty)
         }
         ("cancel", _) => Err(wrong_args("timer cancel id|script")),
-        ("idle", [body]) => Ok(TimerResult::Scheduled(events.schedule(None, script(body)))),
+        ("idle", [body]) => Ok(TimerResult::Scheduled(events.schedule(
+            interp,
+            None,
+            script(body),
+        ))),
         ("idle", _) => Err(wrong_args("timer idle script")),
         ("info", [] | [_]) => {
             let id = args.first().map(word);
-            events.info(id.as_deref(), true).map(TimerResult::Info)
+            events
+                .info(&interp, id.as_deref(), true)
+                .map(TimerResult::Info)
         }
         ("info", _) => Err(wrong_args("timer info ?id?")),
         ("sleep", [mode, time] | [mode, time, _]) => {

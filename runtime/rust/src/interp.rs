@@ -907,6 +907,22 @@ pub type NativeProcEntry = unsafe extern "C" fn(
 #[derive(Clone)]
 pub struct Interp(Rc<InterpState>);
 
+pub(crate) struct EventOwner(Weak<InterpState>);
+
+impl PartialEq for EventOwner {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.ptr_eq(&other.0)
+    }
+}
+
+impl EventOwner {
+    fn is_live(&self) -> bool {
+        self.0
+            .upgrade()
+            .is_some_and(|interp| !interp.pending_delete.get())
+    }
+}
+
 #[derive(Clone, Copy)]
 enum ScriptSource<'a> {
     Bytes(&'a [u8]),
@@ -1044,11 +1060,8 @@ pub struct InterpState {
     /// invocable via `interp invokehidden`. A safe interp hides the dangerous
     /// commands here.
     hidden: RefCell<std::collections::BTreeMap<Vec<u8>, CommandBinding>>,
-    /// While this interp runs as a child (`$parent eval`/`$child eval`), a `Weak`
-    /// handle to its parent — for cross-interp aliases that delegate to a parent
-    /// command. `Weak` (not `Rc`) so the parent→child ownership has no cycle;
-    /// upgraded for the call's duration. Set on entry to a child eval
-    /// ([`eval_in_child`]/[`with_child`]) and restored after.
+    /// The creating interpreter, used by cross-interpreter aliases and event
+    /// callbacks. A weak handle avoids a cycle with its child table.
     ///
     /// [`eval_in_child`]: Interp::eval_in_child
     /// [`with_child`]: Interp::with_child
@@ -1167,8 +1180,8 @@ pub struct InterpState {
     /// Queued background errors `(message, options)`, drained by `update` (Tcl
     /// defers them to the event loop rather than firing at the error site).
     bg_queue: RefCell<tcl_cmd_core::event::BackgroundErrors<(Vec<u8>, Vec<u8>)>>,
-    /// The event loop's pending timer + idle events (`after`/`vwait`/`update`).
-    events: RefCell<crate::cmd_event::EventQueue>,
+    /// Pending timer and idle callbacks for the interpreter tree.
+    events: Rc<RefCell<crate::cmd_event::EventQueue>>,
     /// Live coroutines (`coroutine`/`yield`), keyed by command name. Each holds
     /// the coroutine's saved execution context (swapped in/out on resume/yield)
     /// and the handoff channels to its worker thread (`cmd_coro`).
@@ -1477,6 +1490,16 @@ impl Interp {
     /// Restricted and synthetic embedders should prefer this constructor so
     /// no process-host values are ever installed, even transiently.
     pub fn with_host(host: Rc<dyn tcl_platform::Host>) -> Interp {
+        Self::with_host_and_events(
+            host,
+            Rc::new(RefCell::new(crate::cmd_event::EventQueue::new(0))),
+        )
+    }
+
+    fn with_host_and_events(
+        host: Rc<dyn tcl_platform::Host>,
+        events: Rc<RefCell<crate::cmd_event::EventQueue>>,
+    ) -> Interp {
         let result = obj::new_obj();
         let system_encoding = host.system_encoding();
         // SAFETY: `result` is freshly created; the interp takes the owning ref.
@@ -1541,7 +1564,7 @@ impl Interp {
             measure_overhead: Cell::new(0.0),
             bgerror: RefCell::new(Vec::new()),
             bg_queue: RefCell::default(),
-            events: RefCell::new(crate::cmd_event::EventQueue::new(0)),
+            events,
             coros: RefCell::new(std::collections::BTreeMap::new()),
             ensemble_rewrite: RefCell::new(None),
             #[cfg(have_tommath)]
@@ -6919,8 +6942,13 @@ impl Interp {
             .borrow_mut()
             .push((msg.to_vec(), options.to_vec()));
         if schedule {
-            self.events_mut().schedule_background_errors();
+            self.events_mut()
+                .schedule_background_errors(self.event_owner());
         }
+    }
+
+    pub(crate) fn event_owner(&self) -> EventOwner {
+        EventOwner(Rc::downgrade(&self.0))
     }
 
     /// Mutable access to the event loop's pending-event queue (`after`/`vwait`/
@@ -6928,6 +6956,41 @@ impl Interp {
     /// an event script.
     pub(crate) fn events_mut(&self) -> std::cell::RefMut<'_, crate::cmd_event::EventQueue> {
         self.events.borrow_mut()
+    }
+
+    /// The pump discards callbacks from deleted interpreters before selecting
+    /// an event or deciding how long to wait.
+    pub(crate) fn ready_event_queue(&self) -> std::cell::RefMut<'_, crate::cmd_event::EventQueue> {
+        let mut events = self.events_mut();
+        events.retain_interpreters(EventOwner::is_live);
+        events
+    }
+
+    pub(crate) fn run_event_for(&mut self, owner: EventOwner, f: impl FnOnce(&mut Self)) {
+        let Some(target) = owner.0.upgrade() else {
+            return;
+        };
+        if target.pending_delete.get() {
+            return;
+        }
+        if Rc::ptr_eq(&target, &self.0) {
+            f(self);
+            return;
+        }
+        let parent = target.parent.borrow().upgrade();
+        if let Some(parent) = parent {
+            let mut parent = Interp(parent);
+            let name = parent
+                .children
+                .borrow()
+                .iter()
+                .find_map(|(name, child)| Rc::ptr_eq(&child.0, &target).then(|| name.clone()));
+            if let Some(name) = name {
+                let _ = parent.with_child(&name, f);
+            }
+        } else {
+            f(&mut Interp(target));
+        }
     }
 
     /// Mutable access to the live-coroutine registry (`cmd_coro`). Callers must
@@ -7036,7 +7099,7 @@ impl Interp {
             let code = self.deliver_bg_error(&msg, &options);
             self.restore_trace_completion(saved);
             self.set_result_bytes(&result);
-            if code == Code::Break {
+            if code == Code::Break || self.pending_delete.get() {
                 self.bg_queue.borrow_mut().discard();
                 break;
             }
@@ -9582,7 +9645,8 @@ impl Interp {
             self.interp_counter.set(self.interp_counter.get() + 1);
             n.into_bytes()
         });
-        let mut child = Interp::with_host(self.host());
+        let mut child = Interp::with_host_and_events(self.host(), Rc::clone(&self.events));
+        *child.parent.borrow_mut() = Rc::downgrade(&self.0);
         // A child interpreter is another interpreter of the *same* Tcl build,
         // not a different release — C compiles one library in, so every child
         // reports and behaves as its parent's release. Inherited before the
