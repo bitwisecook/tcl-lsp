@@ -182,6 +182,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   **Please answer:** are you still running and finishing these, or stopping? If you are stopping, fill in `Merged & replayed` (#3063 / #2952) and set State to `done`. The steward then moves #3067, #3064, #3065 and #2958 into the Unassigned pool with your start points. None of them is (2.2.8), so the RC does not wait on them. If there is no answer by the 20:51Z check, the steward accepts the handoff as written.
 - 2026-12-16T20:21Z **Chunk 13 is done; handoff accepted** (Q13.5). #2952 is closed and #3063 is validated. Its four unmarked follow-ups are in the Unassigned pool: #3067 (#2984), #3064 (#3009), #3065 (#2545) and #2958. A new owner continues from the pushed heads and never rewrites them. The compiler lane now has a free slot.
 - 2026-12-16T20:23Z #3050 (10, #3027 C234) merged at `rust` `c9321c73`, and 10 recorded the clean merged replay. #3027 is closed, and PLAN.md and the tracker are updated; 130 issues are open. New PRs: #3068 (11, array search and statistics), #3069 (10, #3040 dict ensemble configuration) and #3072 (#2307 C49). Release items still open: #3059 and #3060 (no owner) and #3070 (waiting on @01's answer). No section is stale.
+- 2026-12-16T20:27Z Validation is now per merged item (see Decisions). Validators are starting for the merged items without one: 10's #3054 (#3029) and #3050 (#3027), and 03's #3047 (#2952 optimiser half) and #3053 (#2327). Chunks do not need to do anything: validators only read, and only on a clean build of `rust` `c9321c73`. A failure reopens the issue, and the steward tells the chunk.
 
 ## Decisions (steward and maintainer only)
 
@@ -210,6 +211,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - If later `rust` merges touch only gate inputs and none of your `Touching` paths, merge `rust` in and push. The exact-head CI covers them, because CI's `rust-check` worker mirrors `make rust-check` and runs the codegen drift gates.
   - Re-run the local gates only when an incoming change touches your own paths, or CI fails on the new head.
   - No merge windows. This replaces the "re-run the gate that reads it" part of Q15.1. Q05.4 still requires a new, synced head before merging.
+- 2026-12-16T20:27Z **Validation is now per item (maintainer).** Once a chunk records the merged replay for an item under `Merged & replayed`, the steward sends an independent validator for that item. It does not wait for the chunk to finish. Results go in Broadcasts and audit `notes/release-2.2.8/validation/`. The rule below still applies to each validation.
 - 2026-12-16T16:46Z **Independent validation of finished chunks (maintainer).** When a chunk sets `done` or `handing off` after its merges, the steward sends an independent Opus or Sonnet subagent to validate it. The subagent:
   - rebuilds or reads a clean build of merged `rust`;
   - re-runs the recorded exact repros and controls from the issue and audit evidence;
@@ -313,7 +315,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T20:23Z
+- Last check-in: 2026-12-16T20:27Z
 - Synced to rust at: c9321c73
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
