@@ -85,6 +85,13 @@ impl Cancellation {
         self.mode == Some(CancelMode::Unwind)
     }
 
+    /// Consume an ordinary cancellation while preserving an existing exception.
+    pub fn discard_once(&mut self) {
+        if self.mode == Some(CancelMode::Once) {
+            self.reset();
+        }
+    }
+
     /// Clear the flags at an idle interpreter boundary.
     pub fn reset(&mut self) {
         self.mode = None;

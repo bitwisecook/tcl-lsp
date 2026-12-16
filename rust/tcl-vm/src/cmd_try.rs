@@ -374,7 +374,7 @@ pub(crate) fn advance_try(vm: &mut Vm, state: TryState, c: Completion<Value>) ->
 fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Value>) -> TryOutcome {
     // `exit` is not catchable (C Tcl's `Tcl_Exit`): propagate the unwind
     // without running handlers or the `finally` clause.
-    if vm.exit_pending() || vm.cancellation_unwinding() {
+    if vm.exit_pending() {
         return TryOutcome::Deliver(body_comp);
     }
     let errorcode = if body_comp.code == Code::Error {

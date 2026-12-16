@@ -2411,8 +2411,11 @@ impl Vm {
         resvar: Option<&Value>,
         optvar: Option<&Value>,
     ) -> Completion<Value> {
-        if self.exit_pending() || self.cancellation_unwinding() {
+        if self.exit_pending() {
             return comp;
+        }
+        if self.cancellation_unwinding() {
+            return self.poll_cancellation().unwrap_or(comp);
         }
         let opts = self.completion_options_snapshot(&comp);
         let error_meta = (comp.code == Code::Error).then(|| {

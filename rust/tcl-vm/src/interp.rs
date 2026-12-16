@@ -2707,6 +2707,10 @@ impl Vm {
         self.pending.cancellation.unwinding()
     }
 
+    pub(crate) fn discard_one_shot_cancellation(&mut self) {
+        self.pending.cancellation.discard_once();
+    }
+
     pub(crate) fn finish_cancellation_unwind(&mut self) {
         if self.pending.evaluation_depth == 0 && self.cancellation_unwinding() {
             self.pending.cancellation.reset();

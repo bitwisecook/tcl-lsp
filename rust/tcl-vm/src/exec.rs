@@ -1972,6 +1972,9 @@ impl Vm {
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
     ) -> Option<Completion<Value>> {
+        if matches!(c.code, Code::Error | Code::Return) {
+            self.discard_one_shot_cancellation();
+        }
         self.log_failed_command(acts.last(), &c);
         let c = match self
             .absorb_catch_range(acts.last_mut().expect("activation stack is non-empty"), c)
@@ -2187,7 +2190,7 @@ impl Vm {
         f: &mut Frame,
         c: Completion<Value>,
     ) -> Result<(), Completion<Value>> {
-        if self.exit_pending() || self.cancellation_unwinding() {
+        if self.exit_pending() {
             return Err(c);
         }
         // Innermost range not already in its handler (an exception inside a
@@ -2195,6 +2198,9 @@ impl Vm {
         let Some(pos) = f.catch_ranges.iter().rposition(|r| !r.in_handler) else {
             return Err(c);
         };
+        if self.cancellation_unwinding() {
+            return Err(self.poll_cancellation().unwrap_or(c));
+        }
         if matches!(c.code, Code::Break | Code::Continue) {
             // The faulting instruction sits in an inline loop body iff
             // `loop_targets` has it; the catch range is *inner* to that loop

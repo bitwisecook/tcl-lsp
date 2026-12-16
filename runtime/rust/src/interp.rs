@@ -8765,6 +8765,9 @@ impl Interp {
         let code = if code == Code::Ok {
             self.poll_cancellation().unwrap_or(code)
         } else {
+            if matches!(code, Code::Error | Code::Return) {
+                self.cancellation.borrow_mut().discard_once();
+            }
             code
         };
         self.charge_result(code)
@@ -10453,7 +10456,7 @@ impl Interp {
         self.cancellation.borrow().unwinding()
     }
 
-    fn poll_cancellation(&mut self) -> Option<Code> {
+    pub(crate) fn poll_cancellation(&mut self) -> Option<Code> {
         let (message, code) = self
             .cancellation
             .borrow_mut()
