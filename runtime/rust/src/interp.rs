@@ -2670,19 +2670,17 @@ impl Interp {
         if let Some((fqn, _)) = self.raw_command_location_by_generation(generation) {
             self.fire_delete_traces_of_token(&fqn, Some(generation));
         }
-        let visible = self
-            .namespaces
+        self.namespaces
             .borrow_mut()
             .retire_alias_generation(generation);
-        if !visible {
-            let hidden = self.hidden.borrow().iter().find_map(|(name, binding)| {
+        let hidden =
+            self.hidden.borrow().iter().find_map(|(name, binding)| {
                 (binding.generation == generation).then(|| name.clone())
             });
-            if let Some(hidden) = hidden {
-                self.hidden.borrow_mut().remove(&hidden);
-            }
-            self.namespaces.borrow_mut().alias_tokens.retire(generation);
+        if let Some(hidden) = hidden {
+            self.hidden.borrow_mut().remove(&hidden);
         }
+        self.namespaces.borrow_mut().alias_tokens.retire(generation);
         self.remove_imports_for_deleted_origins([generation], &[]);
     }
 

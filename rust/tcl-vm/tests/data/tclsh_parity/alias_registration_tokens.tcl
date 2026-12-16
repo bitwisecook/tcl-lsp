@@ -20,3 +20,7 @@ trace add command ::aliasProbe::retired delete rehome_new
 set live [interp alias {} ::aliasProbe::active {} list latest]
 puts [list reentrant $live [interp alias {} $live]     [info commands ::aliasProbe::republished] [info commands ::aliasProbe::active]]
 catch {trace remove command ::aliasProbe::retired delete rehome_new}
+namespace eval ::aliasProbe {
+    set written [interp alias {} inner::alias {} list nested]
+    puts [list lexical $written [namespace exists ::aliasProbe::inner]         [namespace exists ::inner] [::aliasProbe::inner::alias ok]]
+}
