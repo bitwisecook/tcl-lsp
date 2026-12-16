@@ -2706,6 +2706,28 @@ mod undescribed_script_word_bindings_no_false_w210 {
         }
     }
 
+    #[test]
+    fn a_tcltest_list_loop_retains_early_exit_and_empty_controls() {
+        for (items, body, expected) in [
+            ("{}", "puts $unreachable; set last $it", "last"),
+            ("{1 2 3}", "break; set last $it", "last"),
+            ("{1 2 3}", "if {$it} {set last $it}", "last"),
+        ] {
+            let src = format!(
+                "package require tcltest
+::tcltest::test one {{a test}} -body {{
+\
+                 foreach it {items} {{{body}}}
+list $last
+}}
+"
+            );
+            let warnings = of_code(&src, D, "W210");
+            assert_eq!(warnings.len(), 1, "{src}: {warnings:?}");
+            assert!(warnings[0].0.contains(expected), "{src}: {warnings:?}");
+        }
+    }
+
     /// The control: a name the word never binds is still a read of this
     /// frame, because an unknown command may `uplevel` the script.
     #[test]
