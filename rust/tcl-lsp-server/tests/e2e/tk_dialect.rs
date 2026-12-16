@@ -406,9 +406,20 @@ fn assert_widget_word(lsp: &mut Lsp, uri: &str, source: &str, word: &str, availa
     let line = u32::try_from(line).unwrap();
     let column = u32::try_from(column).unwrap();
     let hover = hover_text(&lsp.hover(uri, line, column));
+    let is_option = word.starts_with('-');
+    let documents_word = if is_option {
+        hover.contains(&format!("`{word}`"))
+    } else {
+        hover.contains("**method**") && hover.contains(&format!(" {word}`"))
+    };
     assert_eq!(
-        hover.contains(word),
-        available,
+        documents_word,
+        available || is_option,
+        "{word} in {source:?}, hover: {hover:?}",
+    );
+    assert_eq!(
+        hover.contains("Not available in the active dialect"),
+        is_option && !available,
         "{word} in {source:?}, hover: {hover:?}",
     );
     let labels = completion_labels(&lsp.completion(uri, line, column));
