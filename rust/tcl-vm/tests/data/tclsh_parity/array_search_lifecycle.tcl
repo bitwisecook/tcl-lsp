@@ -191,3 +191,12 @@ set unsetAlias 2
 set search [array startsearch unsetArray]
 unset unsetArray(x)
 report {array anymore unsetArray $search}
+
+proc compiledUnsetAlias {} {
+    array set localArray {live value}
+    upvar 0 localArray(live) ref
+    set search [array startsearch localArray]
+    unset ref
+    report {array anymore localArray $search}
+}
+compiledUnsetAlias

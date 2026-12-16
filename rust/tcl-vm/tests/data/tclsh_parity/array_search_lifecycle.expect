@@ -79,6 +79,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 0 0
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-2-unsetArray"} NONE
+0 0
 ==== 8.4 stdin ====
 array 1 {first second}
 start 0 1
@@ -160,6 +161,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 0 0
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-2-unsetArray"} NONE
+0 0
 ==== 8.5 file ====
 array 1 {first second}
 start 0 1
@@ -241,6 +243,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 0 0
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
 ==== 8.5 stdin ====
 array 1 {first second}
 start 0 1
@@ -322,6 +325,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 0 0
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
 ==== 8.6 file ====
 array 1 {first second}
 start 0 1
@@ -404,6 +408,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 0 0
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
 ==== 8.6 stdin ====
 array 1 {first second}
 start 0 1
@@ -486,6 +491,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 0 0
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-2-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-2-unsetArray}
+0 0
 ==== 9.0 file ====
 array 1 {first second}
 start 0 1
@@ -568,6 +574,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
 ==== 9.0 stdin ====
 array 1 {first second}
 start 0 1
@@ -650,6 +657,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
 ==== 9.1 file ====
 array 1 {first second}
 start 0 1
@@ -732,6 +740,7 @@ afterAliasTrace {0 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
 ==== 9.1 stdin ====
 array 1 {first second}
 start 0 1
@@ -814,3 +823,4 @@ afterAliasTrace {0 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
 unsetAliasEntry {1 entries in table, 4 buckets}
 1 {couldn't find search "s-1-unsetArray"} {TCL LOOKUP ARRAYSEARCH s-1-unsetArray}
+1 {couldn't find search "s-1-localArray"} {TCL LOOKUP ARRAYSEARCH s-1-localArray}
