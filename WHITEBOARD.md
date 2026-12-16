@@ -382,12 +382,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
+- Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
+- State: active
+- Last check-in: 2026-12-16T12:52Z
+- Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
+- Claimed: C86 / #2593 (starting, issue-report path redaction)
+- Branches & PRs: `codex/2.2.8-15-2593` (planned)
 - Touching:
 - Merged & replayed:
 - Questions:
