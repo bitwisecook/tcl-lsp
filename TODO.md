@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**412 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 330 findings.
+**412 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 332 findings.
 
 0 issues have no individual review yet. 101 issues assigned here were open at the latest GitHub check.
 
@@ -370,6 +370,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C266 Tcl 8.4 `array` bad-option wording; standalone errorCode NONE. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). `array bogus a` on 8.4: C `bad option "bogus": must be …`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
 - [reproduced] C267 TclVM on 9.x omits `default` from the `array` subcommand list. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). The error message for `array bogus a`. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
 - [reproduced] C268 Unset trace name1 via `eval {unset d(x)}` on 9.x is `d(x)`; C passes `d`. [Issue #3077](https://github.com/bitwisecook/tcl-lsp/issues/3077). The compiled form matches. Possibly the #3013 family. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)
+- [reproduced] C269 A `switch` fall-through `-` arm hides the `default` arm's read, so O109/O126 delete a live store. [Issue #3080](https://github.com/bitwisecook/tcl-lsp/issues/3080). `proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}; p w`: tclsh `0 d`, optimised `d` (Tcl 8.4–9.1, full/aggressive/default). Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)
+- [reproduced] C270 Tcl 8.4: O126 deletes a store read by an `incr` in a `switch` arm without `--`. [Issue #3080](https://github.com/bitwisecook/tcl-lsp/issues/3080). `proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}; puts [p b]`: tclsh8.4 `3`, optimised `can't read "r"`. 8.5+ hide it through O125. Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)
 
 ## Added since the initial inventory (146)
 

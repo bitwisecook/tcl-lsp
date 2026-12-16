@@ -1,0 +1,40 @@
+total=555 mismatches=21
+MISMATCH f06-switch.tcl 8.4 full ['O126'] '1\n7\ndflt\nab\nab\n' -> '1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f06-switch.tcl 8.4 aggressive ['O126'] '1\n7\ndflt\nab\nab\n' -> '1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f06-switch.tcl 8.4 default ['O126'] '1\n7\ndflt\nab\nab\n' -> '1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f11-nested.tcl 8.4 full ['O126'] 'none\nA2\nA1\n3\n3\n' -> 'none\nA2\nA1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f11-nested.tcl 8.4 aggressive ['O126'] 'none\nA2\nA1\n3\n3\n' -> 'none\nA2\nA1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f11-nested.tcl 8.4 default ['O126'] 'none\nA2\nA1\n3\n3\n' -> 'none\nA2\nA1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f20-switch-nested-if-in-if.tcl 8.4 full ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f20-switch-nested-if-in-if.tcl 8.4 aggressive ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f20-switch-nested-if-in-if.tcl 8.4 default ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n' can't read "r": no such variable
+    (reading value of variable to increment)
+    invoked from withi
+MISMATCH f20-switch-nested-if-in-if.tcl 8.5 full ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 8.5 aggressive ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 8.5 default ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 8.6 full ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 8.6 aggressive ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 8.6 default ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 9.0 full ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 9.0 aggressive ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 9.0 default ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 9.1 full ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 9.1 aggressive ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 
+MISMATCH f20-switch-nested-if-in-if.tcl 9.1 default ['O126'] 'X1\n100\nYZ\nYZ\n0 d\nC\nE\n' -> 'X1\n100\nYZ\nYZ\nd\nC\nE\n' 

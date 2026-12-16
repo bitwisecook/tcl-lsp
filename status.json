@@ -2294,5 +2294,10 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent chunk 11 validation; all predate #3068. C265–C268. Unmarked. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  "3080": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent #3072 validation; predates #3072. Miscompile. C269, C270. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
   }
 }

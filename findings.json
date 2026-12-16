@@ -2310,5 +2310,19 @@
     "status": "reproduced",
     "title": "Unset trace name1 via `eval {unset d(x)}` on 9.x is `d(x)`; C passes `d`",
     "evidence": "The compiled form matches. Possibly the #3013 family. Predates #3068. Found by the steward's independent chunk 11 validation on clean `rust` `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+  },
+  {
+    "key": "C269",
+    "github_issue": 3080,
+    "status": "reproduced",
+    "title": "A `switch` fall-through `-` arm hides the `default` arm's read, so O109/O126 delete a live store",
+    "evidence": "`proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}; p w`: tclsh `0 d`, optimised `d` (Tcl 8.4–9.1, full/aggressive/default). Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
+  },
+  {
+    "key": "C270",
+    "github_issue": 3080,
+    "status": "reproduced",
+    "title": "Tcl 8.4: O126 deletes a store read by an `incr` in a `switch` arm without `--`",
+    "evidence": "`proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}; puts [p b]`: tclsh8.4 `3`, optimised `can't read \"r\"`. 8.5+ hide it through O125. Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
   }
 ]

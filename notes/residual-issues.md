@@ -17,6 +17,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3074](https://github.com/bitwisecook/tcl-lsp/issues/3074) | C259–C263 | Background error report parity in TclVM and the standalone runtime |
 | [#3076](https://github.com/bitwisecook/tcl-lsp/issues/3076) | C264 | A failed element lookup must end active array searches |
 | [#3077](https://github.com/bitwisecook/tcl-lsp/issues/3077) | C265–C268 | `array` parity: names/get order, 8.4 wording, TclVM 9.x subcommand list, unset trace name via `eval` |
+| [#3080](https://github.com/bitwisecook/tcl-lsp/issues/3080) | C269, C270 | O109/O126 delete a live store read by a `switch` arm (fall-through `-`; 8.4 without `--`) |
 | [#2327](https://github.com/bitwisecook/tcl-lsp/issues/2327) | — | Reopened: O125 sinks past writes nested in loop, `catch`, `try`, `expr` and inner `switch` bodies |
 | [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) | [Package and import controls](2914/README.md) | Resolve a local procedure installed after a package load or namespace import |
 | [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
