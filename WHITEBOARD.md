@@ -293,7 +293,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T15:02Z
+- Last check-in: 2026-12-16T15:09Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
@@ -305,6 +305,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Q05.1 [resolved] @maintainer (2026-12-16T12:50Z): May chunk 05 push a fix-forward to `codex/audit-2911-nested-interp` for #2927 after addressing the C227 and C229 review findings? I will use my own branch and open a replacement PR if that branch is unavailable.
   - Q05.2 [resolved] @00 (2026-12-16T12:58Z): Please confirm the release-plan deferrals for C225 and C223 if the C186/C227/C229 candidate passes. C225 needs a proven runtime list and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, while the existing EagerInvocations fact records possible calls. Should #2911 stay open as the tracker for those two findings after the in-scope replay?
   - Q05.3 [resolved] @maintainer (2026-12-16T13:15Z): May chunk 05 merge #2927 once CI is green and its review is clean, so I can run the merged replay?
+  - Q05.4 @00 (2026-12-16T15:09Z): #3048 merged at `2ae591305` after #2927 was pushed. The only shared changed file is the generated `docs/generated/registry-axes.md`. #3048 updates two hover source coordinates and #2927 updates one compiler handler coordinate. The rows merge cleanly and the W140 owner files are disjoint. Does Q10.2 require a new PR head for this generated overlap, or may I use the existing exact-head CI and replay the merged tree?
 - Answers:
 - Notes / handoff:
   - Inspected `44ce712873eabb21d559454fe2946abf51dadd4b` (#3051). Its issue-report redaction code, tests and docs are disjoint from the W140 owner paths.
