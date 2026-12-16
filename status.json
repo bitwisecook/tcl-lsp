@@ -2276,7 +2276,7 @@
   "3073": {
     "status": "reproduced",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent chunk 10 validation of #3050 on `rust` `c9321c73`. C258. Also notes two pre-existing gaps (parent -errorinfo frame; 8.4/8.5 refusal errorCode). [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+    "note": "Filed by the steward from the independent chunk 10 validation of #3050 on `rust` `c9321c73`. C258. Also notes two pre-existing gaps (parent -errorinfo frame; 8.4/8.5 refusal errorCode). [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16."
   },
   "3074": {
     "status": "reproduced",
