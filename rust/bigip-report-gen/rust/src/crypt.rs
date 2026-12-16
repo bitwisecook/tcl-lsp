@@ -33,7 +33,7 @@
 //! |---|---|---|
 //! | `$6$` | SHA-512-crypt | [`sha_crypt`] (`RustCrypto`) |
 //! | `$5$` | SHA-256-crypt | [`sha_crypt`] (`RustCrypto`) |
-//! | `$1$` | MD5-crypt (FreeBSD/glibc) | [`pwhash`] |
+//! | `$1$` | MD5-crypt (FreeBSD/glibc) | [`md5crypt`] |
 //!
 //! `$6$`/`$5$` are what a current BIG-IP (TMOS 11+, glibc `libcrypt`) stores
 //! for `auth user … encrypted-password` and for `/etc/shadow` entries in a
@@ -61,6 +61,7 @@
 
 use sha_crypt::password_hash;
 use sha_crypt::{PasswordVerifier, ShaCrypt};
+use subtle::ConstantTimeEq;
 
 /// The outcome of comparing a stored password-hash string against a known
 /// candidate password.
@@ -96,7 +97,7 @@ pub fn verify(stored: &str, candidate: &str) -> Verdict {
     }
 
     if let Some(rest) = stored.strip_prefix("$1$") {
-        return match md5_crypt_verify(stored, rest, candidate) {
+        return match md5_crypt_verify(rest, candidate) {
             Some(true) => Verdict::Match,
             Some(false) => Verdict::NoMatch,
             None => Verdict::Unsupported,
@@ -118,20 +119,21 @@ pub fn verify(stored: &str, candidate: &str) -> Verdict {
     Verdict::Unsupported
 }
 
-/// Validate the legacy wire format before asking `pwhash` to compare it.
-fn md5_crypt_verify(stored: &str, rest: &str, candidate: &str) -> Option<bool> {
+/// Verify a legacy MD5-crypt checksum using the first eight bytes of the salt.
+fn md5_crypt_verify(rest: &str, candidate: &str) -> Option<bool> {
     let (salt, checksum) = rest.split_once('$')?;
     let valid_character =
         |character: u8| character.is_ascii_alphanumeric() || matches!(character, b'.' | b'/');
-    if salt.len() > pwhash::md5_crypt::MAX_SALT_LEN
-        || !salt.bytes().all(valid_character)
-        || checksum.len() != 22
+    if checksum.len() != 22
         || !checksum.bytes().all(valid_character)
         || !matches!(checksum.as_bytes().last(), Some(b'.' | b'/' | b'0' | b'1'))
     {
         return None;
     }
-    Some(pwhash::md5_crypt::verify(candidate, stored))
+    let salt = &salt.as_bytes()[..salt.len().min(8)];
+    let computed = md5crypt::md5crypt(candidate.as_bytes(), salt);
+    let computed_checksum = computed.rsplit(|&byte| byte == b'$').next()?;
+    Some(computed_checksum.ct_eq(checksum.as_bytes()).into())
 }
 
 #[cfg(test)]
@@ -154,9 +156,23 @@ mod tests {
     }
 
     #[test]
-    fn malformed_md5_crypt_salt_and_checksum_are_unsupported() {
+    fn md5_crypt_accepts_the_original_salt_bytes() {
+        // Reference checksums from `openssl passwd -1`, including punctuation
+        // and a multibyte character cut by the eight-byte limit.
         for hash in [
-            "$1$abcdefgé$9aR4aM1iehMtluq/alSdu0",
+            "$1$f5-test!$OgMKKUl.sNQwbddHKwFGu0",
+            "$1$abcdefgé$tKcfeeyJzes8XKTcX66M/0",
+            "$1$abcdefgh-ignored$9aR4aM1iehMtluq/alSdu0",
+        ] {
+            assert_eq!(verify(hash, "default"), Verdict::Match);
+            assert_eq!(verify(hash, "other"), Verdict::NoMatch);
+        }
+    }
+
+    #[test]
+    fn malformed_md5_crypt_checksum_is_unsupported() {
+        for hash in [
+            "$1$abcdefgh",
             "$1$abcdefgh$short",
             "$1$abcdefgh$9aR4aM1iehMtluq/alSduA",
         ] {
