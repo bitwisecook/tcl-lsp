@@ -268,6 +268,13 @@ fn replay_keeps_the_identity_of_an_outside_autoload_target() {
         !Path::new(index).is_absolute(),
         "absolute autoload index: {index}"
     );
+    assert!(index.starts_with("[external]/"), "{index}");
+    assert!(
+        bundle["loadTree"]["nodes"][0]["text"]
+            .as_str()
+            .expect("recorded source")
+            .contains(outside.to_str().expect("UTF-8 fixture path"))
+    );
     scratch.assert_replays();
     assert_eq!(external["target"], "external.tcl");
     assert_eq!(external["targetBase"], "tclIndex");
