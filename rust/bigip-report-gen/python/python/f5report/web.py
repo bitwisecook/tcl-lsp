@@ -444,6 +444,7 @@ def serve(
             )
             httpd.serve_forever()
         except KeyboardInterrupt:
+            # The server context manager closes the socket on Ctrl-C.
             pass
         finally:
             if previous is not None:
