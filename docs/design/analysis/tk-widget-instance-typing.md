@@ -189,7 +189,9 @@ and method rows using the Tk release.
    `resolves_when_widget_created_after_the_proc_that_uses_it_is_defined`.
    Reuses the W001/E002/E003 codes (an unknown-subcommand / arity problem,
    not a new diagnostic class) and `validity::arity_verdict` for identical
-   wording to every other arity check. `configure` / `cget` are treated as
+   wording to every other arity check. The owning package's resolved
+   lifecycle filters the constructor's method rows before arity is checked.
+   `configure` / `cget` are treated as
    universally valid and never arity-checked (see Deliberate abstentions)
    since no widget spec declares them.
 8. **`instance_classes` collision-safety, at the registry-driven binding

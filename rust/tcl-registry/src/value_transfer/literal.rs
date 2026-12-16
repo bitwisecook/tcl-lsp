@@ -48,6 +48,8 @@ pub struct LiteralInputs<'a> {
     structures: Vec<(OperandId, WordStructure)>,
     /// The operands the caller does not prove a value for.
     unproven: Vec<OperandId>,
+    /// A list value that the source reader already split.
+    list_elements: Option<(OperandId, &'a [&'a str])>,
 }
 
 impl<'a> LiteralInputs<'a> {
@@ -85,7 +87,15 @@ impl<'a> LiteralInputs<'a> {
             existences: Vec::new(),
             structures: Vec::new(),
             unproven: Vec::new(),
+            list_elements: None,
         }
+    }
+
+    /// Reuse the target-decoded elements of an exact list operand.
+    #[must_use]
+    pub fn with_list_elements(mut self, id: OperandId, elements: &'a [&'a str]) -> Self {
+        self.list_elements = Some((id, elements));
+        self
     }
 
     /// Operand `id` as a brace-quoted word: its structure is its text as one
@@ -175,6 +185,12 @@ impl<'a> LiteralInputs<'a> {
 impl AnalysisInputs for LiteralInputs<'_> {
     fn invocation(&self) -> &ResolvedInvocationView<'_> {
         &self.view
+    }
+
+    fn exact_list_elements(&self, id: OperandId) -> Option<&[&str]> {
+        self.list_elements
+            .filter(|(operand, _)| *operand == id && !self.unproven.contains(&id))
+            .map(|(_, elements)| elements)
     }
 
     fn operand(&self, id: OperandId, domain: FactDomain) -> FactView {
