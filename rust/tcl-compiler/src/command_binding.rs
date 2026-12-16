@@ -6294,11 +6294,13 @@ mod tests {
                 ModuleCommandBindings::analyse_with_alias_trace(&cu.ir_module, &reg);
             assert!(!alias_trace, "{src}");
         }
-        let original = lower("list [trace info variable x]", &reg);
-        let registration = lower("list [trace add variable x write callback]", &reg);
-        let (plain, plain_trace) = ModuleCommandBindings::analyse_with_alias_trace(&original, &reg);
+        let original = CompilationUnit::build_for("list [trace info variable x]", &reg, false);
+        let registration =
+            CompilationUnit::build_for("list [trace add variable x write callback]", &reg, false);
+        let (plain, plain_trace) =
+            ModuleCommandBindings::analyse_with_alias_trace(&original.ir_module, &reg);
         let (traced, observed_trace) =
-            ModuleCommandBindings::analyse_with_alias_trace(&registration, &reg);
+            ModuleCommandBindings::analyse_with_alias_trace(&registration.ir_module, &reg);
         assert!(!plain_trace);
         assert!(observed_trace);
         assert_eq!(plain, traced);
