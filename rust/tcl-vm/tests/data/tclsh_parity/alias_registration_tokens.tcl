@@ -11,3 +11,12 @@ set retired [catch {rename ::aliasProbe::moved {}}]
 puts [list after_retire $retired [interp alias {} $token] current [interp alias {} $reused]]
 proc ::aliasProbe::such {} {return replacement}
 puts [list after_replace [interp alias {} $reused]]
+proc rehome_new {old new op} {
+    rename ::aliasProbe::active ::aliasProbe::republished
+}
+set prior [interp alias {} ::aliasProbe::active {} list original]
+rename ::aliasProbe::active ::aliasProbe::retired
+trace add command ::aliasProbe::retired delete rehome_new
+set live [interp alias {} ::aliasProbe::active {} list latest]
+puts [list reentrant $live [interp alias {} $live]     [info commands ::aliasProbe::republished] [info commands ::aliasProbe::active]]
+catch {trace remove command ::aliasProbe::retired delete rehome_new}
