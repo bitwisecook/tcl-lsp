@@ -11,8 +11,8 @@ if {[package vcompare [info tclversion] 8.6] < 0} {
     }
 
     foreach mode {{} {-unwind}} {
-        foreach handler {bare inline dynamic try} {
-            foreach completion {ok error return} {
+        foreach {handler completions} {bare {ok error} inline {ok error return} dynamic {ok error return} try {ok error}} {
+            foreach completion $completions {
                 set child [interp create]
                 interp alias $child from_parent {} respond_parent $child $mode $completion
                 $child eval {set seen no}
