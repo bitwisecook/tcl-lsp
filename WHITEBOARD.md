@@ -279,12 +279,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
 - State: active
-- Last check-in: 2026-12-16T14:20Z
+- Last check-in: 2026-12-16T14:27Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #2911 / C186, C227, C229. C225 and C223 require the proofs in the release plan.
 - Branches & PRs:
-  - #2927 on `codex/audit-2911-nested-interp` fast-forwarded to `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Required CI pending and exact-head review requested. The original C227 and C229 threads are open pending evidence and re-review.
-  - `codex/2.2.8-05-2911` at `10960550d` includes `e0ab8f2b7`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests, 245 product comparisons and 450 Tcl rewrite comparisons. Exact-head fresh product replay and full touched suites are running.
+  - #2927 on `codex/audit-2911-nested-interp` at `10960550d7754ba094352b669be9233248800a65`. Both local gates passed, including 30 smoke tests. Exact-head review is clean and both original threads are resolved. Performance and `cargo-deny` passed. Remaining [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/49818082772) are pending. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7774013339)
+  - `codex/2.2.8-05-2911` at `10960550d` includes `e0ab8f2b7`. Fresh products at this head pass all 245 CLI and settled LSP pairs, including the 115 exact and target-order pairs. Audit receipt `5bea9c58c`. Earlier candidate passed all 19 focused compiler tests, both focused LSP tests and 450 Tcl rewrite comparisons. Full touched suites running.
 - Touching: `tcl-compiler` W140 child-interpreter existence analysis and its `tcl-registry` interp roles. C227 adds ordered read events to the existing positioned array-index scan in `rust/tcl-lexer/src/ranges.rs` and consumes them in W140. Product regression in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs`.
 - Merged & replayed:
 - Questions:
