@@ -189,22 +189,33 @@ pub fn descend_command(
     arg_tokens: &[Token],
     config: LexerConfig,
 ) -> Vec<CommandBody> {
-    let mut bodies = Vec::new();
-    for index in registry.arg_indices_for_role(cmd_name, args, ArgRole::Body) {
-        let (Some(&token), Some(&text)) = (arg_tokens.get(index), args.get(index)) else {
-            continue;
-        };
-        if token.kind != TokenType::Str || text.trim().is_empty() {
-            continue;
-        }
-        bodies.push(CommandBody {
+    written_body_arguments(registry, cmd_name, args, arg_tokens)
+        .into_iter()
+        .map(|(index, text, token)| CommandBody {
             index,
             text: text.to_string(),
             token,
             descended: descend_token(sm, token, config),
-        });
-    }
-    bodies
+        })
+        .collect()
+}
+
+pub(crate) fn written_body_arguments<'a>(
+    registry: &CommandRegistry,
+    cmd_name: &str,
+    args: &[&'a str],
+    arg_tokens: &[Token],
+) -> Vec<(usize, &'a str, Token)> {
+    registry
+        .arg_indices_for_role(cmd_name, args, ArgRole::Body)
+        .into_iter()
+        .filter_map(|index| {
+            let token = *arg_tokens.get(index)?;
+            let text = *args.get(index)?;
+            (token.kind == TokenType::Str && !text.trim().is_empty())
+                .then_some((index, text, token))
+        })
+        .collect()
 }
 
 #[cfg(test)]
