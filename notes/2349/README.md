@@ -14,3 +14,11 @@ Owner: group 2 agent.
 - Regressions: tcl-vm parity vector regex_store_errors (runtime.skip: runtime sets no 8.6+ codes),
   runtime/rust/tests/regex_store_release.rs (messages, all five releases). red.log / runtime-red.log
   fail before, green.log / runtime-green.log pass after.
+
+## 2026-12-16 chunk 10 replay
+
+The archived local commit could not be found in the repository. The shared regression `e4dd987f5` reproduced the standalone's generic match-store error and the VM's missing legacy wrapper. The control checks whole matches, capture variables, indexed matches, scalar-as-array lookup, failed write traces, `regsub`, and successful and nonmatching calls.
+
+Both complete Tcl shell parity harnesses passed against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 at `3357a5433`. Tcl 8.4 and 8.5 return `couldn't set variable "m"` with `NONE` on a failed scalar write to array `m`. Tcl 8.6 through 9.1 return `can't set "m": variable is array` with `TCL WRITE VARNAME`. The modern scalar-element failure uses `TCL LOOKUP VARNAME s`. The standalone now uses the same variable-store diagnostic as its ordinary variable-writing commands, including the confinement result.
+
+The fixture and pinned file and stdin records are `rust/tcl-vm/tests/data/tclsh_parity/regexp_store_errors.{tcl,expect}` on `codex/2.2.8-10-2349`. Local release gates and merged replay are pending.
