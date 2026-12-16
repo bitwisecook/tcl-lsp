@@ -1,0 +1,3 @@
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+ok: every xtask gate is reachable from xtask-check
+30 smoke tests passed, 0 failed, 0 ignored
