@@ -30,7 +30,7 @@
 
 use crate::dict;
 use crate::frame::VarError;
-use crate::interp::{Code, Interp, obj_bytes};
+use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
 use crate::parse;
 
@@ -1467,8 +1467,8 @@ mod tests {
         assert_eq!(ok(b"dict filter {a 1 b 2 aa 3} key a*"), b"a 1 aa 3");
         assert_eq!(ok(b"dict filter {a 1 b 2 aa 3} value 2"), b"b 2");
         assert_eq!(ok(b"dict filter {a 1 b 2} key"), b""); // no patterns → empty
-        // The filterType is validated *before* the dict is parsed (was a bug:
-        // a bad dict + bogus type reported the dict error first).
+                                                           // The filterType is validated *before* the dict is parsed (was a bug:
+                                                           // a bad dict + bogus type reported the dict error first).
         let (c, b) = run(b"dict filter {a b c} bogus");
         assert_eq!(c, Code::Error);
         assert_eq!(
