@@ -1,0 +1,86 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+legacy
+==== 8.5 stdin ====
+legacy
+==== 8.6 file ====
+proc-literal 1 original NONE {0 0 0}
+proc-script-var 1 original NONE {0 0 0}
+proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
+proc-ordinary 1 original NONE {0 0 0}
+proc-ordinary-word 0 1 {} {1 1 0}
+proc-ordinary-invoke 0 1 {} {1 1 0}
+proc-ordinary-nested 0 1 {} {1 1 0}
+proc-try 1 original NONE {0 0 0}
+==== 8.6 stdin ====
+proc-literal 1 original NONE {0 0 0}
+proc-script-var 1 original NONE {0 0 0}
+proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
+proc-ordinary 1 original NONE {0 0 0}
+proc-ordinary-word 0 1 {} {1 1 0}
+proc-ordinary-invoke 0 1 {} {1 1 0}
+proc-ordinary-nested 0 1 {} {1 1 0}
+proc-try 1 original NONE {0 0 0}
+==== 9.0 file ====
+proc-literal 1 original NONE {0 0 0}
+proc-script-var 1 original NONE {0 0 0}
+proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
+proc-ordinary 1 original NONE {0 0 0}
+proc-ordinary-word 0 1 {} {1 1 0}
+proc-ordinary-invoke 0 1 {} {1 1 0}
+proc-ordinary-nested 0 1 {} {1 1 0}
+proc-try 1 original NONE {0 0 0}
+==== 9.0 stdin ====
+proc-literal 1 original NONE {0 0 0}
+proc-script-var 1 original NONE {0 0 0}
+proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
+proc-ordinary 1 original NONE {0 0 0}
+proc-ordinary-word 0 1 {} {1 1 0}
+proc-ordinary-invoke 0 1 {} {1 1 0}
+proc-ordinary-nested 0 1 {} {1 1 0}
+proc-try 1 original NONE {0 0 0}
+==== 9.1 file ====
+proc-literal 1 original NONE {0 0 0}
+proc-script-var 1 original NONE {0 0 0}
+proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
+proc-ordinary 1 original NONE {0 0 0}
+proc-ordinary-word 0 1 {} {1 1 0}
+proc-ordinary-invoke 0 1 {} {1 1 0}
+proc-ordinary-nested 0 1 {} {1 1 0}
+proc-try 1 original NONE {0 0 0}
+==== 9.1 stdin ====
+proc-literal 1 original NONE {0 0 0}
+proc-script-var 1 original NONE {0 0 0}
+proc-command-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-name-var 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-traced 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+direct 1 canceled {TCL CANCEL IUNWIND canceled} {1 1 0}
+proc-self 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}} {0 0 0}
+proc-ordinary 1 original NONE {0 0 0}
+proc-ordinary-word 0 1 {} {1 1 0}
+proc-ordinary-invoke 0 1 {} {1 1 0}
+proc-ordinary-nested 0 1 {} {1 1 0}
+proc-try 1 original NONE {0 0 0}
