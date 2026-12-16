@@ -61,12 +61,16 @@ on:
       # BIG-IP report generator + demo sources (query engine, model, renderer).
       - "rust/bigip-report-gen/python/**"
       - "rust/bigip-report-gen/rust/**"
+      - "rust/bigip-report-gen/assets/**"
       - "rust/bigip-report-gen/frontend/**"
       - "rust/bigip-query-wasm/**"
       - "rust/bigip-report-gen/wasm/**"
       - "rust/tcl-bigip-query/**"
       - "rust/tcl-bigip/**"
       - "rust/tcl-bigip-io/**"
+      - "rust/bigip-conf-tree-rs.rev"
+      - "rust/bigip-control-rs.rev"
+      - "scripts/dev/sync-bigip-control-rs.sh"
       # Compiler-explorer sources: the WASM shell + the compiler/analysis core
       # it embeds, so highlighting/analysis fixes redeploy the live explorer.
       - "rust/tcl-explorer-wasm/**"
@@ -112,10 +116,14 @@ jobs:
           fetch-depth: 0
 
       # Stamp the version from a PRISTINE tree, before anything below regenerates
-      # tracked files (build-wasm.sh rewrites assets/, the front-end build rewrites
-      # dist/). `tcl-version` prefers TCL_LSP_VERSION over `git describe`, so it
+      # tracked files such as the report front-end dist/. `tcl-version` prefers
+      # TCL_LSP_VERSION over `git describe`, so it
       # cannot later mistake CI's own build output for a developer's edits and mark
       # a published build `.dirty`.
+      - name: Fetch tagged BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Stamp the release version
         shell: bash
         run: echo "TCL_LSP_VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"
@@ -149,7 +157,7 @@ jobs:
         run: rustup target add wasm32-unknown-unknown
 
       - name: Install wasm-pack + wasm-bindgen-cli
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           # wasm-bindgen-cli must match the wasm-bindgen crate version pinned in
           # rust/bigip-report-gen/wasm/Cargo.toml.

@@ -1367,6 +1367,10 @@ fn subcommand_identity(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) 
     d.insert("hover".into(), hover(sub.hover));
     d.insert("arg_roles".into(), role_map(sub.arg_roles));
     d.insert(
+        "creates_instance_at".into(),
+        opt_index(sub.creates_instance_at),
+    );
+    d.insert(
         "arg_presentation".into(),
         presentation_map(sub.arg_presentation),
     );

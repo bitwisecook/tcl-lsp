@@ -8407,6 +8407,7 @@ fn apply_subcommand_stmt(
         "cfg_rewrite_name" => sub.cfg_rewrite_name = Some(leak_str(&value)),
         "min_abbrev" => sub.min_abbrev = value.parse().ok(),
         "max_leading_option_words" => sub.max_leading_option_words = value.parse().ok(),
+        "creates_instance_at" => sub.creates_instance_at = value.parse().ok(),
         "defines_command_at" => sub.defines_command_at = value.parse().ok(),
         "body_arg_implicit_args" => sub.body_arg_implicit_args = value.parse().unwrap_or(0),
         "credential_arg" => sub.credential_arg = value.parse().ok(),

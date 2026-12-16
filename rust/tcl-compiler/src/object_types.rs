@@ -1317,10 +1317,11 @@ fn may_be_constructor_word(word: &str, registry: &CommandRegistry) -> bool {
     if head.is_empty() || head.starts_with(['{', '"', '$', '[', '\\']) {
         return true;
     }
-    registry.object_class(head).is_some()
-        || registry
-            .get(head)
-            .is_some_and(|s| s.creates_instance_at.is_some())
+    registry.get(head).is_some_and(|spec| {
+        spec.creates_instance_at.is_some()
+            || (spec.object_class.is_some()
+                && (spec.definition_body.is_some() || !spec.manufacturer_methods.is_empty()))
+    })
 }
 
 /// Whether `name` is a plain object-command name a naming factory binds — a

@@ -3208,6 +3208,29 @@ impl CommandRegistry {
         self.get(class_name).and_then(|s| s.object_class)
     }
 
+    /// Class and name argument of an instance created by a subcommand. The
+    /// count and returned index are both relative to the subcommand word.
+    #[must_use]
+    pub fn subcommand_instance_factory(
+        &self,
+        spec: &CommandSpec,
+        word: &str,
+        argument_count: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<(&'static crate::spec::ObjectClassSpec, usize)> {
+        let class = spec.object_class?;
+        let release = self.package_floor_for_spec(spec);
+        let canonical = spec
+            .resolve_subcommand_word(word, dialect, release, None)
+            .unique()?;
+        let sub = spec.subcommand(canonical)?;
+        let at = usize::from(sub.creates_instance_at?);
+        let count = u16::try_from(argument_count).ok()?;
+        let arity = crate::arity::ArityWindow::select(sub.arity_windows, release)
+            .map_or(sub.arity, |window| window.arity);
+        arity.accepts(count).then_some((class, at))
+    }
+
     /// The version floor this registry itself guarantees for `spec`'s owning
     /// package. A profile supplies its pinned runtime library version; a
     /// `SpecTcl` ambient-package declaration supplies the pack equivalent.

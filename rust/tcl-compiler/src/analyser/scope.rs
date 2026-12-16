@@ -221,6 +221,24 @@ pub fn command_resolution_namespace_at(root: &Scope, byte_offset: u32) -> String
     ns
 }
 
+/// Resolve the command namespace, including runtime namespace pins such as
+/// an `apply` body whose namespace differs from its lexical scope.
+#[must_use]
+pub fn command_namespace_with_overrides(
+    root: &Scope,
+    offset: u32,
+    overrides: &[(Span, String)],
+) -> String {
+    overrides
+        .iter()
+        .filter(|(span, _)| span.start() <= offset && offset < span.end())
+        .min_by_key(|(span, _)| span.end() - span.start())
+        .map_or_else(
+            || command_resolution_namespace_at(root, offset),
+            |(_, namespace)| namespace.clone(),
+        )
+}
+
 /// Whether an unqualified command at `byte_offset` also resolves against
 /// `::oo::Helpers`, the one fixed namespace real Tcl's `TclOO` implementation
 /// always searches for a method body's bare command calls — the runtime

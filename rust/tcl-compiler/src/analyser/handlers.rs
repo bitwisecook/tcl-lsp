@@ -460,6 +460,7 @@ fn join_parameterised_class_observations(
         joined.metaclass.clone_from(&other.metaclass);
         joined.metaclass_provenance = MetaclassProvenance::Observed;
     }
+    joined.creation_offset = joined.creation_offset.or(other.creation_offset);
     if joined.superclasses.is_empty() {
         joined.superclasses.clone_from(&other.superclasses);
     }
@@ -3843,6 +3844,10 @@ impl Analyser {
         let braced = arg_tokens
             .get(1)
             .is_some_and(|tok| tok.kind == TokenType::Str);
+        let supported = surface_admits(
+            SpecSurface::TCL85_PLUS,
+            Some(&self.analysis_context().context().authoring_query()),
+        );
         if tcl_syntax::naming::word_is_dynamic(&args[1], braced) {
             // Record the abstention rather than merely staying silent: a
             // consumer that has to be exhaustive about namespace occurrences
@@ -3850,6 +3855,11 @@ impl Analyser {
             // from one that declares no path at all.
             if let Some(tok) = arg_tokens.get(1) {
                 self.result.namespace_path_computed.push(tok.span);
+                if supported {
+                    let ns = self.command_resolution_namespace(scope_path);
+                    // The old path still applies while the word substitutes.
+                    self.record_namespace_path_write(ns, tok.span.end(), None);
+                }
             }
             return;
         }
@@ -3860,10 +3870,7 @@ impl Analyser {
         // falsely settle a call onto a path entry the runtime never consults —
         // so skip it, matching the `namespace path` subcommand's own dialect
         // gate (which already flags the command W002 there).
-        if !surface_admits(
-            SpecSurface::TCL85_PLUS,
-            Some(&self.analysis_context().context().authoring_query()),
-        ) {
+        if !supported {
             return;
         }
         let ns = self.command_resolution_namespace(scope_path);
@@ -3874,7 +3881,27 @@ impl Analyser {
         };
         let entries: Vec<String> = elements.iter().map(ToString::to_string).collect();
         self.record_namespace_path_element_refs(&args[1], arg_tokens.get(1), braced, &ns);
+        if let Some(tok) = arg_tokens.get(1) {
+            self.record_namespace_path_write(ns.clone(), tok.span.end(), Some(entries.clone()));
+        }
         self.namespace_paths.insert(ns, entries);
+    }
+
+    fn record_namespace_path_write(
+        &mut self,
+        namespace: String,
+        at: u32,
+        entries: Option<Vec<String>>,
+    ) {
+        self.namespace_path_writes
+            .entry(namespace)
+            .or_default()
+            .push(super::types::NamespacePathWrite {
+                at,
+                entries,
+                conditional: self.control_flow_body_depth > 0,
+                definition_body: None,
+            });
     }
 
     /// Record one [`NamespaceRef`](super::types::NamespaceRef) per element of
@@ -9543,6 +9570,7 @@ impl Analyser {
             qualified_name: qualified.clone(),
             name_span,
             body_span,
+            creation_offset: Some(cmd_tok.span.start()),
             metaclass: cmd_name.to_string(),
             metaclass_provenance: MetaclassProvenance::Observed,
             doc,

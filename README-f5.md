@@ -173,8 +173,10 @@ The full verb list:
 Verb notes:
 
 - **`f5 fetch`** — pull SCF/UCS from a live BIG-IP via iControl REST or
-  SSH (system `ssh`/`scp`).  Credentials resolve from CLI flags, env
+  SSH through the shared BIG-IP control library. Credentials resolve from CLI flags, env
   vars, an XDG `hosts.toml`, or interactive prompt.
+- **`f5 push`** — the shared native REST transport refuses live configuration
+  writes. You can still prepare and inspect a payload with `--dry-run`.
 - **Encrypted UCS** — archives saved with `tmsh save sys ucs <name>
   passphrase <pass>` are GnuPG symmetric (AES-128) OpenPGP messages (F5
   KB K5437).  Every verb that reads a `.ucs` — `extract`,

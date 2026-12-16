@@ -96,6 +96,8 @@ pub struct AnalyserSnapshot {
     pub cmd_command_sites: Vec<CmdCommandSite>,
     /// `Cls method` candidate sites.
     pub class_command_sites: Vec<VarCommandSite>,
+    pub(super) subcommand_instance_creations: Vec<super::state::SubcommandInstanceCreation>,
+    namespace_path_writes: HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Pending E002 / E003 arity candidates (flushed post-walk).
     /// Snapshotted with `result` so a speculative rollback discards
     /// the candidates of any rolled-back commands.
@@ -157,6 +159,8 @@ impl Analyser {
             var_command_sites: self.var_command_sites.clone(),
             cmd_command_sites: self.cmd_command_sites.clone(),
             class_command_sites: self.class_command_sites.clone(),
+            subcommand_instance_creations: self.subcommand_instance_creations.clone(),
+            namespace_path_writes: self.namespace_path_writes.clone(),
             pending_arity: self.pending_arity.clone(),
             pending_user_call_arity: self.pending_user_call_arity.clone(),
             pending_ctor_arity: self.pending_ctor_arity.clone(),
@@ -195,6 +199,8 @@ impl Analyser {
         self.var_command_sites = snap.var_command_sites;
         self.cmd_command_sites = snap.cmd_command_sites;
         self.class_command_sites = snap.class_command_sites;
+        self.subcommand_instance_creations = snap.subcommand_instance_creations;
+        self.namespace_path_writes = snap.namespace_path_writes;
         self.pending_arity = snap.pending_arity;
         self.pending_user_call_arity = snap.pending_user_call_arity;
         self.pending_ctor_arity = snap.pending_ctor_arity;

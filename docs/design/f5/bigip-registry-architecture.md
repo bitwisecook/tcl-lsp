@@ -20,7 +20,7 @@ rename, and semantic tokens: every place that asks "what does this property
 reference?" hits the same dispatch.
 
 The catalogue is a compile-time static in `rust/tcl-registry/src/bigip/`;
-the typed values it describes live in `rust/tcl-bigip/src/value/`; the
+the typed values it describes live in [shared value types](https://github.com/bitwisecook/bigip-conf-tree-rs/tree/bigip-integration-v1/crates/bigip-conf-tree/src/value); the
 consumers are `rust/tcl-bigip` (graph, links, tmsh emission) and
 `rust/tcl-bigip-query` (DSL projection).
 
@@ -100,7 +100,7 @@ properties *can* point somewhere, without saying how to parse the value.
 ## Typed values
 
 The value types the registry's vocabulary describes are concrete Rust types
-in `rust/tcl-bigip/src/value/`. Each round-trips to its canonical F5
+in [shared value types](https://github.com/bitwisecook/bigip-conf-tree-rs/tree/bigip-integration-v1/crates/bigip-conf-tree/src/value). Each round-trips to its canonical F5
 spelling through `Display` and parses through `parse` / `try_parse`, so a
 reconstructed object compares equal to the parsed one.
 
@@ -168,7 +168,7 @@ legacy path, since they contribute no edges.
 Every reference the dispatch emits carries the exact byte span where the
 reference token lives in the source. The LSP layer consumes these for:
 
-- **Document links** (`rust/tcl-bigip/src/links.rs`) — one `DocumentLink`
+- **Document links** (`bigip_conf_tree::links`) — one `DocumentLink`
   per reference, scoped to the reference token rather than the surrounding
   property line. iRule bodies always emit a link (with a `None` target and
   a "no definition found" tooltip when it does not resolve); registry
@@ -177,7 +177,7 @@ reference token lives in the source. The LSP layer consumes these for:
   and picks the reference whose span covers the cursor offset.
 - **Semantic tokens** — emits an `object` token at every registry reference
   with a populated range.
-- **References / rename** (`rust/tcl-bigip/src/refs.rs`) — resolves the
+- **References / rename** (`bigip_conf_tree::refs`) — resolves the
   `/Partition/Name` path-shaped token under the cursor and returns every
   identifier-bounded occurrence of it. Bare (non-`/`) tokens are not
   renameable BIG-IP paths, so a cursor on one yields nothing. Both are
@@ -245,7 +245,7 @@ them.
 
 Adding a new typed value:
 
-1. Define the type in `rust/tcl-bigip/src/value/` with `Display` +
+1. Define the type in [shared value types](https://github.com/bitwisecook/bigip-conf-tree-rs/tree/bigip-integration-v1/crates/bigip-conf-tree/src/value) with `Display` +
    `parse` / `try_parse`, and re-export it from `value/mod.rs`.
 2. Give the property its `BigipPropertySpec` fields in the relevant
    `rust/tcl-registry/src/bigip/data/*.rs` file — at minimum `value_type`,

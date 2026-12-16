@@ -14,10 +14,11 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 73 |
+| irreducible | 74 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs:20` | site | BIG-IP unset pool value |
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:116` | site | only this exact option form has been reviewed |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:148` | site | select the registry-resolved names operation that constructs the list |
@@ -43,7 +44,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:110` | site | index inspection data fields |
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
 | irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:713` | site | HTTP Host field-name comparison against an argument value |
-| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:1987` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
+| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:1988` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:349` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:38` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
@@ -53,8 +54,8 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/engine.rs:523` | site | `blank_lines_between_procs` is a style policy about literally `proc` (its own doc comment: "Blank lines between proc definitions"), not about every `DefinesProcedure`-trait command (TclOO class/object definers, iRules' own `proc`, …); widening it to the trait would change formatter output for those other definers, which nothing asked for |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/engine.rs:527` | site | same reason |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/keywords.rs:545` | site | this scan is generic across every command's option scope (`scope.options`, any dialect); reading `OptionEffectKind::EndsOptions` off *this* scope's own rows, like `tcl-mcp/src/datagroup.rs`'s `analyse_switch`, would be correct for the two commands whose "--" row has that effect populated today, but silently stop recognising "--" as ending option scanning for the other ~21 commands that declare a "--" row without it — a formatter-safety regression, not a fix |
-| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2110` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
-| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2287` | site | these are Tcl ARE anchor spellings for parsed regex metadata, not registry command words |
+| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2117` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
+| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2277` | site | these are Tcl ARE anchor spellings for parsed regex metadata, not registry command words |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:302` | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:305` | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:2020` | site | same reason as `formatting/keywords.rs`'s `scan_options`: generic across every command's option table, and only 2 of the 23 commands that declare a "--" row have `OptionEffectKind::EndsOptions` populated on it today, so a per-command lookup here would stop recognising "--" as ending option scanning for the rest |
@@ -79,9 +80,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3219` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1142` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1144` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1146` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1143` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1145` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1147` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:103` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:104` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:272` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
@@ -103,6 +104,20 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 
 | File | Unwaived sites |
 |---|---|
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs` | 33 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs` | 13 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/attachments.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/cert_key_chain.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/data_group_record.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/firewall_rule.rs` | 5 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/monitor_expression.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/network.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/policy.rs` | 21 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port_set.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-bigip/src/apl/iapp_diagnostics.rs` | 1 |
 | `rust/tcl-bigip/src/apl/parser.rs` | 3 |
 | `rust/tcl-bigip/src/apl/tokens.rs` | 5 |
@@ -111,9 +126,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/grep.rs` | 3 |
 | `rust/tcl-bigip/src/irule_context.rs` | 6 |
 | `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/model/gen/dispatch.rs` | 16 |
-| `rust/tcl-bigip/src/parser/bespoke.rs` | 28 |
-| `rust/tcl-bigip/src/parser/driver.rs` | 13 |
 | `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
 | `rust/tcl-bigip/src/policy_eval.rs` | 9 |
 | `rust/tcl-bigip/src/redact.rs` | 3 |
@@ -121,16 +133,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/tls.rs` | 10 |
 | `rust/tcl-bigip/src/tmsh_emit.rs` | 26 |
 | `rust/tcl-bigip/src/validator.rs` | 4 |
-| `rust/tcl-bigip/src/value/attachments.rs` | 2 |
-| `rust/tcl-bigip/src/value/cert_key_chain.rs` | 3 |
-| `rust/tcl-bigip/src/value/data_group_record.rs` | 1 |
-| `rust/tcl-bigip/src/value/firewall_rule.rs` | 5 |
-| `rust/tcl-bigip/src/value/monitor_expression.rs` | 3 |
-| `rust/tcl-bigip/src/value/network.rs` | 2 |
-| `rust/tcl-bigip/src/value/policy.rs` | 21 |
-| `rust/tcl-bigip/src/value/port.rs` | 1 |
-| `rust/tcl-bigip/src/value/port_set.rs` | 1 |
-| `rust/tcl-bigip/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-bigip/src/wireshark_profile.rs` | 7 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |

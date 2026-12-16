@@ -915,8 +915,8 @@ anything TLS-shaped through `tls_handshake` or the `url_*` family so the
 
 ### A new projection field on an existing kind
 
-1. Add the field to the model type in `rust/tcl-bigip/src/model/`.
-2. Populate it in `rust/tcl-bigip/src/parser/`.
+1. Add the field to the model type in `bigip-conf-tree/src/model/`.
+2. Populate it in `bigip-conf-tree/src/parser/`.
 3. Add the projection arm in `project_fields` in `projection.rs`.
 4. Add a regression test that projects the new field.
 

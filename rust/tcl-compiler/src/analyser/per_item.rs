@@ -798,6 +798,7 @@ impl Analyser {
             self.per_item_fallback = Some(fallback);
             return Err(Box::new(self.fresh_full_analyse(source, dialect)));
         }
+        self.finalise_subcommand_instance_creations();
         // `instance_classes` / `created_instance_commands` are complete now
         // — resolve the bareword named-object dispatch
         // candidates the shell/body passes deferred above.
@@ -1046,6 +1047,13 @@ impl Analyser {
         self.result
             .created_instance_commands
             .extend(r.created_instance_commands);
+        for binding in r.instance_command_bindings {
+            self.record_qualified_instance_command(
+                binding.qualified_name,
+                binding.class_q,
+                binding.creation_offset,
+            );
+        }
         self.result
             .ambiguous_instance_names
             .extend(r.ambiguous_instance_names);
@@ -1110,12 +1118,25 @@ impl Analyser {
         }
     }
 
+    fn merge_namespace_path_writes(
+        &mut self,
+        writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
+    ) {
+        for (namespace, writes) in writes {
+            self.namespace_path_writes
+                .entry(namespace)
+                .or_default()
+                .extend(writes);
+        }
+    }
+
     /// The [`Self::graft_proc_body`] half that re-queues the fragment's own
     /// pending state (deferred diagnostics, arity / dispatch sites, the
     /// analyser-side alias tables) onto the shell and replays the captured
     /// qualified reads.  Split out only to keep each function within the
     /// line budget.
     fn graft_fragment_pending(&mut self, db: &DeferredBody, frag: BodyFragment, delta: u32) {
+        self.merge_namespace_path_writes(frag.namespace_path_writes);
         self.ensemble_namespaces.extend(frag.ensembles);
         self.pending_arity.extend(frag.pending_arity);
         self.pending_option_conflicts
@@ -1190,6 +1211,8 @@ impl Analyser {
             self.deferred_instance_replays
                 .push((off, db.is_method, cmd, args, creation_ns));
         }
+        self.subcommand_instance_creations
+            .extend(frag.subcommand_instance_creations);
     }
 
     /// Merge a grafted body's `all_variables` into the shell's, keyed by the
@@ -1342,6 +1365,8 @@ pub struct BodyFragment {
     /// rebased) for the global source-ordered replay
     /// (`Analyser::replay_deferred_instances`).
     instances: Vec<(String, Vec<String>, String, u32)>,
+    subcommand_instance_creations: Vec<super::state::SubcommandInstanceCreation>,
+    namespace_path_writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Captured bareword named-object dispatch candidates; the
     /// graft queues them (spans rebased) for finalisation right after the
     /// instance-creation replay above, once `instance_classes` is complete.
@@ -1561,6 +1586,8 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         disabled_commands: a.pending_disabled_commands,
         private_ns_calls: a.pending_w143,
         instances: a.pending_instances.unwrap_or_default(),
+        subcommand_instance_creations: a.subcommand_instance_creations,
+        namespace_path_writes: a.namespace_path_writes,
         bareword_dispatch_sites: a.pending_bareword_dispatch_sites.unwrap_or_default(),
         walk_aliases: a.command_aliases,
         walk_renames: a.renamed_commands,
@@ -1719,6 +1746,9 @@ fn rebase_method(m: &mut super::types::MethodDef, d: u32) {
 fn rebase_class(c: &mut super::types::ClassDef, d: u32) {
     c.name_span = shift(c.name_span, d);
     c.body_span = shift(c.body_span, d);
+    if let Some(offset) = &mut c.creation_offset {
+        *offset += d;
+    }
     for m in c.methods.values_mut().chain(c.class_methods.values_mut()) {
         rebase_method(m, d);
     }
@@ -1777,6 +1807,9 @@ fn rebase_object_member_state(st: &mut super::types::ObjectMemberState, d: u32) 
 /// invariance) guarantees this reproduces an in-place walk exactly.
 fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     rebase_fragment_synthetic_names(frag, d);
+    for write in frag.namespace_path_writes.values_mut().flatten() {
+        write.at += d;
+    }
     rebase_scope(&mut frag.proc_scope, d);
     let r = &mut frag.result;
     for p in r.all_procs.values_mut() {
@@ -1816,6 +1849,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         .chain(r.rename_offsets.values_mut());
     for off in indirection_offsets.chain(r.object_copies.values_mut().map(|(_, at)| at)) {
         *off += d;
+    }
+    for binding in &mut r.instance_command_bindings {
+        binding.creation_offset += d;
     }
     for records in r.object_methods.values_mut() {
         for om in records {
@@ -2091,6 +2127,10 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(cls);
     }
     fix_string_set(&mut r.created_instance_commands, fix);
+    for binding in &mut r.instance_command_bindings {
+        fix(&mut binding.qualified_name);
+        fix(&mut binding.class_q);
+    }
     fix_string_set(&mut r.ambiguous_instance_names, fix);
     fix_string_keys(&mut r.object_methods, fix);
 }
@@ -2099,6 +2139,16 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
 /// the call-site namespaces and qualified targets the tail resolves against
 /// the merged (absolute-named) maps.
 fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut frag.namespace_path_writes, fix);
+    for entry in frag
+        .namespace_path_writes
+        .values_mut()
+        .flatten()
+        .filter_map(|write| write.entries.as_mut())
+        .flatten()
+    {
+        fix(entry);
+    }
     fix_string_set(&mut frag.ensembles, fix);
     for (_, ns, _, _) in &mut frag.pending_arity {
         fix(ns);
@@ -2129,6 +2179,10 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     }
     for (_, _, creation_ns, _) in &mut frag.instances {
         fix(creation_ns);
+    }
+    for creation in &mut frag.subcommand_instance_creations {
+        fix(&mut creation.namespace);
+        fix(&mut creation.binding.qualified_name);
     }
     for site in &mut frag.const_dispatches {
         fix(&mut site.ns);
@@ -2207,6 +2261,9 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     }
     for (_, _, _, off) in &mut frag.instances {
         *off += d;
+    }
+    for creation in &mut frag.subcommand_instance_creations {
+        creation.binding.creation_offset += d;
     }
     for (_, tok, span) in &mut frag.global_defs {
         tok.span = shift(tok.span, d);
