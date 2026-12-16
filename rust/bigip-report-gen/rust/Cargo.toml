@@ -62,11 +62,8 @@ tcl-f5mku = { path = "../../tcl-f5mku", default-features = false }
 # `alloc` + `password-hash` (no `getrandom` — verification needs no
 # randomness, keeping the wasm build entropy-free like `tcl-f5mku` above).
 sha-crypt = "0.6"
-# `$1$` MD5-crypt (older BIG-IP / Linux accounts) is implemented locally in
-# `crypt.rs` on top of the plain MD5 digest — the algorithm has no established
-# maintained pure-Rust crate, but is small, has no randomness, and is
-# unit-tested against real `crypt(3)` output.
-md-5 = "0.11"
+# Verify legacy BIG-IP / Linux MD5-crypt hashes using the same API on all hosts.
+pwhash = "1"
 regex = "1"
 ipnet = "2"
 base64 = "0.23"
@@ -102,6 +99,7 @@ tcl-bigip-io = { path = "../../tcl-bigip-io" }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 js-sys = "0.3"
+getrandom = { version = "0.2", features = ["js"] }
 
 # The native CLI generator: `cargo run -p bigip-report-gen-rust --features cli
 # --bin bigip-report-gen -- device.ucs -o report.html`. Requires `cli` (which
