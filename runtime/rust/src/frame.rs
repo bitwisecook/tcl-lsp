@@ -205,6 +205,16 @@ struct Cell {
     traced: core::cell::Cell<(u64, bool)>,
 }
 
+impl Cell {
+    fn is_bound(&self) -> bool {
+        self.var.is_some()
+            || [&self.holders, &self.element_holders]
+                .into_iter()
+                .flatten()
+                .any(|rc| Rc::strong_count(rc) > 1)
+    }
+}
+
 /// A variable table: simple-name → [`Var`] cell, with the refcount discipline
 /// for the objects its scalars/arrays own. **Direct** ops only — no link
 /// following (that crosses tables and is the [`crate::vars`] coordinator's job).
@@ -339,14 +349,9 @@ impl VarTable {
     /// Whether name lookup finds a variable at `name`: one that is defined or
     /// declared, or an undefined one an alias still holds.
     pub(crate) fn holds(&self, name: &[u8]) -> bool {
-        self.slots.get(name).is_some_and(|slot| {
-            let cell = &self.cells[*slot];
-            cell.var.is_some()
-                || [&cell.holders, &cell.element_holders]
-                    .into_iter()
-                    .flatten()
-                    .any(|rc| Rc::strong_count(rc) > 1)
-        })
+        self.slots
+            .get(name)
+            .is_some_and(|slot| self.cells[*slot].is_bound())
     }
 
     /// Identity of the variable currently bound at `name`.
@@ -626,6 +631,36 @@ impl VarTable {
             Some(Var::Array(map)) => map.get(key).copied(),
             _ => None,
         }
+    }
+
+    pub(crate) fn read_or_miss(
+        &self,
+        name: &[u8],
+        key: Option<&[u8]>,
+    ) -> Result<*mut TclObj, tcl_cmd_core::VarMiss> {
+        use tcl_cmd_core::var::{classify_miss, VarShape};
+        use tcl_cmd_core::{VarMiss, VarOp};
+
+        let slot = *self.slots.get(name).ok_or(VarMiss::NoSuchVariable)?;
+        let cell = &self.cells[slot];
+        let shape = match (&cell.var, key) {
+            (Some(Var::Scalar(value)), None) => return Ok(*value),
+            (Some(Var::Array(values)), Some(key)) => {
+                if let Some(&value) = values.get(key) {
+                    return Ok(value);
+                }
+                VarShape::Array
+            }
+            (Some(Var::Array(_)), None) => VarShape::Array,
+            (Some(Var::Scalar(_)), Some(_)) => VarShape::Scalar,
+            _ if cell.is_bound() => VarShape::Undefined,
+            _ => VarShape::Missing,
+        };
+        Err(classify_miss(
+            VarOp::Read,
+            shape,
+            key.map(|key| cell.element_ids.contains_key(key)),
+        ))
     }
 
     /// Remove the whole variable `name` (scalar or array); returns whether it

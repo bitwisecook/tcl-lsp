@@ -284,6 +284,7 @@ impl Analysed {
                 dialect: self.dialect,
                 pass: SourcePass::Tcl {
                     line_length: DEFAULT_LINE_LENGTH,
+                    stub_commands: &self.analysis.stub_commands,
                 },
             },
             produced,

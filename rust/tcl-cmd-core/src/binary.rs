@@ -588,13 +588,9 @@ fn next_arg<'a>(args: &[&'a [u8]], ai: &mut usize) -> Result<&'a [u8], CmdError>
 /// A float field's value read from its spelling: 8.4 refuses one `strtod`
 /// reads only with `ERANGE`.
 fn float_field_value(e: &str) -> Result<f64, CmdError> {
-    let syntax = tcl_syntax::number::runtime_syntax();
-    if let Some(value) = tcl_syntax::number::refused_range_double(e, syntax) {
-        return Err(tcl_syntax::value::ValueError::float_range(value).into());
-    }
-    e.trim()
-        .parse::<f64>()
-        .map_err(|_| CmdError::new(format!("expected floating-point number but got \"{e}\"")))
+    tcl_syntax::number::reads::NumberRead::for_runtime()
+        .double_word(e)
+        .map_err(Into::into)
 }
 
 /// Allocate `n` bytes filled with `fill`, returning a catchable [`CmdError`]

@@ -516,14 +516,11 @@ impl Analyser {
         // whole-file walk sees a declared Tk and the per-item one does not.
         self.directive_provides = super::utils::parse_provides_directives(source);
         self.record_file_suppressions(source);
-        super::state::merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
         self.ingest_stubs(super::utils::scan_document_stubs(
             source,
             (Vec::new(), Vec::new()),
         ));
+        self.record_noqa_line_suppressions(source);
 
         // The per-item walk deliberately reads the **un-overlaid**
         // generation's store here, as it always has
@@ -801,6 +798,7 @@ impl Analyser {
             self.per_item_fallback = Some(fallback);
             return Err(Box::new(self.fresh_full_analyse(source, dialect)));
         }
+        self.finalise_subcommand_instance_creations();
         // `instance_classes` / `created_instance_commands` are complete now
         // — resolve the bareword named-object dispatch
         // candidates the shell/body passes deferred above.
@@ -1049,6 +1047,13 @@ impl Analyser {
         self.result
             .created_instance_commands
             .extend(r.created_instance_commands);
+        for binding in r.instance_command_bindings {
+            self.record_qualified_instance_command(
+                binding.qualified_name,
+                binding.class_q,
+                binding.creation_offset,
+            );
+        }
         self.result
             .ambiguous_instance_names
             .extend(r.ambiguous_instance_names);
@@ -1113,12 +1118,25 @@ impl Analyser {
         }
     }
 
+    fn merge_namespace_path_writes(
+        &mut self,
+        writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
+    ) {
+        for (namespace, writes) in writes {
+            self.namespace_path_writes
+                .entry(namespace)
+                .or_default()
+                .extend(writes);
+        }
+    }
+
     /// The [`Self::graft_proc_body`] half that re-queues the fragment's own
     /// pending state (deferred diagnostics, arity / dispatch sites, the
     /// analyser-side alias tables) onto the shell and replays the captured
     /// qualified reads.  Split out only to keep each function within the
     /// line budget.
     fn graft_fragment_pending(&mut self, db: &DeferredBody, frag: BodyFragment, delta: u32) {
+        self.merge_namespace_path_writes(frag.namespace_path_writes);
         self.ensemble_namespaces.extend(frag.ensembles);
         self.pending_arity.extend(frag.pending_arity);
         self.pending_option_conflicts
@@ -1153,7 +1171,7 @@ impl Analyser {
         // rule when it replays the call sites it deferred.
         // `rebase_fragment_pending` has already shifted them.
         self.ensemble_record_offsets.extend(frag.ensemble_offsets);
-        self.loop_candidates.extend(frag.loop_candidates);
+        self.deferred_diagnostics.append(frag.deferred_diagnostics);
         // Replay the body's qualified global reads against the shell's real
         // global scope (rebased to the body's position): a `$::g` read lands as
         // a reference on the enclosing `::g` exactly as a whole-file walk would.
@@ -1182,21 +1200,6 @@ impl Analyser {
             .extend(frag.disabled_commands);
         // Same treatment for the body's deferred W143 sites.
         self.pending_w143.extend(frag.private_ns_calls);
-        // Re-defer the body's source-dependent W304 sites, rebasing the token,
-        // fix, and diagnostic spans to absolute; the tail classifies each `$var`
-        // against the full file source.
-        for (mut tok, label, mut fixes, diag_span) in frag.w304 {
-            tok.span = shift(tok.span, delta);
-            for fix in &mut fixes {
-                fix.span = shift(fix.span, delta);
-            }
-            self.pending_w304
-                .push((tok, label, fixes, shift(diag_span, delta)));
-        }
-        for mut site in frag.w140 {
-            site.span = shift(site.span, delta);
-            self.pending_w140.push(site);
-        }
         // A dynamic interp operation anywhere makes existence unknowable.
         self.dynamic_interp_ops |= frag.dynamic_interp_ops;
         // Queue captured instance creations (offsets already rebased to
@@ -1208,6 +1211,8 @@ impl Analyser {
             self.deferred_instance_replays
                 .push((off, db.is_method, cmd, args, creation_ns));
         }
+        self.subcommand_instance_creations
+            .extend(frag.subcommand_instance_creations);
     }
 
     /// Merge a grafted body's `all_variables` into the shell's, keyed by the
@@ -1355,21 +1360,13 @@ pub struct BodyFragment {
     /// shape, so the tail can apply the whole-file `proc` / `package require`
     /// suppressions an isolated body cannot see.
     private_ns_calls: Vec<(String, String, bool, super::types::Diagnostic)>,
-    /// Deferred W304 (missing `--`) sites whose `$var` classification needs the
-    /// whole-file most-recent-`set` resolution (invisible to an isolated body).
-    /// The graft rebases the token + fix + diagnostic spans; the tail classifies
-    /// them against the full source.
-    w304: Vec<(
-        tcl_lexer::Token,
-        String,
-        Vec<super::types::CodeFix>,
-        tcl_lexer::Span,
-    )>,
     /// Captured `TclOO` instance-creation candidates (`(command, args,
     /// creation namespace, site offset)`); the graft queues them (offset
     /// rebased) for the global source-ordered replay
     /// (`Analyser::replay_deferred_instances`).
     instances: Vec<(String, Vec<String>, String, u32)>,
+    subcommand_instance_creations: Vec<super::state::SubcommandInstanceCreation>,
+    namespace_path_writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Captured bareword named-object dispatch candidates; the
     /// graft queues them (spans rebased) for finalisation right after the
     /// instance-creation replay above, once `instance_classes` is complete.
@@ -1407,9 +1404,6 @@ pub struct BodyFragment {
     /// resolution (see
     /// [`super::state::Analyser::pending_var_literal_checks`]).
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
-    /// W140 `interp eval` sites ([`super::state::Analyser::pending_w140`]):
-    /// whether the child exists depends on every creation in the file.
-    w140: Vec<super::state::PendingInterpEval>,
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
     creates_named_interpreter: bool,
@@ -1420,11 +1414,8 @@ pub struct BodyFragment {
     /// the whole-file DFS's "declaration precedes the call site" visibility
     /// rule to an ensemble created inside a proc body.
     ensemble_offsets: std::collections::HashMap<String, u32>,
-    /// The conditional loops the body's walk examined
-    /// ([`super::state::Analyser::loop_candidates`]), body-relative until the
-    /// graft rebases them, so the shell's CFG/SSA pass resolves a loop inside
-    /// a proc body against its unit's branch fact as the whole-file walk does.
-    loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
+    /// Deferred diagnostic sites, body-relative until the graft rebases them.
+    deferred_diagnostics: super::state::DeferredDiagnostics,
     /// Every offset-keyed synthetic identity the isolated pass minted
     /// (`@dynns@<off>` / `@dynclass@<off>` / `@autoname@<off>`), with
     /// **body-relative** offsets — the whole fragment is body-relative, so
@@ -1594,8 +1585,9 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
         private_ns_calls: a.pending_w143,
-        w304: a.pending_w304,
         instances: a.pending_instances.unwrap_or_default(),
+        subcommand_instance_creations: a.subcommand_instance_creations,
+        namespace_path_writes: a.namespace_path_writes,
         bareword_dispatch_sites: a.pending_bareword_dispatch_sites.unwrap_or_default(),
         walk_aliases: a.command_aliases,
         walk_renames: a.renamed_commands,
@@ -1606,11 +1598,10 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         instance_class_sites: a.pending_instance_class_sites,
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
-        w140: a.pending_w140,
         dynamic_interp_ops: a.dynamic_interp_ops,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         ensemble_offsets: a.ensemble_record_offsets,
-        loop_candidates: a.loop_candidates,
+        deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
     }
 }
@@ -1755,6 +1746,9 @@ fn rebase_method(m: &mut super::types::MethodDef, d: u32) {
 fn rebase_class(c: &mut super::types::ClassDef, d: u32) {
     c.name_span = shift(c.name_span, d);
     c.body_span = shift(c.body_span, d);
+    if let Some(offset) = &mut c.creation_offset {
+        *offset += d;
+    }
     for m in c.methods.values_mut().chain(c.class_methods.values_mut()) {
         rebase_method(m, d);
     }
@@ -1813,6 +1807,9 @@ fn rebase_object_member_state(st: &mut super::types::ObjectMemberState, d: u32) 
 /// invariance) guarantees this reproduces an in-place walk exactly.
 fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     rebase_fragment_synthetic_names(frag, d);
+    for write in frag.namespace_path_writes.values_mut().flatten() {
+        write.at += d;
+    }
     rebase_scope(&mut frag.proc_scope, d);
     let r = &mut frag.result;
     for p in r.all_procs.values_mut() {
@@ -1852,6 +1849,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         .chain(r.rename_offsets.values_mut());
     for off in indirection_offsets.chain(r.object_copies.values_mut().map(|(_, at)| at)) {
         *off += d;
+    }
+    for binding in &mut r.instance_command_bindings {
+        binding.creation_offset += d;
     }
     for records in r.object_methods.values_mut() {
         for om in records {
@@ -2127,6 +2127,10 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(cls);
     }
     fix_string_set(&mut r.created_instance_commands, fix);
+    for binding in &mut r.instance_command_bindings {
+        fix(&mut binding.qualified_name);
+        fix(&mut binding.class_q);
+    }
     fix_string_set(&mut r.ambiguous_instance_names, fix);
     fix_string_keys(&mut r.object_methods, fix);
 }
@@ -2135,6 +2139,16 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
 /// the call-site namespaces and qualified targets the tail resolves against
 /// the merged (absolute-named) maps.
 fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut frag.namespace_path_writes, fix);
+    for entry in frag
+        .namespace_path_writes
+        .values_mut()
+        .flatten()
+        .filter_map(|write| write.entries.as_mut())
+        .flatten()
+    {
+        fix(entry);
+    }
     fix_string_set(&mut frag.ensembles, fix);
     for (_, ns, _, _) in &mut frag.pending_arity {
         fix(ns);
@@ -2165,6 +2179,10 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     }
     for (_, _, creation_ns, _) in &mut frag.instances {
         fix(creation_ns);
+    }
+    for creation in &mut frag.subcommand_instance_creations {
+        fix(&mut creation.namespace);
+        fix(&mut creation.binding.qualified_name);
     }
     for site in &mut frag.const_dispatches {
         fix(&mut site.ns);
@@ -2244,6 +2262,9 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     for (_, _, _, off) in &mut frag.instances {
         *off += d;
     }
+    for creation in &mut frag.subcommand_instance_creations {
+        creation.binding.creation_offset += d;
+    }
     for (_, tok, span) in &mut frag.global_defs {
         tok.span = shift(tok.span, d);
         *span = shift(*span, d);
@@ -2251,8 +2272,19 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     for off in frag.ensemble_offsets.values_mut() {
         *off += d;
     }
-    for candidate in &mut frag.loop_candidates {
+    let deferred = &mut frag.deferred_diagnostics;
+    for candidate in &mut deferred.loop_candidates {
         candidate.condition_span = shift(candidate.condition_span, d);
+    }
+    for site in &mut deferred.pending_w140 {
+        site.span = shift(site.span, d);
+    }
+    for (token, _, fixes, diagnostic_span) in &mut deferred.pending_w304 {
+        token.span = shift(token.span, d);
+        for fix in fixes {
+            fix.span = shift(fix.span, d);
+        }
+        *diagnostic_span = shift(*diagnostic_span, d);
     }
     for off in frag.walk_alias_offsets.values_mut() {
         *off += d;

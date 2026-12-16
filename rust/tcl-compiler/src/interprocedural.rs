@@ -29,7 +29,7 @@ pub use tcl_registry::Arity;
 use tcl_registry::value_transfer::ExactValue;
 
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
-use crate::naming::{normalise_var_name, split_array_name};
+use crate::naming::{is_qualified, normalise_var_name, split_array_name, split_element_ref};
 use crate::side_effects::EffectRegion;
 
 mod completion;
@@ -39,6 +39,7 @@ mod transfer;
 pub(crate) use completion::CompletionWalk;
 pub(crate) use eager::{DefinitionReach, EagerInvocations};
 pub use transfer::TransferSummaries;
+pub(crate) use transfer::components as procedure_components;
 pub(crate) use transfer::{CallTransfer, ModuleInputs, ModuleProcedures, Rerun, RerunStance};
 
 /// Depth cap shared by every `Script`/`Statement`-tree recursion in this
@@ -550,16 +551,28 @@ pub(crate) fn resolve_internal_call_with<F>(
 where
     F: FnMut(&str) -> bool,
 {
-    if command.is_empty() {
-        return None;
-    }
     let ns_parts = namespace_parts_from_proc(caller_qname);
     let ns = if ns_parts.is_empty() {
         "::".to_owned()
     } else {
         format!("::{}", ns_parts.join("::"))
     };
-    crate::naming::resolve_command_with::<&str, _>(&ns, &[], command, exists)
+    resolve_internal_call_in_namespace(command, &ns, exists)
+}
+
+/// Resolve a call when the execution namespace is already known.
+pub(crate) fn resolve_internal_call_in_namespace<F>(
+    command: &str,
+    namespace: &str,
+    exists: F,
+) -> Option<String>
+where
+    F: FnMut(&str) -> bool,
+{
+    if command.is_empty() {
+        return None;
+    }
+    crate::naming::resolve_command_with::<&str, _>(namespace, &[], command, exists)
 }
 
 /// Resolve a command name to a qualified procedure name if it refers to one
@@ -2371,6 +2384,7 @@ fn scan_call_statement(
     command: &str,
     args: &[String],
     defs: &[String],
+    tokens: Option<&crate::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -2382,15 +2396,16 @@ fn scan_call_statement(
         .registry
         .frame_effect(command)
         .filter(|effect| effect.layout == tcl_registry::frame_effect::FrameArgLayout::AliasPairs);
-    match global_alias_names(command, args, alias_pairs, ctx.registry) {
+    match global_alias_names(command, args, tokens, alias_pairs, ctx) {
         Some(alias_names) => {
-            if alias_names.contains("") {
-                // Dynamic / unbounded alias target — conservative.
-                facts.writes_global = true;
+            for alias in alias_names {
+                if let Some(local) = alias {
+                    facts.global_aliases.insert(local);
+                } else {
+                    // A dynamic target can link an unknown caller-visible cell.
+                    facts.writes_global = true;
+                }
             }
-            facts
-                .global_aliases
-                .extend(alias_names.into_iter().filter(|n| !n.is_empty()));
         }
         None => {
             // A non-declaration command that writes a `::`-qualified
@@ -2607,9 +2622,10 @@ fn scan_statement(
             command,
             args,
             defs,
+            tokens,
             ..
         } => {
-            scan_call_statement(command, args, defs, ctx, facts);
+            scan_call_statement(command, args, defs, tokens.as_ref(), ctx, facts);
         }
         Statement::If { .. }
         | Statement::For { .. }
@@ -2716,8 +2732,10 @@ fn scan_control_flow_statement(
     }
 }
 
-fn is_global_or_namespace(name: &str) -> bool {
-    name.starts_with("::") || name.contains("::")
+fn reaches_outer_state(name: &str, global_aliases: &HashSet<String>) -> bool {
+    // An element lives in the frame that owns its array, regardless of the key.
+    let base = split_element_ref(name).map_or(name, |(array, _)| array);
+    is_qualified(base.as_bytes()) || global_aliases.contains(base)
 }
 
 /// Local names a scope-aliasing call binds to global / namespace scope:
@@ -2726,23 +2744,55 @@ fn is_global_or_namespace(name: &str) -> bool {
 /// of each pair of an alias-pair call whose level selects the global frame
 /// (`upvar #0`) or the current one (`upvar 0`), where the other variable is
 /// in practice a qualified, computed or namespace-declared name. Returns
-/// `None` for any other call. An empty string (`""`) in the set is a sentinel
-/// for a dynamic / unbounded declaration (`global $x`), which the caller must
-/// treat as a global write.
+/// `None` for any other call. An unresolved operand contributes a `None` entry
+/// even when a literal empty local name is also present.
 fn global_alias_names(
     command: &str,
     args: &[String],
+    tokens: Option<&crate::ir::CommandTokens>,
     alias_pairs: Option<tcl_registry::frame_effect::FrameEffectSpec>,
-    registry: &tcl_registry::CommandRegistry,
-) -> Option<HashSet<String>> {
+    ctx: ScanCtx<'_>,
+) -> Option<HashSet<Option<String>>> {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    use tcl_registry::ArgRole;
+    use tcl_registry::state_transition::local_alias_tail;
     use tcl_registry::value_transfer::AliasFrame;
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let registry = ctx.registry;
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let locals: Vec<&String> = match registry.alias_frame(command, &words, None) {
-        Some(AliasFrame::Global | AliasFrame::Namespace) => registry
-            .arg_indices_for_role(command, &words, tcl_registry::ArgRole::VarWrite)
-            .into_iter()
-            .filter_map(|index| args.get(index))
-            .collect(),
+        Some(AliasFrame::Global | AliasFrame::Namespace) => {
+            let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+            let rules = WordValueRules::from_config(&config);
+            return Some(
+                registry
+                    .arg_indices_for_role(command, &words, ArgRole::VarWrite)
+                    .into_iter()
+                    .filter_map(|index| args.get(index).map(|raw| (index, raw)))
+                    .map(|(index, raw)| {
+                        let word = tokens
+                            .and_then(|tokens| tokens.words().get(index + 1))
+                            .map(|word| effective_invocation_word(word, &config, rules));
+                        let name = match &word {
+                            None
+                            | Some(
+                                EffectiveInvocationWord::Opaque | EffectiveInvocationWord::Expanded,
+                            ) => {
+                                // Expansion retains its source argument and caller-frame barrier.
+                                match raw.trim_start().as_bytes().first() {
+                                    Some(b'$' | b'[') => None,
+                                    _ => Some(normalise_var_name(raw)),
+                                }
+                            }
+                            Some(EffectiveInvocationWord::Literal(value)) => Some(value.as_str()),
+                            Some(EffectiveInvocationWord::Dynamic) => None,
+                        };
+                        name.map(|name| local_alias_tail(name).to_owned())
+                    })
+                    .collect(),
+            );
+        }
         Some(_) => return None,
         None => {
             let (level, pairs) = alias_pairs?.resolve_in(args, registry);
@@ -2757,8 +2807,8 @@ fn global_alias_names(
             .into_iter()
             .map(|raw| match raw.trim_start().as_bytes().first() {
                 // Dynamic alias target — can't bound the name set.
-                Some(b'$' | b'[') => String::new(),
-                _ => normalise_var_name(raw).to_owned(),
+                Some(b'$' | b'[') => None,
+                _ => Some(normalise_var_name(raw).to_owned()),
             })
             .collect(),
     )
@@ -2850,7 +2900,7 @@ fn scan_expr_for_calls(
 /// `NONE` for a purely global-mutating proc. Also upgrades a level-1
 /// upvar alias write to `VarWrite`.
 fn note_assign_global_write(name: &str, facts: &mut LocalFacts) {
-    if is_global_or_namespace(name) || facts.global_aliases.contains(name) {
+    if reaches_outer_state(name, &facts.global_aliases) {
         facts.writes_global = true;
         facts.mark_impure();
     }
@@ -2918,7 +2968,7 @@ fn script_reads_outer_state(
         }
         if reads
             .iter()
-            .any(|name| is_global_or_namespace(name) || global_aliases.contains(name))
+            .any(|name| reaches_outer_state(name, global_aliases))
         {
             return true;
         }

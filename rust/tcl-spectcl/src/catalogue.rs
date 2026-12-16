@@ -452,6 +452,7 @@ pub const NATIVE_EVAL_IDS: &[Variant] = &[
     v("DictAppend", "dict append"),
     v("DictListAppend", "dict lappend"),
     v("StringRange", "string range"),
+    v("StringRepeat", "string repeat"),
     v("ListOfArgs", "list"),
     v("FormatTemplate", "format"),
     v("ListLength", "llength"),

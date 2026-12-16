@@ -50,6 +50,7 @@ use tcl_registry::commands::tcl::{
     resolve_tcloo_property_option, InfoOoEnsembleKind, InfoOoPropertiesOption, TclOoPropertyKind,
     TclOoPropertyOption,
 };
+use tcl_runtime_api::guard::NamespaceEvent;
 
 use crate::interp::{
     obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
@@ -492,14 +493,18 @@ pub fn install(interp: &mut Interp) {
             .insert(b"<cloned>".to_vec(), Method::Builtin(oo_object_cloned));
         c.unexported.insert(b"<cloned>".to_vec());
     }
-    let _ =
-        interp.eval_str(b"namespace eval ::oo {variable version 1.3.1; variable patchlevel 1.3.1}");
+    // Bootstrap needs the namespace frames before scripts use release tables.
+    let _ = interp.ns_eval(
+        b"::oo",
+        b"variable version 1.3.1; variable patchlevel 1.3.1",
+    );
     // The definition namespaces exist as real namespaces (TIP 524 lets user
     // code put them on a `namespace path`); the actual definition subcommands
     // are resolved by the global builtins + the define-context fallback.
-    let _ = interp.eval_str(b"namespace eval ::oo::define {}; namespace eval ::oo::objdefine {}");
+    let _ = interp.ns_eval(b"::oo::define", b"");
+    let _ = interp.ns_eval(b"::oo::objdefine", b"");
     install_slot_class(interp);
-    let _ = interp.eval_str(b"namespace eval ::oo::configuresupport {}");
+    let _ = interp.ns_eval(b"::oo::configuresupport", b"");
     // The seven definition slots and the four TIP 558 property slots are real
     // `::oo::Slot` instances (C's `TclOODefineSlots`), invoked e.g. as
     // `oo::define c ::oo::configuresupport::readableproperties -set …`. Their
@@ -604,10 +609,8 @@ fn oo_ns_define_cmd(interp: &mut Interp, argv: &[*mut TclObj], is_objdefine_cmd:
 fn install_configurable(interp: &mut Interp) {
     // The two definition namespaces hold the `property` command (class /
     // instance variants), reached via TIP 524 definition-namespace resolution.
-    let _ = interp.eval_str(
-        b"namespace eval ::oo::configuresupport::configurableclass {}; \
-          namespace eval ::oo::configuresupport::configurableobject {}",
-    );
+    let _ = interp.ns_eval(b"::oo::configuresupport::configurableclass", b"");
+    let _ = interp.ns_eval(b"::oo::configuresupport::configurableobject", b"");
     interp.ns_register(
         b"::oo::configuresupport::configurableclass::property",
         Command::Builtin(prop_define_class),
@@ -5200,8 +5203,11 @@ impl Interp {
                     f.extend_from_slice(n);
                     f
                 };
-                self.namespaces_mut()
-                    .bind(dst_ns, n, Command::Proc(std::rc::Rc::new(new_def)));
+                self.namespaces_mut(NamespaceEvent::ContentsCopied).bind(
+                    dst_ns,
+                    n,
+                    Command::Proc(std::rc::Rc::new(new_def)),
+                );
             }
         }
         // Variables (scalars and array elements; `store_*` retains the values).
@@ -5223,14 +5229,14 @@ impl Interp {
         }
         for (name, p) in scalars {
             let _ = self
-                .namespaces_mut()
+                .namespaces_mut(NamespaceEvent::ContentsCopied)
                 .var_table_mut(dst_ns)
                 .store_scalar(&name, p);
         }
         for (name, elems) in arrays {
             for (k, p) in elems {
                 let _ = self
-                    .namespaces_mut()
+                    .namespaces_mut(NamespaceEvent::ContentsCopied)
                     .var_table_mut(dst_ns)
                     .store_elem(&name, &k, p);
             }

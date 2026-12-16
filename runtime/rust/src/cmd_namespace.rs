@@ -32,6 +32,8 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+use tcl_runtime_api::guard::NamespaceEvent;
+
 use crate::ensemble::{EnsembleConfig, EnsembleMap};
 use crate::interp::{error_code_list, obj_bytes, Code, Command, Interp};
 use crate::list;
@@ -74,15 +76,19 @@ fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Resolve the subcommand by exact name or unambiguous prefix (the ensemble
     // contract), so e.g. `namespace exist` → `exists`.
     let raw = obj_bytes(argv[1]);
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(NAMESPACE_SUBS, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            NAMESPACE_SUBS,
-            &raw,
-            true,
-            b"::tcl::namespace",
+    let release = interp.runtime_version();
+    let available = crate::environment::release_subcommands(
+        interp.dialect_profile(),
+        release,
+        "namespace",
+        NAMESPACE_SUBS,
+    );
+    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(available, &raw, true) else {
+        return interp.set_error(&tcl_cmd_core::namespace::subcommand_error(
+            available, &raw, release,
         ));
     };
-    let sub: &[u8] = NAMESPACE_SUBS[index];
+    let sub: &[u8] = available[index];
     match sub {
         b"current" => ns_current(interp, argv),
         b"delete" => ns_delete(interp, argv),
@@ -125,7 +131,9 @@ fn ns_unknown(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Err(e) = crate::parse::split_list(&handler) {
             return interp.set_error(e.message());
         }
-        interp.namespaces_mut().set_unknown_handler(cur, &handler);
+        interp
+            .namespaces_mut(NamespaceEvent::UnknownHandlerChanged)
+            .set_unknown_handler(cur, &handler);
         interp.set_result_bytes(b"");
         return Code::Ok;
     }
@@ -307,7 +315,9 @@ fn ns_export(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // fails its own qualifier check — an error `NamespaceExportCmd` discards
     // with `Tcl_ResetResult`. So a later invalid pattern cannot undo it.
     if clear {
-        interp.namespaces_mut().clear_exports(cur);
+        interp
+            .namespaces_mut(NamespaceEvent::ExportsChanged)
+            .clear_exports(cur);
     }
     // An export pattern names commands in the *current* namespace only, so it
     // may not be namespace-qualified (C's `NamespaceExportCmd`). C calls
@@ -321,7 +331,9 @@ fn ns_export(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             m.extend_from_slice(b"\": pattern can't specify a namespace");
             return interp.set_error(&m);
         }
-        interp.namespaces_mut().export(cur, p);
+        interp
+            .namespaces_mut(NamespaceEvent::ExportsChanged)
+            .export(cur, p);
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -455,7 +467,7 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     identity: std::rc::Rc::new(crate::interp::ImportToken),
                 },
             );
-            interp.invalidate_command_environment();
+            interp.on_namespace_event(NamespaceEvent::Imported);
         }
     }
     interp.set_result_bytes(b"");
@@ -494,7 +506,9 @@ fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .map(|(simple, _)| simple)
             .collect();
         for simple in victims {
-            interp.namespaces_mut().remove_in(dest, &simple);
+            interp
+                .namespaces_mut(NamespaceEvent::Forgotten)
+                .remove_in(dest, &simple);
         }
     }
     interp.set_result_bytes(b"");
@@ -532,7 +546,9 @@ fn ns_path(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         };
         path.push(ns);
     }
-    interp.namespaces_mut().set_path(cur, path);
+    interp
+        .namespaces_mut(NamespaceEvent::PathChanged)
+        .set_path(cur, path);
     interp.set_result_bytes(b"");
     Code::Ok
 }
@@ -1060,6 +1076,7 @@ fn qualify_in_ns(ns: &[u8], target: &[u8]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    use super::NamespaceEvent;
     use crate::counters;
     use crate::interp::{Code, Interp};
 
@@ -4410,7 +4427,7 @@ join $seen \n
             let sibling = b"::raw\xfe";
             let child = b"::raw\xff::child\xfd";
             {
-                let mut namespaces = interp.namespaces_mut();
+                let mut namespaces = interp.namespaces_mut(NamespaceEvent::Ensured);
                 namespaces.ensure_namespace(crate::namespace::GLOBAL, parent);
                 namespaces.ensure_namespace(crate::namespace::GLOBAL, sibling);
                 namespaces.ensure_namespace(crate::namespace::GLOBAL, child);

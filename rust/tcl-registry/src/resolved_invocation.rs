@@ -971,6 +971,16 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
         footprint
     }
 
+    /// Whether the selected command or member declares a scope alias.
+    #[must_use]
+    pub fn creates_scope_alias(&self) -> bool {
+        self.semantics.traits.contains(Traits::CREATES_SCOPE_ALIAS)
+            || self
+                .selected
+                .sub
+                .is_some_and(crate::spec::SubCommand::creates_scope_alias)
+    }
+
     /// Resolve the command-binding and variable-cell transitions for this
     /// invocation.
     ///

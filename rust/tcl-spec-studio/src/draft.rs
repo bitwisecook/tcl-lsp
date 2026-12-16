@@ -1367,6 +1367,10 @@ fn subcommand_identity(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) 
     d.insert("hover".into(), hover(sub.hover));
     d.insert("arg_roles".into(), role_map(sub.arg_roles));
     d.insert(
+        "creates_instance_at".into(),
+        opt_index(sub.creates_instance_at),
+    );
+    d.insert(
         "arg_presentation".into(),
         presentation_map(sub.arg_presentation),
     );
@@ -2607,12 +2611,12 @@ mod tests {
         let source = "speclib vendor 2.0 {\n    command vendor::double {\n        arity 1\n        \
                       runtime_backing tcl-body {-pack-text {proc vendor::double {x} {expr {$x * 2}}} -evaluate}\n    }\n}\n";
         let set = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: std::path::PathBuf::from("vendor.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::Setting,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("vendor.tclspec"),
+                tcl_spectcl::discovery::Origin::Setting,
+                None,
+            ),
             source.to_owned(),
         )]);
         let spec = set.packs[0].commands[0].spec;

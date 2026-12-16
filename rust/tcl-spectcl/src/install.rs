@@ -250,12 +250,7 @@ mod tests {
     fn pack_set(dir: &Path, name: &str, source: &str) -> PackSet {
         let path = dir.join(name);
         std::fs::write(&path, source).expect("write pack");
-        crate::pack::load(&[PackFile {
-            tier: Tier::Workspace,
-            path,
-            origin: Origin::DotDir,
-            dependency_tier: None,
-        }])
+        crate::pack::load(&[PackFile::new(Tier::Workspace, path, Origin::DotDir, None)])
     }
 
     #[test]

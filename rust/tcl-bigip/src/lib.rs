@@ -26,7 +26,6 @@
 #![forbid(unsafe_code)]
 
 pub mod apl;
-pub mod canonical;
 pub mod cleanup;
 pub mod conf_tokens;
 pub mod convert;
@@ -36,27 +35,21 @@ pub mod flow;
 pub mod graph;
 pub mod grep;
 pub mod irule_context;
-pub mod jsonfmt;
-pub mod links;
 pub mod lint;
-pub mod model;
-pub mod parser;
 pub mod pcap_enrich;
 pub mod pcap_remap;
 pub mod pcapng;
 pub mod policy_eval;
-pub mod range;
 pub mod redact;
-pub mod refs;
 pub mod rule_extract;
 pub mod secrets;
 pub mod stats;
 pub mod tls;
 pub mod tmsh_emit;
 pub mod validator;
-pub mod value;
 pub mod vex;
 pub mod wireshark_profile;
 
+pub use bigip_conf_tree::{canonical, jsonfmt, links, model, parser, range, refs, value};
 pub use error::BigipError;
 pub use range::{Position, Range};

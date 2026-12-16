@@ -37,7 +37,7 @@ use crate::lowering::{
 use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex};
 use tcl_dialect::{DialectProfile, TclVersion};
-use tcl_lexer::LexerConfig;
+use tcl_lexer::{LexerConfig, ParseFault};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{KeyedVersions, OverlayMiss};
 use tcl_runtime_api::{
@@ -546,7 +546,7 @@ impl CompileService for BytecodeCompileService {
             LexerConfig::from_grammar(profile.grammar),
         );
         match segmented.fatal_tail {
-            Some((start, message, delimiter_offset)) => ScriptCommandPlan {
+            Some((start, message, fault)) => ScriptCommandPlan {
                 complete_prefix_len: start,
                 // `command_at_time_script_with_config` truncates the command
                 // list at the cut, so this is exactly the prefix's command
@@ -557,7 +557,7 @@ impl CompileService for BytecodeCompileService {
                     source,
                     start,
                     message,
-                    delimiter_offset,
+                    fault,
                     profile.vm_runtime_version,
                 )),
             },
@@ -608,7 +608,7 @@ impl CompileService for BytecodeCompileService {
 ///
 /// C reports a parse failure through `Tcl_LogCommandInfo`, quoting from the
 /// command's first byte to where the release ends it
-/// ([`TclVersion::parse_error_frame_end`]). 8.6 and later quote through
+/// ([`ParseFault::frame_end`]). 8.6 and later quote through
 /// `parsePtr->term`, the construct that failed, however deeply it is nested:
 ///
 /// | source | C quotes from 8.6 |
@@ -645,17 +645,16 @@ fn fatal_tail_frame(
     source: &str,
     start: usize,
     message: String,
-    delimiter_offset: Option<u32>,
+    fault: Option<ParseFault>,
     release: TclVersion,
 ) -> FatalTail {
-    let end = delimiter_offset
-        .map(|offset| offset as usize)
-        .filter(|offset| *offset >= start)
-        .filter(|offset| term_opens_the_named_construct(source, *offset, &message))
+    let end = fault
+        .filter(|fault| fault.term >= start)
+        .filter(|fault| term_opens_the_named_construct(source, fault.term, fault.message))
         // A multi-byte character at the end would otherwise be cut
         // mid-sequence.
-        .map(|offset| {
-            let mut end = release.parse_error_frame_end(offset, source.len());
+        .map(|fault| {
+            let mut end = fault.frame_end(release, source.len());
             while end < source.len() && !source.is_char_boundary(end) {
                 end += 1;
             }
@@ -1476,8 +1475,8 @@ mod tests {
             module.procedures["::s"]
                 .instructions
                 .iter()
-                .filter(|instruction| instruction.op == op && instruction.substitution_line != 0)
-                .map(|instruction| instruction.substitution_line)
+                .filter(|instruction| instruction.op == op && instruction.nested_script_line != 0)
+                .map(|instruction| instruction.nested_script_line)
                 .collect()
         };
         let pushed = lines(

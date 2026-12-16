@@ -1546,10 +1546,8 @@ tclsh 9.1 raises.
   deleting, renaming away or hiding the guarded command leaves the name
   without an attestation, and renaming it back or exposing it restores one,
   since a generation follows its command. `bump_cmd_epoch` clears the
-  command-resolution memo only; the guard domains a command-table mutation
-  cannot express (namespace creation and deletion, `namespace path`,
-  `export`, `import`, `forget` and `unknown`, safe and trusted interpreters,
-  the child-interpreter lifecycle) move through `invalidate_lookup_guards`,
+  command-resolution memo only. The lookup domains move through
+  `GuardManager::on_namespace_event`,
   and every guard check or issue moves `UnknownHandling` when the `::unknown`
   command's token is not the one the previous one saw. It
   is a different mechanism from the binding check, and neither depends on
@@ -1631,10 +1629,10 @@ flowchart LR
 ```
 
 Both runtimes key their *intrinsic guard* table by command token
-generation and keep it across command-environment mutations:
-`bump_cmd_epoch` in `rust/tcl-vm/src/interp.rs` and
-`invalidate_command_environment` in `runtime/rust/src/interp.rs` do not
-touch it. A guard over `CommandEnvironment` depends on its own command's
+generation and keep it across command-environment mutations.
+`bump_cmd_epoch` clears the VM's command-resolution memo, and
+`GuardManager::on_namespace_event` updates the shared lookup epochs.
+A guard over `CommandEnvironment` depends on its own command's
 token, on no other command's, and on the lookup events named below: every
 check resolves the guarded name afresh and requires an attestation at the
 generation it reaches, so mutating one command invalidates that command's
@@ -1647,9 +1645,10 @@ falls back once `string` is rebound
 `guarded_boxed_intrinsic_runs_and_falls_back_against_the_real_runtime` in
 `rust/tcl-compiler/tests/wasm_real_link.rs`). The three domains that
 describe the lookup environment itself — `CommandEnvironment`, `Namespace` and
-`UnknownHandling` — move together, on namespace and interpreter events, and
-never on a command's definition, rename, alias, hide or expose. Both runtimes
-move them on `namespace path`, `namespace export`, `namespace unknown`,
+`UnknownHandling` — move together through `GuardManager::on_namespace_event`.
+Command definition, rename, alias, hide and expose are tracked through their
+bindings. Both runtimes send a typed `NamespaceEvent` on `namespace path`,
+`namespace export`, `namespace unknown`,
 `namespace delete`, a `namespace import` or `namespace forget` that binds or
 removes an imported command, and a `namespace eval` that creates a namespace.
 The WASM runtime also moves them on the creation of a `TclOO` class or
@@ -2125,7 +2124,11 @@ Nothing on the analyser side depends on it.
   guarded-intrinsic admission is not such a gate: it resolves a form against
   the core Tcl registry at the release whose semantics the intrinsic
   implements, and a decline falls back to the generic dispatch, which is
-  gated.
+  gated. At the command level, both runtimes use
+  `CommandRegistry::builtin_visible_for_surface`. It reads the declared
+  spelling and takes the release gates for registered private ensemble
+  members from their parent rows. Runtime-provided names outside those
+  declarations retain their visibility.
 - **Artefacts carry an identity manifest.** For bytecode that is an
   in-process field on `ModuleAsm` and on the `CompiledUnit` made from it,
   beside the existing generations, because no serialised bytecode artefact
@@ -2478,7 +2481,8 @@ flowchart LR
 - `rust/tcl-compiler/src/site_claims.rs`, `rust/tcl-registry/src/pack_origin.rs`, `codegen_stamp.rs` — the claims codegen records, the pack origin they are built from, and the one "same stamp, same site" predicate
 - `rust/tcl-compiler/src/codegen/emitter/mod.rs`, `codegen/wasm/backend.rs`, `ir.rs`, `rust/tcl-bytecode/src/lib.rs` — where each emitter states the manifest, the `tcl.manifest` section's encoding, and `ModuleAsm::manifest` with `FunctionAsm::rungs`
 - `rust/tcl-vm/src/interp.rs`, `exec.rs`, `command.rs`, `cmd_string.rs`, `environment.rs` — `command_binding_matches`, `procedure_binding_matches`, `guarded_commands`, `attach_identities`, `backing_report`, `bump_cmd_epoch`, registration, the pin
-- `runtime/rust/src/interp.rs`, `codegen_abi.rs`, `builtins.rs`, `embedded_stdlib.rs`, `capi.rs`, `obj.rs` — the WASM runtime's guard table, `attach_identities`, `backing_report`, `execute_intrinsic`, `invalidate_command_environment`, the commands the embedded Tcl library defines, the C surface, and the `Tcl_Obj` layout it asserts
+- `rust/tcl-runtime-api/src/guard.rs` — shared namespace event types and their lookup domains
+- `runtime/rust/src/interp.rs`, `codegen_abi.rs`, `builtins.rs`, `embedded_stdlib.rs`, `capi.rs`, `obj.rs` — the WASM runtime's guard table, `attach_identities`, `backing_report`, `execute_intrinsic`, the commands the embedded Tcl library defines, the C surface, and the `Tcl_Obj` layout it asserts
 - `rust/tcl-spectcl/src/loader.rs`, `loader/eval.rs`, `loader/environment_block.rs`, `discovery.rs`, `install.rs`, `stamps.rs` — what a pack may write, tier to provenance, discovery and the dependency tier it reads beside a manifest, the floor's application, and the two gates a stamp or a declaration must pass
 - `rust/tcl-registry/src/runtime_backing.rs`, `rust/tcl-spectcl/src/backing.rs` — `RuntimeBacking` and `BodySource`, and `BackingSyntax`, the one spelling of the `runtime_backing` statement for the loader and the Spec Studio
 - `rust/tcl-spec-hooks/src/sandbox.rs`, `pack_eval.rs`, `host.rs` — the hook whitelist, the pack evaluator, and the hook host with its per-pack engines, budgets, and context keys

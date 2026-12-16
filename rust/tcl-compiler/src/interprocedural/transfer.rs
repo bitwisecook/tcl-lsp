@@ -2240,8 +2240,8 @@ fn revision_of(
 }
 
 /// The strongly connected sets of `calls`' procedures, each after every set
-/// it calls (Tarjan's algorithm, iterative).
-fn components<'n>(
+/// it calls. The members of each set are sorted (iterative Tarjan).
+pub(crate) fn components<'n>(
     names: &[&'n str],
     calls: &HashMap<&'n str, BTreeSet<String>>,
 ) -> Vec<Vec<&'n str>> {

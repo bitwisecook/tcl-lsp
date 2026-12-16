@@ -404,9 +404,10 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 ok(Value::empty())
             }
             // Nothing in the body parses, so raising is all this `eval` does.
-            None => prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail)),
+            None => prepared.fatal_tail.map_or_else(
+                || ok(Value::empty()),
+                |tail| vm.raise_fatal_body_tail(tail, "eval"),
+            ),
         },
         Err(e) => err(e.message),
     }
@@ -963,43 +964,44 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
     }
 }
 
-/// `interp invokehidden`'s leading option words (`hiddenOptions[]`,
-/// `tclInterp.c`), resolved with `Tcl_GetIndexFromObj(…, "option", 0)`: `-g`
-/// and `-n` abbreviate, and the lone `-` is `ambiguous option "-"`. Only a word
-/// starting with `-` reaches the table, so an empty word is the command name.
-const HIDDEN_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating("option", &["-global", "-namespace", "--"]);
+/// The command words and optional namespace selected by the last invocation option.
+pub(crate) struct HiddenInvocation<'a> {
+    pub(crate) command_words: &'a [Value],
+    pub(crate) namespace: Option<Rc<str>>,
+}
 
-/// Consume `interp invokehidden`'s leading options from `tail`, returning the
-/// index of the command word. Mirrors C's loop: a word not starting with `-`
-/// ends the scan, `-namespace` swallows the following word, and `--` ends it.
-/// `-namespace`/`-global` select the invocation namespace, which this engine
-/// does not model.
-pub(crate) fn skip_hidden_options(tail: &[Value]) -> Result<usize, String> {
-    let mut i = 0;
-    while i < tail.len() {
-        let word = tail[i].to_str();
+pub(crate) fn parse_hidden_options(
+    tail: &[Value],
+    release: TclVersion,
+) -> Result<HiddenInvocation<'_>, String> {
+    let names = tcl_registry::commands::tcl::interp_invokehidden_option_names(release);
+    let options = tcl_cmd_core::prefix::OptionTable::abbreviating("option", names);
+    let mut namespace = None;
+    let mut index = 0;
+    while index < tail.len() {
+        let word = tail[index].to_str();
         if !word.starts_with('-') {
             break;
         }
-        match HIDDEN_OPTIONS.index_of_str(&word) {
-            Ok(1) => {
-                // `-namespace ns` — the namespace word, when there is one.
-                i += 1;
-                if i == tail.len() {
+        index += 1;
+        match options.index_of_str(&word).map(|position| names[position]) {
+            Ok("-global") => namespace = Some(Rc::from("::")),
+            Ok("-namespace") => {
+                let Some(target) = tail.get(index) else {
                     break;
-                }
-                i += 1;
+                };
+                namespace = Some(target.to_str());
+                index += 1;
             }
-            Ok(2) => {
-                i += 1;
-                break;
-            }
-            Ok(_) => i += 1,
-            Err(e) => return Err(e.into_message()),
+            Ok("--") => break,
+            Ok(_) => {}
+            Err(error) => return Err(error.into_message()),
         }
     }
-    Ok(i)
+    Ok(HiddenInvocation {
+        command_words: &tail[index..],
+        namespace,
+    })
 }
 
 /// `interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ...?` —
@@ -1016,16 +1018,21 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     if vm.is_safe() {
         return err("not allowed to invoke hidden commands from safe interpreter");
     }
-    let i = match skip_hidden_options(tail) {
-        Ok(i) => i,
-        Err(m) => return err(m),
+    let invocation = match parse_hidden_options(tail, vm.runtime_version()) {
+        Ok(invocation) => invocation,
+        Err(message) => return err(message),
     };
-    let Some(cmd) = tail.get(i) else {
+    let [command, args @ ..] = invocation.command_words else {
         return err(usage);
     };
-    let p = path.to_str();
-    vm.invoke_hidden_in_child(&p, &cmd.to_str(), &tail[i + 1..])
-        .unwrap_or_else(|| interp_not_found(&p))
+    let path = path.to_str();
+    vm.invoke_hidden_in_child(
+        &path,
+        &command.to_str(),
+        args,
+        invocation.namespace.as_deref(),
+    )
+    .unwrap_or_else(|| interp_not_found(&path))
 }
 
 /// `interp`'s subcommand words, in C table order (`options[]`, `tclInterp.c`).
@@ -1111,9 +1118,9 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"interp cmd ?arg ...?\"");
     };
-    let dispatch = crate::interp::interp_options(vm.runtime_version(), INTERP_OPTIONS);
-    let choices = interp_option_choices(vm, &dispatch);
-    let sub = match resolve_interp_option(&dispatch, &choices, &sub.to_str()) {
+    let dispatch = crate::interp::interp_options(vm, INTERP_OPTIONS);
+    let choices = interp_option_choices(vm, dispatch);
+    let sub = match resolve_interp_option(dispatch, &choices, &sub.to_str()) {
         Ok(name) => name,
         Err(m) => return err(m),
     };
@@ -2710,9 +2717,10 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 });
                 ok(Value::empty())
             }
-            None => prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail)),
+            None => prepared.fatal_tail.map_or_else(
+                || ok(Value::empty()),
+                |tail| vm.raise_fatal_body_tail(tail, "uplevel"),
+            ),
         },
         Err(e) => err(e.message),
     }

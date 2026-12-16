@@ -482,15 +482,9 @@ pub fn code_actions_in_program(
         }
     }
     actions.extend(rewrite_actions(report, source, range, &line_index));
+    actions.extend(continuation_comment_actions(range, report));
 
     // Range-based refactors / source actions that don't depend on a diagnostic.
-    actions.extend(continuation_comment_actions(
-        source,
-        range,
-        crate::profile_for_dialect(&analysis.dialect),
-        report,
-        &line_index,
-    ));
     actions.extend(ip_conversion_actions(source, range, &line_index));
     actions.extend(expr_rewrite_actions(source, range, &line_index));
     actions.extend(docstring_actions(
@@ -1037,97 +1031,30 @@ fn already_required(source: &str, pkg: &str) -> bool {
 
 // W115 — convert a backslash-continued comment to per-line comments.
 
-/// Offered only where a *shown* W115 overlaps `range` (§ Adapters, code
-/// actions: "A fix is offered for a shown finding and for no other") — a
-/// W115 turned off at any scope, or silenced by a directive, offers no
-/// conversion, even though the comment shape below is still detectable.
-fn continuation_comment_actions(
-    source: &str,
-    range: LspRange,
-    dialect: &'static tcl_dialect::DialectProfile,
-    report: &Report,
-    line_index: &LineIndex,
-) -> Vec<CodeAction> {
-    let finding_range = |finding: &Finding| {
-        let start = line_index.position_at_utf16(finding.span.start(), source);
-        let end = line_index.position_at_utf16(finding.span.end(), source);
-        LspRange {
-            start_line: start.line,
-            start_character: start.character.get(),
-            end_line: end.line,
-            end_character: end.character.get(),
-        }
-    };
-    let shown_w115_overlaps = report.shown().any(|shown| {
-        shown.finding.code == DiagCode::W115 && ranges_overlap(finding_range(shown.finding), range)
-    });
-    if !shown_w115_overlaps {
-        return Vec::new();
-    }
-    let lines: Vec<&str> = source.split('\n').collect();
-    let start_line = range.start_line as usize;
-    if start_line >= lines.len() {
-        return Vec::new();
-    }
-    let profile = dialect;
-    let comments = tcl_compiler::analyser::utils::script_comment_facts(
-        source,
-        tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-        crate::registry_for_dialect_profile(profile),
-    );
-    let Some(block_end) =
-        crate::source_style::comment_continuation_run_with_facts(&lines, &comments, start_line)
-    else {
-        return Vec::new();
-    };
-    // Gather the continuation run starting at `start_line`.
-    let mut block: Vec<String> = Vec::new();
-    for line in &lines[start_line..block_end] {
-        let line = *line;
-        let without_cr = line.trim_end_matches('\r');
-        let continues = without_cr.ends_with('\\');
-        // Strip the trailing backslash; preserve leading indentation.
-        let body = if continues {
-            without_cr[..without_cr.len() - 1].trim_end()
-        } else {
-            line.trim_end()
-        };
-        let indent: String = line
-            .chars()
-            .take_while(|c| *c == ' ' || *c == '\t')
-            .collect();
-        let content = body.trim_start();
-        if content.starts_with('#') {
-            block.push(format!("{indent}{content}"));
-        } else if content.is_empty() {
-            block.push(indent);
-        } else {
-            block.push(format!("{indent}# {content}"));
-        }
-    }
-    let new_text = block.join("\n");
-    let end_line = block_end - 1;
-    vec![CodeAction {
-        title: "Convert to per-line comments".to_string(),
-        edits: vec![crate::rename::TextEdit {
-            range: LspRange {
-                start_line: range.start_line,
-                start_character: 0,
-                end_line: u32::try_from(end_line).unwrap_or(range.start_line),
-                // LSP columns are UTF-16 code units — use the line's UTF-16
-                // length, not its codepoint count.
-                end_character: char_col_to_utf16_local(
-                    lines[end_line],
-                    lines[end_line].chars().count(),
-                ),
-            },
-            new_text,
-        }],
-        kind: ActionKind::QuickFix,
-        command: None,
-        data_group_definition: None,
-        disabled: None,
-    }]
+/// Offer the shown W115 finding's edit at the first line of the comment.
+fn continuation_comment_actions(range: LspRange, report: &Report) -> Vec<CodeAction> {
+    report
+        .shown()
+        .filter(|shown| shown.finding.code == DiagCode::W115)
+        .filter_map(|shown| {
+            let Some(FindingData::StyleFix { fix }) = &shown.finding.data else {
+                return None;
+            };
+            (fix.range.start_line == range.start_line && ranges_overlap(fix.range, range)).then(
+                || CodeAction {
+                    title: fix.description.clone(),
+                    edits: vec![crate::rename::TextEdit {
+                        range: fix.range,
+                        new_text: fix.new_text.clone(),
+                    }],
+                    kind: ActionKind::QuickFix,
+                    command: None,
+                    data_group_definition: None,
+                    disabled: None,
+                },
+            )
+        })
+        .collect()
 }
 
 // IPv4 ↔ IPv6-mapped conversion.
@@ -3625,7 +3552,10 @@ mod tests {
             analysis_text: text,
             decode: None,
             dialect: crate::profile_for_dialect("tcl8.6"),
-            pass: crate::diagnostic_report::SourcePass::Tcl { line_length: 120 },
+            pass: crate::diagnostic_report::SourcePass::Tcl {
+                line_length: 120,
+                stub_commands: &[],
+            },
         }
     }
 

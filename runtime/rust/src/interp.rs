@@ -40,11 +40,12 @@ use core::ffi::{c_int, c_void};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
+use tcl_cmd_core::{VarLookup, VarMiss, VarOp};
 use tcl_core_types::{OoId, RecursionLimit};
 use tcl_runtime_api::codegen_abi::NATIVE_PROC_STATUS_DECLINED;
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStack};
 use tcl_runtime_api::guard::{
-    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken,
+    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken, NamespaceEvent,
 };
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
@@ -1706,9 +1707,9 @@ impl Interp {
         self.0
             .profile_registry
             .set((!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile)));
-        self.0
-            .dialect_point
-            .set(Some(crate::environment::surface_point(profile)));
+        self.0.dialect_point.set(Some(
+            tcl_registry::model::runtime_context::execution_surface_point(profile, version),
+        ));
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
@@ -1835,10 +1836,7 @@ impl Interp {
         let Some(registry) = self.0.profile_registry.get() else {
             return true; // the permissive fallback profile gates nothing
         };
-        registry.get(name).is_none()
-            || registry
-                .get_for_surface(name, self.0.dialect_point.get())
-                .is_some()
+        registry.builtin_visible_for_surface(name, self.0.dialect_point.get())
     }
 
     /// Apply the selected dialect's command-surface gate to an already-bound
@@ -2312,21 +2310,8 @@ impl Interp {
         self.invalidate_guard_domain(GuardDomain::Interpreter);
     }
 
-    /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace structure and lifecycle, `namespace import` and
-    /// `forget`, and interpreter topology.
-    ///
-    /// Any other command-table mutation does not come here. What a guard needs
-    /// of its command is decided when it is checked, by resolving the guarded
-    /// name to a token generation and finding an attestation there
-    /// ([`Self::attested_identities`]), so replacing, deleting, renaming,
-    /// hiding, or aliasing one command invalidates that command's guards and no
-    /// other's.
-    pub(crate) fn invalidate_command_environment(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::CommandEnvironment);
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+    pub(crate) fn on_namespace_event(&self, event: NamespaceEvent) {
+        self.guards.borrow_mut().on_namespace_event(event);
     }
 
     /// Command names in the current namespace, filtered through the selected
@@ -3250,16 +3235,6 @@ impl Interp {
         self.current_ns.get()
     }
 
-    /// Set the current namespace context directly, with no frame push and no
-    /// restore-on-return of its own — the caller saves/restores
-    /// [`Self::current_ns`] around whatever it runs. Used by `interp
-    /// invokehidden`'s `-global`/`-namespace` evaluation-context switch,
-    /// which invokes one command rather than evaluating a script body, so it
-    /// needs no `namespace eval`-style frame.
-    pub(crate) fn set_current_ns(&self, ns: NsId) {
-        self.current_ns.set(ns);
-    }
-
     /// Enter a **compiled activation** — the eval-loop activation a generated
     /// function or ABI dispatch stands in for.
     ///
@@ -3467,10 +3442,11 @@ impl Interp {
 
     /// The namespace tree (mutable) — for the `namespace` builtin's mutations
     /// (`export`/`import`/`forget`/`path`).
-    pub(crate) fn namespaces_mut(&self) -> std::cell::RefMut<'_, Namespaces> {
-        // This escape hatch is used only by namespace/OO mutators. Invalidate
-        // conservatively before exposing mutable namespace state.
-        self.invalidate_command_environment();
+    pub(crate) fn namespaces_mut(
+        &self,
+        event: NamespaceEvent,
+    ) -> std::cell::RefMut<'_, Namespaces> {
+        self.on_namespace_event(event);
         self.namespaces.borrow_mut()
     }
 
@@ -3938,55 +3914,63 @@ impl Interp {
             .find_namespace(self.current_ns.get(), name)
             .is_none()
         {
-            self.invalidate_command_environment();
+            self.on_namespace_event(NamespaceEvent::Created);
         }
         let target = self
             .namespaces
             .borrow_mut()
             .ensure_namespace(self.current_ns.get(), name);
+        self.with_namespace_frame(target, |interp| {
+            let (kind, file, line_base) = match loc {
+                Some((file, line)) => (FrameKind::Source, file, line.saturating_sub(1)),
+                None => (FrameKind::Eval, None, 0),
+            };
+            let (ns_level, ns_index) = {
+                let f = interp.frames.borrow();
+                (f.current_level(), f.current_frame_index())
+            };
+            let frame = CmdFrame {
+                kind,
+                file,
+                proc: None,
+                level: ns_level,
+                omit_level: false,
+                frame_index: ns_index,
+                line_base,
+                proc_line_base: line_base,
+                cmd: Vec::new(),
+                line: 1,
+                oo: None,
+                lambda: None,
+            };
+            let code = match list {
+                Some(list) => interp.dispatch_list_obj(list, frame),
+                None => interp.eval_framed(body, frame),
+            };
+            if let (Code::Error, Some(command)) = (code, frame_command) {
+                // `(in namespace eval "::ns" script line N)` — the body's own frame.
+                let fqn = interp.namespaces.borrow().qualified_name(target);
+                interp.append_namespace_eval_frame(command, &fqn);
+            }
+            code
+        })
+    }
+
+    /// Enter a non-procedure variable frame for an existing namespace token.
+    pub(crate) fn with_namespace_frame<R>(
+        &mut self,
+        target: NsId,
+        body: impl FnOnce(&mut Self) -> R,
+    ) -> R {
         let saved = self.current_ns.get();
         self.current_ns.set(target);
-        // A namespace frame: a new scope whose unqualified vars resolve to the
-        // namespace (so `set`/`variable`/`upvar 0` inside `namespace eval` —
-        // including when nested in a proc — target the namespace, not the
-        // enclosing proc's locals).
         self.enter_namespace_activation(target);
         self.frames.borrow_mut().push_namespace(target);
-        let (kind, file, line_base) = match loc {
-            Some((file, line)) => (FrameKind::Source, file, line.saturating_sub(1)),
-            None => (FrameKind::Eval, None, 0),
-        };
-        let (ns_level, ns_index) = {
-            let f = self.frames.borrow();
-            (f.current_level(), f.current_frame_index())
-        };
-        let frame = CmdFrame {
-            kind,
-            file,
-            proc: None,
-            level: ns_level,
-            omit_level: false,
-            frame_index: ns_index,
-            line_base,
-            proc_line_base: line_base,
-            cmd: Vec::new(),
-            line: 1,
-            oo: None,
-            lambda: None,
-        };
-        let code = match list {
-            Some(list) => self.dispatch_list_obj(list, frame),
-            None => self.eval_framed(body, frame),
-        };
-        if let (Code::Error, Some(command)) = (code, frame_command) {
-            // `(in namespace eval "::ns" script line N)` — the body's own frame.
-            let fqn = self.namespaces.borrow().qualified_name(target);
-            self.append_namespace_eval_frame(command, &fqn);
-        }
+        let result = body(self);
         let popped = self.frames.borrow_mut().pop();
         self.current_ns.set(saved);
         self.leave_namespace_activation(popped);
-        code
+        result
     }
 
     /// Evaluate a procedure or lambda body, which the release compiles as one
@@ -4657,15 +4641,25 @@ impl Interp {
         base: &[u8],
         elem: Option<&[u8]>,
     ) -> Option<*mut TclObj> {
-        if self.traces_may_observe(base) && self.fire_var_trace(base, elem, b"read") {
-            // The read trace errored: discard it and treat the value as absent.
-            self.traces.borrow_mut().pending_err.take();
+        if self.swallow_update_read_trace(base, elem) {
             return None;
         }
         match elem {
             Some(k) => self.var_get_elem(base, k),
             None => self.var_get(base),
         }
+    }
+
+    fn swallow_update_read_trace(&mut self, base: &[u8], elem: Option<&[u8]>) -> bool {
+        if !self.traces_may_observe(base) || !self.fire_var_trace(base, elem, b"read") {
+            return false;
+        }
+        // The update treats the value as absent. Tcl keeps the trace's
+        // error globals visible after the successful write.
+        self.traces.borrow_mut().pending_err.take();
+        self.stamp_trace_error_code(b"TCL READ VARNAME", false);
+        self.publish_error();
+        true
     }
 
     /// Read a variable for `incr`. Where the selected release creates an
@@ -4678,24 +4672,37 @@ impl Interp {
         base: &[u8],
         elem: Option<&[u8]>,
     ) -> Result<Option<*mut TclObj>, Code> {
+        const READING_VALUE: &[u8] = b"reading value of variable to increment";
         let rows = tcl_registry::default_registry()
             .get("incr")
             .and_then(|spec| spec.safe_on_uninit);
-        if tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version()) {
-            return Ok(self.read_for_update(base, elem));
-        }
-        if let Some(code) = self.fire_read_trace(base, elem) {
+        let creates = tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version());
+        if creates {
+            if self.swallow_update_read_trace(base, elem) {
+                return Ok(None);
+            }
+        } else if let Some(code) = self.fire_read_trace(base, elem) {
+            self.append_frame_noline(READING_VALUE);
             return Err(code);
         }
-        let value = match elem {
-            Some(k) => self.var_get_elem(base, k),
-            None => self.var_get(base),
-        };
-        if value.is_none() {
-            let msg = self.read_miss_msg(base, elem);
-            return Err(self.set_error(&msg));
+        match self.var_read_or_miss(base, elem) {
+            Ok(value) => Ok(Some(value)),
+            Err(miss)
+                if creates && !matches!(miss, VarMiss::ParentNamespace | VarMiss::NotArray) =>
+            {
+                Ok(None)
+            }
+            Err(miss) => {
+                let miss = if !creates && miss == VarMiss::ParentNamespace {
+                    VarMiss::NoSuchVariable
+                } else {
+                    miss
+                };
+                let code = self.report_variable_miss(VarOp::Read, base, elem, miss);
+                self.append_frame_noline(READING_VALUE);
+                Err(code)
+            }
         }
-        Ok(value)
     }
 
     /// `lappend`'s name for [`read_for_update`](Self::read_for_update).
@@ -5064,10 +5071,10 @@ impl Interp {
         // only `TclPtrGetVarIdx`/`TclPtrSetVarIdx` do so — `TclCheckArrayTraces`
         // has no such tail, so an `array` trace error keeps whatever
         // `-errorcode` the callback left (tclsh: `NONE` for a bare `error`).
-        let (verb, word): (&[u8], Option<&[u8]>) = match op {
-            b"read" => (b"read", Some(b"READ")),
+        let (verb, code): (&[u8], Option<&[u8]>) = match op {
+            b"read" => (b"read", Some(b"TCL READ VARNAME")),
             b"array" => (b"trace array", None),
-            _ => (b"set", Some(b"WRITE")),
+            _ => (b"set", Some(b"TCL WRITE VARNAME")),
         };
         let mut msg = b"can't ".to_vec();
         msg.extend_from_slice(verb);
@@ -5076,15 +5083,24 @@ impl Interp {
         msg.extend_from_slice(b"\": ");
         msg.extend_from_slice(reason);
         self.set_result_bytes(&msg);
-        if let Some(word) = word {
-            let mut code = b"TCL ".to_vec();
-            code.extend_from_slice(word);
-            code.extend_from_slice(b" VARNAME");
-            let mut exc = self.exc.borrow_mut();
-            exc.code = code;
-            exc.code_explicit = false;
+        if let Some(code) = code {
+            self.stamp_trace_error_code(code, true);
         }
         Code::Error
+    }
+
+    fn stamp_trace_error_code(&self, code: &[u8], propagated: bool) {
+        let release = self.runtime_version();
+        let code = if release.sets_error_code(code) {
+            code
+        } else if propagated && release == tcl_dialect::TclVersion::V8_4 {
+            b"NONE"
+        } else {
+            return;
+        };
+        let mut exc = self.exc.borrow_mut();
+        exc.code = code.to_vec();
+        exc.code_explicit = false;
     }
 
     /// Locate one array binding, retain its opaque identity across the array
@@ -5832,7 +5848,7 @@ impl Interp {
     /// Resolve (creating if needed) a namespace by name, relative to the current
     /// namespace — for `apply`'s optional namespace term.
     pub(crate) fn ensure_namespace(&mut self, name: &[u8]) -> NsId {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Ensured);
         self.namespaces
             .borrow_mut()
             .ensure_namespace(self.current_ns.get(), name)
@@ -5844,7 +5860,7 @@ impl Interp {
     /// where the command and its owned namespace must both join the dying
     /// generation.
     pub(crate) fn ensure_command_owned_namespace(&mut self, name: &[u8]) -> NsId {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Ensured);
         self.namespaces
             .borrow_mut()
             .ensure_command_owned_namespace(self.current_ns.get(), name)
@@ -5857,14 +5873,14 @@ impl Interp {
     /// `-namespace bar` names `::bar` even when called from inside another
     /// namespace (tclsh 9.0.4-pinned).
     pub(crate) fn ensure_global_namespace(&mut self, name: &[u8]) -> NsId {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Ensured);
         self.namespaces.borrow_mut().ensure_namespace(GLOBAL, name)
     }
 
     /// Delete the namespace `ns` (by id), e.g. an OO object's instance namespace
     /// when the object is destroyed.
     pub(crate) fn delete_namespace_by_id(&mut self, ns: NsId) {
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::Deleted);
         if self.defer_namespace_teardown(ns) {
             return;
         }
@@ -8313,19 +8329,16 @@ impl Interp {
     /// [`log_command_info`](Self::log_command_info) for a command that failed
     /// to parse with `message`: C quotes it only as far as the release's rule
     /// for the failed construct reaches
-    /// ([`tcl_dialect::TclVersion::parse_error_frame_end`]),
+    /// ([`tcl_lexer::ParseFault::frame_end`]),
     /// or the whole parsed command where that construct cannot be placed.
     fn log_parse_error_info(&mut self, src: &[u8], cmd: &parse::Command, message: &str) {
         if self.exc.borrow().already_logged {
             return;
         }
-        let end = parse::parse_error_term(src, cmd, message, self.lexer_config()).map_or(
-            cmd.end,
-            |term| {
-                self.runtime_version()
-                    .parse_error_frame_end(term, src.len())
-            },
-        );
+        let end = parse::parse_error_fault(src, cmd, message, self.lexer_config())
+            .map_or(cmd.end, |fault| {
+                fault.frame_end(self.runtime_version(), src.len())
+            });
         self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
     }
 
@@ -9301,11 +9314,11 @@ impl Interp {
         // `$child delete` is this runtime's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
-        let options = crate::cmd_alias::interp_options(self.runtime_version(), Self::CHILD_OPTIONS);
+        let options = crate::cmd_alias::interp_options(self, Self::CHILD_OPTIONS);
         let sub: &[u8] = if word == b"delete" {
             b"delete"
         } else {
-            match crate::cmd_alias::resolve_interp_option(&options, &options, &word) {
+            match crate::cmd_alias::resolve_interp_option(options, options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return self.error(&m),
             }
@@ -9508,7 +9521,7 @@ impl Interp {
     /// registering it as a command in this interp. Returns the name.
     pub(crate) fn create_child(&mut self, name: Option<Vec<u8>>) -> Vec<u8> {
         self.invalidate_interpreter_policy();
-        self.invalidate_command_environment();
+        self.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
         let name = name.unwrap_or_else(|| {
             let n = format!("interp{}", self.interp_counter.get());
             self.interp_counter.set(self.interp_counter.get() + 1);
@@ -9592,7 +9605,7 @@ impl Interp {
             self.invalidate_interpreter_policy();
             self.children.borrow_mut().remove(name);
             self.namespaces.borrow_mut().delete(GLOBAL, name);
-            self.invalidate_command_environment();
+            self.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
         }
         Some(r)
     }
@@ -10401,7 +10414,7 @@ impl Interp {
                     self.children.borrow_mut().remove(name);
                 }
                 self.namespaces.borrow_mut().delete(GLOBAL, name);
-                self.invalidate_command_environment();
+                self.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
                 true
             }
         }
@@ -11548,28 +11561,54 @@ impl Interp {
     /// (`no such element in array`), and a wholly missing variable (`no such
     /// variable`). `base`/`index` are the split reference (`base(index)`).
     pub(crate) fn read_miss_msg(&self, base: &[u8], index: Option<&[u8]>) -> Vec<u8> {
-        let mut msg = b"can't read \"".to_vec();
-        msg.extend_from_slice(base);
-        if let Some(i) = index {
-            msg.push(b'(');
-            msg.extend_from_slice(i);
-            msg.push(b')');
+        let miss = match self.var_read_or_miss(base, index) {
+            Ok(_) | Err(VarMiss::ParentNamespace) => VarMiss::NoSuchVariable,
+            Err(miss) => miss,
+        };
+        miss.message_bytes(VarOp::Read, base, index)
+    }
+
+    fn var_read_or_miss(&self, base: &[u8], index: Option<&[u8]>) -> Result<*mut TclObj, VarMiss> {
+        crate::vars::read_or_miss(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            self.current_ns.get(),
+            base,
+            index,
+        )
+    }
+
+    /// Read a `set` argument after its trace and publish the result.
+    pub(crate) fn read_variable_result(&mut self, base: &[u8], index: Option<&[u8]>) -> Code {
+        if let Some(code) = self.fire_read_trace(base, index) {
+            return code;
         }
-        msg.extend_from_slice(b"\": ");
-        if self.var_is_array(base) {
-            if index.is_some() {
-                msg.extend_from_slice(b"no such element in array");
-            } else {
-                msg.extend_from_slice(b"variable is array");
+        match self.var_read_or_miss(base, index) {
+            Ok(value) => {
+                self.set_result(value);
+                Code::Ok
             }
-        } else if index.is_some() && self.var_exists(base) {
-            // An existing scalar accessed with an index (`set b(123)` where `b`
-            // is a scalar): C's `tclVar.c` reports `variable isn't array`.
-            msg.extend_from_slice(b"variable isn't array");
-        } else {
-            msg.extend_from_slice(b"no such variable");
+            Err(miss) => {
+                let miss = if miss == VarMiss::ParentNamespace {
+                    VarMiss::NoSuchVariable
+                } else {
+                    miss
+                };
+                self.report_variable_miss(VarOp::Read, base, index, miss)
+            }
         }
-        msg
+    }
+
+    pub(crate) fn report_variable_miss(
+        &mut self,
+        op: VarOp,
+        base: &[u8],
+        index: Option<&[u8]>,
+        miss: VarMiss,
+    ) -> Code {
+        let (message, code) =
+            tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, VarLookup::Name);
+        self.error_with_code(&message, &code)
     }
 
     /// Set an error result and return [`Code::Error`] — for builtins.

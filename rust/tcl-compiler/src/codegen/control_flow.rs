@@ -318,8 +318,8 @@ impl CodegenCtx<'_> {
                 matches!(words.as_slice(), [test, _] if test.simple()).then_some(0)
             }
             _ => {
-                in_procedure_only = !self.compiles_locals();
-                self.release_compiles_each_loop(command, &words)
+                in_procedure_only = self.release_each_loop_needs_proc(command, &words)?;
+                Some(0)
             }
         }?;
         let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
@@ -334,16 +334,16 @@ impl CodegenCtx<'_> {
         })
     }
 
-    /// `foreach`, `lmap`, `dict for` and `dict map` the release compiles: in
-    /// a procedure body, whose locals their loop variables and the body's
-    /// become, and the command logs no error of its own. A script compiled
-    /// apart from a procedure body compiles one only where it runs as part of
-    /// one ([`tcl_bytecode::ReleaseCompiled::in_procedure_only`]).
-    fn release_compiles_each_loop(
+    /// Whether this compiled loop still needs a procedure activation. A
+    /// folded same-frame script such as an `eval` body is a separate Tcl
+    /// compilation unit, so it cannot compile a loop that needs proc locals.
+    /// A script deferred from a compiled proc body can still use its locals.
+    fn release_each_loop_needs_proc(
         &mut self,
         command: &str,
         words: &[ReleaseWord<'_>],
-    ) -> Option<u8> {
+    ) -> Option<bool> {
+        let in_same_frame_eval = self.inside_same_frame_eval();
         let compile_words: Vec<CompileWord<'_>> = words
             .iter()
             .map(|word| CompileWord {
@@ -355,13 +355,13 @@ impl CodegenCtx<'_> {
             self.vm_release(),
             command,
             &compile_words,
-            true,
+            !in_same_frame_eval,
         )?;
         if !compiled {
             return None;
         }
-        if !self.compiles_locals() {
-            return Some(0);
+        if !self.is_proc || in_same_frame_eval {
+            return Some(true);
         }
         for name in
             tcl_registry::release_compilation::compiled_loop_variables(command, &compile_words)
@@ -371,7 +371,7 @@ impl CodegenCtx<'_> {
         if let Some(body) = words.last() {
             self.intern_script_locals(body.text);
         }
-        Some(0)
+        Some(false)
     }
 
     /// Whether the release's signature of `command` admits `count` arguments.

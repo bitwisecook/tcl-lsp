@@ -77,6 +77,15 @@ impl SemanticsDeclaration {
         matches!(self, Self::Inherited)
     }
 
+    /// The frame named by a specialisation declared at this scope.
+    #[must_use]
+    pub fn alias_frame(&self) -> Option<super::AliasFrame> {
+        match self {
+            Self::Declared(semantics) => semantics.alias_frame(),
+            Self::Inherited | Self::Declined => None,
+        }
+    }
+
     /// The write class a pack declaration at this scope states for its
     /// targets ([`super::DeclaredStores::write_class`]); none for any other
     /// declaration.

@@ -351,20 +351,24 @@ lowering asked.
 - **The analyser** asks the same surface through `Analyser::command_surface`
   for its generic body walk and for its expression dispatch, so a declared
   body's commands resolve and a declared expression draws the expression
-  diagnostics.
+  diagnostics. The next-line `# noqa` walk and W115 use the same document
+  declarations to locate comments. The editor offers the edit attached to
+  the shown W115 finding.
+- **Semantic tokens** take the declarations from the compilation unit or
+  the analysis result and query the document surface at each call site.
+  The initial text-only response reads inline declarations through the same
+  ingestion path.
 
-`tcl_compiler::analyser::utils::document_declared_surface` is the one
-ingestion path all of them use: the analyser for its own
-`declared_commands`, and every host that supplies a unit through the
-`cu_override` seam (`tcl diag`, `tcl_lsp_db`, `xtask fp_sweep`), so the unit
-it supplies declares exactly what the analyser's own unit would.
+`tcl_compiler::analyser::utils::document_stub_declarations` supplies the
+parsed records to the analyser. `document_declared_surface` builds the
+surface from those same records for hosts that supply a unit through the
+`cu_override` seam (`tcl diag`, `tcl_lsp_db`, `xtask fp_sweep`).
 
 ## Parsing
 
-`tcl_compiler::analyser::utils::scan_source_for_stubs(source)` is a line-based
-pre-scan run before lexing: it finds the begin/end markers and parses every
-stub definition between them. `scan_sidecar_stubs` does the same for the
-nearest `<dialect>.tcl.stubs` ancestor file.
+`tcl_compiler::analyser::utils::scan_document_stubs` finds the begin/end
+markers and parses the declarations between them. `scan_sidecar_stubs`
+adapts the nearest `<dialect>.tcl.stubs` ancestor file to the same grammar.
 
 ## Stub generation
 

@@ -286,8 +286,8 @@ pub fn string_case_match_in(
         return string_case_match(pattern, text, nocase);
     }
     let units = |s: &str| -> Vec<u16> {
-        crate::text::TclText::from_bytes(s.as_bytes().to_vec())
-            .indexed_units(model)
+        crate::text::UnitReader::new(model)
+            .indexed_str(s)
             .map(|unit| u16::try_from(unit).unwrap_or(0xFFFD))
             .collect()
     };

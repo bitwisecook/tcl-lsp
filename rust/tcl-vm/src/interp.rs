@@ -35,14 +35,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
+use tcl_cmd_core::var::{VarShape, classify_miss};
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_core_types::RecursionLimit;
 use tcl_platform::Host;
 use tcl_registry::expr_surface::RuntimeExprSurface;
+use tcl_registry::model::PinnedContext;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::error_stack::{ErrorStack, validate_error_stack};
 use tcl_runtime_api::guard::{
-    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken,
+    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken, NamespaceEvent,
 };
 use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadFailure, ArrayReadMiss, ArrayTarget,
@@ -286,15 +288,13 @@ pub(crate) const CHILD_OPTIONS: &[&str] = &[
     "set",
 ];
 
-pub(crate) fn interp_options(
-    release: tcl_dialect::TclVersion,
-    options: &[&'static str],
-) -> Vec<&'static str> {
-    options
-        .iter()
-        .copied()
-        .filter(|word| *word != "set" || release == tcl_dialect::TclVersion::V9_1)
-        .collect()
+pub(crate) fn interp_options(vm: &Vm, options: &'static [&'static str]) -> &'static [&'static str] {
+    crate::environment::release_subcommands(
+        vm.command_surface_profile(),
+        vm.runtime_version(),
+        "interp",
+        options,
+    )
 }
 
 /// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
@@ -1053,6 +1053,33 @@ impl ErrorLogged {
     }
 }
 
+/// The resolved builtin availability surface. Keep its profile, query and
+/// registry together so an interpreter can inherit the already resolved gate.
+#[derive(Clone, Copy)]
+struct CommandSurface {
+    profile: &'static tcl_dialect::DialectProfile,
+    point: SurfaceQuery<'static>,
+    registry: Option<&'static tcl_registry::CommandRegistry>,
+}
+
+impl CommandSurface {
+    fn new(profile: &'static tcl_dialect::DialectProfile, point: SurfaceQuery<'static>) -> Self {
+        Self {
+            profile,
+            point,
+            registry: (!profile.is_fallback())
+                .then(|| crate::environment::store_for_profile(profile)),
+        }
+    }
+}
+
+/// The runtime context and effective command surface captured at the same time.
+#[derive(Clone)]
+pub(crate) struct InheritedPin {
+    pin: PinnedContext,
+    command_surface: CommandSurface,
+}
+
 pub struct InterpState {
     /// The Tcl release whose number/expr grammar this VM emulates —
     /// threaded from `DialectProfile::vm_runtime_version` (dialect-profile
@@ -1060,27 +1087,9 @@ pub struct InterpState {
     /// and variable-resolution semantics; the VM never infers them from a
     /// dialect name.
     runtime_version: tcl_dialect::TclVersion,
-    /// The profile used solely for builtin command-surface availability.
-    /// Normally identical to the pinned dialect profile, but an embedding host
-    /// may expose a broader Tcl host surface while retaining a vendor grammar
-    /// and bytecode identity (for example, the iRules simulation harness).
-    command_surface_profile: &'static tcl_dialect::DialectProfile,
-    /// The availability registry for [`Self::command_surface_profile`] —
-    /// its environment's registry generation, resolved once at pin time
-    /// through the ingress seam ([`crate::environment::store_for_profile`];
-    /// the generation cache guards itself with a lock, and this is
-    /// consulted on every command resolution). `None` for the permissive
-    /// fallback profile, which gates nothing.
-    profile_registry: Option<&'static tcl_registry::CommandRegistry>,
-    /// The availability point [`Self::command_surface_profile`]'s environment
-    /// answers the builtin-surface gate under — its **document authoring
-    /// mask** ([`crate::environment::surface_point`]), resolved at pin time
-    /// for the same reason [`Self::profile_registry`] is: the generation
-    /// lookup takes a lock and this is read on every command resolution, where
-    /// the retired `profile.surface_query()` was a field read. Equal to that
-    /// mask for every profile an ingress can produce, pinned by the seam's own
-    /// sweep.
-    command_surface_point: Option<SurfaceQuery<'static>>,
+    /// An embedding host may expose a broader command surface while retaining
+    /// the pinned vendor grammar and bytecode identity.
+    command_surface: CommandSurface,
     /// Monotonic invalidation generation for bytecode that depends on the
     /// selected profile's grammar or command surface. It is deliberately
     /// independent of `cmd_epoch`: command resolution can be recomputed from
@@ -1335,7 +1344,7 @@ pub struct InterpState {
     /// `invalid command name`. Defaults to the permissive fallback profile,
     /// which hides nothing; `set_runtime_version` pins the matching plain-Tcl
     /// profile and `set_dialect_profile` pins a vendor one.
-    pin: tcl_registry::model::PinnedContext,
+    pin: PinnedContext,
     /// The seams a debugger or embedder watches execution through.
     debug: DebugSeams,
     /// The outermost command a directly evaluated script is running
@@ -1952,7 +1961,7 @@ impl Vm {
     /// availability point becomes the builtin command-surface filter
     /// ([`Self::builtin_command_visible_for_surface`]).
     pub fn set_dialect_profile(&mut self, profile: &'static tcl_dialect::DialectProfile) {
-        self.install_pin(tcl_registry::model::PinnedContext::for_profile(profile));
+        self.install_pin(PinnedContext::for_profile(profile));
     }
 
     /// Pin the world this VM runs in: the environment, the release point within
@@ -1994,17 +2003,32 @@ impl Vm {
         self.pin.identity()
     }
 
-    /// The pin this VM stands on, for an interpreter built to share its world.
-    pub(crate) fn pinned_context(&self) -> tcl_registry::model::PinnedContext {
-        self.pin.clone()
+    /// Capture the runtime context and effective command surface for a new interpreter.
+    pub(crate) fn inherited_pin(&self) -> InheritedPin {
+        InheritedPin {
+            pin: self.pin.clone(),
+            command_surface: self.command_surface,
+        }
     }
 
-    /// Stand on `pin`, a pin another interpreter of this build already holds.
-    pub(crate) fn inherit_pin(&mut self, pin: tcl_registry::model::PinnedContext) {
-        self.install_pin(pin);
+    fn install_pin(&mut self, pin: PinnedContext) {
+        let profile = pin.profile;
+        let point = tcl_registry::model::runtime_context::execution_surface_point(
+            profile,
+            profile.vm_runtime_version,
+        );
+        self.inherit_pin(InheritedPin {
+            pin,
+            command_surface: CommandSurface::new(profile, point),
+        });
     }
 
-    fn install_pin(&mut self, mut pin: tcl_registry::model::PinnedContext) {
+    /// Install a resolved pin, including the already validated command surface.
+    pub(crate) fn inherit_pin(&mut self, inherited: InheritedPin) {
+        let InheritedPin {
+            mut pin,
+            command_surface,
+        } = inherited;
         let profile = pin.profile;
         let profile_changed = !std::ptr::eq(self.pin.profile, profile);
         pin.restate(&self.pack_facts);
@@ -2028,10 +2052,7 @@ impl Vm {
             self.script_caches.clear();
             self.module_procs.clear();
         }
-        self.command_surface_profile = profile;
-        self.command_surface_point = Some(crate::environment::surface_point(profile));
-        self.profile_registry =
-            (!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile));
+        self.command_surface = command_surface;
         self.runtime_version = profile.vm_runtime_version;
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
@@ -2096,10 +2117,8 @@ impl Vm {
         self.profile_generation = self.profile_generation.wrapping_add(1);
         self.script_caches.clear();
         self.module_procs.clear();
-        self.command_surface_profile = profile;
-        self.command_surface_point = Some(crate::environment::surface_point(profile));
-        self.profile_registry =
-            (!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile));
+        self.command_surface =
+            CommandSurface::new(profile, crate::environment::surface_point(profile));
         true
     }
 
@@ -2142,7 +2161,7 @@ impl Vm {
     /// The profile currently governing builtin command availability.
     #[must_use]
     pub fn command_surface_profile(&self) -> &'static tcl_dialect::DialectProfile {
-        self.command_surface_profile
+        self.command_surface.profile
     }
 
     /// The Tcl release this VM emulates (see
@@ -2340,13 +2359,11 @@ impl InterpState {
     }
 
     fn profile_admits_registry_builtin(&self, name: &str) -> bool {
-        let Some(registry) = self.profile_registry else {
+        let surface = &self.command_surface;
+        let Some(registry) = surface.registry else {
             return true;
         };
-        registry.get(name).is_none()
-            || registry
-                .get_for_surface(name, self.command_surface_point)
-                .is_some()
+        registry.builtin_visible_for_surface(name, Some(surface.point))
     }
 
     /// The guard set a fresh interpreter starts from.
@@ -2362,29 +2379,16 @@ impl InterpState {
         guards
     }
 
-    /// The fail-closed guards, permissive dialect profile, and matching
-    /// command-surface point for an interpreter that has not pinned a dialect.
-    fn fresh_semantic_environment() -> (
-        GuardManager,
-        &'static tcl_dialect::DialectProfile,
-        SurfaceQuery<'static>,
-    ) {
-        let guards = Self::fail_closed_guards();
-        let profile = crate::environment::profile_for_dialect("");
-        let surface_point = crate::environment::surface_point(profile);
-        (guards, profile, surface_point)
-    }
-
     /// A fresh interpreter state writing `puts` output to `out` — no commands
-    /// registered yet ([`Vm::with_shared_output`] / [`Vm::fork_child`] follow
-    /// up with `register_builtins`).
+    /// registered yet. [`Vm::with_shared_output`] and [`Vm::create_child`]
+    /// register the builtins after placing this state in the interpreter arena.
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
-        let (guards, unpinned, command_surface_point) = Self::fresh_semantic_environment();
+        let unpinned = crate::environment::profile_for_dialect("");
+        let command_surface =
+            CommandSurface::new(unpinned, crate::environment::surface_point(unpinned));
         Self {
-            runtime_version: tcl_dialect::TclVersion::V9_0,
-            command_surface_profile: unpinned,
-            command_surface_point: Some(command_surface_point),
-            profile_registry: None,
+            runtime_version: unpinned.vm_runtime_version,
+            command_surface,
             profile_generation: 0,
             compiler_generation: 0,
             frames: vec![CallFrame::new(0, ROOT_NS, None, Vec::new())],
@@ -2432,7 +2436,7 @@ impl InterpState {
             pending_exec_leave: None,
             cmd_resolve_cache: std::cell::RefCell::new((0, HashMap::new())),
             cmd_epoch: std::cell::Cell::new(0),
-            guards: std::cell::RefCell::new(guards),
+            guards: std::cell::RefCell::new(Self::fail_closed_guards()),
             guarded_commands: GuardedCommands::default(),
             active_traces: Vec::new(),
             ns_script_frames: Vec::new(),
@@ -2440,7 +2444,7 @@ impl InterpState {
             compiler: None,
             initialised_library: None,
             pack_facts: Vec::new(),
-            pin: tcl_registry::model::PinnedContext::for_profile(unpinned),
+            pin: PinnedContext::for_profile(unpinned),
             debug: DebugSeams::default(),
             script_command: None,
             pending_exit: None,
@@ -4385,31 +4389,6 @@ impl Vm {
         })
     }
 
-    /// A fresh child interpreter's *bare* state (no builtins yet): its own
-    /// command table, namespaces, variables, and channels, but the parent's
-    /// output sink, compile service, host, and runtime version (`interp
-    /// create` inherits these). Populated by [`Self::create_child`] once it is
-    /// in the arena and can be entered.
-    fn fork_child_state(&self) -> Box<InterpState> {
-        let mut child = InterpState::fresh(Rc::clone(&self.out));
-        child.compiler.clone_from(&self.compiler);
-        child.host = Rc::clone(&self.host);
-        child.runtime_version = self.runtime_version;
-        child.command_surface_profile = self.command_surface_profile;
-        // The pin's three derived facts travel together: the surface
-        // profile, the mask its environment gates under, and the
-        // generation's store. A child that inherited two of the three would
-        // gate the parent's registry under the unpinned permissive mask.
-        child.command_surface_point = self.command_surface_point;
-        child.profile_registry = self.profile_registry;
-        // The pin's context and the registry generation it holds come with
-        // the profile: a child that kept the unpinned context would state an
-        // identity no module compiled for its profile agrees with.
-        child.pin = self.pin.clone();
-        child.pin.restate(&child.pack_facts);
-        Box::new(child)
-    }
-
     /// `interp create ?-safe? ?name?` — make a child interpreter in the arena,
     /// registering it as a command in the current interp. Returns the (possibly
     /// auto-generated) name.
@@ -4429,12 +4408,16 @@ impl Vm {
             n
         });
         let parent = self.cur;
-        let child = self.fork_child_state();
-        let id = self.new_interp_slot(child, parent);
+        let pin = self.inherited_pin();
+        let mut child = InterpState::fresh(Rc::clone(&self.out));
+        child.compiler.clone_from(&self.compiler);
+        child.host = Rc::clone(&self.host);
+        let id = self.new_interp_slot(Box::new(child), parent);
         // Populate the child by making it current and running the ordinary
         // interpreter bootstrap (register builtins, seed globals, optionally
         // make it safe) — the same paths the root interp uses.
         self.in_interp(id, |vm| {
+            vm.inherit_pin(pin);
             register_builtins(vm);
             vm.bootstrap_globals();
             vm.enable_command_semantics_tracking();
@@ -5027,22 +5010,43 @@ impl Vm {
         Some(names)
     }
 
-    /// `interp invokehidden path cmd ?arg ...?` — invoke a hidden command inside
-    /// the interpreter at `path`. The command is temporarily restored to its
-    /// visible table for the call (then the previous binding is put back), so
-    /// it runs there without permanently un-hiding it. `None` if the path names
-    /// no interpreter.
+    /// Invoke a hidden command in the interpreter at `path`, optionally with a
+    /// non-procedure frame for the selected namespace. `None` means the path
+    /// names no interpreter.
     pub(crate) fn invoke_hidden_in_child(
         &mut self,
         path: &str,
         cmd: &str,
         args: &[Value],
+        namespace: Option<&str>,
     ) -> Option<Completion<Value>> {
         if path.is_empty() {
-            return Some(self.invoke_own_hidden(cmd, args));
+            return Some(self.invoke_own_hidden_in_namespace(cmd, args, namespace));
         }
         let id = self.resolve_interp_path(path).ok()?;
-        Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
+        self.invoke_hidden_by_id(id, cmd, args, namespace)
+    }
+
+    fn invoke_own_hidden_in_namespace(
+        &mut self,
+        cmd: &str,
+        args: &[Value],
+        namespace: Option<&str>,
+    ) -> Completion<Value> {
+        let Some(written) = namespace else {
+            return self.invoke_own_hidden(cmd, args);
+        };
+        // TclObjInvokeNamespace enters a non-procedure frame in the namespace
+        // resolved from the global root, creating it if necessary.
+        let path = self.namespace_path_from_written(ROOT_NS, written);
+        let name = path.join("::");
+        let id = self.activate_namespace_path(path);
+        self.push_ns_eval_frame(&name, Vec::new());
+        self.push_ns_token(name, id);
+        let completion = self.invoke_own_hidden(cmd, args);
+        self.pop_ns();
+        self.pop_call_frame();
+        completion
     }
 
     /// Invoke one of this interpreter's hidden commands without making its
@@ -5083,7 +5087,7 @@ impl Vm {
     fn mark_interp_trusted(&mut self, id: InterpId) {
         self.in_interp(id, |vm| {
             vm.bump_cmd_epoch();
-            vm.invalidate_lookup_guards();
+            vm.on_namespace_event(NamespaceEvent::InterpreterPolicyChanged);
             vm.is_safe = false;
         });
     }
@@ -5548,7 +5552,7 @@ impl Vm {
     /// `interp invokehidden` and restorable with `interp expose`.
     fn make_safe(&mut self) {
         self.bump_cmd_epoch();
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::InterpreterPolicyChanged);
         // The hide list is the registry's `Traits::SAFE_INTERP_HIDDEN` query,
         // not a name list this engine keeps: C's own set is
         // the `CmdInfo` rows lacking `CMD_IS_SAFE` plus the whole-command rows
@@ -5766,7 +5770,7 @@ impl Vm {
                     }
                     vm.children.remove(&name);
                     vm.bump_cmd_epoch();
-                    vm.invalidate_lookup_guards();
+                    vm.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
                 });
             }
         }
@@ -6001,11 +6005,11 @@ impl Vm {
         // `$child delete` is this engine's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
-        let options = interp_options(self.runtime_version(), CHILD_OPTIONS);
+        let options = interp_options(self, CHILD_OPTIONS);
         let sub = if &*word == "delete" {
             "delete"
         } else {
-            match crate::command::resolve_interp_option(&options, &options, &word) {
+            match crate::command::resolve_interp_option(options, options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return err(m),
             }
@@ -6094,7 +6098,7 @@ impl Vm {
             // Unreachable: every name in `CHILD_OPTIONS` has an arm above.
             other => err(format!(
                 "bad option \"{other}\": must be {}",
-                tcl_cmd_core::prefix::choice_list(&options)
+                tcl_cmd_core::prefix::choice_list(options)
             )),
         }
     }
@@ -6109,15 +6113,15 @@ impl Vm {
         if self.is_safe() {
             return err("not allowed to invoke hidden commands from safe interpreter");
         }
-        let i = match crate::command::skip_hidden_options(rest) {
-            Ok(i) => i,
-            Err(m) => return err(m),
+        let invocation = match crate::command::parse_hidden_options(rest, self.runtime_version()) {
+            Ok(invocation) => invocation,
+            Err(message) => return err(message),
         };
-        match rest.get(i) {
-            Some(cmd) => self
-                .invoke_hidden_by_id(id, &cmd.to_str(), &rest[i + 1..])
+        match invocation.command_words {
+            [cmd, args @ ..] => self
+                .invoke_hidden_by_id(id, &cmd.to_str(), args, invocation.namespace.as_deref())
                 .unwrap_or_else(|| crate::command::interp_not_found(name)),
-            None => err(format!(
+            [] => err(format!(
                 "wrong # args: should be \"{name} invokehidden ?-namespace ns? \
                  ?-global? ?--? cmd ?arg ..?\""
             )),
@@ -6194,11 +6198,14 @@ impl Vm {
         id: InterpId,
         cmd: &str,
         args: &[Value],
+        namespace: Option<&str>,
     ) -> Option<Completion<Value>> {
         if !self.interp_alive(id) {
             return None;
         }
-        Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
+        Some(self.in_interp(id, |vm| {
+            vm.invoke_own_hidden_in_namespace(cmd, args, namespace)
+        }))
     }
 
     pub(crate) fn lookup_command(&self, name: &str) -> Option<Command> {
@@ -6251,7 +6258,7 @@ impl Vm {
     /// names, no leading `::`).
     pub(crate) fn ns_path_set(&mut self, path: Vec<NsId>) {
         self.bump_cmd_epoch();
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::PathChanged);
         self.invalidate_compiled_command_semantics();
         let cur = self.current_ns_id();
         match self.ns_deferral.owners.get(&cur).copied() {
@@ -6303,7 +6310,7 @@ impl Vm {
     /// Set (non-empty) or reset (empty) the current namespace's
     /// `namespace unknown` handler prefix.
     pub(crate) fn ns_unknown_set(&mut self, handler: Vec<Value>) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::UnknownHandlerChanged);
         let cur = self.current_ns_id();
         let retained = self
             .ns_deferral
@@ -6632,20 +6639,8 @@ impl InterpState {
         self.cmd_epoch.set(self.cmd_epoch.get().saturating_add(1));
     }
 
-    /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace creation and deletion, `namespace path`,
-    /// `export`, `import`, `forget` and `unknown`, and interpreter topology.
-    ///
-    /// Any other command-table mutation does not come here. What a guard needs
-    /// of its command is decided when it is checked, by resolving the guarded
-    /// name to a token generation and finding an attestation there
-    /// ([`Vm::attested_identities`]), so replacing, deleting, renaming, hiding,
-    /// or aliasing one command invalidates that command's guards and no other's.
-    pub(crate) fn invalidate_lookup_guards(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::CommandEnvironment);
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+    fn on_namespace_event(&self, event: NamespaceEvent) {
+        self.guards.borrow_mut().on_namespace_event(event);
     }
 
     /// Resolve `name` from namespace `cxt` to its command's canonical key
@@ -7191,7 +7186,7 @@ impl Vm {
     /// string-hash table. `ns` is already the canonical, unrooted key. Every
     /// creation comes here, so this is where it moves the lookup guards.
     fn note_namespace_created(&mut self, parent: NsId, tail: &str) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::Created);
         self.ns_child_order
             .entry(parent)
             .or_default()
@@ -7314,7 +7309,7 @@ impl Vm {
     /// set in insertion order — `namespace export a; namespace export a`
     /// still reports `a`.
     pub(crate) fn add_exports(&mut self, patterns: &[String]) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::ExportsChanged);
         let ns = self.current_ns_id();
         let retained = self
             .ns_deferral
@@ -7347,7 +7342,7 @@ impl Vm {
     /// Drop the current namespace's export patterns — the state change
     /// `namespace export -clear` makes (`Tcl_Export`'s `resetListFirst`).
     pub(crate) fn clear_exports(&mut self) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::ExportsChanged);
         let ns = self.current_ns_id();
         match self.ns_deferral.owners.get(&ns).copied() {
             Some(root) => {
@@ -7559,7 +7554,7 @@ impl Vm {
                 imported.push(tail);
                 continue;
             }
-            self.invalidate_lookup_guards();
+            self.on_namespace_event(NamespaceEvent::Imported);
             // `register_command` cleared any stale provenance; now stamp this key
             // as an import so `namespace forget` can target it.
             let binding = self
@@ -8132,7 +8127,7 @@ impl Vm {
                 .collect()
         };
         if !victims.is_empty() {
-            self.invalidate_lookup_guards();
+            self.on_namespace_event(NamespaceEvent::Forgotten);
         }
         for key in victims {
             self.retire_import_binding(&CommandSidecarKey::visible(key));
@@ -8338,7 +8333,7 @@ impl Vm {
     /// parent must not bulk-mark descendants dead before their own ensemble
     /// callbacks run.
     fn delete_namespace_token(&mut self, id: NsId, deleting_root: bool) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::Deleted);
         let path = self.ns_path(id);
         let canonical = path.join("::");
         // `Tcl_CreateEnsemble` pushes a new config at the live list head. Pop
@@ -12534,58 +12529,53 @@ impl Vm {
     /// read from the current state. An unset trace may delete or retype the
     /// parent array, so an unset classifies its miss before teardown starts.
     pub(crate) fn variable_miss(&self, op: VarOp, base: &str, key: Option<&str>) -> VarMiss {
-        if let Some(key) = key {
-            if self.var_is_array(base) {
-                if self.element_found(base, key) {
-                    VarMiss::UndefinedElement
-                } else {
-                    VarMiss::NoSuchElement
-                }
-            } else if self.has_var(base) {
-                VarMiss::NotArray
-            } else {
-                VarMiss::NoSuchVariable
-            }
-        } else if op != VarOp::Unset && self.var_is_array(base) {
-            VarMiss::IsArray
-        } else if self.var_found(base) {
-            VarMiss::Undefined
-        } else {
-            VarMiss::NoSuchVariable
-        }
+        self.classify_variable_miss(op, base, key, false)
     }
 
-    /// Whether array `base` holds a cell for `key`, defined or not (a traced
-    /// element C's lookup finds).
-    fn element_found(&self, base: &str, key: &str) -> bool {
-        let Some(array) = self
-            .resolve_var_from(base, self.current_level())
-            .and_then(|resolved| resolved.base_id)
-        else {
-            return false;
+    fn classify_variable_miss(
+        &self,
+        op: VarOp,
+        base: &str,
+        key: Option<&str>,
+        creates: bool,
+    ) -> VarMiss {
+        let binding = self.var_binding_from(base, self.current_level());
+        if creates && binding.is_none() && tcl_syntax::naming::is_qualified(base.as_bytes()) {
+            return VarMiss::ParentNamespace;
+        }
+        let cell_id = binding
+            .as_ref()
+            .and_then(|binding| self.bound_var_id(binding));
+        if key.is_some() && cell_id.is_some_and(|id| self.var_arena.element_parent(id).is_some()) {
+            return VarMiss::NotArray;
+        }
+        let cell = cell_id.and_then(|id| self.var_arena.get(id));
+        let (shape, found) = match cell.map(crate::vars::VarCell::state) {
+            Some(Local::Scalar(_)) => (VarShape::Scalar, key.map(|_| false)),
+            Some(Local::Array(elements)) => {
+                (VarShape::Array, key.map(|key| elements.contains_key(key)))
+            }
+            _ => {
+                let undefined = cell.is_some()
+                    || self
+                        .frames
+                        .last()
+                        .and_then(|frame| frame.compiled_body.as_ref())
+                        .is_some_and(|body| body.lvt.is_source_local(base));
+                let shape = if undefined {
+                    VarShape::Undefined
+                } else {
+                    VarShape::Missing
+                };
+                (shape, key.map(|_| false))
+            }
         };
-        matches!(
-            self.var_arena.get(array).map(crate::vars::VarCell::state),
-            Some(Local::Array(elements)) if elements.contains_key(key)
-        )
+        classify_miss(op, shape, found)
     }
 
     /// Whether `base` is a scalar, which an element access fails to look up.
     pub(crate) fn scalar_used_as_array(&self, base: &str) -> bool {
         self.has_var(base) && !self.var_is_array(base)
-    }
-
-    /// Whether a lookup of `name` finds a variable, defined or not: a cell
-    /// bound in the current frame or namespace, or a compiled local of the
-    /// procedure the frame activates, whose slot C's lookup always finds.
-    fn var_found(&self, name: &str) -> bool {
-        self.resolve_var_from(name, self.current_level())
-            .is_some_and(|resolved| resolved.base_id.is_some())
-            || self
-                .frames
-                .last()
-                .and_then(|frame| frame.compiled_body.as_ref())
-                .is_some_and(|body| body.lvt.is_source_local(name))
     }
 
     /// The error of a failed access of `base` (`key` for an element) by
@@ -12835,16 +12825,27 @@ impl Vm {
     pub(crate) fn read_for_incr(&mut self, name: &str) -> Result<Option<Value>, Completion<Value>> {
         match self.read_var_traced(name) {
             Ok(Some(value)) => Ok(Some(value)),
-            Ok(None) if elem_ref(name).is_some_and(|(base, _)| self.scalar_used_as_array(base)) => {
-                Err(self.read_miss(name))
-            }
-            missing if self.incr_creates_absent() => {
-                if let Err(failure) = missing {
-                    self.publish_swallowed_trace_error(&failure);
+            Ok(None) => {
+                let creates = self.incr_creates_absent();
+                let (base, key) =
+                    elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
+                let miss = self.classify_variable_miss(VarOp::Read, base, key, creates);
+                if creates && !matches!(miss, VarMiss::NotArray | VarMiss::ParentNamespace) {
+                    Ok(None)
+                } else {
+                    Err(self.cmd_error(CmdError::variable(
+                        VarOp::Read,
+                        base,
+                        key,
+                        miss,
+                        VarLookup::Name,
+                    )))
                 }
+            }
+            Err(failure) if self.incr_creates_absent() => {
+                self.publish_swallowed_trace_error(&failure);
                 Ok(None)
             }
-            Ok(None) => Err(self.read_miss(name)),
             Err(completion) => Err(completion),
         }
     }
@@ -13528,6 +13529,18 @@ impl Vm {
             Some(code) => err_with_code(tail.message, &code),
             None => err(tail.message),
         }
+    }
+
+    /// Raise a parse failure before a transparent script activation can start.
+    pub(crate) fn raise_fatal_body_tail(
+        &mut self,
+        tail: FatalTail,
+        label: &str,
+    ) -> Completion<Value> {
+        let line = tail.line.max(1);
+        let completion = self.raise_fatal_tail(tail);
+        self.append_body_frame_line(label, line);
+        completion
     }
 
     pub(crate) fn seed_error_info(&mut self, info: String) {
@@ -15029,9 +15042,11 @@ mod family_b_tests {
                 tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
             );
         });
-        let named = vm.invoke_hidden_in_child("child", "held", &[]).unwrap();
+        let named = vm
+            .invoke_hidden_in_child("child", "held", &[], None)
+            .unwrap();
         assert_eq!(named.code, Code::Error);
-        let by_id = vm.invoke_hidden_by_id(child, "held", &[]).unwrap();
+        let by_id = vm.invoke_hidden_by_id(child, "held", &[], None).unwrap();
         assert_eq!(by_id.code, Code::Error);
         assert!(
             vm.st_of(child)
@@ -15053,7 +15068,7 @@ mod family_b_tests {
             tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
         );
 
-        let result = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let result = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(result.code, Code::Error);
         assert!(vm.hidden_commands.contains_key("held"));
         assert!(!vm.commands.contains_key("held"));
@@ -15156,7 +15171,7 @@ mod family_b_tests {
     fn refreshed_hidden_proc_stays_hidden_and_preserves_visible_replacement() {
         let mut vm = Vm::new();
         prepare_stale_hidden_proc(&mut vm);
-        let hidden = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let hidden = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(hidden.code, Code::Ok);
         assert_eq!(hidden.result.to_str().as_ref(), "hidden");
         assert_eq!(eval_value(&mut vm, "p"), "replacement");
@@ -15172,7 +15187,9 @@ mod family_b_tests {
         let child = vm.child_id(&child_name).unwrap();
         vm.in_interp(child, prepare_stale_hidden_proc);
 
-        let named = vm.invoke_hidden_in_child("child", "held", &[]).unwrap();
+        let named = vm
+            .invoke_hidden_in_child("child", "held", &[], None)
+            .unwrap();
         assert_eq!(named.code, Code::Ok);
         assert_eq!(named.result.to_str().as_ref(), "hidden");
         assert_eq!(
@@ -15185,7 +15202,7 @@ mod family_b_tests {
                 tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile(),
             );
         });
-        let by_id = vm.invoke_hidden_by_id(child, "held", &[]).unwrap();
+        let by_id = vm.invoke_hidden_by_id(child, "held", &[], None).unwrap();
         assert_eq!(by_id.code, Code::Ok);
         assert_eq!(by_id.result.to_str().as_ref(), "hidden");
         assert_eq!(
@@ -15204,7 +15221,7 @@ mod family_b_tests {
     fn trace_deleted_hidden_refresh_never_resurrects_or_overwrites_replacement() {
         let mut vm = Vm::new();
         prepare_trace_deleted_hidden_proc(&mut vm);
-        let root = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let root = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(root.code, Code::Error);
         assert_eq!(
             root.result.to_str().as_ref(),
@@ -15218,9 +15235,10 @@ mod family_b_tests {
             let child = vm.child_id(&child_name).unwrap();
             vm.in_interp(child, prepare_trace_deleted_hidden_proc);
             let result = if by_id {
-                vm.invoke_hidden_by_id(child, "held", &[]).unwrap()
+                vm.invoke_hidden_by_id(child, "held", &[], None).unwrap()
             } else {
-                vm.invoke_hidden_in_child(&child_name, "held", &[]).unwrap()
+                vm.invoke_hidden_in_child(&child_name, "held", &[], None)
+                    .unwrap()
             };
             assert_eq!(result.code, Code::Error);
             assert_eq!(
@@ -15265,7 +15283,7 @@ mod family_b_tests {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
 
-        let result = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let result = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(result.code, Code::Ok);
         assert_eq!(result.result.to_str().as_ref(), "hidden");
         assert!(!vm.hidden_commands.contains_key("held"));
@@ -15339,13 +15357,15 @@ mod family_b_tests {
         });
 
         assert_eq!(
-            vm.invoke_hidden_in_child("child", "held", &[])
+            vm.invoke_hidden_in_child("child", "held", &[], None)
                 .unwrap()
                 .code,
             Code::Error
         );
         assert_eq!(
-            vm.invoke_hidden_by_id(child, "held", &[]).unwrap().code,
+            vm.invoke_hidden_by_id(child, "held", &[], None)
+                .unwrap()
+                .code,
             Code::Error
         );
         let state = vm.st_of(child).unwrap();
@@ -15367,7 +15387,7 @@ mod family_b_tests {
         vm.hide_command("probe", "held").unwrap();
 
         assert!(
-            vm.invoke_hidden_in_child("", "held", &[])
+            vm.invoke_hidden_in_child("", "held", &[], None)
                 .unwrap()
                 .code
                 .is_ok()

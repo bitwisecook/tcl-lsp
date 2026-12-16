@@ -148,6 +148,75 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
 }
 
 #[test]
+fn invokehidden_option_table_follows_the_selected_release() {
+    let script = r"set child [interp create]
+$child eval {proc value {} {return ok}}
+$child hide value
+foreach options {{} {-global} {-g} {--} {-namespace ::} {-n ::} {-other}} {
+    set childCall [linsert $options 0 $child invokehidden]
+    lappend childCall value
+    set interpCall [linsert $options 0 interp invokehidden $child]
+    lappend interpCall value
+    set childCode [catch $childCall childResult]
+    set interpCode [catch $interpCall interpResult]
+    puts [list $options $childCode $childResult $interpCode $interpResult]
+}
+";
+    let common = "{} 0 ok 0 ok\n-global 0 ok 0 ok\n-g 0 ok 0 ok\n-- 0 ok 0 ok\n";
+    let legacy = concat!(
+        "{-namespace ::} 1 {bad option \"-namespace\": must be -global or --} ",
+        "1 {bad option \"-namespace\": must be -global or --}\n",
+        "{-n ::} 1 {bad option \"-n\": must be -global or --} ",
+        "1 {bad option \"-n\": must be -global or --}\n",
+        "-other 1 {bad option \"-other\": must be -global or --} ",
+        "1 {bad option \"-other\": must be -global or --}\n",
+    );
+    let later = concat!(
+        "{-namespace ::} 0 ok 0 ok\n{-n ::} 0 ok 0 ok\n",
+        "-other 1 {bad option \"-other\": must be -global, -namespace, or --} ",
+        "1 {bad option \"-other\": must be -global, -namespace, or --}\n",
+    );
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (&format!("{common}{legacy}"), "", 0),
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&format!("{common}{later}"), "", 0),
+    );
+}
+
+#[test]
+fn invokehidden_uses_the_last_namespace_option_and_restores_the_context() {
+    let script = r"set child [interp create]
+$child eval {namespace eval ::ns {set v scoped}; set v root}
+$child hide set
+foreach options {{} {-global} {-namespace ::ns} {-namespace ns -global} {-global -namespace ns}} {
+    set childCall [linsert $options 0 $child invokehidden]
+    lappend childCall set v
+    set interpCall [linsert $options 0 interp invokehidden $child]
+    lappend interpCall set v
+    puts [list $options [eval $childCall] [eval $interpCall]]
+}
+puts [$child invokehidden set v]
+";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "{} root root\n-global root root\n{-namespace ::ns} scoped scoped\n{-namespace ns -global} root root\n{-global -namespace ns} scoped scoped\nroot\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
 fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
     let script = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; puts [list $rc $result [package provide witness] $marker $errorCode]";
     assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));
@@ -596,6 +665,244 @@ z
     );
 }
 
+#[test]
+fn incr_reports_a_missing_parent_namespace_as_a_read() {
+    let script = r"namespace eval ::x {}
+puts I:[catch {namespace eval ::x {incr rel::cnt}} m]:$m:$::errorCode
+puts J:[catch {incr nosuchns::cnt} m]:$m:$::errorCode
+puts L:[catch {set nosuchns::cnt 1} m]:$m:$::errorCode
+namespace eval ::present {}
+puts K:[catch {incr ::present::cnt} m]:$m
+";
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (
+            r#"I:1:can't read "rel::cnt": no such variable:NONE
+J:1:can't read "nosuchns::cnt": no such variable:NONE
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:NONE
+K:1:can't read "::present::cnt": no such variable
+"#,
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        (
+            r#"I:1:can't read "rel::cnt": parent namespace doesn't exist:NONE
+J:1:can't read "nosuchns::cnt": parent namespace doesn't exist:NONE
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:NONE
+K:0:1
+"#,
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            r#"I:1:can't read "rel::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME rel::cnt
+J:1:can't read "nosuchns::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME nosuchns::cnt
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME nosuchns::cnt
+K:0:1
+"#,
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn a_real_search_reads_tcl_spelling_in_patterns_and_keys() {
+    let script = "puts [lsearch -sorted -real {2 16} 0x10]\n\
+                  puts [lsearch -sorted -real {2 0x10} 16]\n\
+                  puts [lsearch -exact -real {2 16} 0x10]\n\
+                  puts [lsearch -exact -real {2 0x10} 16]\n\
+                  puts [lsort -real {0x10 2}]\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1\n1\n1\n1\n2 0x10\n", "", 0),
+    );
+}
+
+#[test]
+fn double_command_arguments_follow_the_selected_release() {
+    let script = r"proc row {name script} {
+    set ::errorCode NONE
+    set code [catch $script value]
+    puts [list $name $code $value $::errorCode]
+}
+row decimal {format %g 99999999999999999999}
+row hexadecimal {format %g 0x10000000000000000}
+row negative {format %g -99999999999999999999}
+row leading-zero {format %g 09}
+row hexadecimal-float {format %g 0x1p3}
+row nan {format %g NaN}
+row uppercase {format %08G NaN}
+row signed {format %+g -NaN}
+row lsort {lsort -real {NaN 1}}
+row lsearch {lsearch -exact -real {NaN 1} 1}
+row invalid {format %g number}
+";
+    let wide = "decimal 0 1e+20 NONE\nhexadecimal 0 1.84467e+19 NONE\nnegative 0 -1e+20 NONE\n";
+    let hexadecimal_float = r#"hexadecimal-float 1 {expected floating-point number but got "0x1p3"} {TCL VALUE NUMBER}
+"#;
+    let invalid_octal = r#"leading-zero 1 {expected floating-point number but got "09" (looks like invalid octal number)} {TCL VALUE NUMBER}
+"#;
+    let invalid = r#"invalid 1 {expected floating-point number but got "number"} {TCL VALUE NUMBER}
+"#;
+    let nan_rows = |error_code| {
+        ["nan", "uppercase", "signed", "lsort", "lsearch"]
+            .map(|name| format!("{name} 1 {{floating point value is Not a Number}} {error_code}\n"))
+            .concat()
+    };
+    let legacy = r#"leading-zero 0 9 NONE
+hexadecimal-float 0 8 NONE
+nan 0 nan NONE
+uppercase 0 {     NAN} NONE
+signed 0 -nan NONE
+lsort 0 {NaN 1} NONE
+lsearch 0 1 NONE
+invalid 1 {expected floating-point number but got "number"} NONE
+"#;
+    assert_releases(&["8.4"], script, false, (&[wide, legacy].concat(), "", 0));
+    for (releases, leading_zero, error_code) in [
+        (&["8.5"][..], invalid_octal, "NONE"),
+        (&["8.6"][..], invalid_octal, "{TCL VALUE DOUBLE NAN}"),
+        (
+            &["9.0", "9.1"][..],
+            "leading-zero 0 9 NONE\n",
+            "{TCL VALUE DOUBLE NAN}",
+        ),
+    ] {
+        let expected = [
+            wide,
+            leading_zero,
+            hexadecimal_float,
+            &nan_rows(error_code),
+            invalid,
+        ]
+        .concat();
+        assert_releases(releases, script, false, (&expected, "", 0));
+    }
+}
+
+#[test]
+fn negative_dynamic_precision_uses_the_release_format() {
+    let script = r"foreach spec {%.*d %.*x %.*i %.*hd %.*ld %-+08.*ld %#+08.*x %.*f %.*g %.*s %03.*s %.*c} {
+    puts [list $spec [format $spec -2 0]]
+}
+puts [list control [format %.*d 0 0] [format %.*x 1 0] [format %.*s 1 text]]
+puts [list refused [catch {format %.*d -1 word} value] $value]
+";
+    let legacy = "%.*d %.0-2ld\n%.*x %.0-2lx\n%.*i %.0-2ld\n%.*hd %.0-2hd\n%.*ld %.0-2ld\n\
+        %-+08.*ld %+-8.0-2ld\n%#+08.*x %#+08.0-2lx\n%.*f %.0-2f\n%.*g %.0-2g\n\
+        %.*s {  }\n%03.*s 00000\n%.*c \0\ncontrol {} 0 t\n";
+    let refused = "refused 1 {expected integer but got \"word\"}\n";
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (&[legacy, refused].concat(), "", 0),
+    );
+    let modern = "%.*d 0\n%.*x 0\n%.*i 0\n%.*hd 0\n%.*ld 0\n%-+08.*ld {+0      }\n";
+    let controls = "%.*f 0\n%.*g 0\n%.*s {}\n%03.*s 000\n%.*c \0\ncontrol 0 0 t\n";
+    for (releases, alternate) in [
+        (&["8.5", "8.6"][..], "%#+08.*x {     0x0}\n"),
+        (&["9.0", "9.1"][..], "%#+08.*x {       0}\n"),
+    ] {
+        let expected = [modern, alternate, controls, refused].concat();
+        assert_releases(releases, script, false, (&expected, "", 0));
+    }
+}
+
+#[test]
+fn numeric_read_errors_keep_their_value_representation() {
+    let script = r"proc row {name script} {
+    set ::errorCode NONE
+    set code [catch {uplevel 1 $script} value]
+    puts [list $name $code $value $::errorCode]
+}
+set plain [join {0 .5} {}]
+row plain-format {format %d $plain}
+set number [join {0 .5} {}]
+set ignore [expr {$number + 1}]
+row held-format {format %d $number}
+row held-hex {format %x $number}
+row held-sort {lsort -integer [list $number 1]}
+row binary {binary format d abc}
+set bad abc
+row bool {expr {bool($bad)}}
+row neg-inf-root {expr {isqrt(-Inf)}}
+row pos-inf-root {expr {isqrt(Inf)}}
+row min {expr {min($bad,1)}}
+row double {expr {double($bad)}}
+";
+    let value_number = "{TCL VALUE NUMBER}";
+    let value_integer = "{TCL VALUE INTEGER}";
+    let integer_rows = |plain_code, held_code| {
+        [
+            ("plain-format", plain_code),
+            ("held-format", held_code),
+            ("held-hex", held_code),
+            ("held-sort", held_code),
+        ]
+        .map(|(name, code)| format!("{name} 1 {{expected integer but got \"0.5\"}} {code}\n"))
+        .concat()
+    };
+    let legacy = r#"binary 1 {expected floating-point number but got "abc"} NONE
+bool 1 {unknown math function "bool"} NONE
+neg-inf-root 1 {unknown math function "isqrt"} NONE
+pos-inf-root 1 {unknown math function "isqrt"} NONE
+min 1 {unknown math function "min"} NONE
+double 1 {argument to math function didn't have numeric value} NONE
+"#;
+    let legacy = [&integer_rows("NONE", "NONE"), legacy].concat();
+    assert_releases(&["8.4"], script, false, (&legacy, "", 0));
+    for (releases, held, sqrt_code, min_type, min_code) in [
+        (
+            &["8.5"][..],
+            "NONE",
+            "NONE",
+            "floating-point number",
+            "NONE",
+        ),
+        (
+            &["8.6"][..],
+            value_integer,
+            "{ARITH DOMAIN {domain error: argument not in valid range}}",
+            "floating-point number",
+            "NONE",
+        ),
+        (
+            &["9.0", "9.1"][..],
+            value_integer,
+            "{ARITH DOMAIN {domain error: argument not in valid range}}",
+            "number",
+            value_number,
+        ),
+    ] {
+        let integers = integer_rows(value_number, held);
+        let expected = format!(
+            "{integers}binary 1 {{expected floating-point number but got \"abc\"}} {value_number}\n\
+             bool 1 {{expected boolean value but got \"abc\"}} {value_number}\n\
+             neg-inf-root 1 {{square root of negative argument}} {sqrt_code}\n\
+             pos-inf-root 1 {{integer value too large to represent}} {{ARITH IOVERFLOW {{integer value too large to represent}}}}\n\
+             min 1 {{expected {min_type} but got \"abc\"}} {min_code}\n\
+             double 1 {{expected floating-point number but got \"abc\"}} {value_number}\n"
+        );
+        assert_releases(releases, script, false, (&expected, "", 0));
+    }
+}
+
 /// #2483: 8.4's `Tcl_GetDoubleFromObj` refuses a spelling `strtod` reads
 /// only with `ERANGE`, so `format`, `lsort -real`, `lsearch -real` and
 /// `binary format` raise the range error, arithmetic and math functions
@@ -863,5 +1170,33 @@ puts [continue_after_inner]
         script,
         false,
         (expected, "", 0),
+    );
+}
+
+#[test]
+fn variable_miss_at_a_second_index_reports_a_non_array() {
+    let script = r"set arr(present) 1
+proc probe {} {
+    upvar #0 arr(absent) missing arr(present) existing
+    foreach name {missing existing missing(nested) existing(nested)} {
+        set status [catch {set $name} result]
+        puts [list $name $status $result]
+    }
+}
+probe
+";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            r#"missing 1 {can't read "missing": no such variable}
+existing 0 1
+missing(nested) 1 {can't read "missing(nested)": variable isn't array}
+existing(nested) 1 {can't read "existing(nested)": variable isn't array}
+"#,
+            "",
+            0,
+        ),
     );
 }

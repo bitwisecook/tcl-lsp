@@ -56,6 +56,7 @@
 use std::borrow::Cow;
 
 mod print_double;
+pub mod reads;
 
 pub use tcl_dialect::{DoubleFormat, DoubleSpelling, NumberSpelling, NumberSyntax};
 
@@ -514,6 +515,8 @@ pub struct Parsed {
     /// still the rounded one (`TclParseNumber` from 8.5 takes it); a reader
     /// that refuses it asks [`Parsed::is_range_error`].
     pub out_of_range: bool,
+    /// A bare octal prefix stopped at an 8 or 9 under Tcl 8.5 or 8.6.
+    bad_octal: bool,
 }
 
 impl Parsed {
@@ -966,7 +969,7 @@ pub fn parse(s: &str, flags: ParseFlags) -> Option<Parsed> {
     // for an *integer*: a digit run followed by `.`/`e` is a decimal float in
     // every release (`0.5`, `07.5`), which C reaches by backtracking out of its
     // octal state.
-    if radix == Radix::Dec
+    let implicit_octal = radix == Radix::Dec
         && flags.syntax.leading_zero_is_octal()
         // `get`, not `b[i]`: the input can be exhausted here (an empty string, a
         // whitespace-only one, or a lone sign), and under a pre-9.0 syntax this
@@ -976,8 +979,8 @@ pub fn parse(s: &str, flags: ParseFlags) -> Option<Parsed> {
         && b.get(i) == Some(&b'0')
         && i + 1 < len
         && b[i + 1].is_ascii_digit()
-        && !decimal_run_is_fractional(b, i)
-    {
+        && !decimal_run_is_fractional(b, i);
+    if implicit_octal {
         radix = Radix::Oct;
         int_only_prefix = true;
     }
@@ -1025,6 +1028,7 @@ pub fn parse(s: &str, flags: ParseFlags) -> Option<Parsed> {
         number,
         end: i,
         out_of_range: false,
+        bad_octal: implicit_octal && matches!(b.get(i), Some(b'8' | b'9')),
     })
 }
 
@@ -1277,6 +1281,7 @@ fn parse_decimal_float(
         number: Number::Double(value),
         end: i,
         out_of_range: is_range_error_value(&cleaned, mag),
+        bad_octal: false,
     })
 }
 
@@ -1317,6 +1322,7 @@ fn parse_inf_nan(b: &[u8], start: usize, negative: bool, syntax: NumberSyntax) -
             number: Number::Double(v),
             end,
             out_of_range: false,
+            bad_octal: false,
         });
     }
 
@@ -1338,6 +1344,7 @@ fn parse_inf_nan(b: &[u8], start: usize, negative: bool, syntax: NumberSyntax) -
             number: Number::Nan { negative, payload },
             end,
             out_of_range: false,
+            bad_octal: false,
         });
     }
 

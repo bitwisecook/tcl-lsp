@@ -20,8 +20,8 @@
 //! has created raises `could not find interpreter`.
 //!
 //! The walk queues each eval whose child it had not seen created
-//! ([`Analyser::pending_w140`]); this pass decides them once the whole
-//! document is known.
+//! ([`crate::analyser::state::DeferredDiagnostics::pending_w140`]); this pass
+//! decides them once the whole document is known.
 //!
 //! - An eval inside a procedure or method body runs at call time, so a
 //!   creation anywhere in the document may precede it.
@@ -53,7 +53,7 @@ impl Analyser {
         &mut self,
         invocations: Option<&EagerInvocations>,
     ) {
-        let pending = std::mem::take(&mut self.pending_w140);
+        let pending = std::mem::take(&mut self.deferred_diagnostics.pending_w140);
         if self.dynamic_interp_ops || pending.is_empty() {
             return;
         }

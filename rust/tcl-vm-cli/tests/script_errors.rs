@@ -21,6 +21,7 @@
 //! exit status 1. The expectations are tclsh 8.4.20 through 9.1.0's, the
 //! script's path written `PATH`.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -56,6 +57,162 @@ fn write(dir: &Path, name: &str, source: &str) -> PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, source).expect("writes the script");
     path
+}
+
+#[test]
+fn a_body_that_fails_to_parse_keeps_its_eval_or_uplevel_frame() {
+    let dir = scratch("first-parse-failure");
+    let path = write(
+        &dir,
+        "parse.tcl",
+        r#"proc show {label script} {
+    catch {uplevel #0 $script}
+    puts "$label: [string map [list \n { | }] $::errorInfo]"
+}
+show uplevel-first {set y "a"b}
+show uplevel-after {set p 1; set y "a"b}
+catch {eval {set y "a"b}}
+puts "eval-first: [string map [list \n { | }] $::errorInfo]"
+proc p {} {set y "a"b}
+catch p
+puts "proc-first: [string map [list \n { | }] $::errorInfo]"
+"#,
+    );
+
+    for release in RELEASES {
+        let (stdout, stderr, failed) = run(&path, release);
+        assert!(!failed && stderr.is_empty(), "{release}: {stderr}");
+        let proc_frame = if release == "8.4" {
+            r#"(compiling body of proc "p", line 1) |     invoked from within | "p""#
+        } else {
+            r#"(procedure "p" line 1) |     invoked from within | "p""#
+        };
+        for (label, invocation) in [
+            (
+                "uplevel-first",
+                r#"("uplevel" body line 1) |     invoked from within | "uplevel #0 $script""#,
+            ),
+            (
+                "uplevel-after",
+                r#"("uplevel" body line 1) |     invoked from within | "uplevel #0 $script""#,
+            ),
+            (
+                "eval-first",
+                r#"("eval" body line 1) |     invoked from within | "eval {set y "a"b}""#,
+            ),
+            ("proc-first", proc_frame),
+        ] {
+            let frame = stdout
+                .lines()
+                .find(|line| line.starts_with(label))
+                .expect(label);
+            assert!(frame.ends_with(invocation), "{release}: {frame}");
+        }
+    }
+}
+
+#[test]
+fn a_runtime_loop_keeps_the_procedure_relative_error_line() {
+    let dir = scratch("loop-body-error-line");
+    let path = write(
+        &dir,
+        "loop.tcl",
+        r"proc simple {} {
+    foreach outer {1} {
+        error example
+    }
+}
+proc nested {} {
+    foreach outer {1} {
+        error example
+        foreach inner {1} {}
+    }
+}
+proc continued {} {
+    set r {}
+    foreach outer {1 2} {
+        if {$outer == 1} continue
+        error example
+        foreach inner {1} {}
+    }
+}
+proc multiline {} {
+    foreach outer {
+        1
+    } {
+        error example
+        foreach inner {1} {}
+    }
+}
+proc preceded {} {
+    foreach outer {1} \
+        {
+        error example
+        foreach inner {1} {}
+    }
+}
+foreach command {simple nested continued multiline preceded} {
+    catch $command
+    puts [string map [list \n { | }] $::errorInfo]
+}
+",
+    );
+    let mut expected = String::new();
+    for (proc, line) in [
+        ("simple", 3),
+        ("nested", 3),
+        ("continued", 5),
+        ("multiline", 5),
+        ("preceded", 3),
+    ] {
+        writeln!(
+            expected,
+            concat!(
+                "example |     while executing | \"error example\" |     ",
+                "(procedure \"{}\" line {}) |     invoked from within | \"{}\" |     ",
+                "invoked from within | \"catch $command\""
+            ),
+            proc, line, proc
+        )
+        .expect("writes to a String");
+    }
+    for release in RELEASES {
+        let (stdout, stderr, failed) = run(&path, release);
+        assert!(!failed && stderr.is_empty(), "{release}: {stderr}");
+        assert_eq!(stdout, expected, "{release}");
+    }
+}
+
+#[test]
+fn a_loop_in_an_eval_script_keeps_the_eval_command_line() {
+    let dir = scratch("eval-loop-error-line");
+    let path = write(
+        &dir,
+        "eval.tcl",
+        r"proc p {} {
+    catch {eval {
+        foreach x {1} {
+            error example
+            foreach y {1} {}
+        }
+    }}
+    puts [string map [list \n { | }] $::errorInfo]
+}
+p
+",
+    );
+    let expected = concat!(
+        "example |     while executing | \"error example\" |     (\"foreach\" body line 2) |     ",
+        "invoked from within | \"foreach x {1} { |             error example | ",
+        "            foreach y {1} {} |         }\" |     (\"eval\" body line 2) |     ",
+        "invoked from within | \"eval { |         foreach x {1} { |             error example | ",
+        "            foreach y {1} {} |         } |     }\"\n",
+    );
+    for release in RELEASES {
+        let (stdout, stderr, failed) = run(&path, release);
+        assert!(!failed && stderr.is_empty(), "{release}: {stderr}");
+        assert_eq!(stdout, expected, "{release}");
+    }
 }
 
 #[test]

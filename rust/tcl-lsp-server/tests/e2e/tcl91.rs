@@ -672,3 +672,555 @@ fn a_tcl90_buffer_describes_the_core_link_not_the_tcllib_one() {
         "a tcl9.0 buffer must not describe core `link` as tcllib: {detail:?}",
     );
 }
+
+const TK_ATTRIBUTE_TABLE: &str = "# tcl-dialect: tcl9.1\n\
+    package require Tk 9.1\n\
+    tk attribtable attrs\n\
+    attrs pathnames\n\
+    attrs pathn\n\
+    ttk::toggleswitch .choose\n\
+    .choose state\n\
+    .choose sta\n";
+
+#[test]
+fn tk_attribute_table_method_has_hover() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TK_ATTRIBUTE_TABLE);
+    assert!(hover_text(&lsp.hover(&uri, 6, 11)).contains("state"));
+    let hover = hover_text(&lsp.hover(&uri, 3, 13));
+    assert!(
+        hover.contains("pathnames"),
+        "expected the attribute table method hover, got {hover:?}"
+    );
+}
+
+#[test]
+fn tk_attribute_table_methods_are_offered_in_completion() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TK_ATTRIBUTE_TABLE);
+    assert!(labels(&lsp.completion(&uri, 7, 11)).contains("state"));
+    let partial = labels(&lsp.completion(&uri, 4, 11));
+    assert!(
+        partial.contains("pathnames"),
+        "expected the attribute table method completion, got {partial:?}"
+    );
+    let methods = labels(&lsp.completion(&uri, 3, 6));
+    for method in [
+        "set",
+        "get",
+        "unset",
+        "clear",
+        "exists",
+        "names",
+        "pathnames",
+    ] {
+        assert!(
+            methods.contains(method),
+            "missing {method} from {methods:?}"
+        );
+    }
+}
+
+#[test]
+fn tk_attribute_table_method_binding_follows_the_namespace() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc attrs {args} { return outside }
+namespace eval ::app {
+    tk attribtable attrs
+    attrs pathnames
+}
+attrs pathnames
+::app::attrs pathnames
+",
+    );
+
+    let local = hover_text(&lsp.hover(&uri, 5, 12));
+    assert!(
+        local.contains("pathnames"),
+        "expected the namespace-local attribute table hover, got {local:?}"
+    );
+    let qualified = hover_text(&lsp.hover(&uri, 8, 15));
+    assert!(
+        qualified.contains("pathnames"),
+        "expected the qualified attribute table hover, got {qualified:?}"
+    );
+    let ordinary = hover_text(&lsp.hover(&uri, 7, 9));
+    assert!(
+        !ordinary.contains("pathnames"),
+        "the global procedure does not dispatch attribute table methods: {ordinary:?}"
+    );
+}
+
+#[test]
+fn tk_attribute_table_factory_respects_a_shadowing_command() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc tk {args} { return swallowed }
+tk attribtable attrs
+attrs pathnames
+attrs pathn
+",
+    );
+    let hover = hover_text(&lsp.hover(&uri, 4, 9));
+    assert!(
+        !hover.contains("pathnames"),
+        "the shadowed factory must not provide method hover, got {hover:?}"
+    );
+    let methods = labels(&lsp.completion(&uri, 5, 11));
+    assert!(
+        !methods.contains("pathnames"),
+        "the shadowed factory must not offer its methods, got {methods:?}"
+    );
+}
+
+#[test]
+fn tk_attribute_table_factory_respects_qualified_procedure_declarations() {
+    let mut lsp = Lsp::tcl();
+    let mut hovers = Vec::new();
+    for (declaration, head) in [("::tk", "::tk"), ("::app::tk", "tk")] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(
+            &uri,
+            &format!(
+                "# tcl-dialect: tcl9.1\n\
+                 package require Tk 9.1\n\
+                 namespace eval ::app {{}}\n\
+                 proc {declaration} {{args}} {{ return swallowed }}\n\
+                 namespace eval ::app {{\n\
+                     {head} attribtable attrs\n\
+                     attrs pathnames\n\
+                 }}\n"
+            ),
+        );
+        hovers.push((declaration, hover_text(&lsp.hover(&uri, 6, 9))));
+    }
+    assert!(
+        hovers.iter().all(|(_, hover)| !hover.contains("pathnames")),
+        "the qualified procedures must shadow the factory, got {hovers:?}"
+    );
+}
+
+#[test]
+fn tk_attribute_table_methods_are_visible_before_procedure_replaces_table() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+tk attribtable attrs
+attrs pathnames
+proc attrs {args} {return user}
+attrs pathnames
+",
+    );
+
+    let before = hover_text(&lsp.hover(&uri, 3, 10));
+    assert!(
+        before.contains("pathnames"),
+        "expected the table method before the proc replacement, got {before:?}"
+    );
+    assert!(labels(&lsp.completion(&uri, 3, 9)).contains("pathnames"));
+
+    let after = hover_text(&lsp.hover(&uri, 5, 10));
+    assert!(!after.contains("pathnames"));
+    assert!(!labels(&lsp.completion(&uri, 5, 9)).contains("pathnames"));
+}
+
+#[test]
+fn tk_attribute_table_qualified_methods_are_hidden_after_procedure_replaces_table() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+tk attribtable attrs
+::attrs pathnames
+proc attrs {args} {return user}
+::attrs pathnames
+",
+    );
+
+    assert!(hover_text(&lsp.hover(&uri, 3, 12)).contains("pathnames"));
+    assert!(labels(&lsp.completion(&uri, 3, 11)).contains("pathnames"));
+
+    let after = hover_text(&lsp.hover(&uri, 5, 12));
+    assert!(
+        !after.contains("pathnames"),
+        "expected the qualified call to reach the proc, got {after:?}"
+    );
+    assert!(!labels(&lsp.completion(&uri, 5, 11)).contains("pathnames"));
+}
+
+#[test]
+fn tk_attribute_table_factory_replaces_existing_procedure() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc attrs {args} {return user}
+attrs pathnames
+::attrs pathnames
+tk attribtable attrs
+attrs pathnames
+::attrs pathnames
+",
+    );
+
+    for (line, column) in [(3, 10), (4, 12)] {
+        assert!(!hover_text(&lsp.hover(&uri, line, column)).contains("pathnames"));
+        assert!(!labels(&lsp.completion(&uri, line, column - 1)).contains("pathnames"));
+    }
+
+    let hovers: Vec<_> = [(6, 10), (7, 12)]
+        .into_iter()
+        .map(|(line, column)| hover_text(&lsp.hover(&uri, line, column)))
+        .collect();
+    assert!(
+        hovers.iter().all(|hover| hover.contains("pathnames")),
+        "expected table methods after the factory replaced the proc, got {hovers:?}"
+    );
+    for (line, column) in [(6, 9), (7, 11)] {
+        assert!(labels(&lsp.completion(&uri, line, column)).contains("pathnames"));
+    }
+}
+
+#[test]
+fn tk_attribute_table_coexists_with_a_namespace_local_object() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+oo::class create C {method bark {} {return local}}
+tk attribtable obj
+namespace eval app {
+    C create obj
+    obj bark
+}
+::app::obj bark
+obj pathnames
+",
+    );
+
+    let hovers: Vec<_> = [(6, 10), (8, 12)]
+        .into_iter()
+        .map(|(line, column)| hover_text(&lsp.hover(&uri, line, column)))
+        .collect();
+    assert!(
+        hovers.iter().all(|hover| hover.contains("bark")),
+        "expected the namespace-local object methods, got {hovers:?}"
+    );
+    for (line, column) in [(6, 9), (8, 11)] {
+        assert!(labels(&lsp.completion(&uri, line, column)).contains("bark"));
+    }
+    assert!(hover_text(&lsp.hover(&uri, 9, 5)).contains("pathnames"));
+    assert!(labels(&lsp.completion(&uri, 9, 5)).contains("pathnames"));
+    assert!(!codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+}
+
+#[test]
+fn tk_attribute_table_factory_observes_proc_declared_after_the_caller() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc make {} {
+    tk attribtable attrs
+    attrs pathnames
+}
+proc tk {args} {return swallowed}
+make
+",
+    );
+
+    let hover = hover_text(&lsp.hover(&uri, 4, 11));
+    assert!(
+        !hover.contains("pathnames"),
+        "expected the later proc declaration to shadow the factory, got {hover:?}"
+    );
+    assert!(!labels(&lsp.completion(&uri, 4, 11)).contains("pathnames"));
+}
+
+#[test]
+fn tk_attribute_table_factory_respects_positioned_namespace_paths() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+namespace eval shim {proc tk {args} {return swallowed}}
+namespace eval app {
+    namespace path ::shim
+    tk attribtable phantom
+    catch {
+        phantom pathnames
+    }
+    ::tk attribtable explicit
+    explicit pathnames
+    namespace path {}
+    tk attribtable attrs
+    attrs pathnames
+}
+",
+    );
+
+    for (line, column) in [(10, 14), (13, 11)] {
+        assert!(hover_text(&lsp.hover(&uri, line, column)).contains("pathnames"));
+        assert!(labels(&lsp.completion(&uri, line, column)).contains("pathnames"));
+    }
+    let hover = hover_text(&lsp.hover(&uri, 7, 18));
+    assert!(
+        !hover.contains("pathnames"),
+        "expected the namespace path to shadow the factory at this call, got {hover:?}"
+    );
+    assert!(!labels(&lsp.completion(&uri, 7, 17)).contains("pathnames"));
+}
+
+#[test]
+fn tk_attribute_table_factory_respects_other_commands_on_the_namespace_path() {
+    let mut lsp = Lsp::tcl();
+    for (setup, creates_table) in [
+        ("interp alias {} ::shim::tk {} ::tk", true),
+        ("interp alias {} ::shim::tk {} list", false),
+        (
+            "proc replacement args {return swallowed}; rename replacement ::shim::tk",
+            false,
+        ),
+        (
+            "oo::class create ::shim::tk {self method attribtable args {return swallowed}}",
+            false,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\nnamespace eval shim {{}}\n{setup}\n\
+             namespace eval app {{\n    namespace path ::shim\n    tk attribtable attrs\n\
+                 catch {{\n        attrs pathnames\n    }}\n}}\n"
+        );
+        lsp.open_ready(&uri, &source);
+        let hover = hover_text(&lsp.hover(&uri, 8, 15));
+        assert_eq!(
+            hover.contains("tableName pathnames"),
+            creates_table,
+            "expected the namespace path to select the installed command after {setup}, got {hover:?}"
+        );
+        assert_eq!(
+            labels(&lsp.completion(&uri, 8, 14)).contains("pathnames"),
+            creates_table,
+            "completion after {setup}"
+        );
+    }
+}
+
+#[test]
+fn tk_attribute_table_factory_respects_shadowing_instances() {
+    let mut lsp = Lsp::tcl();
+    for (setup, scope_setup, factory, creates_table) in [
+        ("", "C create tk", "tk", false),
+        ("", "C create tk", "::tk", true),
+        (
+            "namespace eval shim {C create tk}",
+            "namespace path ::shim",
+            "tk",
+            false,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\n\
+             oo::class create C {{method attribtable args {{return swallowed}}}}\n\
+             {setup}\nnamespace eval app {{\n    {scope_setup}\n\
+             {factory} attribtable attrs\n    attrs pathnames\n}}\n"
+        );
+        lsp.open_ready(&uri, &source);
+        let hover = hover_text(&lsp.hover(&uri, 7, 15));
+        assert_eq!(
+            hover.contains("tableName pathnames"),
+            creates_table,
+            "the factory follows the instance command after {scope_setup}, got {hover:?}"
+        );
+        assert_eq!(
+            labels(&lsp.completion(&uri, 7, 14)).contains("pathnames"),
+            creates_table,
+            "completion after {scope_setup}"
+        );
+    }
+}
+
+#[test]
+fn tk_attribute_table_factory_checks_the_local_command_table_without_a_path() {
+    let class = "oo::class create ::app::tk {self method attribtable args {return swallowed}}";
+    for (setup, factory, after, creates_table) in [
+        (class, "tk", "", false),
+        (class, "::tk", "", true),
+        ("", "tk", class, true),
+        ("interp alias {} ::app::tk {} ::list", "tk", "", false),
+        ("interp alias {} ::app::tk {} ::tk", "tk", "", true),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\nnamespace eval app {{}}\n{setup}\n\
+             namespace eval app {{\n    {factory} attribtable attrs\n    attrs pathnames\n}}\n{after}\n"
+        );
+        lsp.open_ready(&uri, &source);
+        let hover = hover_text(&lsp.hover(&uri, 6, 15));
+        assert_eq!(
+            hover.contains("tableName pathnames"),
+            creates_table,
+            "factory {factory} after {setup}, got {hover:?}"
+        );
+        assert_eq!(
+            labels(&lsp.completion(&uri, 6, 14)).contains("pathnames"),
+            creates_table,
+            "completion for factory {factory} after {setup}"
+        );
+    }
+}
+
+#[test]
+fn named_instance_receivers_use_the_namespace_path_at_the_call() {
+    let mut lsp = Lsp::tcl();
+    let source = r"# tcl-dialect: tcl9.1
+oo::class create A {method alpha {} {return alpha}}
+oo::class create B {method beta {} {return beta}}
+A create obj
+namespace eval shim {}
+B create ::shim::obj
+namespace eval app {
+    obj alpha
+    namespace path ::shim
+    obj beta
+    ::obj alpha
+}
+";
+    let reset =
+        format!("{source}namespace eval app {{\n    namespace path {{}}\n    obj alpha\n}}\n");
+    for (source, reset_path) in [(source, false), (reset.as_str(), true)] {
+        let uri = unique_uri("tcl");
+        let diagnostics = lsp.open_ready(&uri, source);
+        let mut sites = vec![
+            (7, 9, "A", "alpha"),
+            (9, 9, "B", "beta"),
+            (10, 11, "A", "alpha"),
+        ];
+        if reset_path {
+            sites.push((14, 9, "A", "alpha"));
+        }
+        for (line, column, class, method) in sites {
+            let hover = hover_text(&lsp.hover(&uri, line, column));
+            assert!(
+                hover.contains(&format!("::{class}::{method}")),
+                "expected hover for {class}::{method} at line {line}, got {hover:?}"
+            );
+            assert!(labels(&lsp.completion(&uri, line, column)).contains(method));
+        }
+        assert!(!codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+    }
+}
+
+#[test]
+fn named_instance_receivers_respect_namespace_local_alias_and_class_commands() {
+    let mut lsp = Lsp::tcl();
+    for (setup, expected_hover, expected_completion) in [
+        (
+            "interp alias {} ::app::obj {} ::obj",
+            "tableName pathnames",
+            true,
+        ),
+        ("interp alias {} ::app::obj {} list", "", false),
+        (
+            "oo::class create ::app::obj {self method pathnames {} {return local}}",
+            "::app::obj::pathnames",
+            true,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\ntk attribtable obj\n\
+             namespace eval app {{}}\n{setup}\nnamespace eval app {{\n    obj pathnames\n\
+                 ::obj pathnames\n}}\n"
+        );
+        let diagnostics = lsp.open_ready(&uri, &source);
+        let rooted = hover_text(&lsp.hover(&uri, 7, 11));
+        assert!(rooted.contains("tableName pathnames"), "{rooted:?}");
+        assert!(labels(&lsp.completion(&uri, 7, 10)).contains("pathnames"));
+        let local = hover_text(&lsp.hover(&uri, 6, 9));
+        if expected_hover.is_empty() {
+            assert!(
+                !local.contains("tableName pathnames"),
+                "the command installed by {setup} shadows the table, got {local:?}"
+            );
+        } else {
+            assert!(
+                local.contains(expected_hover),
+                "hover for {setup} was {local:?}"
+            );
+        }
+        assert_eq!(
+            labels(&lsp.completion(&uri, 6, 8)).contains("pathnames"),
+            expected_completion,
+            "completion for {setup}"
+        );
+        assert!(!codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+    }
+
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+oo::class create A {method alpha {} {return alpha}}
+A create obj
+namespace eval app {}
+interp alias {} ::app::obj {} list
+namespace eval app {
+    obj pathnames
+    ::obj alpha
+}
+",
+    );
+    let codes = codes(&diagnostics);
+    assert!(
+        !codes.contains("W307") && !codes.contains("W308"),
+        "the local alias is a literal command, got {diagnostics:?}"
+    );
+    assert!(hover_text(&lsp.hover(&uri, 7, 11)).contains("::A::alpha"));
+}
+
+#[test]
+fn named_instance_receivers_include_classes_created_by_a_metaclass() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+oo::class create Meta {superclass oo::class; method extra {} {return extra}}
+Meta create K {}
+K extra
+K extr
+",
+    );
+    let hover = hover_text(&lsp.hover(&uri, 3, 3));
+    assert!(hover.contains("::Meta::extra"), "{hover:?}");
+    assert!(labels(&lsp.completion(&uri, 4, 5)).contains("extra"));
+    assert!(codes(&diagnostics).contains("W308"), "{diagnostics:?}");
+}

@@ -2459,15 +2459,31 @@ impl Analyser {
         } else {
             at
         };
-        crate::naming::bareword_resolution_candidates(&ns, head)
+        self.has_live_user_proc_at(head, &ns, lookup_at)
+    }
+
+    fn has_live_user_proc_at(&self, head: &str, namespace: &str, at: u32) -> bool {
+        if self.result.all_procs.is_empty() {
+            return false;
+        }
+        self.candidates_include_live_proc(
+            &crate::naming::bareword_resolution_candidates(namespace, head),
+            at,
+        )
+    }
+
+    fn candidates_include_live_proc(&self, candidates: &[String], at: u32) -> bool {
+        candidates
             .iter()
-            .any(|name| {
-                self.result.proc_declarations(name).any(|def| {
-                    let defined_at = def.name_span.start();
-                    super::indirection::in_effect(&self.result, defined_at, lookup_at)
-                        && self.fact_live_for_call(name, defined_at, lookup_at)
-                })
-            })
+            .any(|name| self.live_proc_binding(name, at))
+    }
+
+    fn live_proc_binding(&self, name: &str, at: u32) -> bool {
+        self.result.proc_declarations(name).any(|def| {
+            let defined_at = def.name_span.start();
+            super::indirection::in_effect(&self.result, defined_at, at)
+                && self.fact_live_for_call(name, defined_at, at)
+        })
     }
 
     /// The bounds family for one dispatch site: the loop-termination
@@ -2498,7 +2514,7 @@ impl Analyser {
             self.lexer_config(),
             &grammar,
         ) {
-            self.loop_candidates.push(candidate);
+            self.deferred_diagnostics.loop_candidates.push(candidate);
         }
         let context = self.analysis_context();
         let numbers = grammar.numbers;
@@ -5988,7 +6004,8 @@ impl Analyser {
         // `$g walk … -command cb` recording, dropping the callback edge /
         // reference for an in-proc instance-method callback and diverging the
         // incremental path from the whole-file walk.
-        let bound_registry_factory = self.record_registry_factory_instance(cmd_name, args);
+        let bound_registry_factory =
+            self.record_registry_factory_instance(cmd_name, args, creation_ns, site_offset);
         self.record_object_copy(cmd_name, args, creation_ns, site_offset);
 
         // Per-item isolated proc body: a *user*-class instance can't be resolved
@@ -6073,38 +6090,60 @@ impl Analyser {
 
     /// Bind an object handle created by a *registry* object-factory — one
     /// resolvable from the registry alone (no `all_classes`), so it is recorded
-    /// eagerly even inside an isolated proc body (unlike a user-class instance,
-    /// which must defer to the graft).  Two shapes:
+    /// eagerly even inside an isolated proc body. User-class instances defer
+    /// to the graft.
     ///
     /// * naming factory  `struct::graph g`         → `g` (via `creates_instance_at`)
+    /// * subcommand factory `tk attribtable a`    → `a` in the caller's namespace
     /// * factory return  `set g [struct::graph …]` → `g`
     ///
     /// Returns whether a binding was recorded.
-    fn record_registry_factory_instance(&mut self, cmd_name: &str, args: &[String]) -> bool {
+    fn record_registry_factory_instance(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) -> bool {
         // Naming factory: a command whose spec declares `creates_instance_at`
         // binds the object command it names positionally (`report::report
         // reportName …`, `struct::graph g`) — the naming shape is registry data,
         // no hardcoded `create` / `new` idiom.
-        let factory = self
-            .registry
-            .as_ref()
-            .and_then(|r| r.get(cmd_name))
-            .and_then(|s| {
-                s.creates_instance_at
-                    .map(|idx| (idx, s.object_class.map(|oc| oc.class_name.to_string())))
-            });
-        if let Some((idx, class_name)) = factory
-            && let Some(name) = args.get(idx as usize)
-            && is_plain_created_name(name)
-            // A `?name?` slot can instead hold a deserialise *operator*
-            // (`struct::graph = $serial` / `:= ` / `as ` / `deserialize `), which
-            // names no object command — never bind the operator token itself.
-            && !matches!(name.as_str(), "=" | ":=" | "as" | "deserialize")
+        if let Some(registry) = self.registry.as_deref()
+            && let Some(spec) = registry.get(cmd_name)
         {
-            let class = class_name.unwrap_or_else(|| cmd_name.to_string());
-            self.bind_registry_instance_class(name.clone(), class);
-            self.result.created_instance_commands.insert(name.clone());
-            return true;
+            if let Some(name) = spec.creates_instance_at.and_then(|at| args.get(usize::from(at)))
+                && is_plain_created_name(name)
+                // A `?name?` slot can instead hold a deserialise *operator*
+                // (`struct::graph = $serial` / `:= ` / `as ` / `deserialize `).
+                && !matches!(name.as_str(), "=" | ":=" | "as" | "deserialize")
+            {
+                let class = spec.object_class.map_or(cmd_name, |class| class.class_name);
+                self.bind_registry_instance_class(name.clone(), class.to_owned());
+                self.result.created_instance_commands.insert(name.clone());
+                return true;
+            }
+            if let Some((word, arguments)) = args.split_first()
+                && let Some((class, at)) = registry.subcommand_instance_factory(
+                    spec,
+                    word,
+                    arguments.len(),
+                    Some(self.analysis_context().context().authoring_query()),
+                )
+                && let Some(name) = arguments.get(at).filter(|name| is_plain_created_name(name))
+            {
+                self.subcommand_instance_creations
+                    .push(super::state::SubcommandInstanceCreation {
+                        factory: cmd_name.to_owned(),
+                        namespace: creation_ns.to_owned(),
+                        binding: super::types::InstanceCommandBinding {
+                            qualified_name: crate::naming::qualify(creation_ns, name),
+                            class_q: class.class_name.to_owned(),
+                            creation_offset: site_offset,
+                        },
+                    });
+                return true;
+            }
         }
         // Factory-return: `set g [struct::graph …]` — the registry-factory subset
         // of `class_from_constructor_subst`.  A user-class `[Class new]` returns
@@ -6116,6 +6155,103 @@ impl Analyser {
             return true;
         }
         false
+    }
+
+    /// Settle subcommand factories after walking the file. A call in a proc
+    /// can observe a factory shadow declared later at load time.
+    pub(super) fn finalise_subcommand_instance_creations(&mut self) {
+        let mut paths = std::mem::take(&mut self.namespace_path_writes);
+        for writes in paths.values_mut() {
+            writes.sort_by_key(|write| write.at);
+            for write in writes {
+                write.definition_body = self.result.innermost_definition_body_span(write.at);
+            }
+        }
+        self.result.namespace_path_history = super::types::NamespacePathHistory(paths);
+        for creation in std::mem::take(&mut self.subcommand_instance_creations) {
+            let binding = creation.binding;
+            let factory = creation.factory.as_str();
+            let at = binding.creation_offset;
+            let head = self.head_identities.head_words(factory, at);
+            let registry_factory = self.registry.as_deref().is_some_and(|registry| {
+                registry
+                    .get(factory)
+                    .zip(registry.get(head.resolved))
+                    .is_some_and(|(expected, actual)| std::ptr::eq(expected, actual))
+            });
+            if registry_factory
+                && !self.has_live_user_proc_at(factory, &creation.namespace, at)
+                && self.factory_path_is_unshadowed(factory, &creation.namespace, at)
+            {
+                self.bind_registry_instance_class(
+                    binding.qualified_name.clone(),
+                    binding.class_q.clone(),
+                );
+                self.result
+                    .created_instance_commands
+                    .insert(binding.qualified_name.clone());
+                self.record_qualified_instance_command(binding.qualified_name, binding.class_q, at);
+            }
+        }
+    }
+
+    fn factory_path_is_unshadowed(&self, factory: &str, namespace: &str, at: u32) -> bool {
+        let body = self.result.innermost_definition_body_span(at);
+        let resolves_to_factory = |entries: &[String]| {
+            crate::naming::command_resolution_candidates(namespace, entries, factory)
+                .iter()
+                .find_map(|name| self.factory_candidate_matches(name, factory, at, body))
+                .unwrap_or(true)
+        };
+        if factory.starts_with("::") {
+            return resolves_to_factory(&[]);
+        }
+        self.result
+            .namespace_path_history
+            .possible_paths(namespace, at, body)
+            .all(|path| path.is_some_and(resolves_to_factory))
+    }
+
+    /// Classify an occupied path candidate against the original factory spec.
+    fn factory_candidate_matches(
+        &self,
+        name: &str,
+        factory: &str,
+        at: u32,
+        body: Option<Span>,
+    ) -> Option<bool> {
+        use crate::realm::HeadVerdict;
+
+        if super::indirection::live_instance_at_slot(&self.result, name, at, body) {
+            return Some(false);
+        }
+        let verdict = self.head_identities.verdict_at(name, at);
+        if matches!(&verdict, HeadVerdict::Builtin(target) if target == name)
+            || matches!(verdict, HeadVerdict::Unknown)
+        {
+            let class_live = super::indirection::class_command_declaration(&self.result, name)
+                .is_some_and(|class| {
+                    let defined_at = class.name_span.start();
+                    super::indirection::in_effect_within(defined_at, at, body)
+                        && self.fact_live_for_call(name, defined_at, at)
+                });
+            let binding_live = super::indirection::binding_offset_at(&self.result, name, at)
+                .is_some_and(|bound_at| self.fact_live_for_call(name, bound_at, at));
+            if class_live || binding_live || self.live_proc_binding(name, at) {
+                return Some(false);
+            }
+        }
+        match verdict {
+            HeadVerdict::Builtin(target) => {
+                let registry = self.registry.as_deref()?;
+                registry
+                    .get(&target)
+                    .zip(registry.get(factory))
+                    .map(|(actual, expected)| std::ptr::eq(actual, expected))
+            }
+            HeadVerdict::Unknown => None,
+            _ => Some(false),
+        }
     }
 
     /// The variable a call binds to the construction its value word runs,
@@ -6564,14 +6700,28 @@ impl Analyser {
         self.result.created_instance_commands.insert(name.clone());
         // …plus the namespace-qualified binding the dispatch scanner needs to
         // tell `::a::rex` from `::b::rex`.
-        let binding = super::types::InstanceCommandBinding {
-            qualified_name: crate::naming::qualify(creation_ns, name),
+        self.record_qualified_instance_command(
+            crate::naming::qualify(creation_ns, name),
             class_q,
+            site_offset,
+        );
+        true
+    }
+
+    pub(super) fn record_qualified_instance_command(
+        &mut self,
+        qualified_name: String,
+        class_q: String,
+        creation_offset: u32,
+    ) {
+        let binding = super::types::InstanceCommandBinding {
+            qualified_name,
+            class_q,
+            creation_offset,
         };
         if !self.result.instance_command_bindings.contains(&binding) {
             self.result.instance_command_bindings.push(binding);
         }
-        true
     }
 
     /// The argument slot naming the new instance when `word` manufactures one

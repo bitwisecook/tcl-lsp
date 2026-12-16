@@ -35,6 +35,15 @@ use super::types::AnalysisResult;
 /// [`Analyser::record_instance_creation`] by the post-graft replay.
 pub(super) type PendingInstanceCreation = (String, Vec<String>, String, u32);
 
+/// A registry subcommand can name an instance only if the factory head
+/// still resolves to that registry command at the creation site.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct SubcommandInstanceCreation {
+    pub factory: String,
+    pub namespace: String,
+    pub binding: super::types::InstanceCommandBinding,
+}
+
 /// One `$cmd`-head dispatch site, pending settlement against the
 /// compiler's flow-sensitive value model once the CFG/SSA
 /// `CompilationUnit` is built: the value and its writable provenance come
@@ -347,6 +356,46 @@ pub struct PendingInterpEval {
     pub in_body: bool,
 }
 
+/// Diagnostic sites queued during a walk or graft. Each phase drains
+/// its own candidates without visiting sites for the other phases.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(super) struct DeferredDiagnostics {
+    /// The conditional loops the walk examined, each with what its text says
+    /// about its termination (W240 / W241 / W242). The CFG/SSA pass resolves
+    /// each against its unit's branch fact at the condition's span
+    /// ([`Analyser::resolve_loop_terminations`]); what no unit decides is
+    /// reported by [`Analyser::flush_loop_terminations`] as its text says.
+    pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
+    /// `interp eval` sites into a literal child the walk had not seen
+    /// created. [`Analyser::flush_w140_diagnostics`] decides them once every
+    /// creation and call in the document is known.
+    pub(super) pending_w140: Vec<PendingInterpEval>,
+    /// Deferred W304 (missing `--` option terminator) diagnostics whose
+    /// severity/message depend on resolving a `$var` against the **most recent
+    /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
+    /// which scans `Analyser::source`).  An isolated body's `Analyser::source` is only the
+    /// body, so an enclosing-scope `set` is invisible — the lone source-dependent
+    /// W304 branch (`Var`, dynamic, not option-looking).  On the per-item path
+    /// such sites are captured here (rebased token + label + body-local fix /
+    /// span) instead of emitted, and [`Analyser::flush_w304_diagnostics`] classifies
+    /// them in the tail where `Analyser::source` is the full file.  Empty on the
+    /// whole-file path (emitted inline) — byte-identical.
+    pub(super) pending_w304: Vec<(
+        tcl_lexer::Token,
+        String,
+        Vec<super::types::CodeFix>,
+        tcl_lexer::Span,
+    )>,
+}
+
+impl DeferredDiagnostics {
+    pub(super) fn append(&mut self, other: Self) {
+        self.loop_candidates.extend(other.loop_candidates);
+        self.pending_w140.extend(other.pending_w140);
+        self.pending_w304.extend(other.pending_w304);
+    }
+}
+
 /// One entry in [`Analyser::var_command_sites`] —
 /// `(var_name, method_name?, cmd_token_span, in_method)`.
 ///
@@ -654,12 +703,8 @@ pub struct Analyser {
     /// finding anchors at, and the index variable. The proven-word re-run
     /// leaves each of these sites to them.
     pub(super) interval_index_sites: HashSet<(DiagCode, Span, String)>,
-    /// The conditional loops the walk examined, each with what its text says
-    /// about its termination (W240 / W241 / W242). The CFG/SSA pass resolves
-    /// each against its unit's branch fact at the condition's span
-    /// ([`Self::resolve_loop_terminations`]); what no unit decides is
-    /// reported by [`Self::flush_loop_terminations`] as its text says.
-    pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
+    /// Diagnostic sites whose verdict needs the completed walk or its CFG.
+    pub(super) deferred_diagnostics: DeferredDiagnostics,
     /// What the module's callback scripts and variable traces may write, for
     /// the loops the CFG/SSA pass settles
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
@@ -887,6 +932,8 @@ pub struct Analyser {
     /// recorded; a dynamic one (`$var` / `[cmd]`) is skipped, keeping the
     /// conservative empty path.
     pub(super) namespace_paths: HashMap<String, Vec<String>>,
+    /// Path replacements held until named factories are resolved.
+    pub(super) namespace_path_writes: HashMap<String, Vec<super::types::NamespacePathWrite>>,
     /// Variable-as-command call sites; resolved post-walk by W307.
     pub var_command_sites: Vec<VarCommandSite>,
     /// `$cmd`-head dispatch sites: every simple-`$var` command head,
@@ -1005,10 +1052,6 @@ pub struct Analyser {
     pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
-    /// `interp eval` sites into a literal child the walk had not seen
-    /// created. [`Self::flush_w140_diagnostics`] decides them once every
-    /// creation and call in the document is known.
-    pub(super) pending_w140: Vec<PendingInterpEval>,
     pub(super) interpreter_execution: InterpreterExecution,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
@@ -1294,7 +1337,7 @@ pub struct Analyser {
     /// (they sit inside an unclosed `proc`).  Captured on the per-item path
     /// only and flushed by [`Self::flush_var_literal_checks`] in the tail,
     /// where `self.source` is the full file — the same split
-    /// [`Self::pending_w304`] uses for the identical reason.
+    /// [`DeferredDiagnostics::pending_w304`] uses for the identical reason.
     pub(super) pending_var_literal_checks: Vec<(DiagCode, String, tcl_lexer::Token)>,
     /// Every offset-keyed synthetic identity this run minted
     /// ([`Self::mint_synthetic_offset_name`]): `@dynns@<off>` /
@@ -1366,22 +1409,6 @@ pub struct Analyser {
     /// qualified name (`result.package_requires`).
     /// [`Self::flush_w143_diagnostics`] applies both in the tail.
     pub(super) pending_w143: Vec<(String, String, bool, super::types::Diagnostic)>,
-    /// Deferred W304 (missing `--` option terminator) diagnostics whose
-    /// severity/message depend on resolving a `$var` against the **most recent
-    /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
-    /// which scans `self.source`).  An isolated body's `self.source` is only the
-    /// body, so an enclosing-scope `set` is invisible — the lone source-dependent
-    /// W304 branch (`Var`, dynamic, not option-looking).  On the per-item path
-    /// such sites are captured here (rebased token + label + body-local fix /
-    /// span) instead of emitted, and [`Self::flush_w304_diagnostics`] classifies
-    /// them in the tail where `self.source` is the full file.  Empty on the
-    /// whole-file path (emitted inline) — byte-identical.
-    pub(super) pending_w304: Vec<(
-        tcl_lexer::Token,
-        String,
-        Vec<super::types::CodeFix>,
-        tcl_lexer::Span,
-    )>,
     /// **Experimental probe flag.**  When `true`, the per-item path does *not*
     /// take the `body_needs_enclosing_context` fallback (bodies that declare /
     /// write enclosing-scope variables or define classes).  Used by the
@@ -1402,6 +1429,7 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    pub(super) subcommand_instance_creations: Vec<SubcommandInstanceCreation>,
     /// Post-graft instance-creation replay queue for
     /// [`Self::replay_deferred_instances`]: `(site offset, from a method
     /// body, command, args, creation namespace)` — the shell's captures
@@ -1859,7 +1887,7 @@ impl Analyser {
             dsl_gate_sites: Vec::new(),
             proven_sites: Vec::new(),
             interval_index_sites: HashSet::new(),
-            loop_candidates: Vec::new(),
+            deferred_diagnostics: DeferredDiagnostics::default(),
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
@@ -1888,6 +1916,7 @@ impl Analyser {
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
             namespace_paths: HashMap::new(),
+            namespace_path_writes: HashMap::new(),
             var_command_sites: Vec::new(),
             pending_const_dispatches: Vec::new(),
             pending_instance_class_sites: Vec::new(),
@@ -1911,7 +1940,6 @@ impl Analyser {
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
-            pending_w140: Vec::new(),
             interpreter_execution: InterpreterExecution::Definite,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
@@ -1948,9 +1976,9 @@ impl Analyser {
             capture_global_defs: None,
             pending_disabled_commands: Vec::new(),
             pending_w143: Vec::new(),
-            pending_w304: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
             pending_bareword_dispatch_sites: None,
             probe_skip_enclosing_fallback: false,
@@ -2445,25 +2473,17 @@ impl Analyser {
         self.irules_event_bodies = None;
         self.irules_debug_flags = None;
         self.record_file_suppressions(source);
-        // Pre-scan for next-line ``# noqa`` suppressions.  Handles
-        // orphaned noqa at the tail of a brace body and noqa
-        // before a comment line that itself generates a
-        // diagnostic.  Merges into ``suppressed_lines`` alongside
-        // the command-attached ``apply_preceding_noqa`` pass that
-        // runs per segmented command in the dispatch loop below.
-        merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
         // Inline ``# tcl-lsp: stub …`` block scan.  After
         // capturing the parsed records, build the per-document
         // overlay so analyser / compiler queries see the
         // user-declared stubs as first-class commands (without
         // mutating the global registry).
-        let sidecar = sidecar.unwrap_or_else(|| {
-            super::utils::scan_sidecar_stubs(self.file_path.as_deref(), dialect)
-        });
-        self.ingest_stubs(super::utils::scan_document_stubs(source, sidecar));
+        let stubs = sidecar.map_or_else(
+            || super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect),
+            |sidecar| super::utils::scan_document_stubs(source, sidecar),
+        );
+        self.ingest_stubs(stubs);
+        self.record_noqa_line_suppressions(source);
 
         // Segment with re-segmentation recovery so an unclosed delimiter
         // mid-file doesn't drop later top-level declarations.
@@ -2527,6 +2547,7 @@ impl Analyser {
         if file_env_pushed {
             self.body_scope_stack.pop();
         }
+        self.finalise_subcommand_instance_creations();
 
         // Run the diagnostic-emission orchestrator and the post-pass
         // filters:
@@ -2938,12 +2959,7 @@ impl Analyser {
         self.unresolved_commands_emitted = false;
 
         self.record_file_suppressions(source);
-        // Next-line ``# noqa`` pre-scan — see ``analyse`` for
-        // rationale.
-        merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
+        self.record_noqa_line_suppressions(source);
 
         // Build + stash the dialect-aware registry so
         // ``process_command`` 's body-iteration loop has access
@@ -2977,6 +2993,7 @@ impl Analyser {
         }
 
         // Same structural + diagnostic-emission tail as ``analyse``.
+        self.finalise_subcommand_instance_creations();
         self.record_literal_parameter_definitions();
         self.run_diagnostic_emitters(source, false);
 
@@ -3019,12 +3036,6 @@ impl Analyser {
         self.unresolved_commands_emitted = false;
 
         self.record_file_suppressions(source);
-        // Next-line ``# noqa`` pre-scan — see ``analyse`` for
-        // rationale.
-        merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
 
         // Same registry + line-index prelude as
         // ``analyse_chunked`` — see that doc-comment.  Without
@@ -3047,16 +3058,19 @@ impl Analyser {
         // Stub-directive pre-scan + overlay, matching ``analyse`` so command
         // resolution (W123 / W307 / param-trait inference) sees the same stub
         // surface and ``analyse_commands`` stays byte-identical to ``analyse``.
-        self.ingest_stubs(super::utils::scan_document_stubs(
+        self.ingest_stubs(super::utils::document_stub_declarations(
             source,
-            super::utils::scan_sidecar_stubs(self.file_path.as_deref(), dialect),
+            self.file_path.as_deref(),
+            dialect,
         ));
+        self.record_noqa_line_suppressions(source);
 
         let file_env_pushed = self.seed_file_scope_env(source);
         self.analyse_commands_inner(commands);
         if file_env_pushed {
             self.body_scope_stack.pop();
         }
+        self.finalise_subcommand_instance_creations();
 
         if finalise {
             self.record_literal_parameter_definitions();
@@ -3499,6 +3513,23 @@ impl Analyser {
         self.stubs_outside_block = stubs.outside_block;
     }
 
+    /// Record next-line `# noqa` markers before comments and at script tails.
+    /// The command walk additionally attaches markers to a following command.
+    pub(super) fn record_noqa_line_suppressions(&mut self, source: &str) {
+        let suppressions = super::utils::parse_document_noqa_line_suppressions(
+            source,
+            self.profile,
+            self.declared_commands.as_ref(),
+        );
+        for (line, codes) in suppressions {
+            self.result
+                .suppressed_lines
+                .entry(line)
+                .or_default()
+                .extend(codes);
+        }
+    }
+
     pub(super) fn run_diagnostic_emitters(&mut self, source: &str, reuse_bindings: bool) {
         // Declared package availability first: every emitter below that asks
         // "is this package available here?" — W120, H301, the W123 widening,
@@ -3764,7 +3795,7 @@ impl Analyser {
         self.possible_interp_creates.clear();
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
-        self.pending_w140.clear();
+        self.deferred_diagnostics.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
         self.context = None;
         self.environment = None;
@@ -3778,6 +3809,8 @@ impl Analyser {
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.subcommand_instance_creations.clear();
+        self.namespace_path_writes.clear();
         self.deferred_instance_replays.clear();
         // Normally drained by the replay, but a walk that never runs the
         // post-walk tail (`analyse_commands` with `finalise: false`) leaves
@@ -3786,7 +3819,7 @@ impl Analyser {
         self.deferred_class_creations.clear();
         self.proven_sites.clear();
         self.interval_index_sites.clear();
-        self.loop_candidates.clear();
+        self.deferred_diagnostics.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
         self.pending_bareword_dispatch_sites = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");
@@ -3833,20 +3866,6 @@ fn sort_scope_refs(scope: &mut super::types::Scope) {
     }
     for child in &mut scope.children {
         sort_scope_refs(child);
-    }
-}
-
-/// Merge a set of ``# noqa``-derived line suppressions into the
-/// analyser's ``suppressed_lines`` map.
-///
-/// Called after each ``parse_noqa_line_suppressions`` by all three
-/// entry points so the merge logic stays in one place.
-pub(super) fn merge_noqa_line_suppressions(
-    suppressed_lines: &mut std::collections::HashMap<i32, std::collections::HashSet<String>>,
-    line_codes: std::collections::HashMap<i32, std::collections::HashSet<String>>,
-) {
-    for (line, codes) in line_codes {
-        suppressed_lines.entry(line).or_default().extend(codes);
     }
 }
 

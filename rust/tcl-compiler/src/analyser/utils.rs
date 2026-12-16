@@ -302,6 +302,16 @@ pub fn parse_noqa_line_suppressions_for_dialect(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> std::collections::HashMap<i32, HashSet<String>> {
+    parse_document_noqa_line_suppressions(source, dialect, None)
+}
+
+/// Next-line suppressions in the document's catalogue and declared scripts.
+#[must_use]
+pub(super) fn parse_document_noqa_line_suppressions(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    declared: Option<&tcl_registry::model::DeclaredSurface>,
+) -> std::collections::HashMap<i32, HashSet<String>> {
     // A suppression requires a literal case-insensitive marker in the source.
     // Avoid a second recursive script walk when there is no such marker.
     if !source
@@ -312,21 +322,14 @@ pub fn parse_noqa_line_suppressions_for_dialect(
         return std::collections::HashMap::new();
     }
     let generation = crate::environment_ingress::context_for_profile(dialect);
-    parse_noqa_line_suppressions_with_registry(
+    let comments = document_script_comment_facts(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-        generation.commands(),
-    )
-}
-
-fn parse_noqa_line_suppressions_with_registry(
-    source: &str,
-    config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
-) -> std::collections::HashMap<i32, HashSet<String>> {
+        tcl_registry::model::DocumentCommandSurface::new(generation.commands(), declared),
+    );
     let mut result: std::collections::HashMap<i32, HashSet<String>> =
         std::collections::HashMap::new();
-    for fact in script_comment_facts(source, config, registry) {
+    for fact in comments {
         let Some(codes) = parse_noqa_marker(&fact.text) else {
             continue;
         };
@@ -1072,6 +1075,7 @@ fn parse_stub_name(body: &str) -> Option<&str> {
 /// ``{ARGS}`` brace block; bare ``stub NAME`` is rejected. Stubs
 /// whose ``:role`` annotation is unrecognised are silently
 /// dropped.
+#[cfg(test)]
 #[must_use]
 pub fn scan_source_for_stubs(
     source: &str,
@@ -1098,8 +1102,8 @@ pub struct DocumentStubs {
     pub outside_block: Vec<tcl_lexer::Span>,
 }
 
-/// [`scan_source_for_stubs`] over `source`, declared after `sidecar` and
-/// recording the declarations written outside a block.
+/// Scan the source's stubs block after the sidecar, recording declarations
+/// written outside a block for the analyser.
 #[must_use]
 pub fn scan_document_stubs(
     source: &str,
@@ -1221,14 +1225,14 @@ pub fn scan_sidecar_stubs_with(
             adapted.push('\n');
         }
         adapted.push_str("# tcl-lsp: stubs-end\n");
-        let (mut cmds, mut exprs) = scan_source_for_stubs(&adapted);
-        for stub in &mut cmds {
+        let mut stubs = scan_document_stubs(&adapted, (Vec::new(), Vec::new()));
+        for stub in &mut stubs.commands {
             stub.from_sidecar = true;
         }
-        for stub in &mut exprs {
+        for stub in &mut stubs.expressions {
             stub.from_sidecar = true;
         }
-        return (cmds, exprs);
+        return (stubs.commands, stubs.expressions);
     }
     (Vec::new(), Vec::new())
 }
@@ -1956,15 +1960,11 @@ pub fn document_stub_declarations(
     source: &str,
     file_path: Option<&str>,
     dialect: &str,
-) -> (
-    Vec<super::types::StubCommandDef>,
-    Vec<super::types::StubExprDef>,
-) {
+) -> DocumentStubs {
     // The document-local declaration is nearest in scope and wins over a
     // workspace sidecar with the same name — `DeclaredSurface::declare`
     // keeps the last ingested one.
-    let stubs = scan_document_stubs(source, scan_sidecar_stubs(file_path, dialect));
-    (stubs.commands, stubs.expressions)
+    scan_document_stubs(source, scan_sidecar_stubs(file_path, dialect))
 }
 
 /// The document's [`DeclaredSurface`](tcl_registry::model::DeclaredSurface) —
@@ -1976,7 +1976,8 @@ pub fn document_declared_surface(
     file_path: Option<&str>,
     dialect: &str,
 ) -> tcl_registry::model::DeclaredSurface {
-    declared_surface_over(source, &scan_sidecar_stubs(file_path, dialect).0)
+    let stubs = document_stub_declarations(source, file_path, dialect);
+    super::types::build_declared_surface(&stubs.commands)
 }
 
 /// [`document_declared_surface`] over a sidecar already read: the document's
@@ -1988,13 +1989,8 @@ pub fn declared_surface_over(
     source: &str,
     sidecar: &[super::types::StubCommandDef],
 ) -> tcl_registry::model::DeclaredSurface {
-    let (inline, _) = scan_source_for_stubs(source);
-    let mut surface = tcl_registry::model::DeclaredSurface::new();
-    // The inline declaration is nearest in scope: `declare` keeps the last.
-    for def in sidecar.iter().chain(&inline) {
-        surface.declare(def.to_declared_command());
-    }
-    surface
+    let inline = scan_document_stubs(source, (Vec::new(), Vec::new()));
+    super::types::build_declared_surface(sidecar.iter().chain(&inline.commands))
 }
 
 #[cfg(test)]

@@ -56,10 +56,8 @@
 //! character outside the W112 remove-fix (issue 186).
 //! Character columns are UTF-16 code units, matching the LSP convention.
 //!
-//! The W112 / W115 quick-fixes are carried on
-//! [`StyleDiagnostic::fix`] but not yet surfaced as code actions —
-//! the code-action wiring is a separate concern, same posture as
-//! the optimiser O-code fixes.  The W111 line length is configurable
+//! W112 and W115 carry their edits on [`StyleDiagnostic::fix`]. The W115
+//! action reads that edit from the shown finding. The W111 line length is configurable
 //! (`tclLsp.style.lineLength`, resolved per folder by the server and
 //! passed into [`style_diagnostics`]); the expected line ending is
 //! still the default `\n`.  The pass applies no policy: every check's
@@ -68,6 +66,7 @@
 //! [`crate::diagnostic_policy::apply`] like every other code.
 
 use tcl_core_types::DiagCode;
+use tcl_registry::model::DocumentCommandSurface;
 
 use crate::definition::{LspRange, utf16_len};
 
@@ -283,12 +282,23 @@ pub fn check_comment_continuation_for_dialect(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<StyleDiagnostic> {
+    check_comment_continuation_with_commands(
+        source,
+        dialect,
+        DocumentCommandSurface::new(crate::registry_for_dialect_profile(dialect), None),
+    )
+}
+
+fn check_comment_continuation_with_commands(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    commands: DocumentCommandSurface<'_>,
+) -> Vec<StyleDiagnostic> {
     let lines: Vec<&str> = source.split('\n').collect();
-    let profile = dialect;
-    let comments = tcl_compiler::analyser::utils::script_comment_facts(
+    let comments = tcl_compiler::analyser::utils::document_script_comment_facts(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-        crate::registry_for_dialect_profile(profile),
+        commands,
     );
     let mut out = Vec::new();
 
@@ -298,38 +308,22 @@ pub fn check_comment_continuation_for_dialect(
             i += 1;
             continue;
         };
-        let line = lines[i];
-        let stripped = line.trim_start();
-
-        // Found a comment with backslash continuation.  `indent`
-        // is the leading-whitespace prefix; because `stripped`
-        // drops a leading run, the byte arithmetic is exact.
-        let indent = &line[..line.len() - stripped.len()];
         let block_start = i;
         let block_lines = &lines[i..run_end];
         let block_end = run_end - 1;
 
-        // Build the replacement text: per-line comments.
         let mut fixed: Vec<String> = Vec::with_capacity(block_lines.len());
-        let last_idx = block_lines.len() - 1;
-        for (k, orig) in block_lines.iter().enumerate() {
-            let raw = orig.trim_end_matches('\r');
-            if k == 0 {
-                // First line: remove the trailing backslash (1
-                // ASCII byte), then strip trailing whitespace.
-                fixed.push(raw[..raw.len() - 1].trim_end().to_string());
+        for line in block_lines {
+            let raw = line.trim_end_matches('\r');
+            let indent_len = raw.len() - raw.trim_start_matches([' ', '\t']).len();
+            let indent = &raw[..indent_len];
+            let content = raw.strip_suffix('\\').unwrap_or(raw).trim();
+            if content.starts_with('#') {
+                fixed.push(format!("{indent}{content}"));
+            } else if content.is_empty() {
+                fixed.push(indent.to_owned());
             } else {
-                let mut content = raw.trim_start();
-                if raw.ends_with('\\') && k < last_idx {
-                    content = content[..content.len() - 1].trim_end();
-                }
-                if content.starts_with('#') {
-                    // Already looks like a comment — keep indent
-                    // only.
-                    fixed.push(format!("{indent}{content}"));
-                } else {
-                    fixed.push(format!("{indent}# {content}"));
-                }
+                fixed.push(format!("{indent}# {content}"));
             }
         }
         let new_text = fixed.join("\n");
@@ -422,6 +416,25 @@ pub fn style_diagnostics(
     decode: Option<&crate::source_decode::DecodeReport>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<StyleDiagnostic> {
+    style_diagnostics_with_commands(
+        source,
+        line_length,
+        line_ending,
+        decode,
+        dialect,
+        DocumentCommandSurface::new(crate::registry_for_dialect_profile(dialect), None),
+    )
+}
+
+#[must_use]
+pub(crate) fn style_diagnostics_with_commands(
+    source: &str,
+    line_length: usize,
+    line_ending: &str,
+    decode: Option<&crate::source_decode::DecodeReport>,
+    dialect: &'static tcl_dialect::DialectProfile,
+    commands: DocumentCommandSurface<'_>,
+) -> Vec<StyleDiagnostic> {
     // The line-oriented lints below split on `\n`, so a lone `\r` — a line
     // break to the editor and a command terminator to `tclsh` — must become
     // one first, or their line numbers drift from the client's (and from the
@@ -432,9 +445,10 @@ pub fn style_diagnostics(
 
     let mut out = check_line_length(&lines_source, line_length);
     out.extend(check_trailing_whitespace(&lines_source));
-    out.extend(check_comment_continuation_for_dialect(
+    out.extend(check_comment_continuation_with_commands(
         &lines_source,
         dialect,
+        commands,
     ));
     out.extend(check_line_endings(source, line_ending));
 

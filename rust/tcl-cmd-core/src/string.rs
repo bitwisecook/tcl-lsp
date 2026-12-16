@@ -241,8 +241,21 @@ pub fn reverse_byte_units(bytes: &[u8], model: StringCharacterModel) -> Option<T
     Some(TclText::from_codepoints(units))
 }
 
-/// `string repeat str count` — `count` (clamped at 0) copies, with the result
-/// size put to the allocator before anything is written.
+/// `string repeat str count` with its count read by the runtime.
+///
+/// # Errors
+/// Returns the count conversion error or the error from [`repeat_count`].
+pub fn repeat<O: ValueOps>(
+    ops: &mut O,
+    s: &O::Value,
+    count: &O::Value,
+) -> Result<O::Value, CmdError> {
+    let count = ops.as_int(count)?;
+    repeat_count(ops, s, count)
+}
+
+/// Repeat a value by its resolved count, with the result size put to the
+/// allocator before anything is written.
 ///
 /// The bound reproduces `TclStringRepeat`'s order of business (tclsh 9.0.4
 /// `generic/tclStringObj.c`), which matters because the three checks disagree
@@ -266,12 +279,11 @@ pub fn reverse_byte_units(bytes: &[u8], model: StringCharacterModel) -> Option<T
 /// `length` is the **byte** length of the string rep, matching C's non-unichar
 /// branch: tclsh 9.0.4 reports `string repeat \u00e9 100000000000` as
 /// `200000000000 bytes`, two per character, not one.
-pub fn repeat<O: ValueOps>(
-    ops: &mut O,
-    s: &O::Value,
-    count: &O::Value,
-) -> Result<O::Value, CmdError> {
-    let n = ops.as_int(count)?;
+///
+/// # Errors
+/// Returns an error when the result exceeds the value size or allocation
+/// limits.
+pub fn repeat_count<O: ValueOps>(ops: &mut O, s: &O::Value, n: i64) -> Result<O::Value, CmdError> {
     // One copy is the value itself (`StringReptCmd`).
     if n == 1 {
         return Ok(s.clone());

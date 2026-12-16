@@ -92,7 +92,10 @@ fn report_of(
         analysis_text: source,
         decode: None,
         dialect: tcl_lsp_core::profile_for_dialect(&analysis.dialect),
-        pass: SourcePass::Tcl { line_length: 120 },
+        pass: SourcePass::Tcl {
+            line_length: 120,
+            stub_commands: &analysis.stub_commands,
+        },
     };
     document_report(&doc, produced, &Policy::unrestricted())
 }
@@ -296,6 +299,80 @@ fn find<'a>(actions: &'a [CodeAction], needle: &str) -> Option<&'a CodeAction> {
 }
 
 // continuation_comment_actions — W115 "Convert to per-line comments"
+
+#[test]
+fn w115_follows_a_document_declared_script_body() {
+    let source = r"# tcl-lsp: stubs-begin
+# tcl-lsp: stub wrapper {script:body}
+# tcl-lsp: stubs-end
+wrapper {
+    # continuation \
+    puts swallowed
+    puts visible
+}
+";
+    let analysis = analyse(source);
+    let report = report_of(&analysis, source);
+    assert!(
+        report
+            .shown()
+            .any(|shown| shown.finding.code == DiagCode::W115),
+        "the continued comment in the declared script body needs W115"
+    );
+    let actions = code_actions(source, cursor(4, 4), Some(&analysis), &report);
+    let conversion =
+        find(&actions, "per-line comments").expect("comment conversion in the script body");
+    let [edit] = conversion.edits.as_slice() else {
+        panic!("expected one edit for the continued comment: {conversion:?}");
+    };
+    assert_eq!(edit.range.start_line, 4);
+    assert_eq!(edit.range.end_line, 5);
+    assert_eq!(edit.new_text, "    # continuation\n    # puts swallowed");
+}
+
+#[test]
+fn noqa_in_a_document_declared_script_body_suppresses_the_next_comment() {
+    let source = r"# tcl-lsp: stubs-begin
+# tcl-lsp: stub wrapper {script:body}
+# tcl-lsp: stubs-end
+wrapper {
+    # noqa: W115
+    # continuation \
+    puts swallowed
+    puts visible
+}
+";
+    let analysis = analyse(source);
+    assert!(
+        analysis
+            .suppressed_lines
+            .get(&5)
+            .is_some_and(|codes| codes.contains("W115")),
+        "the declared script body's marker must apply to its next line"
+    );
+}
+
+#[test]
+fn w115_keeps_a_document_declared_value_opaque() {
+    let source = r"# tcl-lsp: stubs-begin
+# tcl-lsp: stub keep_value {body}
+# tcl-lsp: stubs-end
+keep_value {
+    # continuation \
+    puts swallowed
+    puts visible
+}
+";
+    let analysis = analyse(source);
+    let report = report_of(&analysis, source);
+    assert!(
+        !report
+            .shown()
+            .any(|shown| shown.finding.code == DiagCode::W115)
+    );
+    let actions = code_actions(source, cursor(4, 4), Some(&analysis), &report);
+    assert!(find(&actions, "per-line comments").is_none());
+}
 
 #[test]
 fn w115_continued_comment_offers_per_line_conversion() {

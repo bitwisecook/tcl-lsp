@@ -14,10 +14,11 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 73 |
+| irreducible | 74 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs:20` | site | BIG-IP unset pool value |
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:116` | site | only this exact option form has been reviewed |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:148` | site | select the registry-resolved names operation that constructs the list |
@@ -43,7 +44,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:110` | site | index inspection data fields |
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
 | irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:713` | site | HTTP Host field-name comparison against an argument value |
-| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:1992` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
+| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:1988` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:349` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:38` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
@@ -66,22 +67,22 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:62` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:72` | site | same expr-operator text, not a command name |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/if_to_switch.rs:87` | site | `eq` / `ne` are expr comparison-operator spellings (`tcl_syntax::expr::operators`'s own vocabulary), read here as parsed condition text; they coincide with `::tcl::mathop::eq` / `ne`'s bare registration only by spelling |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:364` | site | as the doc comment above explains, both words are genuinely without a `CommandSpec` to carry `LANGUAGE_KEYWORD` in every dialect below 9.0 (there is no registry fact to read instead) |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:1532` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2511` | site | this whole function only runs once `registry.get(head).is_some()` has already returned `false` (a few lines up): a computed/dynamic head with no `CommandSpec` at all, so there is no per-command `EndsOptions` row here to read |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2537` | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2745` | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2860` | site | `oo::object`'s own `SUBCOMMANDS` doc comment spells out why this is `destroy` alone: it is "the [only] exported method" reachable through an instance's public name (`new` and `create` are class-level, not instance methods, despite being registered on the same command); no trait yet distinguishes instance-exported from class-level registry subcommands generically, so asking that query would take a new registry concept, not a mechanical read of an existing one |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2899` | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2922` | site | same reason as this loop's other "--" check above |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3009` | site | finding *which* subcommand is the class-factory one still needs its well-known spelling somewhere; no registry field marks a `SubCommand` as the manufacturer entry point independently of a name (that would be new registry schema, not a mechanical read of an existing one) — but it is named only once here, and the source-word check just below reads the discovered name back rather than repeating the literal |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3104` | site | `self`/`this` are each one entry of their family's broader `implicit_vars` list (snit also implicitly binds `selfns`/`type`/`options`/…, itcl only `this`), and nothing marks which one of a family's implicit vars is *the* self-receiver, so reading `implicit_vars` here would still need to know which element to trust — the same naming-convention fact the comment above already gives by name |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3231` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:368` | site | as the doc comment above explains, both words are genuinely without a `CommandSpec` to carry `LANGUAGE_KEYWORD` in every dialect below 9.0 (there is no registry fact to read instead) |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:1496` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2499` | site | this whole function only runs once `registry.get(head).is_some()` has already returned `false` (a few lines up): a computed/dynamic head with no `CommandSpec` at all, so there is no per-command `EndsOptions` row here to read |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2525` | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2733` | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2848` | site | `oo::object`'s own `SUBCOMMANDS` doc comment spells out why this is `destroy` alone: it is "the [only] exported method" reachable through an instance's public name (`new` and `create` are class-level, not instance methods, despite being registered on the same command); no trait yet distinguishes instance-exported from class-level registry subcommands generically, so asking that query would take a new registry concept, not a mechanical read of an existing one |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2887` | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2910` | site | same reason as this loop's other "--" check above |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:2997` | site | finding *which* subcommand is the class-factory one still needs its well-known spelling somewhere; no registry field marks a `SubCommand` as the manufacturer entry point independently of a name (that would be new registry schema, not a mechanical read of an existing one) — but it is named only once here, and the source-word check just below reads the discovered name back rather than repeating the literal |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3092` | site | `self`/`this` are each one entry of their family's broader `implicit_vars` list (snit also implicitly binds `selfns`/`type`/`options`/…, itcl only `this`), and nothing marks which one of a family's implicit vars is *the* self-receiver, so reading `implicit_vars` here would still need to know which element to trust — the same naming-convention fact the comment above already gives by name |
+| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3219` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1142` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1144` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1146` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1143` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1145` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1147` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:103` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:104` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:272` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
@@ -103,6 +104,20 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 
 | File | Unwaived sites |
 |---|---|
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs` | 33 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs` | 13 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/attachments.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/cert_key_chain.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/data_group_record.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/firewall_rule.rs` | 5 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/monitor_expression.rs` | 3 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/network.rs` | 2 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/policy.rs` | 21 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/port_set.rs` | 1 |
+| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-bigip/src/apl/iapp_diagnostics.rs` | 1 |
 | `rust/tcl-bigip/src/apl/parser.rs` | 3 |
 | `rust/tcl-bigip/src/apl/tokens.rs` | 5 |
@@ -111,9 +126,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/grep.rs` | 3 |
 | `rust/tcl-bigip/src/irule_context.rs` | 6 |
 | `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/model/gen/dispatch.rs` | 16 |
-| `rust/tcl-bigip/src/parser/bespoke.rs` | 28 |
-| `rust/tcl-bigip/src/parser/driver.rs` | 13 |
 | `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
 | `rust/tcl-bigip/src/policy_eval.rs` | 9 |
 | `rust/tcl-bigip/src/redact.rs` | 3 |
@@ -121,16 +133,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/tls.rs` | 10 |
 | `rust/tcl-bigip/src/tmsh_emit.rs` | 26 |
 | `rust/tcl-bigip/src/validator.rs` | 4 |
-| `rust/tcl-bigip/src/value/attachments.rs` | 2 |
-| `rust/tcl-bigip/src/value/cert_key_chain.rs` | 3 |
-| `rust/tcl-bigip/src/value/data_group_record.rs` | 1 |
-| `rust/tcl-bigip/src/value/firewall_rule.rs` | 5 |
-| `rust/tcl-bigip/src/value/monitor_expression.rs` | 3 |
-| `rust/tcl-bigip/src/value/network.rs` | 2 |
-| `rust/tcl-bigip/src/value/policy.rs` | 21 |
-| `rust/tcl-bigip/src/value/port.rs` | 1 |
-| `rust/tcl-bigip/src/value/port_set.rs` | 1 |
-| `rust/tcl-bigip/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-bigip/src/wireshark_profile.rs` | 7 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |

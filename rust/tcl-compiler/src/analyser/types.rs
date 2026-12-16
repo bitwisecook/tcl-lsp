@@ -1369,6 +1369,8 @@ pub struct ClassDef {
     pub name_span: Span,
     /// Source span of the class body (braces excluded).
     pub body_span: Span,
+    /// Command-head offset of the `TclOO` creation that established this class.
+    pub creation_offset: Option<u32>,
     /// Metaclass — one of ``"oo::class"`` / ``"oo::configurable"``
     /// / ``"oo::abstract"`` / ``"oo::singleton"``.  Defaults to
     /// ``"oo::class"``.
@@ -1748,6 +1750,7 @@ impl ClassDef {
             qualified_name: _,
             name_span: _,
             body_span: _,
+            creation_offset: _,
             metaclass: _,
             metaclass_provenance: _,
             superclasses: _,
@@ -1952,6 +1955,7 @@ impl Default for ClassDef {
             qualified_name: String::new(),
             name_span: zero,
             body_span: zero,
+            creation_offset: None,
             metaclass: "oo::class".to_string(),
             metaclass_provenance: MetaclassProvenance::StandIn,
             superclasses: Vec::new(),
@@ -2255,6 +2259,61 @@ pub struct EventSubstitutionCommand {
     pub control_body_owners: Option<Arc<[Span]>>,
 }
 
+/// A path replacement recorded during the walk for position-sensitive lookup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct NamespacePathWrite {
+    pub(super) at: u32,
+    pub(super) entries: Option<Vec<String>>,
+    pub(super) conditional: bool,
+    pub(super) definition_body: Option<Span>,
+}
+
+/// Positioned namespace paths for command resolution within a document.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NamespacePathHistory(pub(super) HashMap<String, Vec<NamespacePathWrite>>);
+
+impl NamespacePathHistory {
+    /// Paths that may be in effect at a call. An entry of `None` means a
+    /// computed path. The initial empty path is possible until a definite
+    /// replacement has run.
+    pub(super) fn possible_paths(
+        &self,
+        namespace: &str,
+        at: u32,
+        body: Option<Span>,
+    ) -> impl Iterator<Item = Option<&[String]>> {
+        let writes = self.0.get(namespace).map_or(&[][..], Vec::as_slice);
+        let last_local = writes
+            .iter()
+            .rfind(|write| write.definition_body == body && write.at < at && !write.conditional);
+        // A definition can run after any later load-time replacement. An
+        // unconditional write before the definition is already in effect on
+        // entry, and hides the earlier load-time paths.
+        let last_before_definition = body.and_then(|span| {
+            writes.iter().rfind(|write| {
+                write.definition_body.is_none() && write.at < span.start() && !write.conditional
+            })
+        });
+        let initial =
+            (last_local.is_none() && last_before_definition.is_none()).then_some(Some(&[][..]));
+        initial.into_iter().chain(
+            writes
+                .iter()
+                .filter(move |write| {
+                    if write.definition_body == body {
+                        write.at < at && last_local.is_none_or(|last| last.at <= write.at)
+                    } else if write.definition_body.is_none() {
+                        last_local.is_none()
+                            && last_before_definition.is_none_or(|last| last.at <= write.at)
+                    } else {
+                        body.is_some() || write.at < at
+                    }
+                })
+                .map(|write| write.entries.as_deref()),
+        )
+    }
+}
+
 /// Complete analysis result for a single document.
 ///
 /// Holds the full field set the analyser can produce. Fields that
@@ -2481,6 +2540,8 @@ pub struct AnalysisResult {
     /// namespace.  Consumed by command resolution so a bare call reaches a proc
     /// on the namespace path before falling through to global.
     pub namespace_paths: HashMap<String, Vec<String>>,
+    /// Namespace path writes used to resolve positioned factory and receiver calls.
+    pub namespace_path_history: NamespacePathHistory,
     /// Spans of `namespace path` list words the analyser **could not** read
     /// statically — `namespace path $paths`, `namespace path "$ns ::a"` — in
     /// source order.
@@ -2599,14 +2660,11 @@ pub struct AnalysisResult {
     /// two, and a rename of one class's method would rewrite the other's call
     /// site.
     ///
-    /// Each record carries the qualified command name the creation site's own
-    /// namespace produces and the qualified name of the creating class, so the
-    /// dispatch scanner can resolve a written head against the call site's
-    /// lexical namespace instead of comparing text.  A `Vec`, not a map: two
-    /// creations of the same bare name in different namespaces are both real,
-    /// and two creations of the same *qualified* name by different classes are
-    /// a genuine ambiguity the rename safety gate refuses on rather than
-    /// silently resolving last-write-wins.
+    /// Each record carries the qualified command name, the creating class and
+    /// the creation offset. The offset orders a creation against a procedure
+    /// declaration at the same command name. The vector also preserves distinct
+    /// creations by different classes at the same qualified name, which the
+    /// rename safety gate treats as ambiguous.
     pub instance_command_bindings: Vec<InstanceCommandBinding>,
     /// Names dropped from [`Self::instance_classes`] because a *registry*
     /// object-factory binding (Tk widget path, tcllib naming factory) saw
@@ -3228,7 +3286,7 @@ pub struct DynamicVariableNameSite {
     pub writes: bool,
 }
 
-/// One `CLASS create NAME` object-command binding, namespace-qualified.
+/// One named object-command creation, namespace-qualified.
 ///
 /// See [`AnalysisResult::instance_command_bindings`] for why the bare-name
 /// set it accompanies is not enough.
@@ -3240,6 +3298,8 @@ pub struct InstanceCommandBinding {
     pub qualified_name: String,
     /// The `::`-rooted qualified name of the class whose `create` bound it.
     pub class_q: String,
+    /// Byte offset of the command that created the instance.
+    pub creation_offset: u32,
 }
 
 /// Which `auto_path` mutation wrote an [`AutoPathEntry`].
@@ -3461,15 +3521,17 @@ impl StubCommandDef {
     }
 }
 
-/// Ingest a slice of [`StubCommandDef`] records as the document's
+/// Ingest [`StubCommandDef`] records as the document's
 /// [`tcl_registry::model::DeclaredSurface`].
 ///
-/// Declarations are ingested in slice order and a later one of the same
+/// Declarations are ingested in order and a later one of the same
 /// name replaces an earlier one, which is both the directive's documented
 /// "last one wins" rule and what makes an inline block override a
 /// workspace sidecar (the caller ingests sidecar declarations first).
 #[must_use]
-pub fn build_declared_surface(defs: &[StubCommandDef]) -> tcl_registry::model::DeclaredSurface {
+pub fn build_declared_surface<'a>(
+    defs: impl IntoIterator<Item = &'a StubCommandDef>,
+) -> tcl_registry::model::DeclaredSurface {
     let mut surface = tcl_registry::model::DeclaredSurface::new();
     for def in defs {
         surface.declare(def.to_declared_command());

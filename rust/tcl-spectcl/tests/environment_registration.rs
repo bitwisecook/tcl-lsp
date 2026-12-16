@@ -323,12 +323,12 @@ speclib picolpack 2.0 {
 }
 ";
     let set = load_in_memory(vec![(
-        PackFile {
-            tier: tcl_spectcl::Tier::User,
-            path: PathBuf::from("/probe/picolpack.tclspec"),
-            origin: Origin::UserDir,
-            dependency_tier: None,
-        },
+        PackFile::new(
+            tcl_spectcl::Tier::User,
+            PathBuf::from("/probe/picolpack.tclspec"),
+            Origin::UserDir,
+            None,
+        ),
         SOURCE.to_owned(),
     )]);
     assert!(set.notices.is_empty(), "{:?}", set.notices);

@@ -155,11 +155,13 @@ impl From<index::IndexPathError> for LsortError {
 
 const BADSTRIDE: &[u8] = b"TCL OPERATION LSORT BADSTRIDE";
 
-fn not_real(s: &[u8]) -> LsortError {
-    let mut m = b"expected floating-point number but got \"".to_vec();
-    m.extend_from_slice(s);
-    m.push(b'"');
-    LsortError::coded(m, b"TCL VALUE NUMBER")
+impl From<sort::RealKeyError> for LsortError {
+    fn from(error: sort::RealKeyError) -> Self {
+        Self {
+            message: error.message,
+            code: error.code,
+        }
+    }
 }
 
 /// The outcome of [`prepare`].
@@ -342,7 +344,7 @@ pub fn prepare<O: ValueOps>(
             // every key is extracted.
             let mut items = Vec::with_capacity(keys.len());
             for (base, key) in &keys {
-                items.push((*base, real_key(ops, key)?));
+                items.push((*base, sort::real_key(ops, key)?));
             }
             sorted_bases(items, increasing, unique, |a: &f64, b: &f64| {
                 a.partial_cmp(b).unwrap_or(Ordering::Equal)
@@ -365,21 +367,6 @@ pub fn prepare<O: ValueOps>(
         group,
         indices_out,
     )))
-}
-
-/// A `-real` key's double: its typed read (`Tcl_GetDoubleFromObj`), whose
-/// range refusal stands (8.4 refuses the spelling `1e-320`, not the double a
-/// computation holds). A spelling the read refuses otherwise sorts as the
-/// float it parses as, or is the not-a-number error.
-fn real_key<O: ValueOps>(ops: &mut O, key: &O::Value) -> Result<f64, LsortError> {
-    match ops.as_double(key) {
-        Ok(f) => Ok(f),
-        Err(error @ ValueError::FloatRange(..)) => Err(error.into()),
-        Err(_) => {
-            let spelling = ops.as_bytes(key);
-            sort::parse_real(&spelling).ok_or_else(|| not_real(&spelling))
-        }
-    }
 }
 
 /// Sort `items` by `cmp` (stable), then `-unique` keeping the *last* of each

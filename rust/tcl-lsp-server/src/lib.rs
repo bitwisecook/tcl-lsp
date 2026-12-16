@@ -6489,6 +6489,7 @@ async fn publish_fast_tier(
             dialect,
             pass: core_report::SourcePass::Tcl {
                 line_length: style_line_length as usize,
+                stub_commands: &analysis_lifts.stub_commands,
             },
         };
         // No O111: it stays deep-tier (tier membership is `is_fast_tier`'s
@@ -7010,6 +7011,7 @@ async fn refine_and_lift_diagnostics(
             dialect,
             pass: core_report::SourcePass::Tcl {
                 line_length: style_line_length as usize,
+                stub_commands: &analysis_lifts.stub_commands,
             },
         };
         lifted_report(
@@ -22320,6 +22322,7 @@ impl Backend {
                 dialect: profile,
                 pass: core_report::SourcePass::Tcl {
                     line_length: style_line_length as usize,
+                    stub_commands: &analysis.stub_commands,
                 },
             };
             lifted_report(
@@ -25525,6 +25528,7 @@ fn code_action_report(
         dialect: tcl_lsp_core::profile_for_dialect(&doc.dialect),
         pass: core_report::SourcePass::Tcl {
             line_length: inputs.style_line_length as usize,
+            stub_commands: &analysis.stub_commands,
         },
     };
     published_report(
@@ -36245,6 +36249,7 @@ mod tests {
             dialect: tcl_lsp_core::profile_for_dialect("tcl9.0"),
             pass: core_report::SourcePass::Tcl {
                 line_length: tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH,
+                stub_commands: &[],
             },
         };
         lift_report(src, &core_report::document_report(&doc, Vec::new(), policy))
@@ -36285,6 +36290,7 @@ mod tests {
             dialect: tcl_lsp_core::profile_for_dialect("tcl9.0"),
             pass: core_report::SourcePass::Tcl {
                 line_length: tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH,
+                stub_commands: &[],
             },
         };
         let report = core_report::document_report(
@@ -45748,12 +45754,12 @@ proc p {} {
             "the document is in the `tk` environment"
         );
         let packs = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: PathBuf::from("/workspace/.tcl-lsp/wishpack.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                PathBuf::from("/workspace/.tcl-lsp/wishpack.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
             PACK.to_owned(),
         )]);
         assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
@@ -55070,12 +55076,12 @@ proc p {} {
     async fn range_tokens_read_the_unit_under_the_workspace_pack_overlay() {
         let backend = test_backend();
         let packs = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: std::path::PathBuf::from("/workspace/.tcl-lsp/mylib.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/workspace/.tcl-lsp/mylib.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
             "speclib mylib 1.0 {\n    command mylib::peek {\n        arity 1\n        \
              arg 0 -role VarRead\n    }\n}\n"
                 .to_owned(),
@@ -56216,6 +56222,7 @@ proc p {} {
             dialect,
             pass: core_report::SourcePass::Tcl {
                 line_length: backend.resolved_style_line_length(&uri).await as usize,
+                stub_commands: &analysis.stub_commands,
             },
         };
         let policy_layers = backend.resolved_policy_layers(&uri).await;

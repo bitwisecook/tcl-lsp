@@ -160,7 +160,7 @@ covers the compiler-facing ones.
 | `LOOP_LIST_HEADER` | CFG header carries list-expression args evaluated once before the loop body (foreach, lmap) |
 | `CONTROL_FLOW` | Command is a control-flow statement (break, continue, return) |
 | `NEEDS_START_CMD` | Bytecode control flow: needs a `startCmd` instruction |
-| `CREATES_SCOPE_ALIAS` | Creates a scope alias (upvar-like binding) |
+| `CREATES_SCOPE_ALIAS` | Creates a scope alias (upvar-like binding). The registry derives it when the command declares `alias_frame` |
 | `ALIASES_GLOBAL` | Refines `CREATES_SCOPE_ALIAS`: binds the interpreter global namespace |
 | `STRUCTURALLY_CHECKED_ARITY` | Registry `arity` is a descriptive floor only; the clause grammar's walk (or a `clause_shape_check` escape hatch) owns real arity + shape validation, so the generic E002/E003 floor/ceiling check steps aside and the walk's defect is reported instead (`if`'s E004) |
 

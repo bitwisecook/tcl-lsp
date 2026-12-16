@@ -1144,9 +1144,9 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
 }
 
 /// The array a recovered name word that substitutes reads as a whole: the
-/// [`crate::existence_query::ElementKey::Computed`] array of its spelling.
+/// [`crate::naming::ElementKey::Computed`] array of its spelling.
 fn computed_key_word_array(word: &CommandWord) -> Option<&str> {
-    crate::existence_query::element_key(computed_key_word(word)?)?.computed_array()
+    crate::naming::element_key(computed_key_word(word)?)?.computed_array()
 }
 
 fn computed_key_word(word: &CommandWord) -> Option<&str> {
@@ -1161,7 +1161,7 @@ pub(crate) fn existence_query_key_array<'q>(
     query: &'q str,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<&'q str> {
-    let array = crate::existence_query::element_key(query)?.computed_array()?;
+    let array = crate::naming::element_key(query)?.computed_array()?;
     let (_, key) = crate::naming::split_element_ref(query)?;
     let key_reads_array = crate::var_refs::vars_in_word(key, registry)
         .iter()
@@ -1225,8 +1225,8 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
             if let Some(array) = words
                 .get(index + 1)
                 .and_then(computed_key_word)
-                .and_then(crate::existence_query::source_element_key)
-                .and_then(crate::existence_query::ElementKey::computed_array)
+                .and_then(crate::naming::source_element_key)
+                .and_then(crate::naming::ElementKey::computed_array)
                 && !out.computed_key_reads.iter().any(|name| name == array)
             {
                 out.computed_key_reads.push(array.to_owned());

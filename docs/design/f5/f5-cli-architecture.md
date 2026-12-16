@@ -46,22 +46,12 @@ separate top-level binary from the `tcl` binary.  It is a pure-Rust,
    `BigipConfig` to the engine (`diff`, `explain`, and the rest all build
    on `tcl-bigip`).
 
-3. **Networking** (`rust/tcl-bigip-io` + `rust/f5-cli/src/commands/remote/`)
-   — `tcl-bigip-io` is the pure-Rust input layer: UCS archive extraction
-   (`src/ucs.rs`, gzip-tar via `flate2` + `tar`, with encrypted UCS
-   handled as an OpenPGP-symmetric message in `src/openpgp.rs` /
-   `src/aes_cfb.rs` using the RustCrypto `aes` stack — no shelling out to
-   `gpg`) and the `read_path` / `load_paths` resolver (`src/paths.rs`).
-   The live-device transport lives in `rust/f5-cli/src/commands/remote/`:
-   an iControl REST client (`rest.rs`, built on `ureq` 3.x + `rustls`,
-   with `base64` Basic-auth encoding and self-signed-cert handling via
-   `TlsConfig::disable_verification`), credential resolution with XDG
-   config (`auth.rs`), single-object pull/push request shaping
-   (`object_io.rs`), and an in-process SSH client (`ssh.rs`, `russh` +
-   `russh-sftp`: `tmsh save …` over an exec channel, the artefact fetched
-   over SFTP, driven on a private current-thread Tokio runtime).
-   `--transport auto` tries REST first and falls back to SSH.  The `fetch` /
-   `push` / `pull` verbs share the credential resolver.
+3. **Archive and device access** come from the tagged BIG-IP Rust packages.
+   `tcl-bigip-io` re-exports the shared archive resolver, including `read_path`
+   and `load_paths`. The `remote/` modules resolve CLI credentials and delegate
+   iControl REST and SSH to `bigip-control`. Automatic transport selection
+   falls back to SSH when REST could not establish a connection. The native
+   REST transport blocks live configuration writes.
 
 ## Verb taxonomy
 
@@ -192,7 +182,7 @@ persistence → pools → iRules → virtuals) and renders each object as a
 single `tmsh create` (or `--modify`) command.  Properties not modelled
 by `BigipConfig` are recovered from the original SCF stanza text via the
 canonical block emitter in
-[`rust/tcl-bigip/src/canonical.rs`](../../../rust/tcl-bigip/src/canonical.rs),
+[`canonical.rs`](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/bigip-integration-v1/crates/bigip-conf-tree/src/canonical.rs),
 so iRule bodies, monitor send/recv strings, and similar arbitrary
 content survive the round-trip verbatim.
 
@@ -210,8 +200,8 @@ rust/f5-cli/                          ← the `f5-query` binary crate
     ├── irule.rs                        (irule sub-command group)
     └── remote/                        ← network/auth
         ├── auth.rs                     credential resolution + XDG
-        ├── rest.rs                     iControl REST client (ureq+rustls)
-        ├── ssh.rs                      in-process SSH/SFTP client (russh)
+        ├── rest.rs                     iControl REST adaptor
+        ├── ssh.rs                      SSH/SFTP adaptor
         ├── json_compat.rs              iControl JSON shape helpers
         └── object_io.rs                single-object pull/push
 
@@ -222,16 +212,12 @@ rust/tcl-bigip/src/                   ← BIG-IP object model + parser
 ├── cleanup.rs grep.rs                ← graph-based analyses
 ├── stats.rs                          ← object statistics
 ├── lint.rs validator.rs              ← lint rule registry
-├── canonical.rs                      ← canonical SCF block emitter
 ├── redact.rs secrets.rs              ← stable IP map + secret redaction
 ├── pcap_remap.rs f5_trailer.rs       ← PCAP read/write/checksum + trailer
 ├── tmsh_emit.rs                      ← SCF → tmsh script
 └── convert.rs                        ← SCF → AS3 declaration
 
-rust/tcl-bigip-io/src/                ← input layer
-├── ucs.rs                            ← UCS archive handling (gzip-tar)
-├── openpgp.rs aes_cfb.rs             ← encrypted-UCS OpenPGP-symmetric
-└── paths.rs                          ← read_path / load_paths resolver
+rust/tcl-bigip-io/src/                ← compatibility imports for bigip-archive
 
 rust/tcl-bigip-query/src/             ← the f5 query DSL engine
 ```

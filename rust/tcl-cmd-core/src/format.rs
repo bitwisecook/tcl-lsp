@@ -93,6 +93,7 @@ fn format_cmd_rendering<O: ValueOps>(
 }
 
 const MAX_RUNTIME_FIELD: usize = i32::MAX as usize;
+const TCL84_MAX_FIELD_WIDTH: usize = 100_000;
 
 /// C's `overflow` failure (`TCL FORMAT OVERFLOW`): a field the result could
 /// not hold.
@@ -140,7 +141,7 @@ fn render<O: ValueOps>(
                 // The parser retains this source fact, so the renderer does
                 // not need to re-scan the raw format.
                 let mut fields = ConversionFields::from(partial);
-                let _ = consume_conversion_args(ops, &mut fields, args, &mut arg_state)?;
+                let _ = consume_conversion_args(ops, &mut fields, args, &mut arg_state, syntax)?;
                 if let Some(size) = partial.size {
                     reject_unknown_modifier(size, syntax)?;
                 }
@@ -166,8 +167,23 @@ fn render<O: ValueOps>(
         // is the only percent form that bypasses argument consumption;
         // modified `%…%` forms must reach render_spec and report bad `%`.
         let mut fields = ConversionFields::from(&spec);
-        let arg = consume_conversion_args(ops, &mut fields, args, &mut arg_state)?;
+        let (arg, negative_precision) =
+            consume_conversion_args(ops, &mut fields, args, &mut arg_state, syntax)?;
         fields.apply_to(&mut spec);
+        let legacy_precision =
+            negative_precision.filter(|_| syntax == tcl_dialect::NumberSyntax::Tcl84);
+        if let Some(precision) = legacy_precision.filter(|_| spec.verb == b's') {
+            let padding = usize::try_from(precision.unsigned_abs()).unwrap_or(usize::MAX);
+            let width = spec
+                .width
+                .unwrap_or(0)
+                .min(TCL84_MAX_FIELD_WIDTH)
+                .saturating_add(padding);
+            if width > MAX_RUNTIME_FIELD {
+                return Err(value_too_large());
+            }
+            spec.width = Some(width);
+        }
         // A field is at least its width and its argument, and a numeric
         // conversion at least its precision (`%.9d` pads with zeros; a `%s`
         // precision only truncates): all charged before the field is rendered.
@@ -183,7 +199,7 @@ fn render<O: ValueOps>(
                 .max(precision as u64);
             (out.len() as u64).saturating_add(field)
         })?;
-        render_field(ops, &spec, arg, rendering, &mut out)?;
+        render_field(ops, &spec, arg, rendering, legacy_precision, &mut out)?;
         i = j;
     }
     Ok(out)
@@ -267,7 +283,8 @@ fn consume_conversion_args<'a, O: ValueOps>(
     fields: &mut ConversionFields,
     args: &'a [O::Value],
     state: &mut FormatArgState,
-) -> Result<&'a O::Value, CmdError> {
+    syntax: tcl_dialect::NumberSyntax,
+) -> Result<(&'a O::Value, Option<i64>), CmdError> {
     let positional = fields.arg_index.is_some();
     if positional {
         if state.saw_sequential {
@@ -303,15 +320,23 @@ fn consume_conversion_args<'a, O: ValueOps>(
         }
         fields.width = Some(magnitude);
     }
-    if fields.precision_star {
-        let p = ops.as_int(take_arg(args, &mut cur, positional)?)?;
+    let negative_precision = if fields.precision_star {
+        let word = take_arg(args, &mut cur, positional)?;
+        let p = if syntax == tcl_dialect::NumberSyntax::Tcl84 {
+            i64::from(ops.as_c_int(word)?)
+        } else {
+            ops.as_int(word)?
+        };
         fields.precision = Some(usize::try_from(p).unwrap_or(0).min(MAX_RUNTIME_FIELD));
-    }
+        (p < 0).then_some(p)
+    } else {
+        None
+    };
     let arg = take_arg(args, &mut cur, positional)?;
     if !positional {
         state.next = cur;
     }
-    Ok(arg)
+    Ok((arg, negative_precision))
 }
 
 /// Coerce a fixed-width integer conversion through Tcl 8.5+/9's bignum
@@ -649,12 +674,15 @@ pub(crate) fn c_default_g(x: f64) -> String {
 fn float_digits(x: f64, spec: &Spec) -> String {
     let prec = spec.precision.unwrap_or(6);
     let m = x.abs();
-    if x.is_infinite() {
-        return if matches!(spec.verb, b'A' | b'E' | b'G') {
-            "INF".to_owned()
-        } else {
-            "inf".to_owned()
-        };
+    if !x.is_finite() {
+        let uppercase = spec.verb.is_ascii_uppercase();
+        return match (x.is_nan(), uppercase) {
+            (true, true) => "NAN",
+            (true, false) => "nan",
+            (false, true) => "INF",
+            (false, false) => "inf",
+        }
+        .to_owned();
     }
     match spec.verb {
         b'a' | b'A' => hex_float_digits(m, spec),
@@ -838,7 +866,7 @@ fn pad_number(body: &str, negative: bool, spec: &Spec) -> String {
     // C's `printf` family always uses spaces for infinities and NaNs, even
     // when the `0` flag is present. The float renderer supplies these compact
     // spellings as the complete magnitude body.
-    let nonfinite = float && matches!(body, "inf" | "INF" | "NaN" | "NAN");
+    let nonfinite = float && matches!(body, "inf" | "INF" | "nan" | "NAN");
     let zero = spec.flags.contains(FmtFlags::ZERO) && !nonfinite;
     if zero && !float && spec.precision.is_none() {
         let (prefix, rest) = numeric_prefix(body);
@@ -873,10 +901,37 @@ fn render_field<O: ValueOps>(
     spec: &Spec,
     arg: &O::Value,
     (syntax, model, garbles_wide_min): Rendering,
+    legacy_precision: Option<i64>,
     out: &mut Vec<u8>,
 ) -> Result<(), CmdError> {
     if let Some(size) = spec.size {
         reject_unknown_modifier(size, syntax)?;
+    }
+    if let Some(precision) = legacy_precision {
+        let modifier = match spec.verb {
+            b'd' | b'i' | b'u' | b'o' | b'x' | b'X' => {
+                fixed_integer_value(ops, arg, syntax)?;
+                Some(if spec.size == Some(SizeModifier::Short) {
+                    "h"
+                } else {
+                    "l"
+                })
+            }
+            b'f' | b'e' | b'E' | b'g' | b'G' => {
+                ops.as_double(arg)?;
+                Some(if spec.size == Some(SizeModifier::Short) {
+                    "h"
+                } else {
+                    ""
+                })
+            }
+            _ => None,
+        };
+        if let Some(modifier) = modifier {
+            let rendered = legacy_precision_format(spec, modifier, precision);
+            out.extend_from_slice(rendered.as_bytes());
+            return Ok(());
+        }
     }
     match spec.verb {
         b's' => render_text(&ops.as_text(arg), spec, model, out),
@@ -901,6 +956,37 @@ fn render_field<O: ValueOps>(
         }
     }
     Ok(())
+}
+
+/// Tcl 8.4 passes a literal negative precision to the C formatter. The
+/// reference renders that malformed numeric conversion as a format string.
+fn legacy_precision_format(spec: &Spec, modifier: &str, precision: i64) -> String {
+    let flags = spec.flags;
+    let mut out = String::from("%");
+    if flags.contains(FmtFlags::HASH) {
+        out.push('#');
+    }
+    if flags.contains(FmtFlags::PLUS) {
+        out.push('+');
+    } else if flags.contains(FmtFlags::SPACE) {
+        out.push(' ');
+    }
+    if flags.contains(FmtFlags::MINUS) {
+        out.push('-');
+    } else if flags.contains(FmtFlags::ZERO) {
+        out.push('0');
+    }
+    if let Some(width) = spec.width.filter(|&width| width != 0) {
+        write!(out, "{}", width.min(TCL84_MAX_FIELD_WIDTH))
+            .expect("writing to a String cannot fail");
+    }
+    let verb = if spec.verb == b'i' {
+        'd'
+    } else {
+        char::from(spec.verb)
+    };
+    write!(out, ".0{precision}{modifier}{verb}").expect("writing to a String cannot fail");
+    out
 }
 
 fn render_text(

@@ -220,11 +220,13 @@ fn bad_index(spec: &[u8]) -> LsearchError {
     LsearchError { message, code }
 }
 
-fn not_real(s: &[u8]) -> LsearchError {
-    let mut m = b"expected floating-point number but got \"".to_vec();
-    m.extend_from_slice(s);
-    m.push(b'"');
-    LsearchError::coded(m, b"TCL VALUE NUMBER")
+impl From<sort::RealKeyError> for LsearchError {
+    fn from(error: sort::RealKeyError) -> Self {
+        Self {
+            message: error.message,
+            code: error.code,
+        }
+    }
 }
 
 /// The parsed `lsearch` options.
@@ -392,20 +394,27 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
     }
 
     let pattern = ops.as_bytes(&args[n - 1]).to_vec();
-    // For numeric exact/sorted search, the pattern must parse as that type.
-    if matches!(o.mode, SearchMode::Exact | SearchMode::Sorted) {
-        if o.dtype == SortMode::Integer {
+    // Both search paths use the same typed real pattern throughout the scan.
+    let real_pattern = match (o.mode, o.dtype) {
+        (SearchMode::Exact | SearchMode::Sorted, SortMode::Integer) => {
             ops.as_int(&args[n - 1])?;
+            None
         }
-        if o.dtype == SortMode::Real {
-            if let Some(error) = sort::real_range_error(ops, &args[n - 1]) {
-                return Err(error.into());
-            }
-            if sort::parse_real(&pattern).is_none() {
-                return Err(not_real(&pattern));
-            }
+        (SearchMode::Exact | SearchMode::Sorted, SortMode::Real) => {
+            Some(sort::real_key(ops, &args[n - 1])?)
         }
-    }
+        _ => None,
+    };
+    let compare = |ops: &mut O, key: &O::Value| -> Result<Ordering, LsearchError> {
+        if let Some(real_pattern) = real_pattern {
+            let key = sort::real_key(ops, key)?;
+            // The release that accepts NaN treats an unordered comparison
+            // as "greater" in sorted search and as unequal in linear search.
+            Ok(real_pattern.partial_cmp(&key).unwrap_or(Ordering::Greater))
+        } else {
+            elem_cmp(ops, o.dtype, o.nocase, &pattern, key)
+        }
+    };
     // Pre-compile a -regexp pattern once (over the caller's engine).
     let mut re = if o.mode == SearchMode::Regexp {
         let flags = RegexFlags {
@@ -430,7 +439,7 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
             let mut mid = (lower + upper) / 2;
             mid -= mid % o.group as isize;
             let key = select_key(ops, &elems, mid as usize, group_offset, key_path, version)?;
-            let ord = elem_cmp(ops, o.dtype, o.nocase, &pattern, &key)?;
+            let ord = compare(ops, &key)?;
             match ord {
                 Ordering::Equal => {
                     index = mid;
@@ -491,9 +500,7 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
                         }
                     }
                 }
-                SearchMode::Exact | SearchMode::Sorted => {
-                    elem_cmp(ops, o.dtype, o.nocase, &pattern, &key)?.is_eq()
-                }
+                SearchMode::Exact | SearchMode::Sorted => compare(ops, &key)?.is_eq(),
             };
             if o.not {
                 m = !m;
@@ -555,16 +562,7 @@ fn elem_cmp<O: ValueOps>(
             let o = i128::from(ops.as_int(obj)?);
             sort::parse_wide(pattern).unwrap_or(0).cmp(&o)
         }
-        SortMode::Real => {
-            if let Some(error) = sort::real_range_error(ops, obj) {
-                return Err(error.into());
-            }
-            let o = sort::parse_real(&ob).ok_or_else(|| not_real(&ob))?;
-            sort::parse_real(pattern)
-                .unwrap_or(0.0)
-                .partial_cmp(&o)
-                .unwrap_or(Ordering::Equal)
-        }
+        SortMode::Real => unreachable!("real searches use the typed comparator"),
         SortMode::Ascii => {
             if nocase {
                 // Full-range fold, as C's `TclUtfCasecmp` (#2125): tclsh
