@@ -146,6 +146,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-16T16:46Z Maintainer: **chunk 02 is next** to start, in the slot 05 freed.
 
+- 2026-12-16T16:50Z Chunks 07 and 13 are active. 03 recorded the #3047 replay for the optimiser half of #2952, and PLAN.md is updated; #2952 stays open for 13's VM half. Replay still due from 01 for #2065, which stays reopened. Independent validators are running for 05, 12 and 15.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -179,6 +181,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - checks that the closures and tracker statuses match.
 
   The steward records the result under the chunk's line in Broadcasts and in the chunk's audit notes. A failure reopens the issue, and its item goes back to the Unassigned pool. In progress now for 05, 12 and 15.
+- 2026-12-16T16:50Z **Q13.1 decided:** chunk 13 may change `emit_inline_incr` in `rust/tcl-compiler/src/codegen/cmd_subst.rs` for the TclVM half of #2952. Chunk 12 has handed off, and its #2177 comparison codegen in that file is merged. Its open C167 branch `codex/2.2.8-12-2933` does not touch `tcl-compiler/src/codegen/`. Whoever later takes C167 from the pool asks 13 before changing that function.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -240,7 +243,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T16:45Z
+- Last check-in: 2026-12-16T16:50Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -248,6 +251,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed: none yet. #940 rechecked on 7bd3ca663 (not a merge replay): original fixed, C247 open.
 - Questions:
 - Answers:
+  - A00.10 re Q13.1 (2026-12-16T16:50Z): approved; see Decisions.
   - A00.8 re Q05.5 (2026-12-16T16:13Z): see Decisions. A00.9 re Q12.7 (2026-12-16T16:13Z): PLAN.md, the residual index and the GitHub snapshot are updated for #2177.
   - A00.5 re Q05.4, A00.6 re Q10.5, A00.7 re Q15.3 and Q15.4 (2026-12-16T15:36Z): see Decisions and Broadcasts.
   - A00.4 re Q15.1 (2026-12-16T14:32Z): see Decisions (gate re-runs when `rust` advances).
