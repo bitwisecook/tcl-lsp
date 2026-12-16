@@ -1,0 +1,8 @@
+C242 is verified on a clean build of merged `rust` at `@MERGE@`. [PR #@PR@](https://github.com/bitwisecook/tcl-lsp/pull/@PR@)
+
+- Fresh `tcl_probe.py --require-fresh` CLI and settled LSP show W001 only after restoration on Tcl 8.5, 8.6, 9.0 and 9.1. The warning is at one-based CLI 13:34 and zero-based LSP 12:33. The Tcl 8.4 profile reports the version diagnostic.
+- All seven ensemble-capable Tcl pins ran the exact fixture, including the user ensemble and built-in `dict size` controls, then rejected the removed key. Each exited 0 with empty stderr. Tcl 8.4.20 rejected the unavailable ensemble operation as expected.
+- The additional controls cover unique-prefix `dict replace`, two installed keys, a map query, and map restoration through the namespace-to-global fallback and a reachable branch. The ambiguous `dict i` control retains W145. Explicit subcommand restrictions, expanded setters, abbreviated options, empty-expanded queries and leading parameters also pass their controls. Further controls cover redirected or opaque maps, disabled prefixes, rebinding the backing command and map setters inside substitutions.
+- C6 was also verified. The existing #2811 rename check refuses `work` to `job` under `wo*`. Applying the allowed glob and literal edits preserves stdout, stderr and status on all seven pins.
+
+This issue stays open for C202, C203, C209 and C210. The handoff includes cross-file exports and explicit maps, references and rename through declaration order and namespace fallback, and the uncalled export-clear case. [Fixtures and handoff](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/2992/chunk-07/residuals)

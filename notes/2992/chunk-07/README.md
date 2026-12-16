@@ -229,3 +229,7 @@ Freshly built CLI and settled LSP repeated all seventeen pairs on the
 synced public head `ad7f5eee6214d8ae1a970a5958de839d6930f569`. Exact-head
 review completed with all five historical threads resolved and zero open
 threads. [Exact replay](review/nested-setters/synced-3058-exact.txt) · [Control replay](review/nested-setters/synced-3058-controls.txt) · [Review](https://github.com/bitwisecook/tcl-lsp/pull/3061#issuecomment-7780647681)
+
+## Operator handoff
+
+The release fix is pushed to both work branches and review completed on the public head. Exact-head CI was still running when the operator requested handoff. The merge and clean replay are pending. [Resume instructions, fixtures and scripts](handoff/README.md)
