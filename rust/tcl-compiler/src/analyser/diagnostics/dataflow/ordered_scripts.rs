@@ -1420,7 +1420,7 @@ fn projection(
     if embedded.opaque {
         return None;
     }
-    let mut has_ordered_write = false;
+    let mut needs_ordered_reads = false;
     for words in embedded.all_commands() {
         let (head, args) = words.split_first()?;
         let head = head.literal()?;
@@ -1451,11 +1451,12 @@ fn projection(
             return None;
         }
         let writes_frame = frame_script.is_some();
-        has_ordered_write |= writes_frame
+        needs_ordered_reads |= writes_frame
             || call.semantics.value.writes_value_word()
-            || call.semantics.traits.contains(Traits::READS_BEFORE_WRITE);
+            || call.semantics.traits.contains(Traits::READS_BEFORE_WRITE)
+            || crate::existence_query::kind_of(call.semantics.operation).is_some();
     }
-    has_ordered_write.then_some(Projection::Invocation)
+    needs_ordered_reads.then_some(Projection::Invocation)
 }
 
 fn eager_entry_index(

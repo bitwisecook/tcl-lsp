@@ -112,9 +112,11 @@ fn w210_distinguishes_an_existence_query_in_a_frozen_loop_2954() {
 fn w210_distinguishes_an_existence_query_inside_nested_words_2954() {
     let query = "proc p {} {\n    puts [list [info exists missing]]\n    return ok\n}\np\n";
     let read = query.replace("[info exists missing]", "$missing");
+    let mixed = query.replace("[info exists missing]", "[info exists missing] $missing");
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         assert!(w210_positions(query, profile).is_empty(), "{profile}");
         assert_eq!(w210_positions(&read, profile), [(2, 16)], "{profile}");
+        assert_eq!(w210_positions(&mixed, profile), [(2, 38)], "{profile}");
     }
 }
 
