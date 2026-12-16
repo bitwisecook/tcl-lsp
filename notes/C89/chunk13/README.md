@@ -76,3 +76,9 @@ This repeats all eleven scoped comparisons. `validation-order.tcl` preserves the
 `make rust-check` passed at `432cb3ff6073aeec4f9ecd3a3f5f0b6fb80f2a39`.
 The branch then merged current `rust` `e48bf4fc3` at `a7f7f7dda`
 with no changes in the touched paths.
+
+Fresh `tcl` and `tclvm` binaries at `a7f7f7dda` passed all five diagnostic
+freshness probes and all eleven scoped runtime comparisons against the
+pinned Tcl builds. This replay includes the final P51 change in the product.
+[Fresh CLI probe](2984-final-fresh-probe.json) ·
+[Final pinned replay](2984-final-pinned-replay.txt)
