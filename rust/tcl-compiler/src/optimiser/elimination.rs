@@ -845,11 +845,15 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Procedure(qname);
-        let result_span = cu
-            .ir_module
-            .procedures
-            .get(qname)
-            .and_then(|procedure| final_command_span(&procedure.body));
+        // An iRule event's result goes nowhere.
+        let result_span = if qname.starts_with("::when::") {
+            None
+        } else {
+            cu.ir_module
+                .procedures
+                .get(qname)
+                .and_then(|procedure| final_command_span(&procedure.body))
+        };
         let baseline =
             emit_dead_stores_and_unused(ctx, fu, identity, purity, None, &proc_index, result_span);
         emit_adce(ctx, fu, identity, &baseline, purity, None, result_span);
