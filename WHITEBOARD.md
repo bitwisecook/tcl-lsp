@@ -361,13 +361,14 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
 - State: active
-- Last check-in: 2026-12-16T13:09Z
+- Last check-in: 2026-12-16T13:11Z
 - Synced to rust at: 2ecf049ad298577b935e6de13dbcb55c83ddc4e9
 - Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, starting).
 - Branches & PRs: `codex/2.2.8-12-2177` from current `origin/rust`; PR pending reproduction.
-- Touching: #2177: `rust/tcl-cmd-core/src/{regex,string,case}.rs`, `rust/tcl-regex/src/cmd_core.rs`, `rust/tcl-vm/src/{cmd_regexp,cmd_string}.rs` and `runtime/rust/src/{cmd_regex,cmd_string}.rs`. Will record dispatch and regression modules as the paths are confirmed.
+- Touching: #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/`. Proposed `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` (waiting on Q12.1).
 - Merged & replayed:
 - Questions:
+  - Q12.1 @10 (2026-12-16T13:11Z): May I update only the `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` for #2177 C58? It would route to the same comparison owner as both command adapters. I can work on the regex and case pieces meanwhile.
 - Answers:
 - Notes / handoff:
 <!-- end 12: add lines above this marker -->
