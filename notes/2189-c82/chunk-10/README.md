@@ -1,0 +1,21 @@
+# Chunk 10 package candidate
+
+Work branch `codex/2.2.8-10-2189` starts at `32922c361`. The current verified candidate is `953556fd8`. Both complete runtime shell parity harnesses passed against Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, with file and stdin controls. Twelve TclVM package diagnostics and fourteen environment tests passed.
+
+## C82
+
+The fresh TclVM regression at `cb23b613e` reports `stable` in a newly created child with an opted-in host. The standalone chooses stable providers in all four child states. Tcl 8.5 through 9.1 select `1.0 2.0a1 2.0a1 1.0` for fresh cold, opted-in, safe opted-in and cold-again children. The host refresh test confirms that replacing the environment of an existing interpreter preserves its latched preference.
+
+Both engines now read preference during fresh bootstrap from the host snapshot used to seed `env`. The shared fixture is `rust/tcl-vm/tests/data/tclsh_parity/child_package_preference.tcl`. The Tcl 8.4 fixture skips the preference control because that package release lacks the feature.
+
+## C83
+
+Early in the chunk both products listed equivalent registrations twice and returned empty scripts for equivalent spellings they had not registered verbatim. The shared index introduced at `1164869cf` uses the pinned Tcl parser's equality key. Enumeration preserves original spelling and order. The newest registration replaces the script and its file origin.
+
+On repin, winning registrations are re-indexed in order for the new release. An invalid suffix-bearing registration stays stored but cannot satisfy an earlier Tcl pin. A valid registration on the earlier release can be selected there. When registrations become equivalent after returning to Tcl 9, the first registered spelling and last script win. Neither adapter restores a registration already replaced by an equivalent one. Both products have a repin regression covering that sequence, and the shared equality-key tests passed.
+
+## C87 and C88 controls
+
+The original modern TclVM control skipped the callback's newly registered loader. Standalone missed direct provides when no loader existed and reported a false missing-package error for a failing direct-provide conflict. The release-specific discovery rule keeps Tcl 8.4 and 8.5's direct-provide priority and uses loader priority on Tcl 8.6 through 9.1. The selected-loader validation reports the conflict and removes the wrong provided version while keeping the loader. Callback errors retain priority, and bad callback completion codes produce the release's BADRESULT diagnostic. The retry fixture invokes an unproviding loader twice and verifies its error and absence of a provided version on both attempts.
+
+The umbrella issue remains open. PR gates and post-merge replay are still pending.
