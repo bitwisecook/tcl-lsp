@@ -63,12 +63,21 @@ respect the ordering — a level may only ever be *widened*:
 3. **Empty** — no cross-frame effect; the call site is left alone.
 
 The abstention direction is fixed: a shape the analysis cannot read must land
-at level 2, never silently at level 3. Three shapes need explicit handling:
+at level 2, never silently at level 3. These shapes need explicit handling:
 
 - `upvar 1 x $dst` — a dynamic **local** side. The caller-side
   name is still exactly `x`, so it lands at level 1 in the keyless
   `uplevel_literal_writes` bucket (a `$param` source resolves through
   `uplevel_param_writes`; anything else widens to level 2).
+- A list of names passed to a helper that starts with
+  `foreach name $names {upvar $name cell; set cell $value}`. When the loop,
+  alias and assignment have trusted dispatch and the module has no relevant
+  trace, `caller_name_lists` retains the name-list formal. A call with a
+  fully positioned argv and a literal Tcl list adds precisely its simple
+  scalar names. An empty list adds none. Computed or indeterminate list
+  values, unsupported names, and forwarded caller-frame calls widen.
+  The resolved binding replay accounts for variable and execution traces
+  installed in substitutions and through prefixed aliases.
 - `uplevel #0 …` in a called procedure. A literal or
   `[list set g …]`-constructed script contributes level-1 global names; a
   dynamic script (`uplevel #0 $body`) sets `opaque_global_frame`, which is
