@@ -887,16 +887,9 @@ fn interp_bgerror_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         [path] | [path, _] => (path.to_str(), &rest[1..]),
         _ => return err("wrong # args: should be \"interp bgerror path ?cmdPrefix?\""),
     };
-    if path.is_empty() {
-        ok(vm.bgerror_apply(bargs))
-    } else {
-        match vm.resolve_interp_path(&path) {
-            Ok(id) => {
-                let bargs = bargs.to_vec();
-                ok(vm.in_interp(id, |vm| vm.bgerror_apply(&bargs)))
-            }
-            Err(c) => c,
-        }
+    match vm.resolve_interp_path(&path) {
+        Ok(id) => vm.in_interp(id, |target| target.bgerror_apply(bargs)),
+        Err(c) => c,
     }
 }
 

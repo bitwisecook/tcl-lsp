@@ -105,14 +105,14 @@ The child-interpreter fields of `InterpState` are:
 | `namespaces` | This interp's whole namespace arena, whose element 0 is its `::`. Each interp has its own; nothing is shared with the parent. |
 | `hidden` | This interpreter's hidden-command table, `BTreeMap<Vec<u8>, Command>` (`interp hide`). |
 | `children` | Direct children, `BTreeMap<Vec<u8>, Interp>` — simple name to handle. The parent owns its children through this map. |
-| `parent` | `RefCell<Weak<InterpState>>` — set for the duration of a call *into* this interp and restored afterwards. `Weak`, so parent→child ownership has no cycle. |
+| `parent` | `RefCell<Weak<InterpState>>` — the creator reached by cross-interpreter aliases and event callbacks. |
 | `is_safe` | `interp create -safe` / `interp issafe` / `interp marktrusted`. |
 | `interp_counter` | Sequence for auto-generated names (`interp0`, `interp1`, …). |
 | `eval_active` | How many of this interp's evals are currently on the stack. |
 | `pending_delete` | A delete requested while `eval_active > 0`, applied when the last eval unwinds. |
 | `recursion_limit` | Per-interp `interp recursionlimit`; a child's is independent of its parent's. |
 | `limits` | `interp limit` configuration (the `time` limit is enforced by the loop commands; `commands` is stored for query/set). |
-| `bgerror` / `bg_queue` | The background-error handler prefix and the queue `update` drains. |
+| `bgerror` / `bg_queue` | The handler prefix and reports retained by their originating interpreter. |
 
 Every field is interior-mutable (`RefCell` / `Cell`) and borrowed only
 for the span of a single operation — **never across a sub-eval**. That
@@ -121,14 +121,17 @@ aliasing a `&mut`, and a discipline slip is a clean panic rather than
 undefined behaviour. Single-threaded throughout: `Rc` + `RefCell`, no
 locks.
 
-A child created by `create_child` inherits three things from its creator
-and nothing else: the runtime dialect version (a child is another
-interpreter of the *same* Tcl build, not a different release), the
-predefined startup globals (`tcl_platform` and friends, for
-a non-safe child), and the `-frame` debug flag when the creator's
-`env(TCL_INTERP_DEBUG_FRAME)` is set (C's `Tcl_CreateChild`). Variable
-*resolution* runs against the child's own global namespace; the rule is
-inherited, the variables are not.
+A child created by `create_child` bootstraps its own globals under the
+creator's release and inherits the `-frame` debug flag when the creator's
+`env(TCL_INTERP_DEBUG_FRAME)` is set. Its variable lookups start in its
+own global namespace.
+
+Each interpreter tree shares the event queue and its callback IDs. `update`
+and `vwait` may service callbacks from anywhere in the tree. Each callback
+runs in its originating interpreter, where the background-error prefix and
+pending reports live. `after info`, `timer info` and cancellation only
+inspect callbacks registered by the calling interpreter. Deletion retires
+pending callbacks for that interpreter.
 
 ## 3. Entering / leaving a child
 
