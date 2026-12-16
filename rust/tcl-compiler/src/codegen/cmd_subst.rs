@@ -1658,7 +1658,11 @@ impl CodegenCtx<'_> {
         // names itself. The result is discarded just as a normal statement
         // invoke would discard it.
         match hook {
-            InlineCodegenHookId::List if !inline_args.is_empty() => {
+            InlineCodegenHookId::List
+                if !inline_args.is_empty()
+                    && (self.compiles_locals()
+                        || self.vm_release().compiles_list_outside_procedure()) =>
+            {
                 self.emit_inline_list(&inline_args, tokens);
             }
             InlineCodegenHookId::Lindex if inline_args.len() >= 2 => {
@@ -2488,7 +2492,10 @@ impl CodegenCtx<'_> {
     fn emit_inline_list(&mut self, args: &[(String, bool)], tokens: Option<&CommandTokens>) {
         self.used_inline_cmd_subst = true;
         for (index, (word, braced)) in args.iter().enumerate() {
-            if let Some(source) = tokens.and_then(|tokens| tokens.words().get(index + 1)) {
+            let source = tokens
+                .and_then(|tokens| tokens.words().get(index + 1))
+                .filter(|source| source.command_substitution_site().is_some());
+            if let Some(source) = source {
                 self.emit_word_from_source(word, *braced, Some(source));
             } else {
                 self.emit_cmd_subst_arg(word, *braced);
@@ -2501,8 +2508,8 @@ impl CodegenCtx<'_> {
         self.used_inline_cmd_subst = true;
         self.emit_cmd_subst_arg(&args[0].0, args[0].1); // list
         if args.len() == 2 {
-            if self.vm_release().compiles_lindex_immediate()
-                && let Some(idx) = self.literal_index_imm(&args[1].0)
+            if let Some(idx) = self.literal_index_imm(&args[1].0)
+                && self.vm_release().compiles_lindex_immediate(idx)
             {
                 self.emit(Op::LIST_INDEX_IMM, vec![Operand::Imm(idx)]);
             } else {

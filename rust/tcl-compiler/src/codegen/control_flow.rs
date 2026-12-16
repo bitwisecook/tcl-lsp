@@ -1339,8 +1339,14 @@ impl CodegenCtx<'_> {
             .get(body_cmd)
             .filter(|s| super::cmd_subst::names_builtin(body_cmd, s.name));
 
-        // Commands that need startCommand wrapping.
-        let needs_start_cmd = spec.is_some_and(|s| s.traits.contains(Traits::NEEDS_START_CMD));
+        let hook = self.inline_cmd_subst_hook(body_cmd, body_args);
+        let local_set = hook == Some(InlineCodegenHookId::Set)
+            && self.compiles_locals()
+            && matches!(body_args, [(name, _), _]
+                if is_release_local_scalar_name(name)
+                    && crate::value_shapes::is_static_var_word(name));
+        let needs_start_cmd = spec.is_some_and(|s| s.traits.contains(Traits::NEEDS_START_CMD))
+            || (local_set && self.vm_release().revalidates_running_bytecode());
 
         let sc_label = if needs_start_cmd {
             let label = self.fresh_label("catch_body_end");
@@ -1360,19 +1366,14 @@ impl CodegenCtx<'_> {
         // literal index read apart, …, which only the value-position
         // dispatcher in `cmd_subst` emits inline) fall to the generic invoke
         // arm, as do guard failures.
-        match self.inline_cmd_subst_hook(body_cmd, body_args) {
+        match hook {
             Some(
                 InlineCodegenHookId::String
                 | InlineCodegenHookId::Lrange
                 | InlineCodegenHookId::Linsert
                 | InlineCodegenHookId::Lreplace,
             ) if self.try_emit_compiled_index_command(body_cmd, body_args) => {}
-            Some(InlineCodegenHookId::Set)
-                if self.compiles_locals()
-                    && matches!(body_args, [(name, _), _]
-                        if is_release_local_scalar_name(name)
-                            && crate::value_shapes::is_static_var_word(name)) =>
-            {
+            Some(InlineCodegenHookId::Set) if local_set => {
                 self.emit_cmd_subst_arg(&body_args[1].0, body_args[1].1);
                 self.store_var(&body_args[0].0);
             }
