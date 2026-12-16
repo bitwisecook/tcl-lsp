@@ -1,0 +1,338 @@
+[
+  {
+    "case": "original",
+    "pin": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "8.6.16",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "9.0.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "9.1b0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "original",
+    "pin": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"original.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "8.6.16",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "9.0.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "9.1b0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "package-only",
+    "pin": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"package-only.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "8.6.16",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "9.0.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "9.1b0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "literal-registered-package",
+    "pin": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"literal-registered-package.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "8.6.16",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "9.0.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "9.1b0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "import-only",
+    "pin": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"import-only.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "8.6.16",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "9.0.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "9.1b0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "local-only",
+    "pin": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"local-only.tcl\" line 3)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "8.6.16",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "9.0.4",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "9.1b0",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "builtin-substitution",
+    "pin": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"builtin-substitution.tcl\" line 5)\n",
+    "exit": 1
+  }
+]
