@@ -408,9 +408,9 @@ architectures:
   `hidden` table, a `parent` `Weak`, and an `is_safe` flag, with `with_child`
   as the re-entrancy guard and child→parent aliases (§6). `interp
   create`/`eval`/`delete`/`exists`/`children`/`issafe`/`marktrusted`/`hide`/
-  `expose`/`hidden`/`invokehidden`/`recursionlimit`/`limit`/`bgerror`/`debug`
+  `expose`/`hidden`/`invokehidden`/`recursionlimit`/`limit`/`bgerror`/`debug`/`cancel`
   are implemented, as is `interp target`; the Safe Base and `interp
-  share`/`transfer`/`cancel` are the gaps listed in §1.
+  share`/`transfer` are the gaps listed in §1.
 
 - **`tcl-vm`** (bytecode VM) is an engine (`Vm`) driving a tree of
   interpreters in one arena: each interpreter's state (`InterpState`) lives
@@ -434,7 +434,7 @@ architectures:
   `Tcl_Preserve`/`Tcl_Release`), and deleting a target sweeps cross-interp
   aliases that pointed at it out of their source interpreters. `create
   ?-safe?`/`eval`/`delete`/`exists`/`children`/`issafe`/`marktrusted`/`hide`/
-  `expose`/`hidden`/`invokehidden`/`recursionlimit`/`limit`/`bgerror`/`debug`
+  `expose`/`hidden`/`invokehidden`/`recursionlimit`/`limit`/`bgerror`/`debug`/`cancel`
   are implemented; `-safe` hides the host-reaching commands into a per-interp
   hidden table;
   `share`/`transfer` are accepted so top-level channel wiring does not abort
