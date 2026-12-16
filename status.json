@@ -2220,7 +2220,7 @@
   },
   "1956": {
     "status": "investigating",
-    "note": "Fresh `f044178b6` products pass nine Tcllib corpus rows and nine namespace receiver CLI and settled LSP comparisons on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. The existing registry timing gate passed. The new inline member timing test failed as expected on `f7682c3a3`, assigning immediate timing to a stored constructor. Candidate `da594d8a6` describes immediate definition scripts and deferred inline members in the shared registry body grammar. All 72 pinned native controls passed. The full registry library suite and fresh product replay are running before the touched suites and gates. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
+    "note": "Fresh `f044178b6` products pass nine Tcllib corpus rows and nine namespace receiver CLI and settled LSP comparisons on Tcl 8.6, 9.0 and 9.1. The Clay and Tool methods have navigation, the valid namespace call is clear, and only the intended TclOO typo draws W308. The new inline member timing test failed as expected on `f7682c3a3`, assigning immediate timing to a stored constructor. Candidate `da594d8a6` describes immediate definition scripts and deferred inline members in the shared registry body grammar. All 1,090 registry library tests and 72 pinned native controls passed. Fresh product builds are running before the corpus replay, touched suites and gates. The computed factory prefix remains #1655. [Evidence](notes/1956/README.md).",
     "owner": "2.2.8 audit, codex/audit-1956-clay-definer"
   },
   "3026": {
