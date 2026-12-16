@@ -191,7 +191,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-16T13:44Z
+- Last check-in: 2026-12-16T14:00Z
 - Synced to rust at: 7bd3ca66
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -204,7 +204,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-16T13:28Z): Q10.2 decided; 07 and 13 unclaimed; 04 waits on 03; `rust` is at `e0ab8f2b` (#3044, BIG-IP only). The tracker renders cleanly at the audit head.
+  - Watching (2026-12-16T14:00Z): no open @00 questions. Open chunk PRs: #3047 (03, #2952) and #3048 (01, #2065), plus #2927 (05). No merges recorded yet. #3045 merged to `rust` `4878ae96`, and #3046 is open; both are the maintainer's BIG-IP work. 02, 04, 06, 07, 11 and 13 are unclaimed. No sections are stale, and no new issues have been opened.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
