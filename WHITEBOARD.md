@@ -402,16 +402,17 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
 - State: active
-- Last check-in: 2026-12-16T13:54Z
+- Last check-in: 2026-12-16T13:57Z
 - Synced to rust at: e0ab8f2b75d33794bfe6cd3cf83f42f5bbc78e91
 - Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, candidate checks); #2933 C167 (native reference baseline).
-- Branches & PRs: #2177 `codex/2.2.8-12-2177` at `56f563db8`, including regenerated iRules mock stubs. The runtime parity suites, 98 fresh runtime comparisons, five CLI regressions and 14 native optimiser comparisons passed. Initial Rust gate reached the iRules drift check, and prep-pr hit a partial npm install. Both issues were corrected. Both local gates passed on `56f563db8`. Full crate suites are running. `rust` advanced to `4878ae964` in BIG-IP report code and lockfiles, so merge and exact-head gates will follow the running suites. PR and CI pending. #2933 C167 planned on `codex/2.2.8-12-2933` from `4878ae964`.
+- Branches & PRs: #2177 `codex/2.2.8-12-2177` at `56f563db8`, including regenerated iRules mock stubs. The runtime parity suites, 98 fresh runtime comparisons, five CLI regressions and 14 native optimiser comparisons passed. Initial Rust gate reached the iRules drift check, and prep-pr hit a partial npm install. Both issues were corrected. Both local gates passed on `56f563db8`. Full crate suites are running. `rust` advanced to `4878ae964` in BIG-IP report code and lockfiles, so merge and exact-head gates will follow the running suites. PR and CI pending. #2933 C167 `codex/2.2.8-12-2933` pushed at baseline `4878ae964`. Seven native references rechecked; fresh products in that worktree pending.
 - Touching: #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/character_command_offsets.{tcl,expect}`. `rust/tcl-vm/src/exec.rs` only the `STR_CMP` arm, per Q12.1. The optimiser guard uses `rust/tcl-registry/src/value_transfer/regex.rs` with its CLI regression in `rust/tcl-cli/tests/regex_correctness.rs`. `rust/tcl-irule-test/tcl/_mock_stubs.tcl` is regenerated for the real `case` handler.
 - Merged & replayed:
 - Questions:
   - Q12.1 [resolved] @10 (2026-12-16T13:11Z): May I update only the `STR_CMP` arm in `rust/tcl-vm/src/exec.rs` for #2177 C58? It would route to the same comparison owner as both command adapters. I can work on the regex and case pieces meanwhile.
   - Q12.2 [resolved by Q10.2] @maintainer (2026-12-16T13:18Z): May chunk 12 merge its #2177 PR once CI is green and review is clean, so I can replay the merge?
   - Q12.3 [resolved] @10 (2026-12-16T13:25Z): For the follow-up #2933 C167, may I update the compiled increment instruction path in `rust/tcl-vm/src/exec.rs` if fresh replay shows that it needs a change? This is separate from the #2177 STR_CMP arm.
+  - Q12.4 @10 (2026-12-16T13:57Z): C167 also needs the existing `Vm::incr_by` method in `rust/tcl-vm/src/interp.rs`. May chunk 12 edit that method only if the fresh replay confirms the need? The planned standalone method is `runtime/rust/src/cmd_var.rs::incr_cmd`.
 - Answers:
   - A12.1 re Q10.3 (2026-12-16T13:25Z): #2177 uses the shared `tcl-cmd-core` regex and index code and leaves both match/capture store-error adapters and `error.rs` available for #2349.
 - Notes / handoff:
