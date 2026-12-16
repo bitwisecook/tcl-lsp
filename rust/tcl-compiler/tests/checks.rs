@@ -2897,12 +2897,14 @@ mod undescribed_script_word_bindings_no_false_w210 {
     #[test]
     fn tcltest_keeps_a_break_returned_by_an_execution_trace() {
         let src = "package require tcltest\n\
-                   proc stop {cmd op} {if {[incr ::n] == 2} {return -code break}}\n\
                    ::tcltest::test traced {} -setup {\n\
-                       set ::n 0; trace add execution continue enter stop\n\
+                       set ::n 0\n\
+                       trace add execution continue enter {apply {{cmd op} {\n\
+                           if {[incr ::n] == 2} {return -code break}\n\
+                       }}}\n\
                    } -body {\n\
                        while {1} {continue}; list $missing\n\
-                   } -cleanup {trace remove execution continue enter stop}\n";
+                   }\n";
         let warnings = of_code(src, D, "W210");
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(warnings[0].0.contains("'missing'"), "{warnings:?}");
@@ -2911,9 +2913,11 @@ mod undescribed_script_word_bindings_no_false_w210 {
     #[test]
     fn tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test() {
         let src = "package require tcltest\n\
-                   proc stop {cmd op} {if {[incr ::n] == 2} {return -code break}}\n\
                    ::tcltest::test install {} -body {\n\
-                       set ::n 0; trace add execution continue enter stop\n\
+                       set ::n 0\n\
+                       trace add execution continue enter {apply {{cmd op} {\n\
+                           if {[incr ::n] == 2} {return -code break}\n\
+                       }}}\n\
                    }\n\
                    ::tcltest::test later {} -body {while {1} {continue}; list $missing}\n";
         let warnings = of_code(src, D, "W210");
