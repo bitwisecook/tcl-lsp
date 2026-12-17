@@ -116,6 +116,7 @@ struct Reads<'a> {
     registry: &'a CommandRegistry,
     declared_heads: &'a FxHashSet<String>,
     execution_namespace: &'a str,
+    command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     map: &'a SourceMap<'a>,
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
@@ -552,7 +553,10 @@ impl Reads<'_> {
             return None;
         };
         let facts = flow.normal.as_ref()?;
-        if facts.opaque || facts.dispatch_uncertain {
+        if facts.opaque
+            || facts.dispatch_uncertain
+            || self.unbind_evidence == UnbindEvidence::TracePossible
+        {
             return None;
         }
         let script = text.strip_prefix('[')?.strip_suffix(']')?;
@@ -564,7 +568,15 @@ impl Reads<'_> {
         let tokens = CommandTokens::from_segmented(self.map, config, segment);
         let (head, args) = tokens.word_exprs.split_first()?;
         let lookup = resolved_head(self.analyser, head, 0)?;
-        if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
+        let source_head = effective_invocation_word(head, &config, self.analyser.word_rules());
+        let source_head = source_head.as_registry_word().literal()?;
+        let trusted = self.command_mutations.is_some_and(|mutations| {
+            mutations.observed_binding_is_the_builtin(&lookup)
+                && bareword_resolution_candidates(self.execution_namespace, source_head)
+                    .iter()
+                    .all(|candidate| mutations.observed_binding_is_the_builtin(candidate))
+        });
+        if !trusted || is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
             return None;
         }
         let args = arguments(args);
@@ -599,12 +611,7 @@ impl Reads<'_> {
         self.refine_existence(path, &condition.edges.on_true);
         if let Some(facts) = path {
             for name in &condition.truthy_outputs {
-                if matches!(
-                    self.at(facts, name),
-                    Existence::Unbound | Existence::MayBound
-                ) {
-                    facts.places.insert(name.clone(), Existence::Pending);
-                }
+                facts.write(name.clone(), Existence::Bound(BindingKind::Scalar));
             }
         }
     }
@@ -1888,6 +1895,33 @@ struct ProjectionCall<'a> {
 }
 
 impl ProjectionCall<'_> {
+    fn entry_existence(
+        &self,
+        analyser: &Analyser,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        registry: &CommandRegistry,
+        name: &str,
+    ) -> Existence {
+        let point = eager_entry_index(
+            fu,
+            registry,
+            analyser.lexer_config(),
+            self.block,
+            name,
+            self.index,
+            &self.prelude,
+        );
+        let entry = if matches!(self.projection, Projection::Phases(_)) {
+            OrderedEntry::SelectedScript
+        } else if point < self.index {
+            OrderedEntry::BeforePrelude
+        } else {
+            OrderedEntry::Invocation
+        };
+        analyser.ordered_entry_existence(fu, frame, self.block, point, name, entry)
+    }
+
     fn trace_evidence(
         &self,
         trace_possible: bool,
@@ -2038,7 +2072,6 @@ pub(super) fn collect(
             index,
             args,
             projection,
-            ref prelude,
             ..
         } = call;
         let selected_script = matches!(projection, Projection::Phases(_));
@@ -2049,23 +2082,7 @@ pub(super) fn collect(
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
         let entry = |name: &str| {
-            let point = eager_entry_index(
-                fu,
-                registry,
-                analyser.lexer_config(),
-                block,
-                name,
-                index,
-                prelude,
-            );
-            let mode = if selected_script {
-                OrderedEntry::SelectedScript
-            } else if point < index {
-                OrderedEntry::BeforePrelude
-            } else {
-                OrderedEntry::Invocation
-            };
-            let fact = analyser.ordered_entry_existence(fu, frame, block, point, name, mode);
+            let fact = call.entry_existence(analyser, fu, frame, registry, name);
             if fact == Existence::Unbound && inherited.contains(name) {
                 Existence::Pending
             } else {
@@ -2087,6 +2104,7 @@ pub(super) fn collect(
             registry,
             declared_heads: &declared_heads,
             execution_namespace: frame.execution_namespace,
+            command_mutations: frame.command_mutations,
             map: &map,
             entry: &entry,
             first: &mut ordered,

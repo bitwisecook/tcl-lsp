@@ -163,8 +163,8 @@ pub trait CommandSemantics: Sync + Send {
         targets
     }
 
-    /// Whether a truthy normal result guarantees a write to every resolved
-    /// output operand of this invocation.
+    /// Whether a truthy normal result guarantees a scalar write to every
+    /// resolved output operand of this invocation.
     fn truthy_result_writes_outputs(&self) -> bool {
         false
     }

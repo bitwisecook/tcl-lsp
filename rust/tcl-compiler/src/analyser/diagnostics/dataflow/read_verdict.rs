@@ -88,6 +88,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// Whole-module mutations that can invalidate a result-dependent write.
+    pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     /// Whole-module dispatch and trace facts for the exact alias replay.
     pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
@@ -246,12 +248,19 @@ impl Analyser {
             .unwrap_or_default();
         let binding = fu.ssa.binding_version(symbol, version);
         let key = (name.to_owned(), binding);
+        let Some(registry) = self.registry.as_deref() else {
+            return fact;
+        };
         let projected = match fact {
             Existence::MayBound
                 if binding != 0
                     && !frame.supp.can_undef.contains(&key)
                     && !frame.supp.killed.contains(&key)
-                    && !frame.supp.may_defs.contains_key(&key) =>
+                    && !frame.supp.may_defs.contains_key(&key)
+                    && (entry == OrderedEntry::SelectedScript
+                        || defining.is_none_or(|(at, _)| {
+                            !truthy_output_writer(&body.statements[at].statement, registry)
+                        })) =>
             {
                 Existence::Bound(tcl_registry::value_transfer::BindingKind::Either)
             }
@@ -280,9 +289,6 @@ impl Analyser {
             _ => fact,
         };
         let start = defining.map_or(0, |(at, _)| at + 1);
-        let Some(registry) = self.registry.as_deref() else {
-            return fact;
-        };
         if projected != fact
             && body.statements[start..index].iter().all(|statement| {
                 !crate::sccp::may_clobber_existence(
@@ -721,6 +727,20 @@ fn destroy_verdict(
 /// ([`crate::compilation_unit::FunctionUnit::existence`]).
 fn place_fact(fu: &FunctionUnit, read: &Read<'_>) -> FactView {
     place_fact_at(fu, read.block, read.index, read.name)
+}
+
+fn truthy_output_writer(statement: &Statement, registry: &tcl_registry::CommandRegistry) -> bool {
+    let Statement::Call { args, .. } = statement else {
+        return false;
+    };
+    let Some(head) = statement.canonical_command_or_source() else {
+        return false;
+    };
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    registry
+        .resolve_invocation(head, &args, registry.own_surface_query())
+        .and_then(|call| call.semantics.value.semantics())
+        .is_some_and(tcl_registry::value_transfer::CommandSemantics::truthy_result_writes_outputs)
 }
 
 fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> FactView {

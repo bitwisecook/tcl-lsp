@@ -111,6 +111,11 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
         assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
         let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
         assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
+        let unmatched =
+            "proc p {line} {\n    regexp {a} $line m\n    puts [list $m [set n 1]]\n}\np b\n";
+        assert_eq!(w210_positions(unmatched, &dialect), [(3, 16)], "{dialect}");
+        let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
+        assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
     }
 }
 
