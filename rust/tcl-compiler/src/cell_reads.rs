@@ -326,20 +326,18 @@ fn transfer_block(
             .links_at
             .get(&(block, index))
             .map_or(&[][..], Vec::as_slice);
-        let reads: Vec<CellRead> = statement
+        let mut reads: Vec<CellRead> = statement
             .uses
             .iter()
             .filter_map(|(&symbol, &version)| read_of(model, state, symbol, version))
             .collect();
         for link in links {
             apply_link(model, state, link);
+            if link.embedded && found.is_some() {
+                reads = join_reads(reads, statement, model, state);
+            }
         }
         if let Some(found) = found.as_deref_mut() {
-            let reads = if links.iter().any(|link| link.embedded) {
-                join_reads(reads, statement, model, state)
-            } else {
-                reads
-            };
             found.extend(reads.into_iter().map(|read| (index, read)));
         }
         if !model.binding_only.contains(&(block, index)) {
@@ -452,8 +450,8 @@ fn apply_link(model: &Model, state: &mut State, link: &Link) {
     }
 }
 
-/// The statement's reads before its links, joined with the same reads after
-/// them: a substitution's link may run before a later word reads the local.
+/// The statement's reads so far, joined with the same reads after one of its
+/// substitutions links: a word may read the local between any two of them.
 fn join_reads(
     before: Vec<CellRead>,
     statement: &SsaStatement,
