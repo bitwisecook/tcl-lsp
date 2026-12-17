@@ -2229,6 +2229,43 @@ pub(crate) fn expression_command_substitutions_with_replay(
     )
 }
 
+/// The commands of `expr` that Tcl may skip: those in the right operand of
+/// `&&`/`||`, in a ternary branch, or in an operand the walk cannot read.
+#[must_use]
+pub(crate) fn skippable_expression_commands(
+    expr: &ExprNode,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let mut surfaces = Vec::new();
+    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+    crate::var_refs::visit_expression_steps(expr, policy, &mut |step| match step {
+        crate::var_refs::ExpressionStep::Operand {
+            node, conditional, ..
+        } if conditional || matches!(node, ExprNode::Raw { .. }) => {
+            if let Some(text) = expression_substitution_text(node) {
+                surfaces.push(CommandSurface::Word(text));
+            }
+        }
+        crate::var_refs::ExpressionStep::MathCall {
+            function,
+            arity,
+            conditional: true,
+        } => surfaces.push(CommandSurface::MathCall { function, arity }),
+        _ => {}
+    });
+    walk_surfaces(
+        &EvaluatedCommandSubstitutionSurfaces {
+            surfaces,
+            opaque: false,
+            conditional: true,
+            target: false,
+        },
+        registry,
+        None,
+        None,
+    )
+}
+
 /// Every variable `stmt` may read by substitution, wherever the read sits: in
 /// its own words or expression, in the commands its `[…]` substitutions run,
 /// and in the expression words those commands evaluate in this frame

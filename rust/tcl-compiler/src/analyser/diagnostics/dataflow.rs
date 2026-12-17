@@ -49,8 +49,8 @@ mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
 
-pub(super) use read_verdict::ReadFrame;
 use read_verdict::{Read, Verdict};
+pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
 /// The CFG and dataflow facts for one loop condition.
 struct LoopFacts<'unit> {

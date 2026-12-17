@@ -1952,7 +1952,11 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             )
         });
-        for name in beside.into_iter().chain(self.protected_writes(&embedded)) {
+        for name in beside
+            .into_iter()
+            .chain(self.protected_writes(&embedded))
+            .chain(self.skippable_condition_writes(condition))
+        {
             if !reads.contains(&name) {
                 reads.push(name);
             }
@@ -1963,6 +1967,26 @@ impl<'a> CfgBuilder<'a> {
             opaque_global,
             unseen: unseen.get(),
         }
+    }
+
+    /// The cells a condition's skippable substitutions write. Tcl may not run
+    /// `[set r 1]` in `$c || [set r 1]`, so the place keeps the value it held:
+    /// the write is observed as a read as well. `proc p {c} {set r 0; if {$c
+    /// || [set r 1]} {puts $r}}` prints `0` for `p 1` on tclsh 8.4–9.1, and
+    /// O109 deleted `set r 0` when the write was taken as certain.
+    fn skippable_condition_writes(&self, condition: &ExprNode) -> Vec<String> {
+        let skipped = crate::ir_helpers::skippable_expression_commands(condition, self.registry);
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            skipped.all_commands(),
+            self.registry,
+        );
+        let mut names = writes.names;
+        names.extend(
+            self.upvar_effects_from_commands(skipped.all_commands())
+                .defs,
+        );
+        names.extend(self.global_effects_from_commands(&skipped.commands).names);
+        names
     }
 
     /// Push the synthetic condition effects and analysis-only barriers.
@@ -3651,6 +3675,7 @@ pub(crate) fn prepare_cfg_context_bundle(
         module,
         registry,
         &command_bindings,
+        None,
         |name, procedure, substitutions| {
             let info = collect_procedure_upvars(
                 procedure,
@@ -3679,6 +3704,24 @@ pub(crate) fn prepare_cfg_context_bundle(
             proc_params.insert(key, proc.params.clone());
         }
     }
+    // A call that hands a callee a name it writes through `upvar 1` writes
+    // that caller variable, which the caller's own `global`, `upvar #0` or a
+    // `::` spelling may make a global one (#2410). The callee summaries the
+    // first walk composed are what name those writes.
+    let global_write_procs = if upvar_procs.is_empty() {
+        global_write_procs
+    } else {
+        global_write_info::detect_global_write_procs_observing_bodies(
+            module,
+            registry,
+            &command_bindings,
+            Some(global_write_info::CallerLinks {
+                upvar_procs: &upvar_procs,
+                proc_params: &proc_params,
+            }),
+            |_, _, _| {},
+        )
+    };
     PreparedCfgContext {
         context: (
             upvar_procs,

@@ -29,7 +29,7 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::read_verdict::ReadFrame;
+use super::read_verdict::{ReadFrame, TraceEvidence};
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
@@ -559,21 +559,35 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
-        if let Some(case) = self.registry.get(&lookup).and_then(|spec| spec.case_list) {
-            if self
-                .case_scripts(case, &call, args, tokens, flow, depth)
-                .is_none()
-            {
-                self.unknown_command(flow);
-            }
-        } else if self.try_scripts(&call, args, base, flow, depth).is_none() {
-            let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) else {
-                self.unplanned_invocation(&call, args, base, flow, depth);
-                return;
-            };
-            self.clauses(&call, &plan, args, tokens, flow, depth);
+        let writes = self.registry.variable_write_projection(call.words);
+        let initialises = call.semantics.safe_on_uninit.is_some_and(|surface| {
+            tcl_dialect::model::surface_admits(surface, self.registry.own_surface_query().as_ref())
+        });
+        self.read_inputs(&call, args, base, &writes, initialises, flow);
+        if flow.normal.is_none() {
+            return;
         }
-        self.effects(&call, args, base, flow);
+        let opaque_body =
+            if let Some(case) = self.registry.get(&lookup).and_then(|spec| spec.case_list) {
+                if self
+                    .case_scripts(case, &call, args, tokens, flow, depth)
+                    .is_none()
+                {
+                    self.unknown_command(flow);
+                }
+                false
+            } else if self.try_scripts(&call, args, base, flow, depth).is_some() {
+                false
+            } else if let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) {
+                self.clauses(&call, &plan, args, tokens, flow, depth);
+                false
+            } else {
+                self.unplanned_invocation(&call, args, base, flow, depth)
+            };
+        self.effects(&call, writes, initialises, flow);
+        if opaque_body {
+            self.unknown_script(flow);
+        }
     }
 
     fn case_scripts(
@@ -1034,7 +1048,7 @@ impl Reads<'_> {
         base: u32,
         flow: &mut Flow,
         depth: u32,
-    ) {
+    ) -> bool {
         let args_ref: Vec<_> = (0..args.len())
             .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
             .collect();
@@ -1060,9 +1074,8 @@ impl Reads<'_> {
                 self.expression(word, base, flow, depth);
             }
         }
-        self.effects(call, args, base, flow);
         // An immediate caller body can bind names without exposing a body plan.
-        if frame_script.is_none()
+        frame_script.is_none()
             && call.semantics.body_kind == BodyKind::Plain
             && call
                 .semantics
@@ -1083,9 +1096,6 @@ impl Reads<'_> {
                         ) == Some(ScriptTiming::SameInvocation)
                 })
             })
-        {
-            self.unknown_script(flow);
-        }
     }
 
     fn list_loop_runs(
@@ -1230,30 +1240,21 @@ impl Reads<'_> {
         Some(failed)
     }
 
-    fn effects(
+    fn read_inputs(
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
         args: &[WordExpr],
         base: u32,
+        writes: &tcl_registry::VariableWriteProjection,
+        initialises: bool,
         flow: &mut Flow,
     ) {
-        let traits = call.semantics.traits;
-        if self.can_prove_unbind_completion
-            && traits.contains(Traits::DESTROYS_VARIABLE)
-            && let Some(failed) = self.unbind_error(call, flow)
-        {
-            flow.normal = None;
-            self.join_completion(flow, Some(Code::Error), Some(failed));
-            return;
-        }
-        let writes = self.registry.variable_write_projection(call.words);
         let reads = self.registry.variable_read_projection(call.words);
-        let reads_value = !traits
+        let reads_value = !call
+            .semantics
+            .traits
             .intersects(Traits::DESTROYS_VARIABLE | Traits::TOLERATES_ABSENT_VAR_READ)
             && crate::existence_query::kind_of(call.semantics.operation).is_none();
-        let initialises = call.semantics.safe_on_uninit.is_some_and(|surface| {
-            tcl_dialect::model::surface_admits(surface, self.registry.own_surface_query().as_ref())
-        });
         let reads_before_write = writes
             .read_before_write_names
             .iter()
@@ -1271,6 +1272,24 @@ impl Reads<'_> {
             flow,
             named_reads.chain(reads_before_write),
         );
+    }
+
+    fn effects(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        writes: tcl_registry::VariableWriteProjection,
+        initialises: bool,
+        flow: &mut Flow,
+    ) {
+        let traits = call.semantics.traits;
+        if self.can_prove_unbind_completion
+            && traits.contains(Traits::DESTROYS_VARIABLE)
+            && let Some(failed) = self.unbind_error(call, flow)
+        {
+            flow.normal = None;
+            self.join_completion(flow, Some(Code::Error), Some(failed));
+            return;
+        }
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
@@ -1317,7 +1336,11 @@ impl Reads<'_> {
             }
         }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
-            for name in reads.literal_names {
+            for name in self
+                .registry
+                .variable_read_projection(call.words)
+                .literal_names
+            {
                 facts.write(name, Existence::Unbound);
             }
         }
@@ -1704,7 +1727,9 @@ pub(super) fn collect(
     };
     let (calls, host_count) = projection_calls(analyser, registry, fu, frame, base);
     // Other selected scripts may have installed a trace beyond this replay.
-    let trace_possible = !frame.initial_global || !frame.top_level_is_trace_free || host_count != 1;
+    let trace_possible = !frame.initial_global
+        || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
+        || host_count != 1;
     let map = analyser.cached_source_map();
     for ProjectionCall {
         block,
@@ -1740,7 +1765,7 @@ pub(super) fn collect(
             complete: true,
             may_have_trace,
             can_prove_unbind_completion: matches!(projection, Projection::Invocation)
-                && !frame.module_trace_possible
+                && frame.trace_evidence != TraceEvidence::Possible
                 && host_count == 0,
             work_left,
         };

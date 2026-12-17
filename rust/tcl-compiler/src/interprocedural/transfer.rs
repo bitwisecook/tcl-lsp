@@ -1419,10 +1419,25 @@ impl<'a> ModuleProcedures<'a> {
         let mut destroys = false;
         let summaries = self.summaries.borrow();
         for qname in component {
+            let arguments = self.outer_arguments(qname, inputs);
             if let Some(writes) = inputs.outer_writes.get(*qname) {
                 let namespace = inputs.ir.procedures[*qname].execution_namespace.as_str();
+                // A write only a callee's link makes is stated below, from
+                // the callee's summary: an answer from `outer_arguments` lists
+                // every argument naming a place outside the frame (#2410).
+                let argued: BTreeSet<&str> = arguments
+                    .iter()
+                    .flatten()
+                    .flat_map(|argument| argument.places.iter().map(String::as_str))
+                    .collect();
                 for name in &writes.names {
-                    names.extend(outer_places(name, namespace));
+                    let places = outer_places(name, namespace);
+                    if writes.linked.contains(name)
+                        && places.iter().any(|place| argued.contains(place.as_str()))
+                    {
+                        continue;
+                    }
+                    names.extend(places);
                 }
             }
             destroys |= inputs
@@ -1440,7 +1455,7 @@ impl<'a> ModuleProcedures<'a> {
                     .any(|(_, outcome)| *outcome == ExistenceOutcome::Unbind);
                 names.extend(summary.globals.iter().map(|(place, _)| place.name.clone()));
             }
-            for argument in self.outer_arguments(qname, inputs).unwrap_or_default() {
+            for argument in arguments.unwrap_or_default() {
                 let outcomes = summaries.get(&argument.callee).and_then(|summary| {
                     match summary.params.get(argument.param) {
                         Some(ParamRole::Name { outcomes, .. }) => Some(outcomes.clone()),
