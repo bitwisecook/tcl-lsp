@@ -2146,9 +2146,9 @@
   {
     "key": "C245",
     "github_issue": "973",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Settled LSP keeps a deleted rename target visible",
-    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. The chained move control preserves navigation through both live names and exposes stale navigation through both vacated names in the exploratory editor replay. All eight Tcl pins confirm both active calls and both errors. [Exact repro and native controls](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426). All 40 fresh dedicated product pairs are recorded at 94d92d66b. Four index and editor regressions failed at their expected assertions. Chunk 01 PR #3056 at 873ab2ff: all 60 fresh CLI/settled-LSP pairs agree, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. [Candidate evidence](notes/973/README.md#chunk-01-candidate-pr-3056)"
+    "evidence": "Fresh b4b4b817b CLI reports W123 at 8:18 on all five profiles, while settled LSP omits it at 7:17 and links to the retired procedure. All eight Tcl pins catch invalid command name. Both products preserve W123 on the simple local procedure control. The chained move control preserves navigation through both live names and exposes stale navigation through both vacated names in the exploratory editor replay. All eight Tcl pins confirm both active calls and both errors. [Exact repro and native controls](notes/973/README.md) [Reopened issue](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7758388426). All 40 fresh dedicated product pairs are recorded at 94d92d66b. Four index and editor regressions failed at their expected assertions. Chunk 01 PR #3056 at 873ab2ff: all 60 fresh CLI/settled-LSP pairs agree, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. [Candidate evidence](notes/973/README.md#chunk-01-candidate-pr-3056) Merged through PR #3056 (`eb43eccf`). The clean-build replay on `eb43eccf` gives 60/60 CLI = settled LSP and matches all 72 rows of the `873ab2ff` receipt. [Post-merge replay](notes/973/README.md#post-merge-replay-on-rust-eb43eccf) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7812336509)"
   },
   {
     "key": "C246",
@@ -2181,23 +2181,23 @@
   {
     "key": "C250",
     "github_issue": 3070,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "A call that resolves to a `namespace import`ed procedure still gets W138 for the builtin it shadows",
-    "evidence": "Tcl 8.4/8.5: `namespace eval n {namespace import ::lib::format; puts [format %b 5]}` prints `imported`; tcl diag reports W138 at CLI 7:18 (LSP 6:17). Same with a global `namespace import -force` (CLI 6:14, 7:32). Hover shows `::lib::format`. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
+    "evidence": "Tcl 8.4/8.5: `namespace eval n {namespace import ::lib::format; puts [format %b 5]}` prints `imported`; tcl diag reports W138 at CLI 7:18 (LSP 6:17). Same with a global `namespace import -force` (CLI 6:14, 7:32). Hover shows `::lib::format`. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md) Fixed by PR #3081 (`67b9a2b7`). The clean-build replay on `67b9a2b7` matches the `967bd5c5` receipt (50/50 rows, 0 differences), and the #2065 validator gives 55/55 CLI = LSP. [Post-merge replay](notes/3070/README.md#post-merge-replay-on-rust-67b9a2b7) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719)"
   },
   {
     "key": "C251",
     "github_issue": 3070,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "After `namespace delete`, the deleted namespace's procedure still shadows the builtin",
-    "evidence": "Tcl 8.4/8.5: after `proc ::n::format`, `namespace delete n`, `namespace eval n {catch {format %b 5}}` returns 1 (builtin); no W138 at CLI 5:25 (LSP 4:23). Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
+    "evidence": "Tcl 8.4/8.5: after `proc ::n::format`, `namespace delete n`, `namespace eval n {catch {format %b 5}}` returns 1 (builtin); no W138 at CLI 5:25 (LSP 4:23). Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md) Fixed by PR #3081 (`67b9a2b7`). The clean-build replay on `67b9a2b7` matches the `967bd5c5` receipt (50/50 rows, 0 differences), and the #2065 validator gives 55/55 CLI = LSP. [Post-merge replay](notes/3070/README.md#post-merge-replay-on-rust-67b9a2b7) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719)"
   },
   {
     "key": "C252",
     "github_issue": 3070,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Hover and definition show the old name after a qualified `rename`",
-    "evidence": "After `rename ::n::format ::n::fmt2`, hover on `fmt2` at LSP 5:25 (0-based) shows `proc ::n::format {args}`; expected `::n::fmt2`. Diagnostics are correct. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md)"
+    "evidence": "After `rename ::n::format ::n::fmt2`, hover on `fmt2` at LSP 5:25 (0-based) shows `proc ::n::format {args}`; expected `::n::fmt2`. Diagnostics are correct. Found by the steward's independent #2065 validation on clean `rust` `8fd3a919`. [Report and fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md) Fixed by PR #3081 (`67b9a2b7`). The clean-build replay on `67b9a2b7` matches the `967bd5c5` receipt (50/50 rows, 0 differences), and the #2065 validator gives 55/55 CLI = LSP. [Post-merge replay](notes/3070/README.md#post-merge-replay-on-rust-67b9a2b7) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719)"
   },
   {
     "key": "C253",

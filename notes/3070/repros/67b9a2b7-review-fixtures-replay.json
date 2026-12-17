@@ -1,0 +1,2887 @@
+[
+ {
+  "case": "alias-source",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    5,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    5,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "alias-source",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    5,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    5,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "alias-source",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "alias-source",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "alias-source",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "alias-source",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "::n::format\n0::lib::format\n1bad field specifier \"b\"\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "::n::format\n0::lib::format\n1bad field specifier \"b\"\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "::n::format\n0::lib::format\n0101\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "::n::format\n0::lib::format\n0101\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "::n::format\n0::lib::format\n0101\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "delete-after-move",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "delete-after-move",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "delete-after-move",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "delete-after-move",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "delete-after-move",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "delete-after-move",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "earlier-import",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "earlier-import",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "earlier-import",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "earlier-import",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "earlier-import",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W214",
+    2,
+    33
+   ],
+   [
+    "W214",
+    2,
+    37
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "earlier-import",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "lib\n::lib::moved\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "lib\n::lib::moved\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "lib\n::lib::moved\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "lib\n::lib::moved\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "lib\n::lib::moved\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "forget-new",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-new",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-new",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-new",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-new",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-new",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "forget-old",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-old",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-old",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-old",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-old",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-old",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "imported\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "moved-source",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    26
+   ],
+   [
+    "W138",
+    5,
+    33
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    26
+   ],
+   [
+    "W138",
+    5,
+    33
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "moved-source",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    26
+   ],
+   [
+    "W138",
+    5,
+    33
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    26
+   ],
+   [
+    "W138",
+    5,
+    33
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "moved-source",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    26
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    26
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "moved-source",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    26
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    26
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "moved-source",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    26
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    26
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "moved-source",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "mine\n::dst::format\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "mine\n::dst::format\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "mine\n::dst::format\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "mine\n::dst::format\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "mine\n::dst::format\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "path-native",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W002",
+    2,
+    18
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W002",
+    2,
+    18
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "path-native",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "path-native",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "path-native",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "path-native",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "path-native",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "bad option \"path\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which\n    while executing\n\"namespace path ::tcl::mathfunc\"\n    (in namespace eval \"::n\" script line 1)\n    invoked from within\n\"namespace eval n {namespace path ::tcl::mathfunc; puts [abs -5]}\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/f3070b/path-native.tcl\" line 3)\n"
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "5\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "5\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "5\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "5\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "renamed-import",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    7,
+    41
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    7,
+    41
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "renamed-import",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    7,
+    41
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    7,
+    41
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "renamed-import",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "renamed-import",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "renamed-import",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "renamed-import",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "::lib::format\n\n1bad field specifier \"b\"\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "::lib::format\n\n1bad field specifier \"b\"\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "::lib::format\n\n0101\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "::lib::format\n\n0101\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "::lib::format\n\n0101\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "source-deleted",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    4,
+    38
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    4,
+    38
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "source-deleted",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    4,
+    38
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W138",
+    4,
+    38
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "source-deleted",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "source-deleted",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "source-deleted",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W112",
+    4,
+    47
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "source-deleted",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "\n1\nbad field specifier \"b\"\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "\n1\nbad field specifier \"b\"\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "\n0\n101\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "\n0\n101\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "\n0\n101\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "chain-ns",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain-ns",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain-ns",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain-ns",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain-ns",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain-ns",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "{} {}\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "{} {}\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "{} {}\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "{} {}\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "{} {}\n0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "chain",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "chain",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "other\n{} {}\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "other\n{} {}\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "other\n{} {}\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "other\n{} {}\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "other\n{} {}\n0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "class",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W002",
+    2,
+    18
+   ],
+   [
+    "W002",
+    2,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W002",
+    2,
+    18
+   ],
+   [
+    "W002",
+    2,
+    51
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "class",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W002",
+    2,
+    18
+   ],
+   [
+    "W002",
+    2,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ],
+   [
+    "W002",
+    2,
+    18
+   ],
+   [
+    "W002",
+    2,
+    51
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "class",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "class",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "class",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "class",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create moved {}\"\n    (in namespace eval \"::n\" script line 1)\n    invoked from within\n\"namespace eval n {oo::class create moved {}; puts [info object class [moved new]]}\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/f3070c/class.tcl\" line 3)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create moved {}\"\n    (in namespace eval \"::n\" script line 1)\n    invoked from within\n\"namespace eval n {oo::class create moved {}; puts [info object class [moved new]]}\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/f3070c/class.tcl\" line 3)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "::n::moved\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "::n::moved\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "::n::moved\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "forced-w138",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced-w138",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ],
+   [
+    "W138",
+    7,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced-w138",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced-w138",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced-w138",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    1,
+    9
+   ],
+   [
+    "W302",
+    7,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced-w138",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "forced",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forced",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "::n::format\n5\n::other::format\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "::n::format\n5\n::other::format\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "::n::format\n5\n::other::format\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "::n::format\n5\n::other::format\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "::n::format\n5\n::other::format\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "forget-global",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-global",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-global",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-global",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-global",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W302",
+    4,
+    6
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget-global",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "{}\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "{}\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "{}\n1\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "{}\n1\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "{}\n1\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "forget",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ],
+   [
+    "W138",
+    6,
+    38
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "lsp": [
+   [
+    "W113",
+    0,
+    25
+   ],
+   [
+    "W113",
+    2,
+    27
+   ],
+   [
+    "W302",
+    6,
+    24
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "forget",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "{} {}\n1\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "{} {}\n1\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "{} {}\n0\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "{} {}\n0\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "{} {}\n0\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "retired-local-q",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "retired-local-q",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "retired-local-q",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "retired-local-q",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "retired-local-q",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "lsp": [
+   [
+    "W214",
+    0,
+    15
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "retired-local-q",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "orig\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "orig\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "orig\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "orig\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "orig\n",
+    "stderr": ""
+   }
+  }
+ }
+]

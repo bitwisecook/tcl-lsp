@@ -31,3 +31,13 @@ The CLI and the settled LSP were compared under Tcl 8.4, 8.5, 8.6, 9.0 and 9.1.
 - F3: hover on `fmt2` shows `proc ::n::fmt2 {args} {...}`. Definition lands on the `proc ::n::format` header at line 1, under the existing rename contract (steward decision Q01.6).
 
 Both regressions fail on `13bd4b78`. The compiler test reports W138 at line 7, the imported call. The hover test gets no hover on `fmt2`. `make rust-check` and `make prep-pr` passed on `967bd5c5`.
+
+## Post-merge replay on rust `67b9a2b7`
+
+PR #3081 merged as `67b9a2b7`. Fresh `tcl` and `tcl-lsp-server` were built from a clean worktree at that commit.
+
+- [`67b9a2b7-regression-replay.json`](repros/67b9a2b7-regression-replay.json): the ten fixtures give 50/50 CLI = settled LSP rows, identical to the `967bd5c5` receipt with natives included.
+- [`67b9a2b7-review-fixtures-replay.json`](repros/67b9a2b7-review-fixtures-replay.json): 85/85 rows over the [17 review-round fixtures](repros/review/). W138 appears only where tclsh 8.4.20/8.5.19 fail `format %b`.
+- [`67b9a2b7-validator-replay.json`](repros/67b9a2b7-validator-replay.json): the #2065 validator gives 55/55 CLI = LSP, up from 50/55, with 95/95 clean natives and 0 own findings. The five rows that differ from the 536b4367 recording are the move control's LSP gaining the CLI's W123 at 7:17, which is #973's fix.
+
+Deferred review P2s are in #3101, and the unqualified `rename` keying inside `namespace eval` is in #3097. The issue is closed as completed. [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719)
