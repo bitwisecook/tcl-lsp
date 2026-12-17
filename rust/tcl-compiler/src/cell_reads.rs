@@ -876,6 +876,10 @@ fn cell_key(
         VariableAliasTarget::Global { variable } => Some(global_spelling(variable.literal()?)),
         VariableAliasTarget::CallerSelectedFrame { frame, variable } => {
             let variable = variable.literal()?;
+            if variable.starts_with("::") {
+                // An absolute name resolves the same from any frame.
+                return Some(namespace_cell_key("::", variable));
+            }
             let level = frame.frame_level(registry)?;
             if level.is_current_frame() {
                 Some(variable.to_owned())
