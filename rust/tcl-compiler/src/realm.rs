@@ -1551,17 +1551,16 @@ impl ImportScan {
     }
 
     /// Every import of `origin` takes the identity just recorded for it.
-    fn refresh_dependents(&self, map: &mut CommandBindingRealm, origin: &(String, String), at: u32) {
-        let mut dependents: Vec<&(String, String)> = self
-            .imported
-            .iter()
-            .filter(|(_, from)| *from == origin)
-            .map(|(key, _)| key)
-            .collect();
+    fn refresh_dependents(
+        &self,
+        map: &mut CommandBindingRealm,
+        origin: &(String, String),
+        at: u32,
+    ) {
+        let dependents = self.importers_of(std::iter::once(origin.clone()));
         if dependents.is_empty() {
             return;
         }
-        dependents.sort();
         let binding = match map.fact_at(&tcl_syntax::naming::qualify(&origin.0, &origin.1), at) {
             Some(binding @ FactBinding::Spec(_)) => binding,
             _ => FactBinding::TakenOver,
@@ -1569,11 +1568,40 @@ impl ImportScan {
         for (into, tail) in dependents {
             map.record_qualified_slot(
                 &self.namespace_indices,
-                &tcl_syntax::naming::qualify(into, tail),
+                &tcl_syntax::naming::qualify(&into, &tail),
                 binding,
                 at,
             );
         }
+    }
+
+    /// Every import that runs one of `origins`, directly or through an import
+    /// of an import (a forced import replacing an imported command keeps the
+    /// command's own importers), sorted.
+    fn importers_of(
+        &self,
+        origins: impl IntoIterator<Item = (String, String)>,
+    ) -> Vec<(String, String)> {
+        let mut reached: FxHashSet<(String, String)> = origins.into_iter().collect();
+        let mut found: Vec<(String, String)> = Vec::new();
+        loop {
+            let next: Vec<(String, String)> = self
+                .imported
+                .iter()
+                .filter(|(key, from)| reached.contains(*from) && !reached.contains(*key))
+                .map(|(key, _)| key.clone())
+                .collect();
+            if next.is_empty() {
+                break;
+            }
+            for key in next {
+                if reached.insert(key.clone()) {
+                    found.push(key);
+                }
+            }
+        }
+        found.sort();
+        found
     }
 
     /// The command at `name` is deleted, and with it every import of it.
@@ -1588,13 +1616,7 @@ impl ImportScan {
         else {
             return;
         };
-        let mut gone: Vec<(String, String)> = self
-            .imported
-            .iter()
-            .filter(|(_, from)| **from == origin)
-            .map(|(key, _)| key.clone())
-            .collect();
-        gone.sort();
+        let gone = self.importers_of(std::iter::once(origin));
         for (into, tail) in gone {
             self.imported.remove(&(into.clone(), tail.clone()));
             map.record_qualified_slot(
@@ -1815,13 +1837,23 @@ impl ImportScan {
                 }
             }
         }
-        let imported: Vec<((String, String), (String, String))> = self
+        let mut imported: Vec<(String, String)> = self
             .imported
             .iter()
             .filter(|((into, _), (from, _))| within(into) || within(from))
-            .map(|(key, from)| (key.clone(), from.clone()))
+            .map(|(key, _)| key.clone())
             .collect();
-        for ((into, tail), _) in imported {
+        let deleted_slots: Vec<(String, String)> = self
+            .defined
+            .iter()
+            .filter(|(namespace, _)| within(namespace))
+            .cloned()
+            .chain(imported.iter().cloned())
+            .collect();
+        imported.extend(self.importers_of(deleted_slots));
+        imported.sort();
+        imported.dedup();
+        for (into, tail) in imported {
             gone.insert(tcl_syntax::naming::qualify(&into, &tail));
             self.imported.remove(&(into, tail));
         }

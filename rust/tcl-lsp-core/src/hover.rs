@@ -4797,8 +4797,7 @@ moved 1 2
         let source = "proc original {old} {}\nrename original abs\nnamespace eval n {namespace path ::tcl::mathfunc; abs -5}\n";
         let mut analyser = tcl_compiler::analyser::Analyser::new();
         let analysis = analyser.analyse(source, "tcl8.6");
-        let value = hover(source, 2, 50, &analysis, None)
-            .map_or_default(|h| h.value);
+        let value = hover(source, 2, 50, &analysis, None).map_or_default(|h| h.value);
         assert!(!value.contains("{old}"), "{value}");
         let lines: Vec<u32> = crate::definition::definition(source, 2, 50, &analysis)
             .iter()
