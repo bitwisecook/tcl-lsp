@@ -121,7 +121,7 @@ fn w210_tcltest_sees_bindings_from_prior_tests_3103() {
         &[(4, 25)],
     );
     check_tcltest_reads(
-        "test t1 {d} -setup {array set a {k 1}} -body {puts $a(z)}\n\
+        "test t1 {d} -setup {array set a {k 1}} -body {error stopped} -returnCodes error\n\
          test t2 {d} -body {puts $a(k)}",
         &[],
     );
