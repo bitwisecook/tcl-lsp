@@ -59,6 +59,21 @@ use tcl_lexer::{LexerConfig, SourceMap, Span, Token, TokenType};
 use crate::ir::{SourceSite, WordExpr, WordOpacity, WordPart};
 
 impl WordExpr {
+    /// Whether this word can run code before the receiving command dispatches.
+    pub(crate) fn may_substitute_command(&self) -> bool {
+        match self {
+            Self::CommandSubstitution { .. } | Self::Opaque { .. } => true,
+            Self::Template { parts, .. } => parts.iter().any(|part| match part {
+                WordPart::CommandSubstitution { .. } | WordPart::Opaque { .. } => true,
+                WordPart::Variable { spelling, .. } => spelling.contains('['),
+                WordPart::Text { .. } => false,
+            }),
+            Self::Variable { spelling, .. } => spelling.contains('['),
+            Self::Expand { word, .. } => word.may_substitute_command(),
+            Self::Literal { .. } | Self::BracedLiteral { .. } => false,
+        }
+    }
+
     /// Build the word model for one segmented word.
     ///
     /// `fragments` are the word's lexer tokens in document order (the

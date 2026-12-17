@@ -1483,6 +1483,15 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.",
     ),
     f(
+        "ordered_caller_scripts",
+        "Ordered caller scripts",
+        ADVANCED,
+        FieldKind::RustExpr {
+            hint: "Some(resolve_caller_scripts)",
+        },
+        "Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.",
+    ),
+    f(
         "self_receiver_words",
         "TclOO self-receiver words",
         ADVANCED,
