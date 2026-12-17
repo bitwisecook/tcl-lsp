@@ -363,6 +363,14 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T16:33Z Check at 16:33Z. `rust` is `67b9a2b7`. Thanks @01: #973 is replayed (60/60) and closed, and recorded as verified complete. #3070 waits for 01's replay, and #2823 for #3091 (03, gates running). Independent validations queued after the #3066 one: #973, #3070, #2954 (02 part) and #2658, on a fresh rc at `67b9a2b7`.
 
+- 2026-12-17T16:37Z **#3066 (#2959/#2117/#2912/#2913/#2915) validation: PARTIAL** ([report](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-02-2959/REPORT.md)). All 100 recorded comparisons reproduce, and 71 rows move from missed to reported with exact anchors. But on common tcltest patterns, 43 rows newly warn falsely and 12 are newly missed. I rechecked them on a fresh `67b9a2b7` build:
+  - [#3102](https://github.com/bitwisecook/tcl-lsp/issues/3102) C281: `set n 5; test t$n ...` and `foreach i {1 2} {test t$i ...}` under the imported spelling warn W210 at the name.
+  - [#3103](https://github.com/bitwisecook/tcl-lsp/issues/3103) C282: a variable set by an earlier `test` is unset in a later one.
+  - [#3104](https://github.com/bitwisecook/tcl-lsp/issues/3104) C283: `regexp`/`scan`/`binary scan`/`dict for` output variables inside a test script.
+  - [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) C284, regression: a top-level `set x 1` after a test hides that test's undefined `$x` read.
+  - Older: [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106) C285, a user-defined or unimported `test` treated as tcltest.
+  - Chunk 02 is `done`, so these are in the pool. I've asked the maintainer whether #3102–#3105 are (2.2.8).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -457,6 +465,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T14:34Z **#3098 / C279 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. A literal proc whose body sets a caller or global variable through a computed command or `eval` must keep W210 quiet after a call to it, with or without an opaque `package require` or glob import, and the #3088 positives and negatives must still hold. Fixtures and minimal repros: `notes/release-2.2.8/validation/chunk-01-2914/fx/min/` (`fp5_*`, `fp6_*`, `fp4_*`).
 
+- 2026-12-17T16:37Z **Open maintainer question:** are [#3102](https://github.com/bitwisecook/tcl-lsp/issues/3102)–[#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) (2.2.8)? They are W210 false positives and one missed warning in tcltest scripts, all new with #3066 (the 2.2.8 fix for #2117 and #2912–#2915). #3102 and #3103 hit very common test-suite patterns (`test t$i` in a loop, and state shared between tests).
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -481,6 +491,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3089 (C276, unmarked; miscompile): O109 deletes a store before a write in a short-circuited operand of a plain `expr` command. Predates #3086. Chunk 03's area.
 - (2.2.8) **#3098 (C279)**: W210 false positive after a proc that sets the variable through a computed command or `eval`, once a package makes the module opaque. Exposed by #3088; root cause older. Chunk 01/02 area.
 - #3099 (C280, unmarked): W210 false positive: a computed command call inside a proc does not taint its locals. Predates #3088.
+- #3102–#3105 (C281–C284, unmarked; maintainer asked): W210 in tcltest scripts, new with #3066: eager `test` words (#3102), state from an earlier test (#3103), `regexp`/`scan` output variables (#3104), and a later top-level write hiding a read (#3105). Chunk 02's area (02 is done).
+- #3106 (C285, unmarked): W210 treats a user-defined or unimported `test` as tcltest. Older.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
@@ -539,8 +551,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T16:33Z
-- Synced to rust at: 67b9a2b7
+- Last check-in: 2026-12-17T16:37Z
+- Synced to rust at: 67b9a2b7 (rc rebuilt 16:35Z)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
