@@ -1792,46 +1792,8 @@ pub fn uses_of_classified(
         // single `Statement::Switch` in the block. Recover the subject + arm /
         // default body reads so a variable read only as the subject or only
         // inside an arm body isn't reported unused.
-        Statement::Switch {
-            subject,
-            arms,
-            default_body,
-            patterns_braced,
-            ..
-        } => {
-            // A name every path through the arms defines is the statement's
-            // own definition, so its reads count only when an arm reads it
-            // before its own write: `default {lappend r d}` reads the `r` the
-            // `switch` began with (#3080).
-            let defined: HashSet<String> = defs_of_with_registry(stmt, Some(registry))
-                .into_iter()
-                .collect();
-            let arm_reads = switch_reads(
-                subject,
-                arms,
-                default_body.as_ref(),
-                *patterns_braced,
-                &defined,
-                scanner,
-                registry,
-            );
-            reads_own_def.extend(
-                arm_reads
-                    .substituted
-                    .iter()
-                    .chain(&arm_reads.quoted)
-                    .chain(&arm_reads.by_name)
-                    .filter(|v| defined.contains(*v))
-                    .cloned(),
-            );
-            found.merge(arm_reads);
-            // The subject is read *before* any arm assigns, so it stays a live
-            // read even when an arm also defines it (`defs_of` may now report
-            // the subject var as switch-defined). Without this the read-before-
-            // def of the subject would be filtered out below.
-            for v in scanner.scan_word(subject, registry) {
-                reads_own_def.insert(v);
-            }
+        Statement::Switch { .. } => {
+            found.merge(switch_reads(stmt, scanner, registry, &mut reads_own_def));
         }
 
         // Other structured IR statements (If, For, While, …) are flattened by
@@ -2521,20 +2483,39 @@ fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass {
 /// brace-quoted data word inside an arm keeps the same
 /// [`UseClass::Quoted`] it would carry had the arm been lowered, so
 /// read-before-set skips it while liveness still honours it.
+///
+/// A name every path through the arms defines is the statement's own
+/// definition, so its reads count only when an arm reads it before its own
+/// write: `default {lappend r d}` reads the `r` the `switch` began with
+/// (#3080). Those names, and the subject's, which is read before any arm
+/// assigns, go to `reads_own_def`.
 fn switch_reads(
-    subject: &str,
-    arms: &[crate::ir::SwitchArm],
-    default_body: Option<&crate::ir::Script>,
-    patterns_braced: bool,
-    defined: &HashSet<String>,
+    stmt: &Statement,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
+    reads_own_def: &mut BTreeSet<String>,
 ) -> ClassifiedUses {
+    let Statement::Switch {
+        subject,
+        arms,
+        default_body,
+        patterns_braced,
+        ..
+    } = stmt
+    else {
+        return ClassifiedUses::default();
+    };
+    let patterns_braced = *patterns_braced;
+    let defined: HashSet<String> = defs_of_with_registry(stmt, Some(registry))
+        .into_iter()
+        .collect();
+    let defined = &defined;
     let mut reads = ClassifiedUses {
         substituted: scanner.scan_word(subject, registry),
         quoted: BTreeSet::new(),
         by_name: BTreeSet::new(),
     };
+    reads_own_def.extend(reads.substituted.iter().cloned());
     for arm in arms {
         // A pattern from the canonical single braced `{pat body …}` block is a
         // literal list element — tclsh 9.0.4: `proc f {z} {switch -glob $z
@@ -2555,6 +2536,15 @@ fn switch_reads(
     if let Some(db) = default_body {
         reads.merge(free_reads_in_script(db, defined, scanner, registry));
     }
+    reads_own_def.extend(
+        reads
+            .substituted
+            .iter()
+            .chain(&reads.quoted)
+            .chain(&reads.by_name)
+            .filter(|v| defined.contains(*v))
+            .cloned(),
+    );
     reads
 }
 
