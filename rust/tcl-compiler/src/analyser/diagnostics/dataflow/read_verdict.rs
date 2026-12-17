@@ -194,6 +194,7 @@ impl Analyser {
             || frame.scope_aliases.contains(name)
             || frame.supp.suppresses(name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
+            || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
             return Existence::Pending;
         }
@@ -623,9 +624,12 @@ fn read_path_writes(
         || (facts.kill.is_none()
             && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
         || (unseen_may_supply_entry(fu, frame, facts, read)
-            && frame
+            && (frame
                 .unseen
-                .ran_before_must(&fu.ssa, read.block, read.index))
+                .ran_before_must(&fu.ssa, read.block, read.index)
+                || frame
+                    .unseen
+                    .callee_may_write_before(&fu.ssa, read.block, read.index)))
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A

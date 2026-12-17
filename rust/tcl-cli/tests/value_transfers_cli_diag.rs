@@ -177,6 +177,53 @@ fn w210_tcltest_does_not_read_future_bindings_3105() {
 }
 
 #[test]
+fn w210_accounts_for_opaque_procedure_effects_3098() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for prelude in [
+            "",
+            "package require tcltest\n",
+            "namespace eval imported {}; namespace import ::imported::*\n",
+        ] {
+            for procedure in [
+                "set ::c uplevel\nproc Make {args} {$::c #0 {set absent 1}}",
+                "set ::code {set ::absent 1}\nproc Make {args} {eval $::code}",
+            ] {
+                let source = format!("{prelude}{procedure}\nMake new\nputs $absent\n");
+                assert!(
+                    w210_positions(&source, &dialect).is_empty(),
+                    "{dialect}: {source}"
+                );
+            }
+        }
+        let source = "package require tcltest\nrename proc ::saved\n\
+                      interp alias {} [string trim { proc }] {} ::saved\n\
+                      proc Make {args} {uplevel 1 {set absent 1}}\n\
+                      proc run {} {Make new; puts $absent}\nrun\n";
+        assert!(w210_positions(source, &dialect).is_empty(), "{dialect}");
+
+        let control = "package require tcltest\nproc Make {args} {return 1}\n\
+                       Make new\nputs $absent\n";
+        assert_eq!(w210_positions(control, &dialect), [(4, 6)], "{dialect}");
+        let later_call = "proc Make {body} {uplevel #0 $body}\n\
+                          puts $absent\nMake {set absent 1}\n";
+        assert_eq!(w210_positions(later_call, &dialect), [(2, 6)], "{dialect}");
+        let local = "proc Make {body} {uplevel #0 $body}\n\
+                     proc run {} {Make {set ::absent 1}; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(local, &dialect), [(2, 42)], "{dialect}");
+        let unrelated = "interp alias {} [string trim { unrelated }] {} list\n\
+                         proc run {} {puts hi; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(unrelated, &dialect), [(2, 28)], "{dialect}");
+        let quiet_proc = "proc Quiet {} {return 1}\n\
+                          interp alias {} [string trim { unrelated }] {} list\n\
+                          proc run {} {Quiet; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(quiet_proc, &dialect), [(3, 26)], "{dialect}");
+        let eager = "proc Make {body} {uplevel #0 $body}\nMake $absent\n";
+        assert_eq!(w210_positions(eager, &dialect), [(2, 6)], "{dialect}");
+    }
+}
+
+#[test]
 fn w210_uses_the_resolved_command_for_name_roles_2954() {
     let rebound = "proc incr {args} {puts side; return 0}\nincr z\n";
     assert!(w210_positions(rebound, "tcl8.4").is_empty());
