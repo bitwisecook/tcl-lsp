@@ -27,8 +27,10 @@
 //! (#2823).
 //!
 //! A write replaces the cell only when every link of its class dominates
-//! every block that spells the class; otherwise the write joins the earlier
-//! ones, so the answer never drops a value SSA's own chain carries.
+//! every block that spells the class and no local of the class is linked at
+//! two sites (a second link may retarget it, leaving the first target a cell
+//! of its own); otherwise the write joins the earlier ones, so the answer
+//! never drops a value SSA's own chain carries.
 
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -320,6 +322,10 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
             }
         }
     }
+    let mut sites_of: HashMap<String, usize> = HashMap::new();
+    for (local, _, _) in &link_sites {
+        *sites_of.entry(local.clone()).or_default() += 1;
+    }
     let mut definite = vec![true; roots.len()];
     let mut links = HashSet::new();
     for (local, block, index) in link_sites {
@@ -327,9 +333,10 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
             continue;
         };
         links.insert((block, index));
-        if !spelled[class]
-            .iter()
-            .all(|&other| dominates(ssa, block, other))
+        if sites_of[&local] > 1
+            || !spelled[class]
+                .iter()
+                .all(|&other| dominates(ssa, block, other))
         {
             definite[class] = false;
         }
