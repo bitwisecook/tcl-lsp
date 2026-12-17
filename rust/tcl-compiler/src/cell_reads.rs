@@ -27,7 +27,8 @@
 //! (#2823).
 //!
 //! A write replaces the cell only when every link of its class dominates
-//! every block that spells the class and no local of the class is linked at
+//! every block that spells the class, no statement before the link spells its
+//! local (that name is another cell until the link runs), and no local of the class is linked at
 //! two sites (a second link may retarget it, leaving the first target a cell
 //! of its own); otherwise the write joins the earlier ones, so the answer
 //! never drops a value SSA's own chain carries.
@@ -328,12 +329,12 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
             of.insert(symbol, class);
         }
     }
-    let mut spelled: Vec<BTreeSet<BlockId>> = vec![BTreeSet::new(); roots.len()];
+    let mut spelled: Vec<BTreeSet<(BlockId, usize, Symbol)>> = vec![BTreeSet::new(); roots.len()];
     for (&block, ssa_block) in &ssa.blocks {
-        for statement in &ssa_block.statements {
+        for (index, statement) in ssa_block.statements.iter().enumerate() {
             for symbol in statement.uses.keys().chain(statement.defs.keys()) {
                 if let Some(&class) = of.get(symbol) {
-                    spelled[class].insert(block);
+                    spelled[class].insert((block, index, *symbol));
                 }
             }
         }
@@ -362,9 +363,13 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
             bound.insert((block, index, symbol));
         }
         if sites_of[&local] > 1
-            || !spelled[class]
-                .iter()
-                .all(|&other| dominates(ssa, block, other))
+            || !spelled[class].iter().all(|&(other, at, spelling)| {
+                if spelling == symbol && other == block {
+                    at >= index
+                } else {
+                    dominates(ssa, block, other)
+                }
+            })
         {
             definite[class] = false;
         }
