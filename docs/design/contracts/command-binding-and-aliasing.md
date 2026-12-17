@@ -282,14 +282,20 @@ in the destination installs nothing, and neither do the patterns after it, as
 in `Tcl_Import`. An export pattern the scan cannot read leaves the namespace's
 exports unknown, so a later import from it states nothing. `namespace delete`
 deletes every command in the deleted tree, and every import of one of them
-into another namespace. A later `namespace eval` of the same name starts with
+into another namespace. An import runs the command it was made from wherever a
+later `rename` moves that command, so deleting or forgetting the old source
+namespace leaves the import, and `namespace forget` of the new location
+removes it. A later `namespace eval` of the same name starts with
 an empty table, so bare heads fall back to the global table (#3070).
 
 Hover and go-to-definition follow a `rename` whose destination a call reaches
 through its namespace (`fmt2` in `::n` after `rename ::n::format ::n::fmt2`).
 Hover shows the procedure under the name the call reaches, and definition
-returns the declaration the call runs. Neither resolves after a later
-load-level deletion of the destination.
+returns the declaration the call runs. As in Tcl's lookup, the first
+candidate name that holds a procedure or a live import decides, so an import
+into the call's namespace wins over a global rename destination. Neither
+resolves after a later load-level deletion, procedure declaration or forced
+import of the destination.
 
 The builtins that depend on a rebound implementation command (the ensemble
 of `proc ::tcl::dict::size`) are a projection's concern, `untrusted_names_for`,

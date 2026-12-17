@@ -531,12 +531,15 @@ fn indirect_definition_target(
     {
         return None;
     }
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        cursor_off,
+        &analysis.namespace_overrides,
+    );
+    if held_ahead_of(analysis, &namespace, word, &key, cursor_off) {
+        return None;
+    }
     let Some(hop) = command_indirection(analysis, word, cursor_off) else {
-        let namespace = namespace_context_at(
-            &analysis.global_scope,
-            cursor_off,
-            &analysis.namespace_overrides,
-        );
         return renamed_procedure_at(analysis, source, &namespace, word, cursor_off, ctx)
             .map(|(_, proc_def)| proc_def.name_span);
     };
@@ -1903,7 +1906,7 @@ fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: 
 /// `rename`, with the name it runs under. After `rename ::n::format
 /// ::n::fmt2`, a `fmt2` in `n` runs the `::n::format` declaration as
 /// `::n::fmt2`. The renamed command is looked up as Tcl does: the first
-/// candidate that holds a command decides.
+/// candidate that holds a command, a procedure or a live import, decides.
 pub(crate) fn renamed_procedure_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -1950,11 +1953,39 @@ fn namespaced_rename_hop(
             }
             return command_indirection(analysis, &key, call_off).map(|hop| (key, hop));
         }
-        if analysis.all_procs.contains_key(&key) {
+        if holds_command(analysis, &key, call_off) {
             return None;
         }
     }
     None
+}
+
+/// Whether `key` holds a procedure or a live import at `call_off`, so a
+/// lookup that reaches it stops there.
+fn holds_command(analysis: &AnalysisResult, key: &str, call_off: u32) -> bool {
+    analysis.all_procs.contains_key(key) || imported_command_at(analysis, key, call_off).is_some()
+}
+
+/// Whether a candidate Tcl tries before `key` when `word` is called from
+/// `namespace` holds a command, so the call never reaches `key`: in `n`,
+/// an imported `::n::moved` runs ahead of a global rename destination
+/// `::moved`.
+fn held_ahead_of(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    word: &str,
+    key: &str,
+    call_off: u32,
+) -> bool {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .into_iter()
+        .map(|candidate| tcl_syntax::naming::normalise_qualified_name(&candidate))
+        .take_while(|candidate| candidate != key)
+        .any(|candidate| holds_command(analysis, &candidate, call_off))
 }
 
 /// Whether a load-level deletion, procedure declaration or forced import of

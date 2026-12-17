@@ -1406,9 +1406,10 @@ struct ImportScan {
     /// Exported registry commands by canonical source namespace, built on
     /// the first wildcard import and reused by every later one.
     exports: Option<FxHashMap<String, Vec<(String, SpecKey)>>>,
-    /// `(destination, tail)` → canonical source namespace of each import in
-    /// force, the origin evidence `namespace forget` and re-imports need.
-    imported: FxHashMap<(String, String), String>,
+    /// `(destination, tail)` → `(namespace, tail)` of the command each import
+    /// in force runs, the origin evidence `namespace forget`, re-imports and
+    /// `namespace delete` need. A rename of that command moves its origin.
+    imported: FxHashMap<(String, String), (String, String)>,
     /// Canonical namespace command tables known to this scan.
     namespace_indices: FxHashMap<String, u32>,
     /// `(namespace, tail)` of every command the document defines itself.
@@ -1444,6 +1445,7 @@ impl ImportScan {
             }
             CommandBindingTransition::Define { .. } => {}
             CommandBindingTransition::Move { from, to } => {
+                self.retarget(namespace, from, to);
                 self.vacate(namespace, from);
                 self.occupy(namespace, to);
             }
@@ -1485,6 +1487,19 @@ impl ImportScan {
         };
         self.imported.remove(&key);
         self.defined.insert(key);
+    }
+
+    /// The command at `from` now lives at `to`: imports of it run it there.
+    fn retarget(&mut self, namespace: &str, from: &TransitionSubject, to: &TransitionSubject) {
+        let slot = |name| static_subject(name).and_then(|name| command_slot(namespace, name));
+        let (Some(from), Some(to)) = (slot(from), slot(to)) else {
+            return;
+        };
+        for origin in self.imported.values_mut() {
+            if *origin == from {
+                origin.clone_from(&to);
+            }
+        }
     }
 
     /// No command remains at `name`.
@@ -1529,7 +1544,10 @@ impl ImportScan {
             let collides = |(tail, command): &(String, ImportedCommand)| {
                 let key = (destination.to_owned(), tail.clone());
                 self.defined.contains(&key)
-                    || self.imported.get(&key).is_some_and(|from| *from != source)
+                    || self
+                        .imported
+                        .get(&key)
+                        .is_some_and(|origin| origin.0 != source || origin.1 != *tail)
                     || (matches!(command, ImportedCommand::Document)
                         && provides_command(registry, destination, tail))
             };
@@ -1560,7 +1578,7 @@ impl ImportScan {
                     map.record(&tail, binding, at);
                 }
                 self.imported
-                    .insert((destination.to_owned(), tail), source.clone());
+                    .insert((destination.to_owned(), tail.clone()), (source.clone(), tail));
             }
         }
     }
@@ -1578,17 +1596,17 @@ impl ImportScan {
         for pattern in patterns {
             let written = static_subject(pattern);
             let scoped = written.and_then(|written| import_source(destination, written));
-            let matches = |tail: &str, from: &str| match (written, &scoped) {
+            let matches = |tail: &str, (from, origin): &(String, String)| match (written, &scoped) {
                 (None, _) => true,
                 (_, Some((source, tail_pattern))) => {
-                    from == source && tcl_syntax::glob::string_match(tail_pattern, tail)
+                    from == source && tcl_syntax::glob::string_match(tail_pattern, origin)
                 }
                 (Some(written), None) => tcl_syntax::glob::string_match(written, tail),
             };
             let forgotten: Vec<(String, String)> = self
                 .imported
                 .iter()
-                .filter(|((into, tail), from)| into == destination && matches(tail, from))
+                .filter(|((into, tail), origin)| into == destination && matches(tail, origin))
                 .map(|(key, _)| key.clone())
                 .collect();
             for key in forgotten {
@@ -1688,10 +1706,10 @@ impl ImportScan {
                 }
             }
         }
-        let imported: Vec<((String, String), String)> = self
+        let imported: Vec<((String, String), (String, String))> = self
             .imported
             .iter()
-            .filter(|((into, _), from)| within(into) || within(from))
+            .filter(|((into, _), (from, _))| within(into) || within(from))
             .map(|(key, from)| (key.clone(), from.clone()))
             .collect();
         for ((into, tail), _) in imported {

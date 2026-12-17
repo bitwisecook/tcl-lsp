@@ -4790,6 +4790,28 @@ moved 1 2
     }
 
     #[test]
+    fn a_live_import_ahead_of_a_global_rename_destination_wins_issue_3070() {
+        // tclsh 8.4.20 to 9.1.0: in `n` the imported `::n::moved` is found
+        // before the global rename destination, so `moved 1 2` runs
+        // `::lib::moved` and `namespace origin moved` is `::lib::moved`.
+        let source = "proc original {old} {}\nrename original moved\n\
+                      namespace eval lib {proc moved {new extra} {}; namespace export moved}\n\
+                      namespace eval n {\n    namespace import ::lib::*\n    moved 1 2\n}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 5, 5, &analysis, None).expect("hover").value;
+        assert!(
+            value.contains("{new extra}") && !value.contains("{old}"),
+            "{value}"
+        );
+        let lines: Vec<u32> = crate::definition::definition(source, 5, 5, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert_eq!(lines, [2], "definition is the imported procedure");
+    }
+
+    #[test]
     fn hover_uses_effective_registry_identity_after_rename_and_alias() {
         let renamed = "rename format local_format\nlocal_format {%Y}\n";
         let mut a = tcl_compiler::analyser::Analyser::new();

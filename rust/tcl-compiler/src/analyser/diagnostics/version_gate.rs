@@ -2425,6 +2425,20 @@ mod tests {
                 "namespace eval n {namespace import ::lib::format}\nnamespace delete lib\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
                 vec![7],
             ),
+            // An import runs its command where a rename moved it: deleting or
+            // forgetting the old source leaves it, forgetting the new one does not.
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::lib::format ::keep::format\nnamespace delete lib\nnamespace eval n {puts [format %b 5]}\n",
+                vec![],
+            ),
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::lib::format ::keep::format\nnamespace eval n {namespace forget ::lib::format}\nnamespace eval n {puts [format %b 5]}\n",
+                vec![],
+            ),
+            (
+                "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::lib::format ::keep::format\nnamespace eval n {namespace forget ::keep::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
         ] {
             let source = format!("{lib}{tail}");
             assert_eq!(w138_lines(&source), expected, "{source}");
