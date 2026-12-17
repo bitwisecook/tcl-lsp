@@ -128,6 +128,22 @@ fn w210_tcltest_sees_bindings_from_prior_tests_3103() {
 }
 
 #[test]
+fn w210_tcltest_whole_array_unset_invalidates_earlier_element_3103() {
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1} -result 1\n\
+         test t2 {d} -body {unset -nocomplain a}\n\
+         test t3 {d} -body {puts $a(k)}",
+        &[(5, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1} -result 1\n\
+         test t2 {d} -body {set a(j) 2} -result 2\n\
+         test t3 {d} -body {puts $a(k)}",
+        &[],
+    );
+}
+
+#[test]
 fn w210_tcltest_counts_script_output_variables_3104() {
     for body in [
         "test t1 {d} -body {regexp {a} a m; puts $m}",
