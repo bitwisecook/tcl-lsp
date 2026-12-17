@@ -7338,10 +7338,29 @@ impl Analyser {
             .into_iter()
             .enumerate()
             .map(|(index, (name, value))| {
-                let span = (index < fixed)
+                let token = (index < fixed)
                     .then(|| seg.arg_tokens().get(index))
                     .flatten()
-                    .filter(|tok| matches!(tok.kind, TokenType::Str | TokenType::Esc))
+                    .filter(|tok| matches!(tok.kind, TokenType::Str | TokenType::Esc));
+                // The source is walked in place of the value only where Tcl
+                // reads it verbatim. A backslash is decoded even inside
+                // braces (backslash-newline), so `"set x 1\;error\ stop"`
+                // is a different script from the one written and abstains.
+                let span = token
+                    .filter(|tok| {
+                        value.as_deref().is_some_and(|text| {
+                            self.source
+                                .get(tok.span.start() as usize..tok.span.end() as usize)
+                                .is_some_and(|written| {
+                                    // The span holds the opening delimiter
+                                    // but not always the closing one.
+                                    let inner = written.strip_prefix(['{', '"']).unwrap_or(written);
+                                    !written.contains('\\')
+                                        && (inner == text
+                                            || inner.strip_suffix(['}', '"']) == Some(text))
+                                })
+                        })
+                    })
                     .map(|tok| tok.span);
                 (name, value.map(|text| FormalValue { text, span }))
             })
@@ -7470,11 +7489,13 @@ impl Analyser {
             }
             self.forget_written_formals(&seg, formals);
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+            // Every statement's words are substituted before it runs:
+            // `set x [error stop]` never completes.
+            self.substitutions_complete_normally(qname, &seg, depth, stack)?;
             match registry.invocation_completion(seg.name(), &args, dialect) {
+                // The operands were substituted above: `return [error stop]`
+                // never returns (C246).
                 InvocationCompletion::ReturnsResult(_) => {
-                    // The operand words are substituted before `return`
-                    // runs: `return [error stop]` never returns (C246).
-                    self.substitutions_complete_normally(qname, &seg, depth, stack)?;
                     return Some(ProcBodyCompletion::ReturnsNormally);
                 }
                 InvocationCompletion::Terminates => return None,
@@ -7504,7 +7525,6 @@ impl Analyser {
                         }
                         // The conditions run before any arm: `if {[error stop]}`
                         // never reaches one.
-                        self.substitutions_complete_normally(qname, &seg, depth, stack)?;
                         self.expr_words_complete_normally(qname, &seg, depth, stack)?;
                         let completion = self.selected_arms_completion(
                             &controls.arms,

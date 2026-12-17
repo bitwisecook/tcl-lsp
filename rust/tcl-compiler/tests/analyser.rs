@@ -7000,6 +7000,29 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_walks_a_bound_script_only_as_tcl_reads_it() {
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix %s\n\
+                          ::T::mkdialect ::T::D\n";
+        for (word, reaches_factory) in [
+            ("\"set x 1;set y 2\"", true),
+            ("{set x [set y 1]}", true),
+            ("\"set x 1\\;error\\ stop\"", false),
+            ("{set x [error stop]}", false),
+        ] {
+            let source =
+                COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", word));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{word}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(
