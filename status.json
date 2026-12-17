@@ -1838,8 +1838,8 @@
     "note": "2026-12-12 on rust cdf9d6e100: An unseen-call marker follows each imported test. Removing the first test restores W210. Fix alongside the shared body projection so resolving a head preserves both real reads and setup bindings. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2914": {
-    "status": "PR open",
-    "note": "Chunk 01 fix on `claude/2.2.8-01-2914`: a binding transition's own head is judged as `resolve_head` judges it, so module-wide opacity from a package load or glob import no longer makes `proc` an unknown definer. The regression fails first and passes with the fix. The fresh `405a6ac7` replay agrees on 45/45 CLI and settled LSP rows, with W210 at the `$absent` read in all eight positive fixtures, and all 9 fixtures error natively on the 5 pins. Gates and 18,568 tests pass. [PR #3088](https://github.com/bitwisecook/tcl-lsp/pull/3088) [Evidence](notes/2914/README.md)",
+    "status": "merged, replay pending",
+    "note": "Chunk 01 fix on `claude/2.2.8-01-2914`: a binding transition's own head is judged as `resolve_head` judges it, so module-wide opacity from a package load or glob import no longer makes `proc` an unknown definer. The regression fails first and passes with the fix. The fresh `405a6ac7` replay agrees on 45/45 CLI and settled LSP rows, with W210 at the `$absent` read in all eight positive fixtures, and all 9 fixtures error natively on the 5 pins. Gates and 18,568 tests pass. [PR #3088](https://github.com/bitwisecook/tcl-lsp/pull/3088) [Evidence](notes/2914/README.md) 2026-12-17T11:05Z: #3088 merged at rust ec039233 by the steward (maintainer's instruction); auto-closed and reopened pending chunk 01's clean replay.",
     "owner": "2.2.8 chunk 01"
   },
   "2915": {

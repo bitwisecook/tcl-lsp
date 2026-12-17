@@ -454,7 +454,7 @@ issue	github_state	state_reason	labels	audit_status
 2911	open		bug	deferred
 2912	open		bug	deferred
 2913	open		bug	deferred
-2914	open		bug	investigating
+2914	open	reopened	bug	merged, replay pending
 2915	open		bug	deferred
 2933	open			partly fixed
 2934	closed	completed		verified complete
