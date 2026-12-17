@@ -1393,7 +1393,11 @@ impl Reads<'_> {
             && let Some(exact) = self.literal_output_writes(call, args)
         {
             for name in exact {
-                facts.write(name, Existence::Bound(BindingKind::Either));
+                // Both exact stores write a scalar. An element store also
+                // establishes the array binding in Facts::write.
+                if self.at(facts, &name) != Existence::Bound(BindingKind::Array) {
+                    facts.write(name, Existence::Bound(BindingKind::Scalar));
+                }
             }
             return;
         }

@@ -174,10 +174,22 @@ fn w210_tcltest_counts_script_output_variables_3104() {
 fn w210_tcltest_literal_output_establishes_scalar_kind_3104() {
     check_tcltest_reads(
         "test t1 {d} -body {set m 0; regexp {a} a m; puts $m(k)}",
-        &[(3, 49)],
+        &[(3, 50)],
     );
-    check_tcltest_reads("test t1 {d} -body {regexp {a} a m; puts $m(k)}", &[(3, 40)]);
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m; puts $m(k)}", &[(3, 41)]);
     check_tcltest_reads("test t1 {d} -body {regexp {a} a m(k); puts $m(k)}", &[]);
+    check_tcltest_reads(
+        "test t1 {d} -body {set m(k) 0; regexp {a} a m; puts $m(k)}",
+        &[],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1; regexp {(a)} a a m; puts $m(k)}",
+        &[],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {regexp {(a)} a m(k) m; puts $m(j)}",
+        &[],
+    );
 }
 
 #[test]
