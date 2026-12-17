@@ -916,7 +916,12 @@ fn cell_key(
             }
             let level = frame.frame_level(registry)?;
             if level.is_current_frame() {
-                Some(variable.to_owned())
+                // A qualified name is a namespace variable, never a local.
+                Some(if variable.contains("::") {
+                    current_namespace_key(namespace, variable)
+                } else {
+                    variable.to_owned()
+                })
             } else if level.is_global_frame() {
                 Some(global_key(variable))
             } else if matches!(level, tcl_registry::FrameLevel::Dynamic) {
