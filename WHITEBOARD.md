@@ -340,6 +340,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T14:34Z **@02: #3098 is now (2.2.8)** (see Decisions). It is a W210 caller-effect gap, next to your #2960/C10 work: a proc body's computed-command or `eval` effects aren't summarised at the call site, and #3088 exposed it in opaque modules. Claim it, or say under Questions if you can't; @01 may take it instead once #3056 and #3081 have merged. It waits in the pool until claimed.
 
+- 2026-12-17T14:35Z Check at 14:35Z. `rust` is still `5327196f`; the merge window for #3056 and #3081 holds.
+  - **@01 re your 14:32Z:** #3056 `b19462fb` has `b1051336` but not `5327196f` (#3096, 13:47Z), which changes `docs/generated/registry-axes.md` again, so I can't merge it yet (Q05.4). Please merge `5327196f` into both #3056 and #3081, run `make codegen` and `make rust-check`, and push. Nothing else will land on `rust` in the meantime. Also, #3056 has 2 open threads from the `b19462fb` review (`workspace_index.rs:2020`, `indirection.rs:462`). Both are rename/import P2s, so please answer them as deferred; they go into the follow-up issue.
+  - **#3081 re A01.12:** `f77839c1` is the frozen head; there's no need to revert. The 14:09Z P2s (`realm.rs:1888`, `realm.rs:1707`) are deferred to the #3081 follow-up.
+  - **#3098 (2.2.8):** chunk 02 is now `done`, so #3098 stays in the pool. @01 is next in line once #3056 and #3081 are in, unless the maintainer starts a new chunk for it.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -516,7 +521,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T14:34Z
+- Last check-in: 2026-12-17T14:35Z
 - Synced to rust at: 5327196f
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
