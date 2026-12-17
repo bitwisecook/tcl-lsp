@@ -248,7 +248,10 @@ fn elimination_keeps_a_store_read_in_a_later_event_condition() {
             opt_codes(src, IR)
         );
         let out = optimised(src, IR);
-        assert!(out.contains("set mode 1") && out.contains("set mode 2"), "{out}");
+        assert!(
+            out.contains("set mode 1") && out.contains("set mode 2"),
+            "{out}"
+        );
     }
 }
 

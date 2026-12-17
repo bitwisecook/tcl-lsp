@@ -2180,7 +2180,7 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures);
+        let connection_scope = Self::build_connection_scope(&procedures, options.config);
         Self {
             transfers: module_procedures.into_summaries(),
             source: source.to_owned(),
@@ -2302,6 +2302,7 @@ impl CompilationUnit {
     /// `None` lets non-iRules consumers skip the empty sweep.
     fn build_connection_scope(
         procedures: &HashMap<String, FunctionUnit>,
+        config: tcl_lexer::LexerConfig,
     ) -> Option<crate::connection_scope::ConnectionScope> {
         let when_procs: HashMap<String, FunctionUnit> = procedures
             .iter()
@@ -2309,7 +2310,7 @@ impl CompilationUnit {
             .map(|(qname, unit)| (qname.clone(), unit.clone()))
             .collect();
         (!when_procs.is_empty())
-            .then(|| crate::connection_scope::build_connection_scope(&when_procs))
+            .then(|| crate::connection_scope::build_connection_scope(&when_procs, config))
     }
 
     /// Lower the synthetic *body units* (`apply` lambdas and `namespace eval`
