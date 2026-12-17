@@ -2833,6 +2833,17 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_keeps_the_empty_command_name_in_a_declaration() {
+        let source = "# tcl-lsp: stubs-begin\n\
+                      # tcl-lsp: stub ::n:: {out:var} -frame none\n\
+                      # tcl-lsp: stubs-end\n\
+                      package require tcltest\n\
+                      namespace eval ::n {}\n\
+                      ::tcltest::test declared {} -body {::n:: found; list $found}\n";
+        assert!(!fires(source, D, "W210"));
+    }
+
+    #[test]
     fn tcltest_does_not_project_a_declared_replacement_as_a_builtin() {
         let source = "# tcl-lsp: stubs-begin\n\
                       # tcl-lsp: stub ::tcltest::test {name description option data} -frame none\n\
