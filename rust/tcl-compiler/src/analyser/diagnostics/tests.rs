@@ -17066,6 +17066,7 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
         "foo\nforeach i {1 2} {\n puts $g\n set g $i\n}\n",
         "foo\nif {$argc} {set g 1}\nputs $g\n",
+        "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n source other.tcl\n puts $g\n}\n",
         "proc p {} {\n foo g\n puts $g\n}\n",
     ] {
@@ -17080,7 +17081,6 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo $g\n",
         "proc foo {} {}\nfoo\nputs $g\n",
         "if {$argc} {foo}\nputs $g\n",
-        "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n foo\n puts $g\n}\n",
         "while {1} {\n puts $g\n foo\n if {$g == 1} break\n set g 1\n}\n",
         "foo\nunset -nocomplain g\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",

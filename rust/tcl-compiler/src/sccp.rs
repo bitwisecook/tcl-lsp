@@ -3263,11 +3263,8 @@ fn statement_clobber(
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
-    let mut clobber = Clobber::of_names(crate::dynamic_names::statement_barrier(
-        statement,
-        registry,
-        &cfg.declared_frame_effects,
-        config,
+    let mut clobber = Clobber::of_names(crate::dynamic_names::statement_barrier_in_cfg(
+        statement, cfg, registry, config,
     ));
     if matches!(
         statement,

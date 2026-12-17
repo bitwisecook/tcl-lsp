@@ -195,6 +195,11 @@ pub const GAPS: &[Gap] = &[
     // genuinely opaque: a function pointer, or a reference to a shared
     // registry constant a pack can only name.
     Gap {
+        key: "ordered_caller_scripts",
+        spelling: "",
+        kind: GapKind::Excluded,
+    },
+    Gap {
         key: "frame_effect",
         spelling: "frame_effect -level-word W -layout L",
         kind: GapKind::DraftOpaque,
@@ -2839,6 +2844,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     // Descriptors.
     out.gap();
     definition_body_block(out, ctx, draft);
+    gap_todo(out, ctx, draft, "ordered_caller_scripts");
     manufacturer_rows(out, draft);
     gap_todo(out, ctx, draft, "case_list");
     object_class_block(out, ctx, draft);

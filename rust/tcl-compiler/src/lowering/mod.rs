@@ -3498,6 +3498,25 @@ impl<'r> Lowerer<'r> {
             prepend_n = new_args.len() - args.len();
             role_args = new_args;
         }
+        if self.target == CompileTarget::Analysis
+            && canonical.is_none()
+            && let crate::realm::HeadVerdict::Builtin(target) =
+                self.root_bindings.verdict_at(cmd_name, seg.span.start())
+            && target != cmd_name
+            && self
+                .registry
+                .get(&target)
+                .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+            && !self
+                .cmd_tokens(seg)
+                .word_exprs
+                .iter()
+                .skip(1)
+                .any(crate::ir::WordExpr::may_substitute_command)
+        {
+            role_cmd.clone_from(&target);
+            canonical = Some(target);
+        }
 
         let role_args_ref: Vec<&str> = role_args.iter().map(String::as_str).collect();
         // The document's surface, not the bare catalogue: a `# tcl-lsp: stub`
