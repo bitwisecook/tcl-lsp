@@ -33,3 +33,7 @@ The fresh dedicated `94d92d66b` replay covers eight fixtures across five Tcl pro
 The review fixes cover an alias or rename target recreated and then rebound after a live call ([fixture](repros/rebound-after-call.tcl)), and a rename chain seen from another document. All five pins print `ok u v` for the first. The [absolute-name fixture](repros/absolute-names.tcl) runs clean on 8.6.18, 9.0.5 and 9.1.0. 8.4 and 8.5 stop at the first `oo::class`. [Native results](repros/absolute-and-rebound-native.json)
 
 Seven regressions fail first and pass at `873ab2ff`: four e2e tests in `issue973_command_lifetime`, two compiler W123 tests and one workspace-index test. The `tcl-compiler`, `tcl-lsp-core` and `tcl-lsp-server` e2e suites, `make rust-check` and `make prep-pr` pass on that head.
+
+## Post-merge replay on rust `eb43eccf`
+
+PR #3056 merged as `eb43eccf`. Fresh `tcl` and `tcl-lsp-server` were built from a clean worktree at that commit. The replay ([`eb43eccf-replay.json`](repros/eb43eccf-replay.json)) agrees on 60/60 CLI and settled LSP rows, and all 72 rows, natives included, match the `873ab2ff` receipt with no differences. The issue is closed as completed. Review P2s deferred after the freeze are in #3100, and the unqualified `rename` keying inside `namespace eval` is in #3097. [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7812336509)
