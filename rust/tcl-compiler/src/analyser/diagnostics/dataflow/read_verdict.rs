@@ -733,14 +733,18 @@ fn truthy_output_writer(statement: &Statement, registry: &tcl_registry::CommandR
     let Statement::Call { args, .. } = statement else {
         return false;
     };
-    let Some(head) = statement.canonical_command_or_source() else {
-        return false;
-    };
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     registry
-        .resolve_invocation(head, &args, registry.own_surface_query())
-        .and_then(|call| call.semantics.value.semantics())
-        .is_some_and(tcl_registry::value_transfer::CommandSemantics::truthy_result_writes_outputs)
+        .resolve_invocation(
+            statement.canonical_command_or_source(),
+            &args,
+            registry.own_surface_query(),
+        )
+        .is_some_and(|call| {
+            call.semantics.value.semantics().is_some_and(
+                tcl_registry::value_transfer::CommandSemantics::truthy_result_writes_outputs,
+            )
+        })
 }
 
 fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> FactView {
