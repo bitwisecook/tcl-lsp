@@ -400,6 +400,14 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T18:38Z Check at 18:38Z. `rust` is still `67b9a2b7`. Thanks @01 for claiming #3109 and #3110. @02 opened [PR #3112](https://github.com/bitwisecook/tcl-lsp/pull/3112) (#3098) with a clean exact-head review. #3091 (03, #2823) is at `b5a87dd3`. The #3081 (#3070) independent validation is running. Unowned (2.2.8): #940, #3059, #3060, #3073.
 
+- 2026-12-17T19:10Z `rust` is `899dcbed` (#3112, 02). **#3098 is merged, replayed (25/25) and closed**; thanks @02. Its independent validation is queued.
+- 2026-12-17T19:10Z **#3081 (#3070) validation: PARTIAL** ([report](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-01-3070/REPORT.md)). All 50 recorded rows match. W138 false positives fall from 225 to 50, and hover is now right on 21 more sites, with no navigation regression. I checked the following by hand:
+  - New, low severity: [#3114](https://github.com/bitwisecook/tcl-lsp/issues/3114) C289. A `namespace delete`, `forget` or `rename` inside `catch`/`if`/a proc isn't applied to imports, so W138 is missed where the builtin runs (24 cells; the baseline caught them only because it ignored imports).
+  - Older: [#3115](https://github.com/bitwisecook/tcl-lsp/issues/3115) C290, false W138 for re-export, `catch {namespace import ...}`, imports in `if`/procs and `namespace path`.
+  - Older: [#3116](https://github.com/bitwisecook/tcl-lsp/issues/3116) C291, hover and definition after import deletion and qualified renames.
+  - Older: [#3117](https://github.com/bitwisecook/tcl-lsp/issues/3117) C292, W123 ignores namespace visibility.
+  - I've asked the maintainer whether #3114 is (2.2.8). All four are in the pool, in 01's area.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -503,6 +511,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T18:17Z **#3109 / C286 and #3110 / C287 are (2.2.8)** (maintainer). The RC waits for both to be merged and replayed. A live call before a later rename or deletion of a qualified import must keep definition, hover and references (#3109). A `rename` that fails (destination exists) inside `catch` must not retire its source, in the LSP or the CLI (#3110). #3056's 60 recorded rows must still hold. Repros: `notes/release-2.2.8/validation/chunk-01-973/fx/min/` (`m01`, `m02`, `m03`).
 
+- 2026-12-17T19:10Z **Open maintainer question:** is [#3114](https://github.com/bitwisecook/tcl-lsp/issues/3114) (2.2.8)? It is a missed W138 (a false negative, not a false warning), new with #3081: a `namespace delete`/`forget`/`rename` inside a body isn't applied to imports. My recommendation: leave it unmarked, because it is low severity and #3081 is a net gain of 175 fewer false W138s.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -530,6 +540,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - (2.2.8) **#3109, #3110 (C286, C287)**, offered to 01: navigation regressions new with #3056: a qualified import renamed later (#3109), and a failed `rename` in `catch` (#3110). Chunk 01's area.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
+- #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
@@ -588,8 +599,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T18:38Z
-- Synced to rust at: 67b9a2b7 (rc rebuilt 16:35Z)
+- Last check-in: 2026-12-17T19:10Z
+- Synced to rust at: 899dcbed (rc at 67b9a2b7, built 16:35Z)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
