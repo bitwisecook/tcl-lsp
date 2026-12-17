@@ -2306,6 +2306,7 @@ impl Analyser {
         proc: &ProcDef,
         name_span: tcl_lexer::Span,
     ) {
+        self.note_straight_line_definition(name_span.start());
         if let Some(previous) = self.result.all_procs.insert(qualified.into(), proc.clone()) {
             self.result
                 .superseded_procs
@@ -5688,9 +5689,17 @@ impl Analyser {
         })
     }
 
+    /// Record a declaration at `name_off` as straight-line when it is not
+    /// inside a control-flow body: `if {0} {proc b {} {}}` may never run.
+    fn note_straight_line_definition(&mut self, name_off: u32) {
+        if self.control_flow_body_depth == 0 {
+            self.straight_line_definitions.insert(name_off);
+        }
+    }
+
     /// Whether a load-level `rename OLD NEW` at `offset` certainly fails
     /// because `NEW` already names a command: `OLD` itself, a procedure or
-    /// class declared earlier and still live, or a builtin nothing has
+    /// class declared earlier in straight-line code and still live, or a builtin nothing has
     /// retired. A relative `NEW` is judged only in the global namespace.
     fn rename_destination_exists(
         &mut self,
@@ -5723,6 +5732,7 @@ impl Analyser {
             })
             .is_some_and(|def_off| {
                 declared(def_off)
+                    && self.straight_line_definitions.contains(&def_off)
                     && !self.result.offset_is_inside_any_definition_body(def_off)
                     && self.fact_live_for_call(&absolute, def_off, offset)
             });
@@ -9843,6 +9853,7 @@ impl Analyser {
             .class_body_spans
             .push((qualified.clone(), class.body_span));
         self.record_command_establishment(&qualified, class.name_span.start());
+        self.note_straight_line_definition(class.name_span.start());
         self.result.all_classes.insert(qualified, class.clone());
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -10060,6 +10071,7 @@ impl Analyser {
     ) {
         let simple = class_def.name.clone();
         self.record_command_establishment(&qualified, class_def.name_span.start());
+        self.note_straight_line_definition(class_def.name_span.start());
         self.result.all_classes.insert(qualified, class_def.clone());
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, scope_path) {
             scope.classes.insert(simple, class_def);

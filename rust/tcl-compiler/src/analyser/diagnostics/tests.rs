@@ -17421,3 +17421,11 @@ fn w123_fires_after_a_rename_onto_a_free_name_issue_3110() {
     let src = "proc a {} {return 1}\ncatch {rename a c}\nputs [catch {a}]\n";
     assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
 }
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_name_only_a_branch_declares_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `if {0}` never declares `b`, so the rename
+    // succeeds and `a` is `invalid command name`.
+    let src = "proc a {} {return 1}\nif {0} {proc b {} {return 2}}\nrename a b\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}

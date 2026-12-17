@@ -882,6 +882,10 @@ pub struct Analyser {
     /// Every offset at which an alias, a rename target or a class
     /// established each qualified name, in source order (#973).
     pub(crate) command_establishments: HashMap<String, Vec<u32>>,
+    /// Name offsets of the procedure and class declarations made in a
+    /// straight-line body (`control_flow_body_depth == 0`), which run
+    /// whenever their script does (#3110).
+    pub(crate) straight_line_definitions: HashSet<u32>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1930,6 +1934,7 @@ impl Analyser {
             renamed_commands: HashMap::new(),
             alias_offsets: HashMap::new(),
             command_establishments: HashMap::new(),
+            straight_line_definitions: HashSet::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
