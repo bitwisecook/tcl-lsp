@@ -160,6 +160,489 @@ fn computed_key_updates_observe_stores_and_can_create_arrays() {
     );
 }
 
+/// #2410: a procedure that hands a callee a name the callee writes through
+/// `upvar 1` writes that variable, and a `::` spelling or the caller's own
+/// `upvar #0` alias makes it a global, so the top level keeps `set g 1` and
+/// reads `g` after the call rather than forwarding the stale value.
+#[test]
+fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
+    let bump = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
+    let twice = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n";
+    let programs = [
+        (
+            "set g 1\nproc c {} {bump ::g; return $::g}\nputs [c]\nputs $g\n",
+            "2\n2\n",
+        ),
+        ("set g 1\nproc c {} {bump ::g}\nc\nputs $g\n", "2\n"),
+        (
+            "set g 1\nproc c {} {upvar #0 g x; bump x}\nc\nputs $g\n",
+            "2\n",
+        ),
+        ("set g 1\nproc c {} {twice ::g}\nc\nputs $g\n", "3\n"),
+        (
+            "set g 1\nproc c {} {set r [bump ::g]; return $r}\nc\nputs $g\n",
+            "2\n",
+        ),
+        ("set g 1\nproc c {} {global g; bump g}\nc\nputs $g\n", "2\n"),
+        ("set g 1\nbump ::g\nputs $g\n", "2\n"),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed) in programs {
+            let source = format!("{bump}{twice}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert!(optimised.contains("set g 1"), "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
+/// #2307: a procedure that falls off the end of its body returns its final
+/// command's result, so no store in that command is dead, even in a nested
+/// arm. A store before the final command that nothing reads still goes.
+#[test]
+fn opt_keeps_the_stores_that_make_the_implicit_result() {
+    let programs = [
+        (
+            "proc p {} {\n    set go 0\n    for {} {$go} {} { puts x }\n    incr go\n}\nputs [p]\n",
+            "1\n",
+            Some("incr go"),
+        ),
+        (
+            "proc p {} {set go 0; incr go}\nset c p\nputs [$c]\n",
+            "1\n",
+            Some("incr go"),
+        ),
+        (
+            "proc p {c} {if {$c} {set x 1} else {set x 2}}\nset f p\nputs [$f 1]\nputs [$f 0]\n",
+            "1\n2\n",
+            Some("set x 2"),
+        ),
+        (
+            "proc p {} {set v a; append v b}\nset c p\nputs [$c]\n",
+            "ab\n",
+            // Folding the pair into `set v ab` keeps the result.
+            None,
+        ),
+    ];
+    let control = "proc p {} {set u 1; puts hi; return done}\nputs [p]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed, kept) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {source}"
+            );
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            if let Some(kept) = kept {
+                assert!(optimised.contains(kept), "tclsh{series}:\n{optimised}");
+            }
+        }
+        let optimised = rewrite_behaves_alike(control, series, &tclsh);
+        assert!(
+            !optimised.contains("set u 1"),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
+/// #2263: a nested `[unset x]`, in whatever word it stands, ends the value
+/// `x` held, so `tcl opt` forwards no read past it and decides no `info
+/// exists` from the store before it. tclsh 8.4 to 9.1 print an empty line for
+/// the issue's program and then raise `can't read "x"`, where the rewrite had
+/// printed `1`. An `unset` that a `catch` or a short circuit skips, and the
+/// `array unset` and `dict unset` writes, keep what the original prints.
+#[test]
+fn opt_forwards_no_value_past_a_nested_unset() {
+    let source = "proc p {} {\n    set x 1\n    puts [unset x]\n    puts $x\n}\np\n";
+    let hosts = [
+        (source, "puts $x"),
+        (
+            "proc p {} {set x 1; set r [unset x]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; if {[unset x] eq \"\"} {puts $x}}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; foreach i [unset x] {}; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; set y [expr {[unset x] eq \"\"}]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; puts [unset -nocomplain x]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; switch [unset x] {default {}}; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; puts [string length [unset x]]; puts $x}\np\n",
+            "puts $x",
+        ),
+        (
+            "proc p {} {set x 1; puts [unset x] $x}\np\n",
+            "[unset x] $x",
+        ),
+        ("set x 1\nputs [unset x]\nputs $x\n", "puts $x"),
+        (
+            "proc p {} {puts [unset ::g]}\nset g 1\np\nputs $g\n",
+            "puts $g",
+        ),
+    ];
+    let existence = [
+        "proc p {} {set x 1; puts [unset x]; if {[info exists x]} {puts yes} else {puts no}}\np\n",
+        "proc p {} {set x 1; set r [unset x]; if {[info exists x]} {puts yes} else {puts no}}\np\n",
+    ];
+    let controls = [
+        "proc p {} {set x 1; puts [unset x]; set rc [catch {set x} m]; puts [list $rc $m]}\np\n",
+        "proc p {} {set x 1; puts [catch {error stop; unset x}]; puts $x}\np\n",
+        "proc p {} {set x 1; puts [expr {0 && [unset x]}]; puts $x}\np\n",
+        "proc p {} {set a(k) 1; puts [array unset a]; puts [info exists a(k)]}\np\n",
+        "proc p {} {set d {k 1 j 2}; puts [dict unset d k]; puts $d}\np\n",
+    ];
+    for (program, read) in hosts {
+        let optimised = statements_of(&opt_under(program, "8.6"));
+        assert!(optimised.contains(read), "{program}---\n{optimised}");
+    }
+    for program in existence {
+        let optimised = statements_of(&opt_under(program, "8.6"));
+        assert!(
+            !optimised.contains("puts yes\n"),
+            "{program}---\n{optimised}"
+        );
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, source),
+            Some((false, "\n".to_owned())),
+            "tclsh{series}"
+        );
+        let programs = hosts.iter().map(|(program, _)| *program);
+        for program in programs.chain(existence).chain(controls) {
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+    }
+}
+
+/// `(name, program, prefix run first, printed, store that keeps its place)`;
+/// `None` where the store must still sink.
+const SINK_CASES: [(&str, &str, &str, &str, Option<&str>); 11] = [
+    (
+        "write in the target arm",
+        "set a 1\nswitch -glob -- $argv x { } default {\n    set a 2\n    \
+         if {$a == 1} {puts one} else {puts two}\n}\n",
+        "",
+        "two\n",
+        Some("set a 1\nswitch"),
+    ),
+    (
+        "write in a nested arm",
+        "proc p {c d} {\n    set v2 0\n    if {!$c} {\n        puts a\n    } else {\n        \
+         set v2 2\n        if {$d} {\n            incr v2\n            puts $v2\n        }\n    \
+         }\n}\nforeach c {0 1} {foreach d {0 1} {p $c $d}}\n",
+        "",
+        "a\na\n3\n",
+        Some("set v2 0\n    if {!$c}"),
+    ),
+    (
+        "write in the switch subject",
+        "proc p {} {set x 1; switch -- [incr x] {2 {return \"two $x\"} default \
+         {return other}}}\nputs [p]\n",
+        "",
+        "two 2\n",
+        Some("set x 1; switch"),
+    ),
+    (
+        "write in a glob switch subject at the top level",
+        "set x 1\nswitch -glob -- [incr x] {2 {puts \"two $x\"} default {puts other}}\n",
+        "",
+        "two 2\n",
+        Some("set x 1\nswitch"),
+    ),
+    (
+        "unseen command",
+        "set a 1; if {[gets stdin] eq \"x\"} { } else { foo; puts $a }\n",
+        "proc foo {} {set ::a 2}\n",
+        "2\n",
+        Some("set a 1; if"),
+    ),
+    (
+        "computed command",
+        "set cmd foo; set a 1; if {[gets stdin] eq \"x\"} { } else { $cmd; puts $a }\n",
+        "proc foo {} {set ::a 2}\n",
+        "2\n",
+        Some("set a 1; if"),
+    ),
+    (
+        "exact switch",
+        "set a 1\nswitch -exact -- $argv x {} default {\n    foo\n    puts $a\n}\n",
+        "proc foo {} {set ::a 2}\n",
+        "2\n",
+        Some("set a 1\nswitch"),
+    ),
+    (
+        "upvar callee",
+        "proc change {} {upvar 1 a alias; set alias 2}\nproc run {c} {\n    set a 1\n    \
+         if {$c eq \"x\"} {} else {\n        change\n        puts $a\n    }\n}\nrun [gets stdin]\n",
+        "",
+        "2\n",
+        Some("set a 1\n    if"),
+    ),
+    (
+        "safe if",
+        "set a 1\nif {$argv eq \"x\"} {puts $a} else {\n    set sibling 2\n    puts $sibling\n}\n",
+        "set argv x\n",
+        "1\n",
+        None,
+    ),
+    (
+        "safe glob switch",
+        "set a 1\nswitch -glob -- $argv x {puts $a} default {puts no}\n",
+        "set argv x\n",
+        "1\n",
+        None,
+    ),
+    (
+        "safe nested arm",
+        "proc p {c d} {\n    set v 0\n    if {$c} {\n        if {$d} {puts $v}\n    }\n}\n\
+         p 1 1\n",
+        "",
+        "0\n",
+        None,
+    ),
+];
+
+/// #2327: O125 never moves a store past a write of its variable — a write in
+/// the target arm before the read, in a nested arm, in the `switch` subject,
+/// or by code the module cannot see — so that store keeps its place, and
+/// still sinks a store whose only reader is one arm.
+#[test]
+fn sinking_never_moves_a_store_past_a_write() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, prefix, expected, kept) in SINK_CASES {
+            let rewritten = opt_under(source, series);
+            let expected = Some((true, expected.to_owned()));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{prefix}{source}")),
+                expected,
+                "tclsh{series} {name}: original"
+            );
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{prefix}{}", statements_of(&rewritten))),
+                expected,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+            match kept {
+                Some(store) => assert!(
+                    statements_of(&rewritten).contains(store),
+                    "tclsh{series} {name}:\n{rewritten}"
+                ),
+                None => assert!(
+                    rewritten.contains("# O125"),
+                    "tclsh{series} {name}:\n{rewritten}"
+                ),
+            }
+        }
+    }
+}
+
+/// `(name, first release, statements run before the arm's read of x, sinks)`.
+const NESTED_WRITE_CASES: [(&str, &str, &str, bool); 15] = [
+    (
+        "while body",
+        "8.4",
+        "set i 0; while {$i<1} {incr i; set x 99}",
+        false,
+    ),
+    (
+        "while condition",
+        "8.4",
+        "set i 0; while {[incr x] < 5} {incr i}",
+        false,
+    ),
+    ("foreach body", "8.4", "foreach v {a b} {set x $v}", false),
+    ("catch body", "8.4", "catch {set x 77}", false),
+    (
+        "catch body after error",
+        "8.4",
+        "catch {set x 5; error boom} m",
+        false,
+    ),
+    ("catch result variable", "8.4", "catch {list 6} x", false),
+    (
+        "bare expr substitution",
+        "8.4",
+        "expr {[incr x] > 0}",
+        false,
+    ),
+    (
+        "inner switch arm",
+        "8.4",
+        "switch -- $c {1 {set x 11} default {}}",
+        false,
+    ),
+    (
+        "inner regexp switch arm",
+        "8.4",
+        "switch -regexp -- $c {^1 {set x 22} default {}}",
+        false,
+    ),
+    ("try body", "8.6", "try {set x 31} finally {}", false),
+    (
+        "try handler",
+        "8.6",
+        "try {error boom} on error {} {set x 32}",
+        false,
+    ),
+    ("try finally", "8.6", "try {} finally {set x 33}", false),
+    (
+        "loop writing another variable",
+        "8.4",
+        "set i 0; while {$i < 2} {incr i}",
+        true,
+    ),
+    (
+        "catch writing another variable",
+        "8.4",
+        "catch {set z 1}",
+        true,
+    ),
+    (
+        "switch writing another variable",
+        "8.4",
+        "switch -- $c {1 {set z 2} default {}}",
+        true,
+    ),
+];
+
+/// #2327: O125 does not move a store past a write of its variable nested in
+/// an earlier statement of the target arm: a loop body or condition, a
+/// `catch` or `try` script, a bare `expr` substitution or an inner `switch`
+/// arm. tclsh 8.4 to 9.1 print the nested write's value, where the sunk store
+/// replaced it. A nested write of another variable still lets it sink.
+#[test]
+fn sinking_never_moves_a_store_past_a_nested_write() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, first, writes, sinks) in NESTED_WRITE_CASES {
+            if series < first {
+                continue;
+            }
+            let source = format!(
+                "proc p {{c}} {{set x [expr {{$c*2}}]; if {{$c}} {{{writes}; puts \"x=$x\"}} \
+                 else {{puts none}}}}\np 0\np 1\n"
+            );
+            let rewritten = opt_under(&source, series);
+            let original = run_tclsh(&tclsh, &source);
+            assert!(original.is_some(), "tclsh{series} {name}");
+            assert_eq!(
+                run_tclsh(&tclsh, &statements_of(&rewritten)),
+                original,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+            assert_eq!(
+                rewritten.contains("# O125"),
+                sinks,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+        }
+    }
+}
+
+/// #2952: a read-modify-write whose variable or array name is computed reads
+/// whatever cell the name selects, so every earlier store stays. A computed
+/// whole-value write reads nothing, and an unused store before it still goes.
+#[test]
+fn computed_name_read_modify_write_keeps_earlier_stores() {
+    let programs = [
+        (
+            "8.4",
+            "proc p {n} { set a(x) 1; puts [incr $n] }\np a(x)\n",
+            "2\n",
+            Some("set a(x) 1"),
+        ),
+        (
+            "8.4",
+            "proc p {k} { set a(x) 1; set name a; puts [incr ${name}($k)] }\np x\n",
+            "2\n",
+            Some("set a(x) 1"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v 1; incr $n; puts done }\np v\n",
+            "done\n",
+            Some("set v 1"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v a; puts [lappend $n b] }\np v\n",
+            "a b\n",
+            Some("set v a"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set v a; puts [append $n b] }\np v\n",
+            "ab\n",
+            Some("set v a"),
+        ),
+        (
+            "8.5",
+            "proc p {n} { set d {k 1}; puts [dict incr $n k] }\np d\n",
+            "k 2\n",
+            Some("set d {k 1}"),
+        ),
+        (
+            "8.5",
+            "proc p {n} { set d {k 1}; puts [dict set $n j 2] }\np d\n",
+            "k 1 j 2\n",
+            Some("set d {k 1}"),
+        ),
+        (
+            "8.4",
+            "proc p {n} { set u 1; set $n 2; puts done }\np v\n",
+            "done\n",
+            None,
+        ),
+    ];
+    for (first, source, printed, kept) in programs {
+        for (series, tclsh) in tclshs_from(first) {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "tclsh{series}: {source}\n{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                printed.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            match kept {
+                Some(store) => assert!(optimised.contains(store), "{series}:\n{optimised}"),
+                None => assert!(!optimised.contains("set u 1"), "{series}:\n{optimised}"),
+            }
+
+            let warnings = diagnostics_at(source, &format!("tcl{series}"), &[]);
+            assert_eq!(
+                warnings.iter().any(|(_, _, code)| code == "W211"),
+                kept.is_none(),
+                "{series}: {source}\n{warnings:?}",
+            );
+        }
+    }
+}
+
 /// #2214: a `::`-qualified global a nested `incr` writes is a
 /// global write in its procedure's summary, so `set hits 0` and `puts
 /// $hits` around `bump`'s `[incr ::hits]` are both kept — the program

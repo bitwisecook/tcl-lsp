@@ -230,7 +230,12 @@ fn consider_sink_at(
     ) {
         return;
     }
-    let targets = decision_sink_targets(decision, &var, braced_var);
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
+    let Some(targets) = decision_sink_targets(decision, &var, braced_var, registry) else {
+        return;
+    };
     // A `Barrier` / `UpFrame` answers "uses every variable", which is the
     // right *blocking* answer for the later-use scan above but must never
     // *enable* a sink: a branch whose first "use" is such a statement has no
@@ -325,17 +330,19 @@ fn emit_sink(
 /// Collect the sink-target anchor statements for `decision`: for each
 /// branch body that uses `var`, the deepest first-using statement (a
 /// single-use branch whose lone consumer is itself a decision descends
-/// further).
+/// further). `None` when a body writes `var` before its first use: anchoring
+/// there would move the store past that write.
 fn decision_sink_targets<'a>(
     decision: &'a Statement,
     var: &str,
     braced_var: tcl_dialect::BracedVarStyle,
-) -> Vec<&'a Statement> {
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<Vec<&'a Statement>> {
     let mut targets = Vec::new();
     for body in decision_branch_bodies(decision) {
-        targets.extend(find_deepest_targets(body, var, 0, braced_var));
+        targets.extend(find_deepest_targets(body, var, 0, braced_var, registry)?);
     }
-    targets
+    Some(targets)
 }
 
 /// The branch bodies of a decision statement (if clauses + else; switch
@@ -371,10 +378,13 @@ fn decision_branch_bodies(decision: &Statement) -> Vec<&Script> {
 }
 
 /// Deepest sink targets within a single body. When exactly one statement
-/// uses `var` (and no earlier statement redefines it), and that statement
-/// is itself a decision the var's condition does not read, descend into
-/// its branches; otherwise anchor at the first using statement of this
-/// body.
+/// uses `var`, and that statement is itself a decision the var's condition
+/// does not read, descend into its branches; otherwise anchor at the first
+/// using statement of this body. `None` when a statement before that first
+/// use may write `var`, at any depth ([`statement_may_write_var`]):
+/// `set a 2; puts $a` reads the later store, and so does
+/// `catch {set a 2}; puts $a`, so a sunk store placed at the read would
+/// replace it.
 ///
 /// `depth` is this recursion's own nesting level — independent of
 /// `walk_script`'s (a decision `walk_script` reached within its cap can
@@ -387,7 +397,8 @@ fn find_deepest_targets<'a>(
     var: &str,
     depth: u32,
     braced_var: tcl_dialect::BracedVarStyle,
-) -> Vec<&'a Statement> {
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<Vec<&'a Statement>> {
     let using: Vec<usize> = body
         .statements
         .iter()
@@ -396,51 +407,109 @@ fn find_deepest_targets<'a>(
         .map(|(i, _)| i)
         .collect();
     let Some(&first) = using.first() else {
-        return Vec::new();
+        return Some(Vec::new());
     };
-    if using.len() == 1 && !super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        let no_prior_redefine = !body.statements[..first]
-            .iter()
-            .any(|s| statement_defines_var(s, var));
-        if no_prior_redefine && is_decision(&body.statements[first]) {
-            let deeper = try_deeper_sink(&body.statements[first], var, depth + 1, braced_var);
-            if !deeper.is_empty() {
-                return deeper;
-            }
-        }
+    if body.statements[..first]
+        .iter()
+        .any(|s| statement_may_write_var(s, var, depth, registry))
+    {
+        return None;
     }
-    vec![&body.statements[first]]
+    if using.len() == 1
+        && !super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
+        && is_decision(&body.statements[first])
+        && let Some(deeper) = try_deeper_sink(
+            &body.statements[first],
+            var,
+            depth + 1,
+            braced_var,
+            registry,
+        )
+        && !deeper.is_empty()
+    {
+        return Some(deeper);
+    }
+    Some(vec![&body.statements[first]])
 }
 
 /// Descend into a decision's branches for a deeper sink — but only when
 /// the var's value is not read by any condition (which would make sinking
-/// past it unsound).
+/// past it unsound). `None` when a branch writes the var before reading it;
+/// the caller then anchors at the decision itself.
 fn try_deeper_sink<'a>(
     stmt: &'a Statement,
     var: &str,
     depth: u32,
     braced_var: tcl_dialect::BracedVarStyle,
-) -> Vec<&'a Statement> {
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<Vec<&'a Statement>> {
     if decision_condition_uses_var(stmt, var, braced_var) {
-        return Vec::new();
+        return Some(Vec::new());
     }
     let mut targets = Vec::new();
     for body in decision_branch_bodies(stmt) {
-        targets.extend(find_deepest_targets(body, var, depth, braced_var));
+        targets.extend(find_deepest_targets(
+            body, var, depth, braced_var, registry,
+        )?);
     }
-    targets
+    Some(targets)
 }
 
-/// Whether `stmt` writes `var` (an assignment to it, or a call whose
-/// `defs` include it).
-fn statement_defines_var(stmt: &Statement, var: &str) -> bool {
-    match stmt {
-        Statement::AssignConst { name, .. }
-        | Statement::AssignValue { name, .. }
-        | Statement::AssignExpr { name, .. } => name == var,
-        Statement::Call { defs, .. } => defs.iter().any(|d| d == var),
-        _ => false,
+/// Whether running `stmt` may write `var` (#2327): at its own level, through
+/// a `catch` or `try` result variable, in a command substitution it evaluates
+/// (a loop condition's `[incr x]`, a bare `expr {[incr x]}`), or anywhere in
+/// a nested body. A write to an element of `var`, an unnameable write, a
+/// barrier and a walk past the depth cap all answer `true`.
+fn statement_may_write_var(
+    stmt: &Statement,
+    var: &str,
+    depth: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
     }
+    let base = array_base(var);
+    let names = |name: &str| array_base(name) == base;
+    let own = match stmt {
+        Statement::Barrier { .. } | Statement::UpFrame { .. } => return true,
+        Statement::Catch {
+            result_var,
+            options_var,
+            ..
+        } => [result_var, options_var]
+            .into_iter()
+            .flatten()
+            .any(|n| names(n)),
+        Statement::Try { handlers, .. } => handlers
+            .iter()
+            .flat_map(|h| [&h.var_name, &h.options_var])
+            .flatten()
+            .any(|n| names(n)),
+        _ => false,
+    };
+    if own || stmt_defined_vars(stmt).into_iter().any(names) {
+        return true;
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    if embedded.opaque || writes.opaque || writes.names.iter().any(|n| names(n)) {
+        return true;
+    }
+    crate::ir_helpers::nested_bodies(stmt)
+        .into_iter()
+        .any(|body| {
+            body.statements
+                .iter()
+                .any(|s| statement_may_write_var(s, var, depth + 1, registry))
+        })
+}
+
+/// The array a variable name selects an element of, or the name itself, by
+/// the shared resolved-name rule ([`crate::naming::split_element_ref`]).
+fn array_base(name: &str) -> &str {
+    crate::naming::split_element_ref(name).map_or(name, |(array, _)| array)
 }
 
 /// The variables a single statement writes at its own level (not recursing
@@ -643,7 +712,8 @@ fn is_decision(stmt: &Statement) -> bool {
     matches!(stmt, Statement::If { .. } | Statement::Switch { .. })
 }
 
-/// Whether a `[…]` in the decision's condition reads or writes `var`.
+/// Whether a `[…]` in the decision's conditions, or its `switch` subject or
+/// patterns, reads or writes `var`.
 ///
 /// [`decision_condition_uses_var`] scans the expression for a `$var`
 /// reference, which a command substitution never shows: `if {[incr n]}`
@@ -667,35 +737,30 @@ fn decision_condition_substitution_touches_var(
         // in the bare `run_pass` test path.
         return false;
     };
-    let Statement::If { clauses, .. } = stmt else {
+    if !is_decision(stmt) {
         return false;
-    };
-    clauses.iter().any(|clause| {
-        let embedded =
-            crate::ir_helpers::expression_command_substitutions(&clause.condition, registry, None);
-        let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            embedded.all_commands(),
-            registry,
-        );
-        // A `VarRead`-role word reads its target without writing it at all
-        // (`[info exists x]`, `[array size a]`), so it never appears among the
-        // write effects. Sinking past it moves the store after the read:
-        // `proc p {} {set x 1; if {[info exists x]} {puts $x}}` prints `1` on
-        // tclsh 9.0.4, and the sunk form printed nothing, since the guard then
-        // tests a variable the sunk store has not created yet.
-        let reads = crate::ir_helpers::variable_read_effects_from_commands(
-            embedded.all_commands(),
-            registry,
-        );
-        // An unnameable read (`[info exists $p]`) may be of *this* variable,
-        // which is enough to block a sink — unlike the condition's effect
-        // summary, where the opaque flag would have claimed a write.
-        writes.opaque
-            || reads.opaque
-            || writes.names.iter().any(|name| name == var)
-            || writes.read_names.iter().any(|name| name == var)
-            || reads.names.iter().any(|name| name == var)
-    })
+    }
+    // The `if` conditions, or the `switch` subject and unbraced patterns:
+    // `switch -- [incr x] {2 {puts $x}}` writes `x` before any arm runs.
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    // A `VarRead`-role word reads its target without writing it at all
+    // (`[info exists x]`, `[array size a]`), so it never appears among the
+    // write effects. Sinking past it moves the store after the read:
+    // `proc p {} {set x 1; if {[info exists x]} {puts $x}}` prints `1` on
+    // tclsh 9.0.4, and the sunk form printed nothing, since the guard then
+    // tests a variable the sunk store has not created yet.
+    let reads =
+        crate::ir_helpers::variable_read_effects_from_commands(embedded.all_commands(), registry);
+    // An unnameable read (`[info exists $p]`) may be of *this* variable,
+    // which is enough to block a sink — unlike the condition's effect
+    // summary, where the opaque flag would have claimed a write.
+    writes.opaque
+        || reads.opaque
+        || writes.names.iter().any(|name| name == var)
+        || writes.read_names.iter().any(|name| name == var)
+        || reads.names.iter().any(|name| name == var)
 }
 
 /// Return `true` when the decision's *condition* (or switch

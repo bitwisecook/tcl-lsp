@@ -817,6 +817,7 @@ fn interp_eval_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         .join(" ");
     let evaluation = vm.script_evaluation(scripts);
     if p.is_empty() {
+        vm.reset_idle_descendant_cancellations();
         return match vm.eval_source_as(&script, evaluation) {
             Ok(c) => c,
             Err(e) => err(e.message),
@@ -826,6 +827,24 @@ fn interp_eval_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Ok(id) => vm.eval_in_interp(id, &script, evaluation),
         Err(c) => c,
     }
+}
+
+fn interp_cancel_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+    let words: Vec<_> = rest.iter().map(Value::to_str).collect();
+    let (unwind, args) =
+        match tcl_cmd_core::interp::cancel_arguments(&words, |word| word.as_bytes()) {
+            Ok(parsed) => parsed,
+            Err(error) => return completion_from_cmd_error(error),
+        };
+    let path = args.first().map_or("", AsRef::as_ref);
+    let id = match vm.resolve_interp_path(path) {
+        Ok(id) => id,
+        Err(completion) => return completion,
+    };
+    let message = args
+        .get(1)
+        .map_or_else(Vec::new, |word| word.as_bytes().to_vec());
+    vm.cancel_interpreter(id, unwind, message)
 }
 
 /// `interp delete ?path ...?` — destroy each named interpreter.
@@ -868,16 +887,9 @@ fn interp_bgerror_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         [path] | [path, _] => (path.to_str(), &rest[1..]),
         _ => return err("wrong # args: should be \"interp bgerror path ?cmdPrefix?\""),
     };
-    if path.is_empty() {
-        ok(vm.bgerror_apply(bargs))
-    } else {
-        match vm.resolve_interp_path(&path) {
-            Ok(id) => {
-                let bargs = bargs.to_vec();
-                ok(vm.in_interp(id, |vm| vm.bgerror_apply(&bargs)))
-            }
-            Err(c) => c,
-        }
+    match vm.resolve_interp_path(&path) {
+        Ok(id) => vm.in_interp(id, |target| target.bgerror_apply(bargs)),
+        Err(c) => c,
     }
 }
 
@@ -1041,7 +1053,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `ambiguous option ""`.
 ///
 /// Like the WASM runtime, the table names only the subcommands
-/// this engine dispatches: `aliases`, `cancel`, and `target` need
+/// this engine dispatches: `aliases` and `target` need
 /// infrastructure the VM has none of, so they are dropped rather than left
 /// advertised-but-undispatchable. `slaves` is 8.x's deprecated spelling of
 /// `children`: it still resolves at 9.0 (as it does in C, whose `options[]`
@@ -1055,6 +1067,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 pub(crate) const INTERP_OPTIONS: &[&str] = &[
     "alias",
     "bgerror",
+    "cancel",
     "children",
     "create",
     "debug",
@@ -1125,6 +1138,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(m) => return err(m),
     };
     match sub {
+        "cancel" => interp_cancel_cmd(vm, rest),
         "create" => interp_create_cmd(vm, rest),
         // interp alias srcPath srcCmd targetPath targetCmd ?arg ...?
         "alias" => match rest {
@@ -2231,11 +2245,8 @@ fn cmd_continue(_vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // A compiled `catch` whose script is not a literal evaluates it as a
     // word inside its catch range (C's `INST_EVAL_STK`).
-    let evaluates_word = vm
-        .pending
-        .release_compiled
-        .take()
-        .is_some_and(|compiled| compiled.script_word.is_some());
+    let compiled = vm.pending.release_compiled.take();
+    let evaluates_word = compiled.is_some_and(|compiled| compiled.script_word.is_some());
     let arity = tcl_registry::default_registry()
         .get("catch")
         .map_or(tcl_registry::Arity::new(1, 3), |spec| {
@@ -2269,6 +2280,7 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
                 fatal_tail: prepared.fatal_tail,
+                compiled: compiled.is_some(),
                 evaluates_word,
             });
             ok(Value::empty())
@@ -2418,7 +2430,8 @@ impl Vm {
         if let Some((einfo, ecode)) = &error_meta {
             self.publish_error(einfo, ecode);
         }
-        ok(Value::int(comp.code.as_int()))
+        self.poll_cancellation()
+            .unwrap_or_else(|| ok(Value::int(comp.code.as_int())))
     }
 
     /// The error `catch` raises when it cannot store into its result or

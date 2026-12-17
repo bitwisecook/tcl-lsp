@@ -23,6 +23,7 @@
 //! `array unset a` (no pattern) that iterates and unsets elements would leave
 //! an empty array instead of removing the whole array.
 
+use tcl_cmd_core::array::search;
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 use tcl_runtime_api::completion_options::{
     self as shared_options, ControlOptionPolicy, OptionValue,
@@ -43,19 +44,36 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("::tcl::array::size", |vm, a| array_op(vm, "size", a));
     vm.register("::tcl::array::unset", |vm, a| array_op(vm, "unset", a));
     vm.register("::tcl::array::for", |vm, a| array_op(vm, "for", a));
+    vm.register("::tcl::array::anymore", |vm, a| array_op(vm, "anymore", a));
+    vm.register("::tcl::array::donesearch", |vm, a| {
+        array_op(vm, "donesearch", a)
+    });
+    vm.register("::tcl::array::nextelement", |vm, a| {
+        array_op(vm, "nextelement", a)
+    });
+    vm.register("::tcl::array::startsearch", |vm, a| {
+        array_op(vm, "startsearch", a)
+    });
+    vm.register("::tcl::array::statistics", |vm, a| {
+        array_op(vm, "statistics", a)
+    });
 }
 
 /// `array`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
-/// C's table also carries `anymore`, `donesearch`, `nextelement`,
-/// `startsearch`, `statistics`, and (9.0) `default`; like the rest of this
-/// engine's ensembles it names only what it dispatches, so an advertised name
-/// always works.
-///
-/// tclsh 9.0.4, for contrast:
-///   array x a -> unknown or ambiguous subcommand "x": must be anymore,
-///                default, donesearch, exists, for, get, names, nextelement,
-///                set, size, startsearch, statistics, or unset
-const ARRAY_SUBS: &[&str] = &["exists", "for", "get", "names", "set", "size", "unset"];
+const ARRAY_SUBS: &[&str] = &[
+    "anymore",
+    "donesearch",
+    "exists",
+    "for",
+    "get",
+    "names",
+    "nextelement",
+    "set",
+    "size",
+    "startsearch",
+    "statistics",
+    "unset",
+];
 
 /// `array option arrayName ?arg ...?` — dispatch to the subcommand handler.
 fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -85,6 +103,9 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .into_owned(),
         );
     };
+    if rest.is_empty() && search::legacy_trace_before_arity(subs[index], vm.runtime_version()) {
+        return err("wrong # args: should be \"array option arrayName ?arg ...?\"");
+    }
     array_op(vm, subs[index], rest)
 }
 
@@ -93,7 +114,11 @@ fn array_op(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
     // including the compiler-lowered `::tcl::array::*` commands above. Derive
     // the target from the dialect-selected registry member: it is the unique
     // VarRead/VarWrite argument, not a second command-name/index table.
-    let trace_target = array_trace_target(vm, sub, rest);
+    let trace_target = if search::legacy_trace_before_arity(sub, vm.runtime_version()) {
+        rest.first().map(|name| name.to_str().to_string())
+    } else {
+        array_trace_target(vm, sub, rest)
+    };
     if sub == "for" {
         return array_for(vm, rest, trace_target.as_deref());
     }
@@ -111,6 +136,9 @@ fn array_op_after_trace(
     rest: &[Value],
     target: Option<&ArrayTarget>,
 ) -> Completion<Value> {
+    if let Some(result) = search::dispatch(vm, sub, rest, target, vm.runtime_version()) {
+        return result.map_or_else(|error| vm.cmd_error(error), ok);
+    }
     // The read-side + `unset` live in the shared core.
     if let Some(result) = tcl_cmd_core::array::dispatch_at(vm, sub, rest, target) {
         return match result {
