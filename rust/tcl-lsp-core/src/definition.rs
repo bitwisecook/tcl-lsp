@@ -523,7 +523,26 @@ fn indirect_definition_target(
     cursor_off: u32,
     word: &str,
 ) -> Option<tcl_lexer::Span> {
-    let hop = command_indirection(analysis, word, cursor_off)?;
+    let key = tcl_syntax::naming::normalise_qualified_name(word);
+    if analysis
+        .rename_offsets
+        .get(&key)
+        .is_some_and(|&at| rename_destination_replaced(analysis, &key, at, cursor_off))
+    {
+        return None;
+    }
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        cursor_off,
+        &analysis.namespace_overrides,
+    );
+    if held_ahead_of(analysis, &namespace, word, &key, cursor_off) {
+        return None;
+    }
+    let Some(hop) = command_indirection(analysis, word, cursor_off) else {
+        return renamed_procedure_at(analysis, source, &namespace, word, cursor_off, ctx)
+            .map(|(_, proc_def)| proc_def.name_span);
+    };
     let registry = crate::registry_for_dialect(&analysis.dialect);
     if let Some(proc_def) = resolve_called_proc(
         analysis,
@@ -1886,6 +1905,148 @@ fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: 
         .into_iter()
         .chain(analysis.alias_offsets.get(&key))
         .any(|&at| indirection::in_effect(analysis, at, cursor_off))
+}
+
+/// The procedure a call of `word` in `namespace` runs through an in-effect
+/// `rename`, with the name it runs under. After `rename ::n::format
+/// ::n::fmt2`, a `fmt2` in `n` runs the `::n::format` declaration as
+/// `::n::fmt2`. The renamed command is looked up as Tcl does: the first
+/// candidate that holds a command, a procedure or a live import, decides.
+pub(crate) fn renamed_procedure_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+    ctx: CallResolution<'_>,
+) -> Option<(String, &'a tcl_compiler::analyser::ProcDef)> {
+    let (name, hop) = namespaced_rename_hop(analysis, namespace, word, call_off)?;
+    let registry = crate::registry_for_dialect(&analysis.dialect);
+    let proc_def = resolve_called_proc(
+        analysis,
+        source,
+        "::",
+        &hop.target,
+        call_off,
+        ctx.with_registry(registry),
+    )?;
+    let captured = analysis
+        .proc_def_in_effect_at(&proc_def.qualified_name, hop.resolve_at)
+        .unwrap_or(proc_def);
+    Some((name, captured))
+}
+
+/// The rename destination `word` names from `namespace` at `call_off`, and
+/// the chain it starts.
+fn namespaced_rename_hop(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+) -> Option<(String, indirection::Indirection)> {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    for candidate in tcl_syntax::naming::command_resolution_candidates(namespace, path, word) {
+        let key = tcl_syntax::naming::normalise_qualified_name(&candidate);
+        if let Some(&at) = analysis.rename_offsets.get(&key)
+            && indirection::in_effect(analysis, at, call_off)
+        {
+            if rename_destination_replaced(analysis, &key, at, call_off) {
+                return None;
+            }
+            return command_indirection(analysis, &key, call_off).map(|hop| (key, hop));
+        }
+        if holds_command(analysis, &key, call_off) {
+            return None;
+        }
+    }
+    None
+}
+
+/// Whether `key` holds a live import, or a procedure, class or fresh
+/// interpreter's command that no rename or deletion has emptied, at
+/// `call_off`, so a lookup that reaches it stops there: `abs` in a namespace
+/// whose path is `::tcl::mathfunc` runs the math function, not a global
+/// rename destination
+/// `::abs`.
+fn holds_command(analysis: &AnalysisResult, key: &str, call_off: u32) -> bool {
+    let declared = analysis
+        .proc_declarations(key)
+        .map(|p| p.name_span.start())
+        .chain(analysis.all_classes.get(key).map(|c| c.name_span.start()))
+        .any(|at| indirection::in_effect(analysis, at, call_off))
+        || crate::registry_for_dialect(&analysis.dialect).declares_command_at(key);
+    (declared
+        && !matches!(
+            slot_retirement_at(analysis, key, call_off),
+            SlotRetirement::Emptied
+        ))
+        || imported_command_at(analysis, key, call_off).is_some()
+}
+
+/// Whether a candidate Tcl tries before `key` when `word` is called from
+/// `namespace` holds a command, so the call never reaches `key`: in `n`,
+/// an imported `::n::moved` runs ahead of a global rename destination
+/// `::moved`.
+fn held_ahead_of(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    word: &str,
+    key: &str,
+    call_off: u32,
+) -> bool {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .into_iter()
+        .map(|candidate| tcl_syntax::naming::normalise_qualified_name(&candidate))
+        .take_while(|candidate| candidate != key)
+        .any(|candidate| holds_command(analysis, &candidate, call_off))
+}
+
+/// Whether a load-level deletion, procedure declaration or forced import of
+/// `key` after the rename onto it at `at` is in effect at `call_off`: the
+/// rename no longer decides what the name runs.
+fn rename_destination_replaced(
+    analysis: &AnalysisResult,
+    key: &str,
+    at: u32,
+    call_off: u32,
+) -> bool {
+    analysis
+        .destroyed_commands
+        .get(key)
+        .copied()
+        .into_iter()
+        .chain(
+            analysis
+                .proc_declarations(key)
+                .map(|proc_def| proc_def.name_span.start()),
+        )
+        .any(|later| later > at && indirection::in_effect(analysis, later, call_off))
+        || forced_import_after(analysis, key, at, call_off)
+}
+
+/// Whether a `namespace import -force` that ran after the rename onto `key` at
+/// `at` still holds `key` at `call_off` ([`ImportQuery::ForcedShadow`]): the
+/// forced import deleted the renamed command and installed its own.
+fn forced_import_after(analysis: &AnalysisResult, key: &str, at: u32, call_off: u32) -> bool {
+    let Some((ns, tail)) = key.rsplit_once("::") else {
+        return false;
+    };
+    let ns = if ns.is_empty() { "::" } else { ns };
+    let ctx = CallResolution::document_only();
+    slot_events(analysis, ctx, ns, tail, ImportQuery::ForcedShadow)
+        .iter()
+        .any(|ev| {
+            matches!(*ev, SlotEvent::Import { at: imported, .. }
+                if imported > at && indirection::in_effect(analysis, imported, call_off))
+        })
+        && live_import_at(analysis, ctx, ns, tail, call_off, ImportQuery::ForcedShadow).is_some()
 }
 
 /// What a `namespace import` makes of a qualified command name at a call.
