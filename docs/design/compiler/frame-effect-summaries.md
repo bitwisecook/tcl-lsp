@@ -25,6 +25,13 @@ a `try` handler's. The same summary reads a lambda an `after` callback applies
 (`own_frame_global_writes`), whose body runs in a frame of its own as a
 procedure's does.
 
+A call also writes a caller variable that the callee's `upvar 1` link names
+(`bump ::g` when `bump` does `upvar 1 $name v; incr v`, or `bump x` after
+`upvar #0 g x`). The callee's composed `UpvarInfo::caller_side_effects` name
+that variable, so `GlobalWriteInfo` is computed a second time once the upvar
+summaries exist (`CallerLinks`, #2410). A computed name argument stays with
+the dynamic-name barrier.
+
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):
 

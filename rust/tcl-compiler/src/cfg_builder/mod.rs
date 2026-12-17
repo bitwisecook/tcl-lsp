@@ -3650,6 +3650,7 @@ pub(crate) fn prepare_cfg_context_bundle(
         module,
         registry,
         &command_bindings,
+        None,
         |name, procedure, substitutions| {
             let info = collect_procedure_upvars(
                 procedure,
@@ -3678,6 +3679,24 @@ pub(crate) fn prepare_cfg_context_bundle(
             proc_params.insert(key, proc.params.clone());
         }
     }
+    // A call that hands a callee a name it writes through `upvar 1` writes
+    // that caller variable, which the caller's own `global`, `upvar #0` or a
+    // `::` spelling may make a global one (#2410). The callee summaries the
+    // first walk composed are what name those writes.
+    let global_write_procs = if upvar_procs.is_empty() {
+        global_write_procs
+    } else {
+        global_write_info::detect_global_write_procs_observing_bodies(
+            module,
+            registry,
+            &command_bindings,
+            Some(global_write_info::CallerLinks {
+                upvar_procs: &upvar_procs,
+                proc_params: &proc_params,
+            }),
+            |_, _, _| {},
+        )
+    };
     PreparedCfgContext {
         context: (
             upvar_procs,
