@@ -694,14 +694,22 @@ fn place_writes<'a>(
     }
 }
 
-/// The other spelling of a root-frame variable: `x` for `::x`, and back.
+/// The other spelling of a root-frame variable: `x` for `::x`, and back, and
+/// `:x` for the key of the global `:x`.
 fn root_twin(name: &str) -> Option<String> {
-    match name.strip_prefix("::") {
-        Some(relative) => {
-            (!relative.is_empty() && !relative.contains("::")).then(|| relative.to_owned())
-        }
-        None => (!name.contains("::")).then(|| format!("::{name}")),
+    if let Some(local) = name.strip_prefix("\0global ") {
+        return Some(local.to_owned());
     }
+    match name.strip_prefix("::") {
+        Some(relative) => root_relative(relative).then(|| relative.to_owned()),
+        None => root_relative(name).then(|| format!("::{name}")),
+    }
+}
+
+/// Whether `::` + `relative` spells the root-frame variable `relative`: not
+/// when it is qualified, or when a leading colon would merge into the `::`.
+fn root_relative(relative: &str) -> bool {
+    !relative.is_empty() && !relative.starts_with(':') && !relative.contains("::")
 }
 
 /// Each `::x` of the root frame whose `x` this frame also spells: both name
@@ -711,7 +719,7 @@ fn root_frame_pairs(ssa: &SsaFunction) -> Vec<(String, String)> {
         .iter()
         .filter_map(|name| {
             let relative = name.strip_prefix("::")?;
-            (is_scalar(relative) && !relative.contains("::") && ssa.var_symbol(relative).is_some())
+            (is_scalar(relative) && root_relative(relative) && ssa.var_symbol(relative).is_some())
                 .then(|| (relative.to_owned(), name.clone()))
         })
         .collect()
@@ -902,7 +910,7 @@ fn cell_key(
     namespace: Option<&str>,
 ) -> Option<String> {
     match target {
-        VariableAliasTarget::Global { variable } => Some(global_spelling(variable.literal()?)),
+        VariableAliasTarget::Global { variable } => Some(global_key(variable.literal()?)),
         VariableAliasTarget::CallerSelectedFrame { frame, variable } => {
             let variable = variable.literal()?;
             if variable.starts_with("::") {
@@ -913,7 +921,7 @@ fn cell_key(
             if level.is_current_frame() {
                 Some(variable.to_owned())
             } else if level.is_global_frame() {
-                Some(global_spelling(variable))
+                Some(global_key(variable))
             } else if matches!(level, tcl_registry::FrameLevel::Dynamic) {
                 None
             } else {
@@ -973,8 +981,20 @@ fn namespace_cell_key(namespace: &str, variable: &str) -> String {
     key
 }
 
-fn global_spelling(variable: &str) -> String {
-    format!("::{}", variable.trim_start_matches(':'))
+/// The key of the global `variable` names. A name that starts with a lone
+/// colon (`global :x`) is a global of its own, which no `::` spelling names
+/// (`:::x` is `::x`); in the root frame it is the local `:x`.
+fn global_key(variable: &str) -> String {
+    if variable.starts_with(':')
+        && matches!(
+            tcl_cmd_core::namespace::qualifier(variable.as_bytes()),
+            tcl_cmd_core::namespace::Qualifier::Unqualified
+        )
+    {
+        format!("\0global {variable}")
+    } else {
+        namespace_cell_key("::", variable)
+    }
 }
 
 fn is_scalar(name: &str) -> bool {
