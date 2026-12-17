@@ -429,9 +429,9 @@
   {
     "key": "C33",
     "github_issue": 2954,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Computed array index in info exists drops an actual read",
-    "evidence": "Fresh CLI and settled LSP on #2268 report W211 for a(x), but all relevant C Tcl oracles confirm the computed lookup reads the element and prints yes. A known different key prints no. The compiler should use the existing registry argument roles and array place facts."
+    "evidence": "Fresh CLI and settled LSP on #2268 report W211 for a(x), but all relevant C Tcl oracles confirm the computed lookup reads the element and prints yes. A known different key prints no. The compiler should use the existing registry argument roles and array place facts. 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815). The reported W211 disappears and the store controls pass. One supplemental W210 at C33/a1.tcl has the enclosing computed-key anchor."
   },
   {
     "key": "P32",
@@ -478,9 +478,9 @@
   {
     "key": "C39",
     "github_issue": 2954,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "An undefined phi input ignores an unseen call that may bind the name",
-    "evidence": "The #2335 finite witness prints 7 then 1 on pinned C Tcl when external foo binds g. Fresh settled LSP reproduces the original warning and fresh CLI the finite one. Scope-aware unseen-call suppression must flow into the shared CFG/SSA result. Owner: group 6 agent (2026-12-08)."
+    "evidence": "The #2335 finite witness prints 7 then 1 on pinned C Tcl when external foo binds g. Fresh settled LSP reproduces the original warning and fresh CLI the finite one. Scope-aware unseen-call suppression must flow into the shared CFG/SSA result. Owner: group 6 agent (2026-12-08). 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815)."
   },
   {
     "key": "C40",
@@ -1806,9 +1806,9 @@
   {
     "key": "C198",
     "github_issue": 2954,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 fires on an existence check inside a `while` whose condition substitutes a command: the loop is one frozen barrier, and the existence exemptions never look inside it",
-    "evidence": "Found by group 7 (2026-12-09) validating the #2268 follow-up. Base rust c15ee09e0 (ci build): notes/2268/g7/barrier/scalar.tcl `proc p {opt} { if {$opt eq \"m\"} { set x 1 }; while {[set err [gets stdin l]]} { if {[info exists x]} { break } } }` -> 3:5 W210 'x'; scalar-cond.tcl `while {[info exists x]} { break }` -> 3:5 W210 'x'. tclsh runs both cleanly. `tcl explore --show ssa` lowers the loop to `barrier frozen while (cmd-subst condition)`, whose uses carry every name the condition and body read; `is_existence_query_word` and `tolerates_absent_read` (analyser/diagnostics/dataflow.rs) inspect only the statement's own words and `[...]` substitutions, and `<cond>` is skipped as synthetic, so nothing exempts the read. A `while` with no command substitution in its condition (`while {$k ne \"\"} {...}`) is lowered and clean. #2268 makes a computed-key check (`info exists multi($opt)`) read the array, so the same gap now reaches array.tcl and tcllib cmdline.tcl:800 (W210 'multi'). Owner: the W210 existence harvest (group 6)."
+    "evidence": "Found by group 7 (2026-12-09) validating the #2268 follow-up. Base rust c15ee09e0 (ci build): notes/2268/g7/barrier/scalar.tcl `proc p {opt} { if {$opt eq \"m\"} { set x 1 }; while {[set err [gets stdin l]]} { if {[info exists x]} { break } } }` -> 3:5 W210 'x'; scalar-cond.tcl `while {[info exists x]} { break }` -> 3:5 W210 'x'. tclsh runs both cleanly. `tcl explore --show ssa` lowers the loop to `barrier frozen while (cmd-subst condition)`, whose uses carry every name the condition and body read; `is_existence_query_word` and `tolerates_absent_read` (analyser/diagnostics/dataflow.rs) inspect only the statement's own words and `[...]` substitutions, and `<cond>` is skipped as synthetic, so nothing exempts the read. A `while` with no command substitution in its condition (`while {$k ne \"\"} {...}`) is lowered and clean. #2268 makes a computed-key check (`info exists multi($opt)`) read the array, so the same gap now reaches array.tcl and tcllib cmdline.tcl:800 (W210 'multi'). Owner: the W210 existence harvest (group 6). 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815)."
   },
   {
     "key": "C199",
@@ -1915,10 +1915,10 @@
   {
     "key": "C213",
     "github_issue": 2954,
-    "status": "deferred",
+    "status": "verified complete",
     "owner": "2.2.8 audit, codex/audit-c213-substitution-order",
     "title": "W210 and an earlier substitution in the same command",
-    "evidence": "W210 and an earlier substitution in the same command. False W210 when an earlier `[eval {set x 1}]` or `[uplevel 0 {...}]` in the same command defines the name; missed W210 for `puts \"$a(j) [set a(j) 1]\"`, which raises in tclsh. Found while verifying #2374 on rust fdac253532. Related to C3. Owner: S13 W210 read verdict. GitHub and the tracker showed no active owner on 2026-12-13. Replayed 17 scripts on Tcl 8.4–9.1. The exact same-frame scalar writes succeed on all five releases, and the earlier array read raises on all five. The different-frame, unrelated-scalar, and earlier scalar read controls also raise. A clean build of rust d3f6e2d34 reproduced the report. All 85 CLI and settled LSP pairs agree on W210 positions. Twenty pairs warn on scripts Tcl runs successfully, and six miss a Tcl error. The other 59 pairs preserve the reference behaviour. Deferred pending positioned read and write effects from the existing substitution walk, including the resolved frame. See notes/release-2.2.8/c213/README.md."
+    "evidence": "W210 and an earlier substitution in the same command. False W210 when an earlier `[eval {set x 1}]` or `[uplevel 0 {...}]` in the same command defines the name; missed W210 for `puts \"$a(j) [set a(j) 1]\"`, which raises in tclsh. Found while verifying #2374 on rust fdac253532. Related to C3. Owner: S13 W210 read verdict. GitHub and the tracker showed no active owner on 2026-12-13. Replayed 17 scripts on Tcl 8.4–9.1. The exact same-frame scalar writes succeed on all five releases, and the earlier array read raises on all five. The different-frame, unrelated-scalar, and earlier scalar read controls also raise. A clean build of rust d3f6e2d34 reproduced the report. All 85 CLI and settled LSP pairs agree on W210 positions. Twenty pairs warn on scripts Tcl runs successfully, and six miss a Tcl error. The other 59 pairs preserve the reference behaviour. Deferred pending positioned read and write effects from the existing substitution walk, including the resolved frame. See notes/release-2.2.8/c213/README.md. 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815)."
   },
   {
     "key": "C215",
@@ -1966,9 +1966,9 @@
   {
     "key": "C220",
     "github_issue": 2954,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "Tcl 8.4 W210 assumes the builtin at a rebound typed update",
-    "evidence": "Found while verifying C199. CLI 2:1 and settled LSP 1:0 warn on incr z under Tcl 8.4 when the head resolves to a source procedure that prints side and exits 0. A real builtin incr z still needs the warning on 8.4. Deferred pending provenance for implicit builtin reads and independent variable substitutions. See notes/release-2.2.8/c199/builtin-existence.md."
+    "evidence": "Found while verifying C199. CLI 2:1 and settled LSP 1:0 warn on incr z under Tcl 8.4 when the head resolves to a source procedure that prints side and exits 0. A real builtin incr z still needs the warning on 8.4. Deferred pending provenance for implicit builtin reads and independent variable substitutions. See notes/release-2.2.8/c199/builtin-existence.md. 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815)."
   },
   {
     "key": "C221",
@@ -1981,9 +1981,9 @@
   {
     "key": "C222",
     "github_issue": 2954,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "W210 uses the library read role for a namespace-local parray procedure",
-    "evidence": "During the C188 controls, a namespace-local proc parray takes a name parameter and prints local. It never reads its caller’s variable. The original and rewritten programs print local and 1 on all five pinned Tcl releases. Fresh products at rust 88b8f77b0 and the candidate 5c0164f64 both emit W210 on a at CLI 5:25 and settled LSP 4:24. Deferred pending use of the resolved command identity when deriving variable-read roles. See notes/release-2.2.8/c188/repros/local-binding.tcl, baseline.tsv and candidate.tsv."
+    "evidence": "During the C188 controls, a namespace-local proc parray takes a name parameter and prints local. It never reads its caller’s variable. The original and rewritten programs print local and 1 on all five pinned Tcl releases. Fresh products at rust 88b8f77b0 and the candidate 5c0164f64 both emit W210 on a at CLI 5:25 and settled LSP 4:24. Deferred pending use of the resolved command identity when deriving variable-read roles. See notes/release-2.2.8/c188/repros/local-binding.tcl, baseline.tsv and candidate.tsv. 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815)."
   },
   {
     "key": "C223",
