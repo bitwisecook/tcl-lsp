@@ -2298,6 +2298,6 @@
   "3080": {
     "status": "reproduced",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent #3072 validation; predates #3072. Miscompile. C269, C270. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
+    "note": "Filed by the steward from the independent #3072 validation; predates #3072. Miscompile. C269, C270. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-17."
   }
 }
