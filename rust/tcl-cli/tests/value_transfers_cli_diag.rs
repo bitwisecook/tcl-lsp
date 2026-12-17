@@ -28,6 +28,41 @@ mod program_four;
 use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 
+#[test]
+fn same_frame_alias_reads_follow_word_evaluation_2658() {
+    let source = |words| {
+        format!("proc p {{}} {{\n    upvar 0 target alias\n    puts [list {words}]\n}}\np\n")
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let w210 = |script: &str| {
+            diagnostics_at(script, dialect, &[])
+                .into_iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, column, _)| (line, column))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            w210(&source("$target [set alias 7]")),
+            [(3, 16)],
+            "{dialect}"
+        );
+        for words in [
+            "[set target] [set alias 7] $target",
+            "$target [set alias 7] $target",
+            "[set alias $target] $target",
+        ] {
+            assert!(
+                w210(&source(words)).iter().any(|(line, _)| *line == 3),
+                "{dialect}: {words}"
+            );
+        }
+        assert!(
+            w210(&source("[set alias 7] $target")).is_empty(),
+            "{dialect}"
+        );
+    }
+}
+
 fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
     diagnostics_at(source, profile, &["W210"])
         .into_iter()

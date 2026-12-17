@@ -123,6 +123,22 @@ scripts. Another test host or a cleanup phase leaves trace presence unknown.
 Rules 1–7 only silence and 8 decides W213, so their relative order matters
 only at 8: every silencing rule above it also silences W213.
 
+## Reads after a same-frame alias write
+
+A Deep root-namespace procedure can prove a read after an earlier eager
+substitution writes through a scalar `upvar 0` link. The existing
+same-frame prefix supplies the cell identity. Its bracket recovery can
+retain source words long enough to visit each argument read, the
+invocation's by-name reads, and a normally completed registry-owned cell
+write in evaluation order. A later word can read the stored cell once the
+eager writer has returned.
+
+The proof requires trusted builtin dispatch, complete source recovery, and
+absence of variable and execution traces. Resolved command binding replay
+accounts for trace registrations in substitutions and through prefixed
+aliases. The proof suppresses W210 for a name only when it observes at
+least one read of that name and every observed read finds its cell bound.
+
 ## Inputs the verdict does not compute
 
 - Existence facts: `FunctionUnit::existence` and the solver's guard regions
