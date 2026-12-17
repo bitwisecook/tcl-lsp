@@ -1660,6 +1660,7 @@ fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
     }
 }
 
+#[derive(Clone, Copy)]
 enum Projection {
     Phases(OrderedCallerScripts),
     Invocation,
@@ -1778,6 +1779,47 @@ struct ProjectionCall<'a> {
     prelude: std::ops::Range<usize>,
 }
 
+impl ProjectionCall<'_> {
+    fn trace_evidence(
+        &self,
+        trace_possible: bool,
+        frame_trace: TraceEvidence,
+        host_count: usize,
+    ) -> (bool, UnbindEvidence) {
+        let may_have_trace = match self.projection {
+            Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
+            Projection::Invocation => true,
+        };
+        let selected = matches!(self.projection, Projection::Phases(_));
+        let unbind = if frame_trace == TraceEvidence::Possible || host_count > usize::from(selected)
+        {
+            UnbindEvidence::TracePossible
+        } else if selected {
+            UnbindEvidence::TraceFree
+        } else {
+            UnbindEvidence::ExactCompletion
+        };
+        (may_have_trace, unbind)
+    }
+
+    fn replay(&self, reads: &mut Reads<'_>, base: u32) -> Option<Flow> {
+        let mut flow = Flow::continuing(Facts::default());
+        match self.projection {
+            Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
+            Projection::Invocation => reads.command(
+                &self.tokens.word_exprs,
+                InvocationTokens::Cfg(self.tokens, base),
+                &mut flow,
+                0,
+            ),
+        }
+        // Unmapped scripts and resolution changes leave the CFG verdict in use.
+        (reads.complete
+            && (matches!(self.projection, Projection::Phases(_)) || flow.dispatch_is_certain()))
+        .then_some(flow)
+    }
+}
+
 fn projection_calls<'a>(
     analyser: &Analyser,
     registry: &CommandRegistry,
@@ -1882,15 +1924,15 @@ pub(super) fn collect(
         || host_count != 1;
     let map = analyser.cached_source_map();
     let mut previous = None;
-    for ProjectionCall {
-        block,
-        index,
-        tokens,
-        args,
-        projection,
-        prelude,
-    } in calls
-    {
+    for call in calls {
+        let ProjectionCall {
+            block,
+            index,
+            args,
+            projection,
+            ref prelude,
+            ..
+        } = call;
         let selected_script = matches!(projection, Projection::Phases(_));
         let inherited = previous
             .as_ref()
@@ -1899,7 +1941,7 @@ pub(super) fn collect(
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
         let entry = |name: &str| {
-            let point = eager_entry_index(fu, block, name, index, &prelude);
+            let point = eager_entry_index(fu, block, name, index, prelude);
             if !selected_script {
                 return analyser.script_entry_existence(fu, frame, block, point, name);
             }
@@ -1918,19 +1960,8 @@ pub(super) fn collect(
             .map(|word| word.source().span.as_range().len())
             .sum::<usize>()
             .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
-        let may_have_trace = match projection {
-            Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
-            Projection::Invocation => true,
-        };
-        let unbind_evidence = if frame.trace_evidence == TraceEvidence::Possible
-            || host_count > usize::from(selected_script)
-        {
-            UnbindEvidence::TracePossible
-        } else if selected_script {
-            UnbindEvidence::TraceFree
-        } else {
-            UnbindEvidence::ExactCompletion
-        };
+        let (may_have_trace, unbind_evidence) =
+            call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
         let mut reads = Reads {
             analyser,
             registry,
@@ -1944,20 +1975,7 @@ pub(super) fn collect(
             unbind_evidence,
             work_left,
         };
-        let mut flow = Flow::continuing(Facts::default());
-        match projection {
-            Projection::Phases(phases) => reads.phases(args, base, phases, &mut flow),
-            Projection::Invocation => reads.command(
-                &tokens.word_exprs,
-                InvocationTokens::Cfg(tokens, base),
-                &mut flow,
-                0,
-            ),
-        }
-        // Unmapped scripts and resolution changes leave the CFG verdict in use.
-        if reads.complete
-            && (matches!(projection, Projection::Phases(_)) || flow.dispatch_is_certain())
-        {
+        if let Some(flow) = call.replay(&mut reads, base) {
             for (name, span) in ordered {
                 first
                     .entry(name)
