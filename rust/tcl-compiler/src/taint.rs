@@ -4343,7 +4343,7 @@ fn expand_constant_outer_uses(
             let Some(contributors) = crate::value_provenance::const_contributors_for_version(
                 context.fu,
                 name,
-                version,
+                ssa.defined_version(symbol, version),
                 tcl_lexer::LexerConfig::for_profile(dialect),
             ) else {
                 continue;
@@ -4453,7 +4453,10 @@ fn ambient_constant_setup(
             continue;
         }
         let Some(contributors) = crate::value_provenance::const_contributors_for_version(
-            context.fu, name, version, config,
+            context.fu,
+            name,
+            ssa.defined_version(symbol, version),
+            config,
         ) else {
             continue;
         };

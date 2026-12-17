@@ -184,6 +184,20 @@ impl SsaFunction {
         Cow::Owned(viewed)
     }
 
+    /// The version `symbol`'s own SSA use names where `version` is the
+    /// [`CellRead::view`] of one of its reads, else `version`: the one a
+    /// definition holds, for a consumer that resolves versions to their
+    /// defining statements.
+    #[must_use]
+    pub fn defined_version(&self, symbol: Symbol, version: Version) -> Version {
+        self.cell_reads
+            .values()
+            .flat_map(HashMap::values)
+            .flatten()
+            .find(|read| read.symbol == symbol && read.view == version)
+            .map_or(version, |read| read.version)
+    }
+
     /// The [`CellRead`]s of the statement at `index` of `block`.
     #[must_use]
     pub fn cell_reads_at(&self, block: BlockId, index: usize) -> &[CellRead] {
