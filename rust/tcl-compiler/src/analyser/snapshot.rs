@@ -125,6 +125,7 @@ pub struct AnalyserSnapshot {
     /// record strictly less than a full one. That divergence is a wrong answer in
     /// the incremental path, not merely a stale diagnostic.
     pub(in crate::analyser) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
+    positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
 }
 
 impl Analyser {
@@ -166,6 +167,7 @@ impl Analyser {
             pending_next_arity: self.pending_next_arity.clone(),
             pending_option_conflicts: self.pending_option_conflicts.clone(),
             deferred_class_creations: self.deferred_class_creations.clone(),
+            positioned_variable_constructors: self.positioned_variable_constructors.clone(),
         }
     }
 
@@ -205,6 +207,7 @@ impl Analyser {
         self.pending_next_arity = snap.pending_next_arity;
         self.pending_option_conflicts = snap.pending_option_conflicts;
         self.deferred_class_creations = snap.deferred_class_creations;
+        self.positioned_variable_constructors = snap.positioned_variable_constructors;
     }
 }
 

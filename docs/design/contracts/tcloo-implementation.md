@@ -127,9 +127,15 @@ Three conditions bound it, and each abstains rather than guessing:
   in the frame, or a qualified or array name and the variable is omitted, so
   reassignment, branch joins and parameters abstain without a target.
 
-A class system whose definer the analyser does not model records no `ClassDef`
-at all, so none of this is reachable in such a file however well-formed its
-callbacks are — `::clay::define` is the corpus example (#1956).
+Tcllib's `clay::define` and `tool::define` extend the TclOO member grammar.
+Their definition grammar and command-name slot let the analyser record a new
+class with an optional definition body and apply later definitions to an
+existing class. The regular command walk, substitutions and literal loop
+iterations use the same descriptor to select the definition handler.
+The callback-prefix resolver uses those class and method facts in sources
+such as Tcllib's `httpd.tcl`. The dialect grammars account for methods
+installed by the packages at runtime. Tool also provides its own property
+and variable declarations.
 
 ### LSP analysis layer (`rust/tcl-compiler/src/analyser/`)
 
