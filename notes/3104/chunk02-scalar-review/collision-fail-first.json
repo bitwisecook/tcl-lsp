@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/private/tmp/tcl02-scalar-red-collision/array_then_scalar.test",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 57,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'm(k)' is read before it is set"
+      }
+    ]
+  }
+]
