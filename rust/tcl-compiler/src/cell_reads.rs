@@ -96,10 +96,10 @@ struct Classes {
     bound: HashSet<(BlockId, usize, Symbol)>,
     /// The locals each link statement binds.
     relinked: HashMap<(BlockId, usize), Vec<Symbol>>,
-    /// Link locals no link targets and no frame shares from entry: until
-    /// [`Source::Linked`], a write through one stays in its own cell.
-    own_cell: HashSet<Symbol>,
-    members: Vec<Vec<Symbol>>,
+    /// Each link local of a class that shares no cell from entry, with the
+    /// spellings that do not alias its own cell: until [`Source::Linked`], a
+    /// write through it is hidden from them.
+    own_cell: HashMap<Symbol, BTreeSet<Symbol>>,
 }
 
 /// Compute the per-cell reads of `ssa`, built from `func`.
@@ -320,7 +320,7 @@ fn transfer_block(
                 }
             }
             for (class, symbol, version) in writes {
-                let hidden = own_cell_hiding(classes, &state[class], class, symbol);
+                let hidden = own_cell_hiding(classes, &state[class], symbol);
                 state[class].insert(Source::Write(symbol, version), hidden);
             }
         }
@@ -331,7 +331,7 @@ fn transfer_block(
         {
             for (&symbol, &(_, fresh)) in versions {
                 if let Some(&class) = classes.of.get(&symbol) {
-                    let hidden = own_cell_hiding(classes, &state[class], class, symbol);
+                    let hidden = own_cell_hiding(classes, &state[class], symbol);
                     state[class].insert(Source::Write(symbol, fresh), hidden);
                 }
             }
@@ -339,22 +339,17 @@ fn transfer_block(
     }
 }
 
-/// The spellings a write through `symbol` is hidden from: every other member
-/// while the write stays in the local's own cell, else none.
+/// The spellings a write through `symbol` is hidden from: those that do not
+/// alias the local's own cell while the write stays in it, else none.
 fn own_cell_hiding(
     classes: &Classes,
     sources: &BTreeMap<Source, BTreeSet<Symbol>>,
-    class: usize,
     symbol: Symbol,
 ) -> BTreeSet<Symbol> {
-    if !classes.own_cell.contains(&symbol) || sources.contains_key(&Source::Linked(symbol)) {
-        return BTreeSet::new();
+    match classes.own_cell.get(&symbol) {
+        Some(others) if !sources.contains_key(&Source::Linked(symbol)) => others.clone(),
+        _ => BTreeSet::new(),
     }
-    classes.members[class]
-        .iter()
-        .copied()
-        .filter(|&member| member != symbol)
-        .collect()
 }
 
 fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
@@ -477,10 +472,6 @@ fn classes(
         }
     }
     let own_cell = own_cell_locals(ssa, &link_sites, &of, &linked_at_entry);
-    let mut members = vec![Vec::new(); roots.len()];
-    for (&symbol, &class) in &of {
-        members[class].push(symbol);
-    }
     Some(Classes {
         of,
         definite,
@@ -489,7 +480,6 @@ fn classes(
         bound,
         relinked,
         own_cell,
-        members,
     })
 }
 
@@ -547,21 +537,45 @@ fn precedes(
     })
 }
 
-/// The link locals whose writes before their own link reach only their own
-/// cell: no link targets them and their class does not share a cell from entry.
+/// Each link local of a class that shares no cell from entry, with the
+/// members of its class that alias neither it nor, through a chain of links,
+/// a name that does (`upvar 0 a b` shares `a`'s own cell with `b`).
 fn own_cell_locals(
     ssa: &SsaFunction,
     sites: &[LinkSite],
     of: &HashMap<Symbol, usize>,
     linked_at_entry: &[bool],
-) -> HashSet<Symbol> {
-    let targets: HashSet<&str> = sites.iter().map(|site| site.key.as_str()).collect();
-    sites
-        .iter()
-        .filter(|site| !targets.contains(site.local.as_str()))
-        .filter_map(|site| ssa.var_symbol(&site.local))
-        .filter(|symbol| of.get(symbol).is_some_and(|&class| !linked_at_entry[class]))
-        .collect()
+) -> HashMap<Symbol, BTreeSet<Symbol>> {
+    let mut own_cell = HashMap::new();
+    for site in sites {
+        let Some(symbol) = ssa.var_symbol(&site.local) else {
+            continue;
+        };
+        let Some(&class) = of.get(&symbol) else {
+            continue;
+        };
+        if linked_at_entry[class] || own_cell.contains_key(&symbol) {
+            continue;
+        }
+        let mut sharing: HashSet<&str> = HashSet::from([site.local.as_str()]);
+        while let Some(next) = sites.iter().find(|other| {
+            sharing.contains(other.key.as_str()) && !sharing.contains(other.local.as_str())
+        }) {
+            sharing.insert(next.local.as_str());
+        }
+        let hidden = of
+            .iter()
+            .filter(|&(_, &other)| other == class)
+            .map(|(&member, _)| member)
+            .filter(|&member| {
+                !sharing
+                    .iter()
+                    .any(|name| ssa.var_symbol(name) == Some(member))
+            })
+            .collect();
+        own_cell.insert(symbol, hidden);
+    }
+    own_cell
 }
 
 /// For each site, whether an earlier link of its local to the same cell
