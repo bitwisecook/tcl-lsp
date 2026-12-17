@@ -4754,13 +4754,10 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
 }
 
-/// A read inside an opaque `switch` arm's nested body that follows a write
-/// in that body, a `for` initialiser's write, a `for` body's write before
-/// its next script (unless the body may `continue`), an `if` condition's
-/// write that no short-circuit skips, or the binding of a `foreach`
-/// loop variable or a `try` handler variable, is not a read of the value
-/// before the `switch` (#3080), so it draws no W210; a read before the nested
-/// write still does.
+/// A read in an opaque `switch` arm that may see the value from before the
+/// `switch` keeps that store live (#3080) as a liveness-only use: the guards,
+/// conditions and completions that decide whether it can see an unset cell are
+/// inside the arm, so W210 is never invented on the collapsed statement.
 #[test]
 fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
     let arm = |body: &str| {
@@ -4776,7 +4773,7 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         ),
         (
             arm("if {$c} {puts $r; set r 1} else {set r 2}"),
-            true,
+            false,
             "8.4",
         ),
         (
@@ -4797,6 +4794,7 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         ),
         (arm("set r 1; return; return $r"), false, "8.4"),
         (arm("set r 1; return; puts $r"), false, "8.4"),
+        (arm("if {[info exists r]} {puts $r}; set r 1"), false, "8.4"),
         (
             arm("for {} {$c} {puts $r; set c 0} {set r 1}; set r 2"),
             false,
@@ -4804,7 +4802,7 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         ),
         (
             arm("for {} {$c} {puts $r; set c 0} {if {$c} continue; set r 1}; set r 2"),
-            true,
+            false,
             "8.4",
         ),
         (

@@ -43,7 +43,7 @@
 //! versions to variable definitions and uses, and fills in phi-node
 //! incoming edges.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use tcl_registry::CommandRegistry;
@@ -2600,16 +2600,12 @@ fn switch_reads_uncached(
         .filter_map(|arm| arm.body.as_ref())
         .chain(default_body)
     {
-        // A `$r` the arm reads first raises on an unset `r`. Any other entry
-        // read (`incr`, `lappend`, a condition's preservation use) keeps the
-        // store live as a quoted use, so no read-before-set is invented.
-        for (name, substituted) in arm_entry_reads(body, scanner, registry) {
-            let sink = if substituted {
-                &mut reads.substituted
-            } else {
-                &mut reads.quoted
-            };
-            sink.insert(name.clone());
+        // The read keeps the store before the `switch` live. It is quoted:
+        // whether it may see an unset cell depends on guards, conditions and
+        // completions inside the arm that the collapsed statement cannot
+        // carry, so read-before-set is left to the lowered pipeline.
+        for name in arm_entry_reads(body, scanner, registry) {
+            reads.quoted.insert(name.clone());
             reads_own_def.insert(name);
         }
     }
@@ -2620,13 +2616,12 @@ fn switch_reads_uncached(
 /// them: a read whose SSA version may be the one the arm began with, through
 /// φs and the bindings of clobbered versions. The arm is built as its own CFG
 /// and SSA, so conditions, short-circuits, loops and jumps order the reads
-/// exactly as they do everywhere else. Each name maps to whether one such read
-/// substitutes it (`$r`), rather than naming it or preserving it for liveness.
+/// exactly as they do everywhere else. Unreachable blocks read nothing.
 fn arm_entry_reads(
     body: &crate::ir::Script,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
-) -> BTreeMap<String, bool> {
+) -> BTreeSet<String> {
     let func =
         crate::cfg_builder::build_cfg_function("::__switch_arm", body, true, registry, false);
     let ssa = build_ssa(&func, registry);
@@ -2642,54 +2637,32 @@ fn arm_entry_reads(
     let entry = |symbol: Symbol, version: Version| {
         reaches_entry(&ssa, &phis, symbol, version, &mut HashSet::new())
     };
-    let mut out: BTreeMap<String, bool> = BTreeMap::new();
+    let mut out = BTreeSet::new();
     let reachable = func.reachable_blocks();
     for (id, block) in ssa.blocks.iter().filter(|(id, _)| reachable.contains(*id)) {
         for statement in &block.statements {
-            let synthetic = is_synthetic_statement(&statement.statement);
             for (&symbol, &version) in &statement.uses {
                 if entry(symbol, version) {
-                    let substituted = !synthetic
-                        && !statement.quoted_uses.contains(&symbol)
-                        && !statement.name_only_uses.contains(&symbol);
-                    *out.entry(ssa.var_name(symbol).to_owned()).or_default() |= substituted;
+                    out.insert(ssa.var_name(symbol).to_owned());
                 }
             }
         }
-        let mut terminator_reads: Vec<(String, bool)> = Vec::new();
-        match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
-            Some(cfg::Terminator::Branch { condition, .. }) => terminator_reads.extend(
-                scanner
-                    .scan_expression(condition, registry)
-                    .into_iter()
-                    .map(|name| (name, true)),
-            ),
-            Some(cfg::Terminator::Return {
-                value,
-                expr,
-                braced,
-                ..
-            }) => {
-                if let Some(v) = value {
-                    terminator_reads.extend(
-                        scanner
-                            .scan_word(v, registry)
-                            .into_iter()
-                            .map(|name| (name, !braced)),
-                    );
-                }
+        let terminator_reads = match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
+            Some(cfg::Terminator::Branch { condition, .. }) => {
+                scanner.scan_expression(condition, registry)
+            }
+            Some(cfg::Terminator::Return { value, expr, .. }) => {
+                let mut names = value
+                    .as_ref()
+                    .map_or_else(BTreeSet::new, |v| scanner.scan_word(v, registry));
                 if let Some(e) = expr {
-                    terminator_reads.extend(
-                        scanner
-                            .scan_expression(e, registry)
-                            .into_iter()
-                            .map(|name| (name, true)),
-                    );
+                    names.extend(scanner.scan_expression(e, registry));
                 }
+                names
             }
-            _ => {}
-        }
-        for (name, substituted) in terminator_reads {
+            _ => BTreeSet::new(),
+        };
+        for name in terminator_reads {
             let version = ssa
                 .var_symbol(&name)
                 .and_then(|symbol| block.exit_versions.get(&symbol))
@@ -2699,7 +2672,7 @@ fn arm_entry_reads(
                 .var_symbol(&name)
                 .is_none_or(|symbol| entry(symbol, version))
             {
-                *out.entry(name).or_default() |= substituted;
+                out.insert(name);
             }
         }
     }
