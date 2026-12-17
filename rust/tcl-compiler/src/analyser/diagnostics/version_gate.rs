@@ -2430,6 +2430,11 @@ mod tests {
                 "namespace eval n {namespace import ::lib::format}\nrename ::lib::format {}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
                 vec![7],
             ),
+            // An alias over the source keeps its imports, which now run the alias.
+            (
+                "namespace eval n {namespace import ::lib::format}\ninterp alias {} ::lib::format {} ::format\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
             // A renamed import is still an import: deleting its origin deletes it.
             (
                 "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::n::format ::keep::format\nrename ::lib::format {}\nnamespace eval keep {puts [catch {format %b 5}]} ;# BUILTIN\n",

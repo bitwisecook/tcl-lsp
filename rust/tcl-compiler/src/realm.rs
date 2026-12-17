@@ -949,6 +949,13 @@ fn record_segment_bindings(
                     registry,
                     declares_valid_procedure,
                 );
+                imports.refresh_imports_of(
+                    map,
+                    namespace,
+                    transition,
+                    declares_valid_procedure,
+                    at,
+                );
             }
         }
         for transition in transitions.namespace_transitions() {
@@ -1511,6 +1518,56 @@ impl ImportScan {
             if *origin == from {
                 origin.clone_from(&to);
             }
+        }
+    }
+
+    /// A command rebound in place by a `proc` or an alias keeps every import
+    /// of it, and each import now runs the new command: it takes the identity
+    /// just recorded for its origin.
+    fn refresh_imports_of(
+        &self,
+        map: &mut CommandBindingRealm,
+        namespace: &str,
+        transition: &CommandBindingTransition,
+        declares_valid_procedure: bool,
+        at: u32,
+    ) {
+        let origin = match transition {
+            CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
+                static_subject(name).and_then(|name| command_slot(namespace, name))
+            }
+            CommandBindingTransition::Alias {
+                source_interpreter,
+                alias,
+                ..
+            } if is_current_interpreter(source_interpreter) => static_subject(alias)
+                .and_then(|written| command_slot(alias_namespace(namespace, written), written)),
+            _ => None,
+        };
+        let Some(origin) = origin else {
+            return;
+        };
+        let mut dependents: Vec<&(String, String)> = self
+            .imported
+            .iter()
+            .filter(|(_, from)| **from == origin)
+            .map(|(key, _)| key)
+            .collect();
+        if dependents.is_empty() {
+            return;
+        }
+        dependents.sort();
+        let binding = match map.fact_at(&tcl_syntax::naming::qualify(&origin.0, &origin.1), at) {
+            Some(binding @ FactBinding::Spec(_)) => binding,
+            _ => FactBinding::TakenOver,
+        };
+        for (into, tail) in dependents {
+            map.record_qualified_slot(
+                &self.namespace_indices,
+                &tcl_syntax::naming::qualify(into, tail),
+                binding,
+                at,
+            );
         }
     }
 

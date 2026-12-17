@@ -4790,6 +4790,28 @@ moved 1 2
     }
 
     #[test]
+    fn a_builtin_on_the_namespace_path_ahead_of_a_rename_destination_wins_issue_3070() {
+        // tclsh 8.5.19 to 9.1.0 print `5`: `abs` in `n` runs
+        // `::tcl::mathfunc::abs` through the namespace path, not the global
+        // rename destination `::abs`.
+        let source = "proc original {old} {}\nrename original abs\nnamespace eval n {namespace path ::tcl::mathfunc; abs -5}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 2, 50, &analysis, None)
+            .map(|h| h.value)
+            .unwrap_or_default();
+        assert!(!value.contains("{old}"), "{value}");
+        let lines: Vec<u32> = crate::definition::definition(source, 2, 50, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert!(
+            !lines.contains(&0),
+            "definition is not the renamed original: {lines:?}"
+        );
+    }
+
+    #[test]
     fn a_live_import_ahead_of_a_global_rename_destination_wins_issue_3070() {
         // tclsh 8.4.20 to 9.1.0: in `n` the imported `::n::moved` is found
         // before the global rename destination, so `moved 1 2` runs
