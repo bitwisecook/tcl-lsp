@@ -105,6 +105,7 @@ pub(crate) fn compute(
         let mut state = block_entry(block, func.entry, &preds, &out, width);
         let mut found = Vec::new();
         transfer_block(ssa, &classes, block, &mut state, Some(&mut found));
+        found.sort_by_key(|(index, read)| (*index, read.symbol.0));
         for (index, mut read) in found {
             next_view += 1;
             read.view = next_view;
@@ -195,13 +196,19 @@ fn transfer_block(
             }
         }
         if !classes.links.contains(&(block, index)) {
-            for (&symbol, &version) in &statement.defs {
-                let Some(&class) = classes.of.get(&symbol) else {
-                    continue;
-                };
+            let writes: Vec<(usize, Symbol, Version)> = statement
+                .defs
+                .iter()
+                .filter_map(|(&symbol, &version)| {
+                    Some((*classes.of.get(&symbol)?, symbol, version))
+                })
+                .collect();
+            for &(class, symbol, _) in &writes {
                 if classes.definite[class] && !statement.may_defs.contains(&symbol) {
                     state[class].clear();
                 }
+            }
+            for (class, symbol, version) in writes {
                 state[class].insert(Source::Write(symbol, version));
             }
         }

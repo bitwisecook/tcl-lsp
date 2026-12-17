@@ -2031,7 +2031,7 @@ fn propagate_cell_read_taints(
         for source in &read.sources {
             taint = taint.join(taints.get(source).copied().unwrap_or(TaintLattice::clean()));
         }
-        if read.own && !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
+        if read.own {
             taint = taint.join(
                 taints
                     .get(&(read.symbol, read.version))
