@@ -43,7 +43,7 @@
 //! versions to variable definitions and uses, and fills in phi-node
 //! incoming edges.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use tcl_registry::CommandRegistry;
@@ -1682,7 +1682,7 @@ pub fn uses_of(
 /// The classified reads a statement scan accumulates: names substituted (or
 /// evaluated in this frame) by the statement, and names mentioned only inside
 /// a brace-quoted word it passes through verbatim.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct ClassifiedUses {
     substituted: BTreeSet<String>,
     quoted: BTreeSet<String>,
@@ -2502,7 +2502,65 @@ fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass {
 /// reads the `r` the `switch` began with even when every arm writes `r`
 /// (#3080). Both go to `reads_own_def`, so a name the `switch` defines keeps
 /// those reads.
+///
+/// Every SSA pass and read walk of an enclosing script asks again, and each
+/// answer lowers the arms, which asks again for any `switch` nested in them.
+/// The answers are memoised by the `switch`'s content for the duration of the
+/// outermost call, so a chain of nested switches costs one analysis each.
 fn switch_reads(
+    subject: &str,
+    arms: &[crate::ir::SwitchArm],
+    default_body: Option<&crate::ir::Script>,
+    patterns_braced: bool,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+    reads_own_def: &mut BTreeSet<String>,
+) -> ClassifiedUses {
+    type Key = (
+        String,
+        Vec<crate::ir::SwitchArm>,
+        Option<crate::ir::Script>,
+        bool,
+    );
+    type Memo = (usize, HashMap<Key, (ClassifiedUses, BTreeSet<String>)>);
+    thread_local! {
+        static MEMO: std::cell::RefCell<Memo> = std::cell::RefCell::new((0, HashMap::new()));
+    }
+    let key: Key = (
+        subject.to_owned(),
+        arms.to_vec(),
+        default_body.cloned(),
+        patterns_braced,
+    );
+    if let Some((reads, own)) = MEMO.with(|memo| memo.borrow().1.get(&key).cloned()) {
+        reads_own_def.extend(own);
+        return reads;
+    }
+    MEMO.with(|memo| memo.borrow_mut().0 += 1);
+    let mut own = BTreeSet::new();
+    let reads = switch_reads_uncached(
+        subject,
+        arms,
+        default_body,
+        patterns_braced,
+        scanner,
+        registry,
+        &mut own,
+    );
+    MEMO.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        memo.0 -= 1;
+        if memo.0 == 0 {
+            memo.1.clear();
+        } else {
+            memo.1.insert(key, (reads.clone(), own.clone()));
+        }
+    });
+    reads_own_def.extend(own);
+    reads
+}
+
+fn switch_reads_uncached(
     subject: &str,
     arms: &[crate::ir::SwitchArm],
     default_body: Option<&crate::ir::Script>,
@@ -2542,16 +2600,11 @@ fn switch_reads(
         .filter_map(|arm| arm.body.as_ref())
         .chain(default_body)
     {
-        let entry = arm_entry_reads(body, scanner, registry);
-        if entry.is_empty() {
-            continue;
-        }
         // A `$r` the arm reads first raises on an unset `r`. Any other entry
-        // read (`incr`, `lappend`) keeps the store live as a quoted use, so no
-        // read-before-set is invented.
-        let substituted = reads_in_script(body, scanner, registry).substituted;
-        for name in entry {
-            let sink = if substituted.contains(&name) {
+        // read (`incr`, `lappend`, a condition's preservation use) keeps the
+        // store live as a quoted use, so no read-before-set is invented.
+        for (name, substituted) in arm_entry_reads(body, scanner, registry) {
+            let sink = if substituted {
                 &mut reads.substituted
             } else {
                 &mut reads.quoted
@@ -2567,12 +2620,13 @@ fn switch_reads(
 /// them: a read whose SSA version may be the one the arm began with, through
 /// φs and the bindings of clobbered versions. The arm is built as its own CFG
 /// and SSA, so conditions, short-circuits, loops and jumps order the reads
-/// exactly as they do everywhere else.
+/// exactly as they do everywhere else. Each name maps to whether one such read
+/// substitutes it (`$r`), rather than naming it or preserving it for liveness.
 fn arm_entry_reads(
     body: &crate::ir::Script,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
-) -> BTreeSet<String> {
+) -> BTreeMap<String, bool> {
     let func =
         crate::cfg_builder::build_cfg_function("::__switch_arm", body, true, registry, false);
     let ssa = build_ssa(&func, registry);
@@ -2588,31 +2642,53 @@ fn arm_entry_reads(
     let entry = |symbol: Symbol, version: Version| {
         reaches_entry(&ssa, &phis, symbol, version, &mut HashSet::new())
     };
-    let mut out = BTreeSet::new();
+    let mut out: BTreeMap<String, bool> = BTreeMap::new();
     for (id, block) in &ssa.blocks {
         for statement in &block.statements {
+            let synthetic = is_synthetic_statement(&statement.statement);
             for (&symbol, &version) in &statement.uses {
                 if entry(symbol, version) {
-                    out.insert(ssa.var_name(symbol).to_owned());
+                    let substituted = !synthetic
+                        && !statement.quoted_uses.contains(&symbol)
+                        && !statement.name_only_uses.contains(&symbol);
+                    *out.entry(ssa.var_name(symbol).to_owned()).or_default() |= substituted;
                 }
             }
         }
-        let terminator_reads = match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                scanner.scan_expression(condition, registry)
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                let mut names = value
-                    .as_ref()
-                    .map_or_else(BTreeSet::new, |v| scanner.scan_word(v, registry));
-                if let Some(e) = expr {
-                    names.extend(scanner.scan_expression(e, registry));
+        let mut terminator_reads: Vec<(String, bool)> = Vec::new();
+        match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
+            Some(cfg::Terminator::Branch { condition, .. }) => terminator_reads.extend(
+                scanner
+                    .scan_expression(condition, registry)
+                    .into_iter()
+                    .map(|name| (name, true)),
+            ),
+            Some(cfg::Terminator::Return {
+                value,
+                expr,
+                braced,
+                ..
+            }) => {
+                if let Some(v) = value {
+                    terminator_reads.extend(
+                        scanner
+                            .scan_word(v, registry)
+                            .into_iter()
+                            .map(|name| (name, !braced)),
+                    );
                 }
-                names
+                if let Some(e) = expr {
+                    terminator_reads.extend(
+                        scanner
+                            .scan_expression(e, registry)
+                            .into_iter()
+                            .map(|name| (name, true)),
+                    );
+                }
             }
-            _ => BTreeSet::new(),
-        };
-        for name in terminator_reads {
+            _ => {}
+        }
+        for (name, substituted) in terminator_reads {
             let version = ssa
                 .var_symbol(&name)
                 .and_then(|symbol| block.exit_versions.get(&symbol))
@@ -2622,7 +2698,7 @@ fn arm_entry_reads(
                 .var_symbol(&name)
                 .is_none_or(|symbol| entry(symbol, version))
             {
-                out.insert(name);
+                *out.entry(name).or_default() |= substituted;
             }
         }
     }
@@ -5976,6 +6052,31 @@ mod tests {
         let x = ssa.var_symbol("x").expect("x");
         assert_eq!(statement.defs[&x], 2);
         assert_eq!(statement.uses[&x], 1);
+    }
+
+    /// Every pass over an opaque `switch` lowers its arms, and so asks again
+    /// about any `switch` nested in them. A chain of nested switches must cost
+    /// one analysis each, not one per pass per level.
+    #[test]
+    fn nested_opaque_switches_are_analysed_once_each() {
+        let depth = 24;
+        let mut body = "set r $x".to_owned();
+        for _ in 0..depth {
+            body = format!("switch -glob -- $s {{a* {{{body}}} default {{set r 0}}}}");
+        }
+        let started = std::time::Instant::now();
+        let ssa = ssa_of_function(&format!("proc p {{s x}} {{{body}; puts $r}}\n"), "::p");
+        assert!(
+            ssa.blocks
+                .values()
+                .flat_map(|block| &block.statements)
+                .any(|statement| matches!(statement.statement, Statement::Switch { .. }))
+        );
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(60),
+            "{depth} nested switches took {:?}",
+            started.elapsed()
+        );
     }
 
     /// The version each name holds where a call to a command the module cannot

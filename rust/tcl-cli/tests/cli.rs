@@ -4788,6 +4788,11 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         (arm("if {[set r 1]} {puts $r}; set r 2"), false, "8.4"),
         (arm("if {$c || [set r 1]} {puts $r}; set r 2"), true, "8.4"),
         (
+            arm("if {$c || [set r 1]} {}; set r 2; puts $r"),
+            false,
+            "8.4",
+        ),
+        (
             arm("for {} {$c} {puts $r; set c 0} {set r 1}; set r 2"),
             false,
             "8.4",
