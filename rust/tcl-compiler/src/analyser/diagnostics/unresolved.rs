@@ -1298,7 +1298,11 @@ impl Analyser {
                 .iter()
                 .any(|ns| crate::naming::normalise_qualified_name(ns) == name)
             || self.extra_commands.contains(name)
-            || self.result.created_instance_commands.contains(name)
+            || self
+                .result
+                .created_instance_commands
+                .iter()
+                .any(|created| tcl_syntax::naming::key_tail(created) == tail)
             || self
                 .result
                 .unknown_proc_info

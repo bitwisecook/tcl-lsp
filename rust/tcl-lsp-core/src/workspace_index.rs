@@ -857,6 +857,11 @@ pub struct WorkspaceCommandLink {
     /// [`WorkspaceIndex::live_command_links`] applies it against the
     /// current index, cached per [`WorkspaceIndex::generation`].
     pub import_gate: Option<WorkspaceImportGate>,
+    /// For a `rename` of an imported command: the command the import runs.
+    /// Tcl deletes every import of a command with it, so the link dies once
+    /// that command is deleted anywhere in the workspace, as an import link
+    /// does (`link_alias_live`).
+    pub lives_with: Option<String>,
 }
 
 /// The export-snapshot condition an exact `namespace import` link must satisfy
@@ -1866,6 +1871,7 @@ impl DocumentRecords {
                 nested: analysis.offset_is_inside_any_definition_body(imp.range.start()),
                 at: imp.range.start(),
                 import_gate,
+                lives_with: None,
             });
         }
         // `interp alias {} a {} ::mod::helper` binds `a` to `::mod::helper`;
@@ -1888,6 +1894,7 @@ impl DocumentRecords {
                 nested,
                 at: at.unwrap_or(0),
                 import_gate: None,
+                lives_with: None,
             });
         }
         // `rename OLD NEW` makes `NEW` run what `OLD` denoted.  The recorded
@@ -1910,6 +1917,9 @@ impl DocumentRecords {
                 nested,
                 at,
                 import_gate: None,
+                lives_with: captured
+                    .lives_with
+                    .map(|name| normalise_qualified_name(&name)),
             });
             // A rename written in a definition or control-flow body runs only
             // if that body does.  It introduces the same conditional link
@@ -1937,9 +1947,7 @@ fn rename_retired_source(analysis: &AnalysisResult, old: &str, at: u32) -> bool 
     analysis
         .command_invocations
         .iter()
-        .filter(|inv| {
-            inv.range.start() > at && inv.resolved_qualified_name.as_deref() == Some(old)
-        })
+        .filter(|inv| inv.range.start() > at && inv.resolved_qualified_name.as_deref() == Some(old))
         .min_by_key(|inv| inv.range.start())
         .is_some_and(|inv| retired.contains(&inv.range.end()))
 }
@@ -2007,10 +2015,14 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Capt
         .max_by_key(|(imp, _, _)| imp.range.start())
         .filter(|(imp, _, _)| !defined_between(analysis, &normalised, imp.range.start(), horizon));
     match import {
-        Some((_, target, Installed::Proven)) => CapturedSource::settled(target),
+        Some((_, target, Installed::Proven)) => CapturedSource {
+            lives_with: Some(target.clone()),
+            ..CapturedSource::settled(target)
+        },
         Some((_, _, _)) => CapturedSource {
             target: source,
             retires: false,
+            lives_with: None,
         },
         None => CapturedSource::settled(source),
     }
@@ -2024,6 +2036,9 @@ struct CapturedSource {
     /// (workspace-gated) import link, so the rename link reaches the imported
     /// command through it.
     retires: bool,
+    /// The imported command a captured import still runs: deleting it
+    /// deletes the renamed import as well.
+    lives_with: Option<String>,
 }
 
 impl CapturedSource {
@@ -2031,6 +2046,7 @@ impl CapturedSource {
         Self {
             target,
             retires: true,
+            lives_with: None,
         }
     }
 }
@@ -3146,9 +3162,16 @@ impl WorkspaceIndex {
         let mask = self.live_links.get_or_build(|| {
             let wci = WildcardImportIndex::build(self);
             let observable = self.observable_namespaces();
+            let deleted: std::collections::HashSet<&str> = self
+                .command_deletions()
+                .map(|d| d.qualified_name.as_str())
+                .collect();
             self.command_links()
                 .map(|l| {
                     self.definition_name_is_live(&l.uri, &l.linked_qname, l.at)
+                        && l.lives_with
+                            .as_deref()
+                            .is_none_or(|source| !deleted.contains(source))
                         && l.import_gate.as_ref().is_none_or(|g| {
                             if !observable.contains(g.source_ns.trim_start_matches("::")) {
                                 return true;
@@ -8510,6 +8533,23 @@ mod tests {
         assert_eq!(index.resolve_command_target("::saved"), "::src::helper");
         let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
         assert!(refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_renamed_import_dies_with_its_source_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: deleting `::src::helper` deletes `saved`,
+        // the renamed import of it, too.
+        let lib = analyse(
+            "namespace eval src {proc helper {} {}; namespace export helper}\n\
+             namespace eval dst {namespace import ::src::helper}\n\
+             rename ::dst::helper ::saved\nrename ::src::helper {}\n",
+        );
+        let app = analyse("saved\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::saved"), "::saved");
+        let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
+        assert!(!refs.iter().any(|r| r.name == "saved"), "{refs:?}");
     }
 
     #[test]

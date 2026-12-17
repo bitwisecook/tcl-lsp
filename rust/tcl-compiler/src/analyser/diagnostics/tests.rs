@@ -12042,6 +12042,20 @@ fn w123_spares_a_recreated_ensemble_issue_973() {
 }
 
 #[test]
+fn w123_spares_a_recreated_object_issue_973() {
+    // tclsh 8.6.18 to 9.1.0: `C create obj` makes the `::obj` command again
+    // after `rename obj {}`, so `::obj destroy` succeeds.
+    let src = "oo::class create C {}\nC create obj\nrename obj {}\nC create obj\n::obj destroy\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "{:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
 fn w123_reads_the_alias_or_rename_in_effect_at_the_call_issue_973() {
     // tclsh 8.4.20 to 9.1.0 print `ok`, `u`, `v`: each call follows a
     // recreation that a later rebinding of the same name supersedes.
