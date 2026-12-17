@@ -1,0 +1,2 @@
+ca36a551042cf5d5fd724f72bba20072cac5845139f2486b17f04aa5d6032a8a  /workspace/tcl-lsp-chunk02-candidate/target/debug/tcl
+9a071029ee73cde0532b539ea14b34e98a1e8060496838f8d1a0d70010733498  /workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server
