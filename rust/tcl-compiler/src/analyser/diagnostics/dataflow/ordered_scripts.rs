@@ -1132,12 +1132,16 @@ impl Reads<'_> {
             .peekable();
         groups.peek()?;
         groups.try_fold(false, |runs, (names, values)| {
-            let names = tcl_syntax::list::split_list_in(words.literal_at(names)?, escapes).ok()?;
+            let values =
+                tcl_syntax::list::split_list_in(words.literal_at(values)?, escapes).ok()?;
+            let Some(names) = words.literal_at(names) else {
+                // An empty value list adds no iterations even with computed names.
+                return values.is_empty().then_some(runs);
+            };
+            let names = tcl_syntax::list::split_list_in(names, escapes).ok()?;
             if names.is_empty() {
                 return None;
             }
-            let values =
-                tcl_syntax::list::split_list_in(words.literal_at(values)?, escapes).ok()?;
             Some(runs || !values.is_empty())
         })
     }
@@ -1166,16 +1170,18 @@ impl Reads<'_> {
         };
         let words = call.words.arguments();
         for index in indices {
-            if let Some(names) = words.literal_at(index)
-                && let Ok(names) =
-                    tcl_syntax::list::split_list_in(names, self.analyser.lexer_config().escapes)
+            let names = words.literal_at(index).and_then(|names| {
+                tcl_syntax::list::split_list_in(names, self.analyser.lexer_config().escapes).ok()
+            });
+            let Some(names) = names else {
+                facts.widen_places();
+                continue;
+            };
+            for name in names
+                .into_iter()
+                .filter(|name| !skip_empty || !name.is_empty())
             {
-                for name in names
-                    .into_iter()
-                    .filter(|name| !skip_empty || !name.is_empty())
-                {
-                    facts.write(name.into_owned(), Existence::Bound(BindingKind::Either));
-                }
+                facts.write(name.into_owned(), Existence::Bound(BindingKind::Either));
             }
         }
     }

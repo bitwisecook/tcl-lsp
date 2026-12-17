@@ -2876,6 +2876,41 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_widens_computed_loop_bindings_only_on_entry() {
+        for head in ["test", "::tcltest::test"] {
+            for (body, expected) in [
+                ("set names x; foreach $names {1} {list $x}; set x 2", None),
+                (
+                    "set names x; list $x; foreach $names {1} {list $x}",
+                    Some("x"),
+                ),
+                (
+                    "set names x; foreach $names {} {list $x}; list $x",
+                    Some("x"),
+                ),
+                ("foreach [list $x] {1} {}", Some("x")),
+                (
+                    "set names x; foreach $names {1} {}; unset -nocomplain x; list $x",
+                    Some("x"),
+                ),
+            ] {
+                let source = format!(
+                    "package require tcltest\nnamespace import ::tcltest::test\n{head} computed-loop {{}} -body {{{body}}}\n"
+                );
+                let warnings = of_code(&source, D, "W210");
+                assert_eq!(
+                    warnings.len(),
+                    usize::from(expected.is_some()),
+                    "{source}: {warnings:?}"
+                );
+                if let Some(name) = expected {
+                    assert!(warnings[0].0.contains(&format!("'{name}'")), "{warnings:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn tcltest_widens_computed_writes_after_eager_reads() {
         for (body, expected) in [
             ("set key k; set a($key) 1; list $a(k)", 0),
