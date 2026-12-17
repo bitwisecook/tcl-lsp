@@ -668,7 +668,10 @@ reaches that call: every earlier statement must complete normally. A call
 to a document procedure is proved by walking its body with its formals bound
 to the call's words. `return` completes normally, its operands' substitutions
 included (C246), and an `if` or `switch` condition's substitutions run before
-any arm. `eval $formal` runs the formal's value in the procedure's frame: an
+any arm. Only the substitutions that can run are read: conditions stop at one
+that is constant true, and the operand `&&`, `||` or `?:` skips under a
+constant guard is not read. A substituted command that runs a body
+(`[eval {error stop}]`) must have that body fall through as well. `eval $formal` runs the formal's value in the procedure's frame: an
 empty script falls through, a script the call spells as one word is walked as
 part of the body (its `return` returns the procedure), and a value Tcl cannot
 parse, or one with no source to walk, abstains. A statement the registry

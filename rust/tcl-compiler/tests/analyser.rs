@@ -6951,6 +6951,55 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_checks_only_the_condition_substitutions_that_run() {
+        let prefix = "proc ::T::prefix {} {%s}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (body, reaches_factory) in [
+            ("if {0 && [error stop]} {set x 1}", true),
+            ("if {1 || [error stop]} {set x 1}", true),
+            ("if {1 ? 1 : [error stop]} {set x 1}", true),
+            ("if {1} {set x 1} elseif {[error stop]} {set x 2}", true),
+            ("if {1 && [error stop]} {set x 1}", false),
+            ("if {0} {set x 1} elseif {[error stop]} {set x 2}", false),
+            ("if {1 && [set y 1]} {set x 1}", true),
+            ("if {0} {set x 1} elseif {[set y 1]} {set x 2}", true),
+            ("if {[string length [set y ab]] == 2} {set x 1}", true),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", body));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_proves_the_body_a_substituted_command_runs() {
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("return [eval {set x 1}]", true),
+            ("return [eval {error stop}]", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(

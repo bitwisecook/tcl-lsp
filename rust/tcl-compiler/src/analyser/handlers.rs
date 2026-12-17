@@ -7570,6 +7570,11 @@ impl Analyser {
                 let args: Vec<&str> = inner_seg.args().iter().map(String::as_str).collect();
                 match registry.invocation_completion(inner_seg.name(), &args, dialect) {
                     InvocationCompletion::FallsThrough => {
+                        // `[eval {error stop}]` runs its body before the word
+                        // is substituted, so the body must fall through too.
+                        if !self.static_statement_falls_through(&inner_seg, depth + 1, None) {
+                            return None;
+                        }
                         self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
                     }
                     InvocationCompletion::Unknown if registry.get(inner_seg.name()).is_none() => {
@@ -7588,10 +7593,11 @@ impl Analyser {
     }
 
     /// Prove that the command substitutions inside `seg`'s braced
-    /// expression words complete normally. Each word is segmented where it is
-    /// written, so its `[…]` groups are ordinary command words for
-    /// [`Self::substitutions_complete_normally`]. A word this cannot place
-    /// abstains.
+    /// expression words complete normally, for the substitutions that can
+    /// run. Conditions are read in order and stop at one that is constant
+    /// true, since no later condition runs. Inside a condition, the operand
+    /// that `&&`, `||` or `?:` skips under a constant guard is not read. A
+    /// word this cannot place abstains.
     fn expr_words_complete_normally(
         &mut self,
         qname: &str,
@@ -7601,25 +7607,35 @@ impl Analyser {
     ) -> Option<()> {
         let registry = self.registry.clone()?;
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let no_bindings = std::collections::HashMap::new();
         for index in registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr) {
             let (tok, text) = (seg.arg_tokens().get(index)?, seg.args().get(index)?);
-            if tok.kind != TokenType::Str || !text.contains('[') {
-                continue;
+            if tok.kind == TokenType::Str && text.contains('[') {
+                let base = tok.span.start().checked_add(1)?;
+                let start = base as usize;
+                if text.contains('#')
+                    || self.source.get(start..start + text.len()) != Some(text.as_str())
+                {
+                    return None;
+                }
+                let tree = crate::parse_expr_for_profile(text, Some(self.profile));
+                let mut commands = Vec::new();
+                reachable_expr_commands(&tree, &mut commands)?;
+                for (from, to) in commands {
+                    let words = crate::segmenter::segment_commands_with_offset_and_config(
+                        text.get(from as usize..to as usize)?,
+                        base.checked_add(from)?,
+                        self.lexer_config(),
+                    );
+                    for words in words {
+                        self.substitutions_complete_normally(qname, &words, depth + 1, stack)?;
+                    }
+                }
             }
-            let base = tok.span.start().checked_add(1)?;
-            let start = base as usize;
-            if text.contains('#')
-                || self.source.get(start..start + text.len()) != Some(text.as_str())
+            if self.static_expr_value(text, qname, &no_bindings, &mut Vec::new(), depth)
+                == Some(true)
             {
-                return None;
-            }
-            let words = crate::segmenter::segment_commands_with_offset_and_config(
-                text,
-                base,
-                self.lexer_config(),
-            );
-            for words in words {
-                self.substitutions_complete_normally(qname, &words, depth + 1, stack)?;
+                break;
             }
         }
         Some(())
@@ -11140,6 +11156,70 @@ impl Analyser {
             _ => None,
         }
     }
+}
+
+/// The byte ranges of the command substitutions in `node` that may run:
+/// every one except the operand that `&&`, `||` or `?:` skips under a
+/// constant guard. `None` when a leaf other than a command substitution
+/// holds one, which this cannot place.
+fn reachable_expr_commands(
+    node: &crate::expr_ast::ExprNode,
+    out: &mut Vec<(u32, u32)>,
+) -> Option<()> {
+    use crate::expr_ast::{BinOp, ExprNode};
+
+    let guard = |node: &ExprNode| {
+        crate::tcl_expr_eval::evaluate_expr_with_constants(
+            node,
+            &crate::tcl_expr_eval::Env::new(),
+            crate::tcl_expr_eval::FoldPolicy::default(),
+        )
+        .map(|value| value != 0)
+    };
+    match node {
+        ExprNode::Command { start, end, .. } => out.push((*start, *end)),
+        ExprNode::Binary { op, left, right } => {
+            reachable_expr_commands(left, out)?;
+            let skipped = match op {
+                BinOp::And | BinOp::WordAnd => guard(left) == Some(false),
+                BinOp::Or | BinOp::WordOr => guard(left) == Some(true),
+                _ => false,
+            };
+            if !skipped {
+                reachable_expr_commands(right, out)?;
+            }
+        }
+        ExprNode::Unary { operand, .. } => reachable_expr_commands(operand, out)?,
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => {
+            reachable_expr_commands(condition, out)?;
+            let selected = guard(condition);
+            if selected != Some(false) {
+                reachable_expr_commands(true_branch, out)?;
+            }
+            if selected != Some(true) {
+                reachable_expr_commands(false_branch, out)?;
+            }
+        }
+        ExprNode::Call { args, .. } => {
+            for arg in args {
+                reachable_expr_commands(arg, out)?;
+            }
+        }
+        ExprNode::Literal { text, .. }
+        | ExprNode::String { text, .. }
+        | ExprNode::Var { text, .. }
+        | ExprNode::CompiledWord { text, .. }
+        | ExprNode::Raw { text } => {
+            if text.contains('[') {
+                return None;
+            }
+        }
+    }
+    Some(())
 }
 
 #[cfg(test)]
