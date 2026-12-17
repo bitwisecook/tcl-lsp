@@ -1,0 +1,76 @@
+total=225 mismatches=15
+MISMATCH skippable_condition.tcl 8.4 full ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.4 aggressive ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.4 default ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.5 full ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.5 aggressive ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.5 default ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.6 full ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.6 aggressive ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 8.6 default ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 9.0 full ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 9.0 aggressive ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 9.0 default ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 9.1 full ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 9.1 aggressive ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i
+MISMATCH skippable_condition.tcl 9.1 default ['O109'] '0\n1\n0\n1\n5 0\n2 2\n' -> '0\n1\n0\n1\n' can't read "r": no such variable
+    while executing
+"puts "$x $r""
+    (procedure "t" line 1)
+    i

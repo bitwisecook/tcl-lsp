@@ -1,0 +1,4993 @@
+{
+ "binary": "/home/user/wt-replay/target/debug/tcl",
+ "mtime": 1797499385.9010406,
+ "total": 225,
+ "mismatches": 15,
+ "results": [
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_fallthrough.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 d\nYZ\nYZ\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\np w\np y\np z\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_glob.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n0g\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {append r g}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c269_regexp_fall.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0 ab\n0 ab\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -regexp -- $y {^a - ^b {lappend r ab} default {set r D}}; puts $r}\np a1\np b1\np c\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p a]\nputs [p b]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "c270_no_dashdash.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O125"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\n3\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {switch $y {a {set r A} default {set r 0; incr r 3}}}\nputs [p a]\nputs [p b]\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs [q]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs [q]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs [q]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs [q]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs [q]\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {for {} {0} {} {}; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_2327_final_store.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O103",
+    "O112"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "5\n7\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {a} {set r [expr {$a + 1}]; set r}\nputs [p 4]\nproc q {} {; set v 7}\nputs 7\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts $r}\np\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109",
+    "O126"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; ; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts $r}\np\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109",
+    "O126"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; ; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts $r}\np\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109",
+    "O126"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; ; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts $r}\np\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109",
+    "O126"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; ; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts $r}\np\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {set r 0; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109",
+    "O126"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; ; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_dead_store.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O102",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {} {; set r 1; puts 1}\np\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts $x}; puts done}\np 1\np 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts $x}; puts done}\np 1\np 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts $x}; puts done}\np 1\np 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts $x}; puts done}\np 1\np 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts $x}; puts done}\np 1\np 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set x [string repeat ab 3]; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_sinking.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O100",
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "ababab\ndone\ndone\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {; if {$c} {puts ababab}; puts done}\np 1\np 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {set r 0; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "control_switch_all_arms_write.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "A\nD\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {y} {; switch -glob -- $y {a* {set r A} default {set r D}}; puts $r}\np abc\np x\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.4",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.4",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.4",
+   "profile": "full",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.4",
+   "profile": "aggressive",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.4",
+   "profile": "default",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.5",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.5",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.5",
+   "profile": "full",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.5",
+   "profile": "aggressive",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.5",
+   "profile": "default",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.6",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.6",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.6",
+   "profile": "full",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.6",
+   "profile": "aggressive",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "8.6",
+   "profile": "default",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.0",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.0",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.0",
+   "profile": "full",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.0",
+   "profile": "aggressive",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.0",
+   "profile": "default",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.1",
+   "profile": "readability",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.1",
+   "profile": "standard",
+   "ok": true,
+   "strict_ok": true,
+   "rewrites": [],
+   "changed": false,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {set r 0; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.1",
+   "profile": "full",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.1",
+   "profile": "aggressive",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  },
+  {
+   "fixture": "skippable_condition.tcl",
+   "release": "9.1",
+   "profile": "default",
+   "ok": false,
+   "strict_ok": false,
+   "rewrites": [
+    "O109"
+   ],
+   "changed": true,
+   "orig": {
+    "out": "0\n1\n0\n1\n5 0\n2 2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt": {
+    "out": "0\n1\n0\n1\n",
+    "err": "can't read \"r\": no such variable\n    while executing\n\"puts \"$x $r\"\"\n    (procedure \"t\" line 1)\n    invoked from within\n\"t 1\"\n    (file \"orig.tcl\" line 8)\n",
+    "rc": 1
+   },
+   "opt_source": "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\nproc q {c} {set r 0; if {$c && [set r 1]} {}; puts $r}\nq 0\nq 1\nproc t {c} {; set x [expr {$c ? 5 : [set r 2]}]; puts \"$x $r\"}\nt 1\nt 0\n\n\n",
+   "opt_cli_rc": 0
+  }
+ ]
+}

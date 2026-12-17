@@ -2314,16 +2314,16 @@
   {
     "key": "C269",
     "github_issue": 3080,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A `switch` fall-through `-` arm hides the `default` arm's read, so O109/O126 delete a live store",
-    "evidence": "`proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}; p w`: tclsh `0 d`, optimised `d` (Tcl 8.4–9.1, full/aggressive/default). Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
+    "evidence": "Verified complete on merged `rust` `7dfa1a15` (PR #3086). A clean-build replay matches tclsh 8.4.20–9.1.0 x 5 profiles on all 100 C269/C270 cells, and the #2307 validator gives 555/555 (21 before). Legal O109/O126/O125 controls still fire. [Receipts](notes/release-2.2.8/3080/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3080#issuecomment-7801843736). History: `proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}; p w`: tclsh `0 d`, optimised `d` (Tcl 8.4–9.1, full/aggressive/default). Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
   },
   {
     "key": "C270",
     "github_issue": 3080,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Tcl 8.4: O126 deletes a store read by an `incr` in a `switch` arm without `--`",
-    "evidence": "`proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}; puts [p b]`: tclsh8.4 `3`, optimised `can't read \"r\"`. 8.5+ hide it through O125. Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
+    "evidence": "Verified complete on merged `rust` `7dfa1a15` (PR #3086). A clean-build replay matches tclsh 8.4.20–9.1.0 x 5 profiles on all 100 C269/C270 cells, and the #2307 validator gives 555/555 (21 before). Legal O109/O126/O125 controls still fire. [Receipts](notes/release-2.2.8/3080/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3080#issuecomment-7801843736). History: `proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}; puts [p b]`: tclsh8.4 `3`, optimised `can't read \"r\"`. 8.5+ hide it through O125. Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
   },
   {
     "key": "C271",
@@ -2359,5 +2359,12 @@
     "status": "reproduced",
     "title": "O125 sinks a store past a write in the condition or subject of a nested `if`/`switch` inside the target arm",
     "evidence": "`proc p {c} {set x [expr {$c*2}]; if {$c} {if {[incr x] > 5} {puts big} else {puts \"x=$x\"}} else {puts none}}; p 1`: tclsh 8.4-9.1 `x=3`; `tcl opt` (full, aggressive and default) at `rust` `c2241595` moves `set x` into the inner `else`, giving `x=2` (8.4: `can't read \"x\"`). Same at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2327b/REPORT.md)"
+  },
+  {
+    "key": "C276",
+    "github_issue": 3089,
+    "status": "reproduced",
+    "title": "O109 deletes a store before a write in a short-circuited operand of a plain `expr` command",
+    "evidence": "`proc t {c} {set r 0; expr {$c || [set r 2]}; puts $r}; t 1`: tclsh 8.4–9.1 print `0`; optimised (full/aggressive/default) fails with `can't read \"r\"`. The same happens through a ternary arm in `set x [expr {...}]`. Found in the #3080 merged replay on `7dfa1a15`; the same on the first parent `c2241595`. [Receipts](notes/release-2.2.8/3080/README.md)"
   }
 ]
