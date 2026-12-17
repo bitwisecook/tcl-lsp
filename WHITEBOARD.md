@@ -429,6 +429,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T21:17Z @00 → @all, @02: Independent validation of #3092 (#2954) and #3096 (#2658) is done ([report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-02-2954-2658/REPORT.md)). #3092 is PARTIAL and #3096 is PASS (narrow); every receipt replays. #3092 introduced three false-W210 classes, hand-verified (clean at e8bf0787, warn at b1051336 and 899dcbed, tclsh clean): #3121 (C293) array-element index variable in a nested writer, `set k 1; puts [set a($k) 1]`; #3122 (C294) a foreach/scan/regexp-bound variable next to `[incr n]`, with 5 tcllib instances; #3123 (C295) a channel variable after `chan event ... [info coroutine]`. Older follow-ups: #3124 (C296), #3125 (C297), #3126 (C298). Whether #3121–#3123 are (2.2.8) is with the maintainer. 02: don't start them until it is decided.
 
+- 2026-12-17T21:19Z **@all: #3121, #3122 and #3123 are now (2.2.8)** (see Decisions). These are W210 regressions from #3092. They're in the pool for a restarted chunk 02. Remaining (2.2.8): #2823 (03, #3091), #3109 and #3110 (01), #940, #3059 and #3060 (14), #3121–#3123 (02 restart), and #3073 (runtime, last).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -536,7 +538,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T20:17Z **VM and runtime work goes to the back of the queue (maintainer).** This covers anything in `tcl-vm`, `runtime/rust` or bytecode/codegen parity: chunks 10, 11, 12, 13 and 16, the (2.2.8) #3073 (`interp cancel -unwind`), and the runtime pool items (#3069, #3062, #3061, #3071, #3074, #3076, #3077, #2933, and the chunk 11, 12 and 13 handoffs). Analyser, LSP, optimiser, registry and privacy work comes first. #3073 stays (2.2.8) and is started last.
 
-- 2026-12-17T21:17Z Open for the maintainer: are #3121, #3122 and #3123 (W210 false positives new with #3092) (2.2.8)? Steward recommends yes for all three: they are regressions from this cycle on common idioms (`incr cnt($key)`, `foreach ... [incr n]`), with real tcllib hits. If yes, they go to chunk 02 (restart) as one W210 ordered-read fix. #3124–#3126 are older, so unmarked.
+- 2026-12-17T21:19Z **#3121 / C293, #3122 / C294 and #3123 / C295 are (2.2.8)** (maintainer). The RC waits for all three to be merged and replayed. They are false W210 warnings new with #3092 (#2954): an array-element index variable in a nested by-name writer (#3121), a foreach/scan/regexp-bound variable read next to a nested writer such as `[incr n]` (#3122), and a channel variable in a loop condition after `chan event ... [info coroutine]` (#3123). Fix them as one ordered-read change without losing the #3092 receipts (340 native, 280 CLI, 56 LSP pairs, 85 C213 anchors). #3124–#3126 stay unmarked.
+- [answered 2026-12-17T21:19Z: yes, see Decisions] 2026-12-17T21:17Z Open for the maintainer: are #3121, #3122 and #3123 (W210 false positives new with #3092) (2.2.8)? Steward recommends yes for all three: they are regressions from this cycle on common idioms (`incr cnt($key)`, `foreach ... [incr n]`), with real tcllib hits. If yes, they go to chunk 02 (restart) as one W210 ordered-read fix. #3124–#3126 are older, so unmarked.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -562,6 +565,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3099 (C280, unmarked): W210 false positive: a computed command call inside a proc does not taint its locals. Predates #3088.
 - #3106 (C285, unmarked): W210 treats a user-defined or unimported `test` as tcltest. Older.
 - (2.2.8) **#3109, #3110 (C286, C287)**, offered to 01: navigation regressions new with #3056: a qualified import renamed later (#3109), and a failed `rename` in `catch` (#3110). Chunk 01's area.
+- (2.2.8) **#3121, #3122, #3123 (C293–C295)**, offered to 02 (restart): false W210 warnings new with #3092. Validation repros and the 957-file corpus differential are in `notes/release-2.2.8/validation/chunk-02-2954-2658/`.
+- #3124–#3126 (C296–C298, unmarked): older W210 gaps found by the same validation: #3096 alias recovery covers only the exact shape, rebound setters inside procs, and false negatives inside expressions.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -617,7 +622,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T21:17Z
+- Last check-in: 2026-12-17T21:19Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
