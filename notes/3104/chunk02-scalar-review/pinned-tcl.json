@@ -1,0 +1,284 @@
+{
+  "tcl02-scalar-review": [
+    {
+      "release": "8.4.20",
+      "fixture": "array_conflict_imported.test",
+      "exit": 0,
+      "stdout": "array_conflict_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "array_conflict_qualified.test",
+      "exit": 0,
+      "stdout": "array_conflict_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "element_imported.test",
+      "exit": 0,
+      "stdout": "element_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "element_qualified.test",
+      "exit": 0,
+      "stdout": "element_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "known_scalar_imported.test",
+      "exit": 0,
+      "stdout": "known_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "known_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "known_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "new_scalar_imported.test",
+      "exit": 0,
+      "stdout": "new_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "new_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "new_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "array_conflict_imported.test",
+      "exit": 0,
+      "stdout": "array_conflict_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "array_conflict_qualified.test",
+      "exit": 0,
+      "stdout": "array_conflict_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "element_imported.test",
+      "exit": 0,
+      "stdout": "element_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "element_qualified.test",
+      "exit": 0,
+      "stdout": "element_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "known_scalar_imported.test",
+      "exit": 0,
+      "stdout": "known_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "known_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "known_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "new_scalar_imported.test",
+      "exit": 0,
+      "stdout": "new_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "new_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "new_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "array_conflict_imported.test",
+      "exit": 0,
+      "stdout": "array_conflict_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "array_conflict_qualified.test",
+      "exit": 0,
+      "stdout": "array_conflict_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "element_imported.test",
+      "exit": 0,
+      "stdout": "element_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "element_qualified.test",
+      "exit": 0,
+      "stdout": "element_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "known_scalar_imported.test",
+      "exit": 0,
+      "stdout": "known_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "known_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "known_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "new_scalar_imported.test",
+      "exit": 0,
+      "stdout": "new_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "new_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "new_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "array_conflict_imported.test",
+      "exit": 0,
+      "stdout": "array_conflict_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "array_conflict_qualified.test",
+      "exit": 0,
+      "stdout": "array_conflict_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "element_imported.test",
+      "exit": 0,
+      "stdout": "element_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "element_qualified.test",
+      "exit": 0,
+      "stdout": "element_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "known_scalar_imported.test",
+      "exit": 0,
+      "stdout": "known_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "known_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "known_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "new_scalar_imported.test",
+      "exit": 0,
+      "stdout": "new_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "new_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "new_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "array_conflict_imported.test",
+      "exit": 0,
+      "stdout": "array_conflict_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "array_conflict_qualified.test",
+      "exit": 0,
+      "stdout": "array_conflict_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "element_imported.test",
+      "exit": 0,
+      "stdout": "element_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "element_qualified.test",
+      "exit": 0,
+      "stdout": "element_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "known_scalar_imported.test",
+      "exit": 0,
+      "stdout": "known_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "known_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "known_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "new_scalar_imported.test",
+      "exit": 0,
+      "stdout": "new_scalar_imported.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "new_scalar_qualified.test",
+      "exit": 0,
+      "stdout": "new_scalar_qualified.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n",
+      "stderr": ""
+    }
+  ]
+}

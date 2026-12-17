@@ -1,0 +1,18 @@
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+1
+1
+1
+1
+1
