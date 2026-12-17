@@ -608,7 +608,7 @@ impl ModuleCommandBindings {
             return;
         };
         let skipped = conditional.then(|| self.clone());
-        let source_may_be_unknown = self.target_may_be_unknown(head, command_namespace);
+        let source_may_be_unknown = self.transition_head_may_be_unknown(head, command_namespace);
         let reaches_user_procedure = self
             .targets(head, command_namespace)
             .iter()
@@ -1710,6 +1710,17 @@ impl ModuleCommandBindings {
                     tcl_syntax::naming::key_holder_and_tail(key).1 != head
                 }
             })
+    }
+
+    /// Whether the head of a command that transitions bindings (`proc`,
+    /// `rename`, `interp alias`) may not be the command its spelling names,
+    /// so its transition may not happen: a transition moved a name nobody can
+    /// name, or this spelling's own binding is unknown. Module-wide opacity
+    /// (a package load, a glob import) leaves an untouched head its command,
+    /// as [`Self::resolve_head`] judges it, so a literal `proc` after one
+    /// still defines its procedure (#2914).
+    fn transition_head_may_be_unknown(&self, name: &str, namespace: &str) -> bool {
+        self.unnameable_rebinding_subject || self.target_resolution_may_be_unknown(name, namespace)
     }
 
     /// Whether this exact source spelling's resolved binding may be unknown,
@@ -3147,7 +3158,8 @@ fn apply_embedded_command_transition(
     let Some((head_name, command_namespace)) = bindings.recovered_head(spelling, namespace) else {
         return;
     };
-    let source_may_be_unknown = bindings.target_may_be_unknown(head_name, command_namespace);
+    let source_may_be_unknown =
+        bindings.transition_head_may_be_unknown(head_name, command_namespace);
     if source_order_mode
         && bindings
             .targets(head_name, command_namespace)
@@ -3179,7 +3191,7 @@ fn invocation_transition_inputs(
     let (Statement::Call { command, .. } | Statement::Barrier { command, .. }) = stmt else {
         return (false, Vec::new(), false);
     };
-    let source_may_be_unknown = bindings.target_may_be_unknown(command, command_namespace);
+    let source_may_be_unknown = bindings.transition_head_may_be_unknown(command, command_namespace);
     let reaches_user_procedure = source_order_mode
         && bindings
             .targets(command, command_namespace)
