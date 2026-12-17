@@ -76,6 +76,10 @@ enum Source {
     Linked(Symbol),
     Entry,
     Write(Symbol, Version),
+    /// A write through a link local before its own link: it stays in the
+    /// local's own cell, which that link discards (a link may not replace a
+    /// variable that holds a value).
+    Own(Symbol, Version),
 }
 
 /// Per class, each source that may supply the cell, with the spellings it is
@@ -296,6 +300,8 @@ fn transfer_block(
                 }
                 state[class].insert(Source::Active, BTreeSet::new());
                 state[class].insert(Source::Linked(*symbol), BTreeSet::new());
+                state[class]
+                    .retain(|source, _| !matches!(source, Source::Own(own, _) if own == symbol));
             }
         }
         if !classes.links.contains(&(block, index)) {
@@ -320,8 +326,8 @@ fn transfer_block(
                 }
             }
             for (class, symbol, version) in writes {
-                let hidden = own_cell_hiding(classes, &state[class], symbol);
-                state[class].insert(Source::Write(symbol, version), hidden);
+                let (source, hidden) = write_source(classes, &state[class], symbol, version);
+                state[class].insert(source, hidden);
             }
         }
         if let Some(versions) = ssa
@@ -331,24 +337,28 @@ fn transfer_block(
         {
             for (&symbol, &(_, fresh)) in versions {
                 if let Some(&class) = classes.of.get(&symbol) {
-                    let hidden = own_cell_hiding(classes, &state[class], symbol);
-                    state[class].insert(Source::Write(symbol, fresh), hidden);
+                    let (source, hidden) = write_source(classes, &state[class], symbol, fresh);
+                    state[class].insert(source, hidden);
                 }
             }
         }
     }
 }
 
-/// The spellings a write through `symbol` is hidden from: those that do not
-/// alias the local's own cell while the write stays in it, else none.
-fn own_cell_hiding(
+/// The source a write through `symbol` adds, with the spellings it is hidden
+/// from: before the local's own link, an [`Source::Own`] write hidden from the
+/// spellings that do not alias its own cell.
+fn write_source(
     classes: &Classes,
     sources: &BTreeMap<Source, BTreeSet<Symbol>>,
     symbol: Symbol,
-) -> BTreeSet<Symbol> {
+    version: Version,
+) -> (Source, BTreeSet<Symbol>) {
     match classes.own_cell.get(&symbol) {
-        Some(others) if !sources.contains_key(&Source::Linked(symbol)) => others.clone(),
-        _ => BTreeSet::new(),
+        Some(others) if !sources.contains_key(&Source::Linked(symbol)) => {
+            (Source::Own(symbol, version), others.clone())
+        }
+        _ => (Source::Write(symbol, version), BTreeSet::new()),
     }
 }
 
@@ -360,12 +370,14 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
     let sources: Vec<Source> = state[class]
         .iter()
         .filter(|(source, hidden)| {
-            matches!(source, Source::Entry | Source::Write(..)) && !hidden.contains(&symbol)
+            matches!(source, Source::Entry | Source::Write(..) | Source::Own(..))
+                && !hidden.contains(&symbol)
         })
         .map(|(&source, _)| source)
         .collect();
     if sources.iter().all(|source| {
-        matches!(source, Source::Entry) || matches!(source, Source::Write(s, _) if *s == symbol)
+        matches!(source, Source::Entry)
+            || matches!(source, Source::Write(s, _) | Source::Own(s, _) if *s == symbol)
     }) {
         return None;
     }
@@ -376,7 +388,9 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
         sources: sources
             .into_iter()
             .filter_map(|source| match source {
-                Source::Write(symbol, version) => Some((symbol, version)),
+                Source::Write(symbol, version) | Source::Own(symbol, version) => {
+                    Some((symbol, version))
+                }
                 Source::Active | Source::Linked(_) | Source::Entry => None,
             })
             .collect(),
