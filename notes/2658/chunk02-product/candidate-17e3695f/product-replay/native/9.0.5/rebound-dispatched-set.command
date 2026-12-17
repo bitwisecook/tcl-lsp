@@ -1,0 +1,3 @@
+cd /tmp/chunk02-2658-17e3695f-product.rrTFYh/replay/native/9.0.5
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.0 /workspace/tcl-lsp-chunk02-audit/notes/2658/chunk02-native/fixtures/rebound-dispatched-set.tcl
+exit_status=1
