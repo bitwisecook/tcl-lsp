@@ -400,7 +400,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T02:58Z
+- Last check-in: 2026-12-17T03:27Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -425,7 +425,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973) waits on a new head from 01; the maintainer asked me to merge it. Waiting on the maintainer: #3084 and #3085 (2.2.8?).
+  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03, PR #3086), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973) waits on a new head from 01; the maintainer asked me to merge it. Waiting on the maintainer: #3084 and #3085 (2.2.8?).
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
