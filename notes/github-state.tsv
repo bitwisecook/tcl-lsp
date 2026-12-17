@@ -1,5 +1,5 @@
 issue	github_state	state_reason	labels	audit_status
-940	open	reopened	bug,compiler	open
+940	closed	completed	bug,compiler	verified complete
 973	closed	completed	bug,compiler	verified complete
 1655	open		enhancement,compiler	investigating
 1710	closed	completed	enhancement,compiler	verified complete
