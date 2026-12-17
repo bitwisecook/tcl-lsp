@@ -1140,6 +1140,33 @@ pub fn scan_c_long_prefix(text: &str) -> CLongPrefix {
     }
 }
 
+/// Read C's base-10 `strtoul` prefix and return the unconsumed suffix. The
+/// magnitude saturates at the host's unsigned-long maximum on overflow.
+#[must_use]
+pub fn scan_c_unsigned_decimal_prefix(text: &str) -> Option<(u64, &str)> {
+    let bytes = text.as_bytes();
+    let first = bytes.iter().position(|&byte| !is_ws(byte))?;
+    let negative = bytes[first] == b'-';
+    let digits = first + usize::from(matches!(bytes[first], b'+' | b'-'));
+    let scan = scan_digits(bytes, digits, 10, true);
+    if scan.end == digits {
+        return None;
+    }
+    let maximum = if crate::value::host_long_is_wide() {
+        u64::MAX
+    } else {
+        u64::from(u32::MAX)
+    };
+    let value = if scan.overflow || scan.magnitude > maximum {
+        maximum
+    } else if negative {
+        scan.magnitude.wrapping_neg() & maximum
+    } else {
+        scan.magnitude
+    };
+    Some((value, &text[scan.end..]))
+}
+
 struct IntScan<'s> {
     end: usize,
     /// Accumulated magnitude (valid only when `!overflow`).

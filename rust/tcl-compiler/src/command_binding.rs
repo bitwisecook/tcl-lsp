@@ -37,6 +37,7 @@
 //! exception edges, so a handler conservatively joins command mutations that
 //! may have occurred before control transfers to it.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::Arc;
@@ -613,7 +614,7 @@ impl ModuleCommandBindings {
             .iter()
             .any(|target| !target.registry_backed);
         let facts = self.resolve_command_words(words, registry, command_namespace);
-        apply_resolved_may_transitions(facts, source_may_be_unknown, true, self, namespace);
+        apply_resolved_may_transitions(facts, source_may_be_unknown, true, self, namespace, None);
         if reaches_user_procedure {
             self.mark_source_order_user_procedure_call();
         }
@@ -1000,6 +1001,26 @@ impl ModuleCommandBindings {
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
     pub(crate) fn analyse(module: &Module, registry: &CommandRegistry) -> Self {
+        Self::analyse_inner(module, registry, None)
+    }
+
+    /// Collect trace registrations across resolved paths for caller-alias writes.
+    pub(crate) fn analyse_with_alias_trace(
+        module: &Module,
+        registry: &CommandRegistry,
+    ) -> (Self, bool) {
+        let alias_trace =
+            Cell::new(module.has_dynamic_variable_trace || !module.traced_variables.is_empty());
+        let bindings = Self::analyse_inner(module, registry, Some(&alias_trace));
+        let alias_trace_possible = alias_trace.get() || bindings.has_execution_trace();
+        (bindings, alias_trace_possible)
+    }
+
+    fn analyse_inner(
+        module: &Module,
+        registry: &CommandRegistry,
+        alias_trace: Option<&Cell<bool>>,
+    ) -> Self {
         let discarded = discarded_procedure_history(module, registry);
         let opaque_binding_mutation = discarded.opaque
             || module.oo_evidence.unretained_executable_roots
@@ -1051,6 +1072,7 @@ impl ModuleCommandBindings {
                 timeline: None,
                 retained_procedures: Some(&module.procedures),
                 source_order_mode: false,
+                alias_trace,
             };
             collect_binding_states(top_level, &mut context, &state, &top_namespace)
         };
@@ -1074,6 +1096,7 @@ impl ModuleCommandBindings {
                         timeline: None,
                         retained_procedures: Some(&module.procedures),
                         source_order_mode: false,
+                        alias_trace,
                     };
                     collect_binding_states(&root.script, &mut context, &live, &root.namespace)
                 };
@@ -1179,6 +1202,7 @@ impl ModuleCommandBindings {
             timeline: Some(&mut timeline),
             retained_procedures,
             source_order_mode: true,
+            alias_trace: None,
         };
         timeline.post = Some(collect_binding_states(script, &mut context, initial, namespace).post);
         timeline
@@ -1614,6 +1638,7 @@ impl ModuleCommandBindings {
                 timeline: None,
                 retained_procedures: None,
                 source_order_mode: false,
+                alias_trace: None,
             };
             collect_binding_states(script, &mut context, &baseline, &execution_namespace)
         };
@@ -2581,6 +2606,7 @@ struct BindingWalkContext<'a> {
     /// retains only whether an installed definition matches one of these.
     retained_procedures: Option<&'a HashMap<String, Procedure>>,
     source_order_mode: bool,
+    alias_trace: Option<&'a Cell<bool>>,
 }
 
 /// Invocation-local walk state shared by direct and readable-body transfers.
@@ -2588,6 +2614,7 @@ struct InvocationBindingContext<'a> {
     retained_roots: &'a mut RetainedBindingRoots,
     retained_procedures: Option<&'a HashMap<String, Procedure>>,
     source_order_mode: bool,
+    alias_trace: Option<&'a Cell<bool>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -2790,6 +2817,7 @@ fn collect_binding_states(
                 namespace,
                 context.source_order_mode,
                 context.timeline.as_deref_mut(),
+                context.alias_trace,
             ) {
                 observe_binding_state(observed, current);
             }
@@ -2863,6 +2891,7 @@ fn collect_binding_states(
                         retained_roots: context.retained_roots,
                         retained_procedures: context.retained_procedures,
                         source_order_mode: context.source_order_mode,
+                        alias_trace: context.alias_trace,
                     };
                     let observation_was_updated = apply_may_invocation_transitions(
                         stmt,
@@ -3065,6 +3094,7 @@ fn apply_embedded_transitions(
     namespace: &crate::ir_helpers::ExecutionNamespace,
     source_order_mode: bool,
     timeline: Option<&mut SourceBindingTimeline>,
+    alias_trace: Option<&Cell<bool>>,
 ) -> bool {
     let state = std::cell::RefCell::new(bindings);
     let timeline = std::cell::RefCell::new(timeline);
@@ -3084,6 +3114,7 @@ fn apply_embedded_transitions(
             &mut state.borrow_mut(),
             namespace,
             source_order_mode,
+            alias_trace,
         );
         if let Some(skipped) = skipped {
             state.borrow_mut().join(&skipped);
@@ -3107,6 +3138,7 @@ fn apply_embedded_command_transition(
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     source_order_mode: bool,
+    alias_trace: Option<&Cell<bool>>,
 ) {
     let Some(head) = words.first() else {
         return;
@@ -3133,6 +3165,7 @@ fn apply_embedded_command_transition(
         true,
         bindings,
         namespace,
+        alias_trace,
     );
 }
 
@@ -3239,6 +3272,7 @@ fn apply_may_invocation_transitions(
                 &mut alternative,
                 execution_namespace,
                 precise_procedure,
+                context.alias_trace,
             );
         }
         let body_shape_is_selected = invocation_selects_evaluated_body(&invocation.facts);
@@ -3357,6 +3391,7 @@ fn apply_resolved_may_transitions(
     dynamic_body_is_opaque: bool,
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
+    alias_trace: Option<&Cell<bool>>,
 ) {
     let mut joined: Option<ModuleCommandBindings> = source_may_be_unknown.then(|| bindings.clone());
     for facts in invocations {
@@ -3373,7 +3408,7 @@ fn apply_resolved_may_transitions(
         {
             alternative.mark_opaque_binding_mutation();
         }
-        apply_declared_binding_transitions(&facts, &mut alternative, namespace, None);
+        apply_declared_binding_transitions(&facts, &mut alternative, namespace, None, alias_trace);
         if let Some(state) = &mut joined {
             if !state.same_state(&alternative) {
                 state.join(&alternative);
@@ -3432,6 +3467,7 @@ fn apply_declared_binding_transitions(
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     precise_procedure: Option<(&str, bool)>,
+    alias_trace: Option<&Cell<bool>>,
 ) {
     let Some(transitions) = facts.state_transitions.declared() else {
         return;
@@ -3449,6 +3485,31 @@ fn apply_declared_binding_transitions(
             if from.literal().is_none_or(|from| bindings.may_be_unbound(from, namespace)))
     });
     for fact in transitions.facts() {
+        use tcl_registry::{TraceTarget, TraceTransition};
+
+        if let Some(trace) = alias_trace
+            && !trace.get()
+            && match &fact.transition {
+                StateTransition::Trace(TraceTransition::Add {
+                    target: TraceTarget::Variable(_) | TraceTarget::Execution(_),
+                    ..
+                }) => true,
+                StateTransition::Widen(widening) => {
+                    widening
+                        .domains
+                        .contains(&StateTransitionDomain::ExecutionTraces)
+                        || (facts
+                            .traits
+                            .contains(tcl_registry::Traits::ESTABLISHES_VARIABLE_TRACE)
+                            && widening
+                                .domains
+                                .contains(&StateTransitionDomain::VariableTraces))
+                }
+                _ => false,
+            }
+        {
+            trace.set(true);
+        }
         if let StateTransition::Namespace(transition) = &fact.transition {
             bindings.namespace_resolution.record(transition, namespace);
             if !(creation_may_fail && matches!(transition, NamespaceTransition::Ensure { .. })) {
@@ -3795,6 +3856,7 @@ fn apply_readable_evaluated_body(
                 registry,
                 bindings,
                 context.retained_procedures,
+                context.alias_trace,
             )
         });
     };
@@ -3806,6 +3868,7 @@ fn apply_readable_evaluated_body(
                 registry,
                 bindings,
                 context.retained_procedures,
+                context.alias_trace,
             )
         });
     };
@@ -3824,6 +3887,7 @@ fn apply_readable_evaluated_body(
                     timeline: None,
                     retained_procedures: context.retained_procedures,
                     source_order_mode: context.source_order_mode,
+                    alias_trace: context.alias_trace,
                 };
                 collect_binding_states(&script, &mut context, bindings, &execution_namespace)
             };
@@ -3867,6 +3931,7 @@ fn apply_readable_evaluated_body(
                 timeline: None,
                 retained_procedures: context.retained_procedures,
                 source_order_mode: context.source_order_mode,
+                alias_trace: context.alias_trace,
             };
             collect_binding_states(
                 &module.top_level,
@@ -3895,6 +3960,7 @@ fn command_bindings_unchanged_by_script(
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     retained_procedures: Option<&HashMap<String, Procedure>>,
+    alias_trace: Option<&Cell<bool>>,
 ) -> bool {
     let config = registry
         .profile()
@@ -3935,6 +4001,7 @@ fn command_bindings_unchanged_by_script(
                 timeline: None,
                 retained_procedures,
                 source_order_mode: false,
+                alias_trace,
             };
             collect_binding_states(
                 &module.top_level,
@@ -6201,6 +6268,42 @@ mod tests {
                 "{body}: a proc declared outside the class must stay trusted"
             );
         }
+    }
+
+    #[test]
+    fn nested_and_prefixed_trace_registrations_guard_alias_writes() {
+        let reg = CommandRegistry::build_default();
+        for src in [
+            "set ignored [trace add variable x write callback]",
+            "set ignored [trace add execution set leave callback]",
+            "interp alias {} addtrace {} trace add variable\naddtrace x write callback",
+            "interp alias {} addtrace {} trace add execution\naddtrace set leave callback",
+            "trace $operation execution set leave callback",
+            "list [trace $operation execution set leave callback]",
+            "interp alias {} addtrace {} trace\naddtrace $operation execution set leave callback",
+            "interp alias {} addtrace {} trace\nlist [addtrace $operation execution set leave callback]",
+        ] {
+            let cu = CompilationUnit::build_for(src, &reg, false);
+            let (_, alias_trace) =
+                ModuleCommandBindings::analyse_with_alias_trace(&cu.ir_module, &reg);
+            assert!(alias_trace, "{src}");
+        }
+        for src in ["set x 1", "trace info execution set"] {
+            let cu = CompilationUnit::build_for(src, &reg, false);
+            let (_, alias_trace) =
+                ModuleCommandBindings::analyse_with_alias_trace(&cu.ir_module, &reg);
+            assert!(!alias_trace, "{src}");
+        }
+        let original = CompilationUnit::build_for("list [trace info variable x]", &reg, false);
+        let registration =
+            CompilationUnit::build_for("list [trace add variable x write callback]", &reg, false);
+        let (plain, plain_trace) =
+            ModuleCommandBindings::analyse_with_alias_trace(&original.ir_module, &reg);
+        let (traced, observed_trace) =
+            ModuleCommandBindings::analyse_with_alias_trace(&registration.ir_module, &reg);
+        assert!(!plain_trace);
+        assert!(observed_trace);
+        assert_eq!(plain, traced);
     }
 
     /// A binding change from such a frame names its subject where this scan

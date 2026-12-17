@@ -1299,9 +1299,8 @@ fn diag_seeds_no_procedure_only_its_own_library_calls() {
 ///   `can't read "g": no such variable` at `puts $g` (#2871);
 /// - after `ldset`, whose `upvar` target is computed, the `return $msg`,
 ///   `puts $msg` and `set r $msg; return $r` forms all run (a2, a5, a6 of
-///   #2885). a3, which hands `ldset` only `opts`, raises `can't read "msg"`
-///   on its second call, and stays silent by design: the computed target may
-///   write any local, and W210 does not read which names the helper is given.
+///   #2885). The a3 shape hands `ldset` only `opts`, so the return raises
+///   `can't read "msg"` and draws W210 at the read (#2960).
 #[test]
 fn w210_shapes_the_five_fixes_left_untested() {
     let w210 = |source: &str, dialect: &str| -> Vec<(u64, u64)> {
@@ -1344,7 +1343,7 @@ fn w210_shapes_the_five_fixes_left_untested() {
         (info_error("opts msg", "return $msg"), &[]),
         (info_error("opts msg", "puts $msg"), &[]),
         (info_error("opts msg", "set r $msg; return $r"), &[]),
-        (info_error("opts", "return $msg"), &[]),
+        (info_error("opts", "return $msg"), &[(12, 12)]),
     ];
     for dialect in ["tcl8.6", "tcl9.0"] {
         for (source, expected) in &cases {

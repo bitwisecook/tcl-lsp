@@ -45,10 +45,12 @@
 //! a scalar cell / array element owns **+1** of its object; storing retains,
 //! overwriting/unsetting/dropping releases. Links own nothing.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use tcl_cmd_core::array::search::ArrayState;
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 
 use crate::namespace::NsId;
@@ -141,6 +143,108 @@ pub enum VarError {
 
 // VarTable — the per-frame / per-namespace name→cell store + cell mechanics.
 
+struct ElementBinding {
+    id: VarId,
+    traced: bool,
+    operation_refs: usize,
+    alias: Weak<ElementAlias>,
+}
+
+impl ElementBinding {
+    fn new() -> Self {
+        Self {
+            id: fresh_var_id(),
+            traced: false,
+            operation_refs: 0,
+            alias: Weak::new(),
+        }
+    }
+
+    fn is_retained(&self) -> bool {
+        self.traced || self.operation_refs != 0 || self.alias.strong_count() != 0
+    }
+}
+
+type ReleasedAliases = RefCell<Vec<(Vec<u8>, VarId)>>;
+
+pub(crate) struct ElementAlias {
+    released: Weak<ReleasedAliases>,
+    key: Vec<u8>,
+    id: VarId,
+}
+
+impl Drop for ElementAlias {
+    fn drop(&mut self) {
+        if let Some(released) = self.released.upgrade() {
+            released
+                .borrow_mut()
+                .push((std::mem::take(&mut self.key), self.id));
+        }
+    }
+}
+
+pub(crate) enum LinkHold {
+    Variable { _token: Rc<()> },
+    Element { _token: Rc<ElementAlias> },
+}
+
+#[derive(Default)]
+struct ArrayBindings {
+    elements: BTreeMap<Vec<u8>, ElementBinding>,
+    state: ArrayState,
+    released: Option<Rc<ReleasedAliases>>,
+}
+
+impl ArrayBindings {
+    fn ensure_element(&mut self, key: &[u8]) -> &mut ElementBinding {
+        self.elements.entry(key.to_vec()).or_insert_with(|| {
+            self.state.insert(key);
+            ElementBinding::new()
+        })
+    }
+
+    fn hold_element(&mut self, key: &[u8]) -> LinkHold {
+        let released = Rc::downgrade(self.released.get_or_insert_with(Rc::default));
+        let binding = self.ensure_element(key);
+        let token = binding.alias.upgrade().unwrap_or_else(|| {
+            let token = Rc::new(ElementAlias {
+                released,
+                key: key.to_vec(),
+                id: binding.id,
+            });
+            binding.alias = Rc::downgrade(&token);
+            token
+        });
+        LinkHold::Element { _token: token }
+    }
+
+    fn collect_undefined(&mut self, values: &BTreeMap<Vec<u8>, *mut TclObj>, key: &[u8]) {
+        if !values.contains_key(key)
+            && self
+                .elements
+                .get(key)
+                .is_some_and(|entry| !entry.is_retained())
+        {
+            self.elements.remove(key);
+            self.state.discard_undefined(key);
+        }
+    }
+
+    /// Dropping an alias can happen while any frame or namespace is being
+    /// destroyed. Drain its releases before observing or changing the table.
+    fn collect_released(&mut self, values: &BTreeMap<Vec<u8>, *mut TclObj>) {
+        let Some(released) = self.released.as_ref() else {
+            return;
+        };
+        let released = std::mem::take(&mut *released.borrow_mut());
+        for (key, id) in released {
+            if self.elements.get(&key).is_some_and(|entry| entry.id == id) {
+                self.collect_undefined(values, &key);
+            }
+        }
+    }
+}
+
 /// One addressable cell of a [`VarTable`]: the name it is bound to and the
 /// variable currently in it, if any.
 ///
@@ -162,13 +266,9 @@ struct Cell {
     /// final operation releases it, while an ordinary unset starts a new
     /// binding immediately.
     operation_refs: usize,
-    /// Stable identities of the current array elements. Values stay in
-    /// [`Var::Array`]; this parallel identity table lets a trace-aware read tell
-    /// an unset-and-recreated element from the one selected before its callback.
-    element_ids: BTreeMap<Vec<u8>, VarId>,
-    /// Per-element trace reads currently retaining the selected cell. Tcl
-    /// refills that cell when its own callback unsets and recreates the element.
-    element_operation_refs: BTreeMap<Vec<u8>, usize>,
+    /// Physical entries, including undefined cells retained by traces or links.
+    /// RefCell lets read-only array commands collect releases from dropped aliases.
+    array: Option<Box<RefCell<ArrayBindings>>>,
     /// Flagged `const` (TIP 677): a write or unset errors with `variable is a
     /// constant`. On the cell rather than in a side set so a compiled slot's
     /// write check is the same O(1) index as the write itself.
@@ -180,13 +280,8 @@ struct Cell {
     /// one: C's `Var.refCount`, which keeps an undefined target in its table
     /// while any `upvar` still names it.
     holders: Option<Rc<()>>,
-    /// The live aliases naming an element of this cell. C counts those on
-    /// the element, so unsetting the whole variable detaches them and the
-    /// name leaves the table.
-    element_holders: Option<Rc<()>>,
-    /// This cell's link's share of its target's `holders`, released with the
-    /// link.
-    hold: Option<Rc<()>>,
+    /// This cell's hold on its link target, released with the link.
+    hold: Option<LinkHold>,
     /// **The per-cell trace bit**: whether a variable trace can observe this
     /// cell, together with the variable-trace epoch that answer was computed
     /// for.
@@ -206,12 +301,21 @@ struct Cell {
 }
 
 impl Cell {
+    fn element_id(&self, key: &[u8]) -> Option<VarId> {
+        self.array
+            .as_ref()?
+            .borrow()
+            .elements
+            .get(key)
+            .map(|binding| binding.id)
+    }
+
     fn is_bound(&self) -> bool {
         self.var.is_some()
-            || [&self.holders, &self.element_holders]
-                .into_iter()
-                .flatten()
-                .any(|rc| Rc::strong_count(rc) > 1)
+            || self
+                .holders
+                .as_ref()
+                .is_some_and(|token| Rc::strong_count(token) > 1)
     }
 }
 
@@ -253,12 +357,10 @@ impl VarTable {
             var: None,
             binding_id: None,
             operation_refs: 0,
-            element_ids: BTreeMap::new(),
-            element_operation_refs: BTreeMap::new(),
+            array: None,
             constant: false,
             link_origin: FrameLinkOrigin::Ordinary,
             holders: None,
-            element_holders: None,
             hold: None,
             traced: core::cell::Cell::new((0, false)),
         });
@@ -309,12 +411,15 @@ impl VarTable {
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
         }
-        cell.element_ids.clear();
-        cell.element_operation_refs.clear();
-        if let Var::Array(elements) = &var {
-            cell.element_ids
-                .extend(elements.keys().cloned().map(|key| (key, fresh_var_id())));
-        }
+        cell.array = if let Var::Array(elements) = &var {
+            let mut array = Box::<RefCell<ArrayBindings>>::default();
+            for key in elements.keys() {
+                array.get_mut().ensure_element(key);
+            }
+            Some(array)
+        } else {
+            None
+        };
         cell.var.replace(var)
     }
 
@@ -327,23 +432,29 @@ impl VarTable {
             cell.binding_id = None;
         }
         cell.hold = None;
-        cell.element_holders = None;
-        cell.element_ids.clear();
-        cell.element_operation_refs.clear();
+        cell.array = None;
         cell.var.take()
     }
 
-    /// A new hold on `name`'s cell for an alias that names it, or one of its
-    /// elements when `element` is set, reserving the cell if it has none yet.
-    pub(crate) fn hold(&mut self, name: &[u8], element: bool) -> Rc<()> {
+    /// Keep an undefined namespace variable in its lookup table while aliased.
+    pub(crate) fn hold(&mut self, name: &[u8]) -> LinkHold {
         let slot = self.slot_for(name);
-        let cell = &mut self.cells[slot];
-        let holders = if element {
-            &mut cell.element_holders
-        } else {
-            &mut cell.holders
+        let holders = &mut self.cells[slot].holders;
+        LinkHold::Variable {
+            _token: Rc::clone(holders.get_or_insert_with(Rc::default)),
+        }
+    }
+
+    /// Attach an alias to an array element, creating its undefined cell if needed.
+    pub(crate) fn hold_element(&mut self, name: &[u8], key: &[u8]) -> Option<LinkHold> {
+        self.ensure_array(name).ok()?;
+        let cell = &mut self.cells[self.slots[name]];
+        let (Some(Var::Array(values)), Some(array)) = (&cell.var, &mut cell.array) else {
+            return None;
         };
-        Rc::clone(holders.get_or_insert_with(Rc::default))
+        let array = array.get_mut();
+        array.collect_released(values);
+        Some(array.hold_element(key))
     }
 
     /// Whether name lookup finds a variable at `name`: one that is defined or
@@ -395,19 +506,25 @@ impl VarTable {
         let slot = *self.slots.get(name)?;
         let cell = &self.cells[slot];
         matches!(cell.var.as_ref(), Some(Var::Array(map)) if map.contains_key(key))
-            .then(|| cell.element_ids.get(key).copied())
+            .then(|| cell.element_id(key))
             .flatten()
     }
 
     pub(crate) fn retain_element(&mut self, name: &[u8], key: &[u8], id: VarId) -> bool {
-        let Some(slot) = self.slots.get(name).copied() else {
+        let Some(binding) = self.slots.get(name).and_then(|slot| {
+            self.cells[*slot]
+                .array
+                .as_mut()?
+                .get_mut()
+                .elements
+                .get_mut(key)
+        }) else {
             return false;
         };
-        let cell = &mut self.cells[slot];
-        if cell.element_ids.get(key) != Some(&id) {
+        if binding.id != id {
             return false;
         }
-        *cell.element_operation_refs.entry(key.to_vec()).or_default() += 1;
+        binding.operation_refs += 1;
         true
     }
 
@@ -416,22 +533,17 @@ impl VarTable {
             return;
         };
         let cell = &mut self.cells[slot];
-        if cell.element_ids.get(key) != Some(&id) {
-            return;
-        }
-        let Some(count) = cell.element_operation_refs.get_mut(key) else {
+        let (Some(Var::Array(values)), Some(array)) = (&cell.var, &mut cell.array) else {
             return;
         };
-        *count -= 1;
-        if *count == 0 {
-            cell.element_operation_refs.remove(key);
-            let defined = matches!(
-                cell.var.as_ref(),
-                Some(Var::Array(elements)) if elements.contains_key(key)
-            );
-            if !defined {
-                cell.element_ids.remove(key);
-            }
+        let array = array.get_mut();
+        if let Some(binding) = array
+            .elements
+            .get_mut(key)
+            .filter(|binding| binding.id == id && binding.operation_refs != 0)
+        {
+            binding.operation_refs -= 1;
+            array.collect_undefined(values, key);
         }
     }
 
@@ -446,7 +558,7 @@ impl VarTable {
     ) -> Option<*mut TclObj> {
         let slot = *self.slots.get(name)?;
         let cell = &self.cells[slot];
-        if cell.binding_id != Some(array) || cell.element_ids.get(key) != Some(&element) {
+        if cell.binding_id != Some(array) || cell.element_id(key) != Some(element) {
             return None;
         }
         match cell.var.as_ref()? {
@@ -602,12 +714,12 @@ impl VarTable {
                 Some(Var::Array(map)) => {
                     // SAFETY: retain the new element value; release any prior one.
                     unsafe { obj::incr_ref_count(obj) };
-                    let fresh = !map.contains_key(key);
+                    let array = cell.array.as_mut().expect("array bindings").get_mut();
+                    array.collect_released(map);
                     if let Some(old) = map.insert(key.to_vec(), obj) {
                         unsafe { obj::decr_ref_count(old) };
-                    }
-                    if fresh && !cell.element_ids.contains_key(key) {
-                        cell.element_ids.insert(key.to_vec(), fresh_var_id());
+                    } else {
+                        array.ensure_element(key);
                     }
                     return Ok(());
                 }
@@ -656,11 +768,15 @@ impl VarTable {
             _ if cell.is_bound() => VarShape::Undefined,
             _ => VarShape::Missing,
         };
-        Err(classify_miss(
-            VarOp::Read,
-            shape,
-            key.map(|key| cell.element_ids.contains_key(key)),
-        ))
+        let physical_element = key.map(|key| {
+            let (Some(Var::Array(values)), Some(array)) = (&cell.var, &cell.array) else {
+                return false;
+            };
+            let mut array = array.borrow_mut();
+            array.collect_released(values);
+            array.elements.contains_key(key)
+        });
+        Err(classify_miss(VarOp::Read, shape, physical_element))
     }
 
     /// Remove the whole variable `name` (scalar or array); returns whether it
@@ -698,23 +814,72 @@ impl VarTable {
         }
     }
 
+    /// Create an undefined element for a variable trace. It occupies a hash
+    /// entry without contributing to `array size` or `array names`.
+    pub(crate) fn ensure_traced_element(
+        &mut self,
+        name: &[u8],
+        key: &[u8],
+    ) -> Result<(), VarError> {
+        self.ensure_array(name)?;
+        let cell = &mut self.cells[self.slots[name]];
+        if let (Some(Var::Array(values)), Some(array)) = (&cell.var, &mut cell.array) {
+            let array = array.get_mut();
+            array.collect_released(values);
+            array.ensure_element(key).traced = true;
+        }
+        Ok(())
+    }
+
+    /// Collect the undefined entry when its last trace is removed.
+    pub(crate) fn discard_traced_element(&mut self, name: &[u8], key: &[u8]) {
+        let Some(slot) = self.slots.get(name).copied() else {
+            return;
+        };
+        let cell = &mut self.cells[slot];
+        let (Some(Var::Array(values)), Some(array)) = (&cell.var, &mut cell.array) else {
+            return;
+        };
+        let array = array.get_mut();
+        if let Some(binding) = array.elements.get_mut(key) {
+            binding.traced = false;
+            array.collect_undefined(values, key);
+        }
+    }
+
     /// Remove one array element `name(key)`; returns whether it existed.
-    pub(crate) fn remove_elem(&mut self, name: &[u8], key: &[u8]) -> bool {
+    pub(crate) fn remove_elem(
+        &mut self,
+        name: &[u8],
+        key: &[u8],
+        invalidate_searches: bool,
+    ) -> bool {
         let Some(slot) = self.slots.get(name).copied() else {
             return false;
         };
         let cell = &mut self.cells[slot];
-        if let Some(Var::Array(map)) = cell.var.as_mut() {
-            if let Some(old) = map.remove(key) {
-                if !cell.element_operation_refs.contains_key(key) {
-                    cell.element_ids.remove(key);
+        let (Some(Var::Array(map)), Some(array)) = (&mut cell.var, &mut cell.array) else {
+            return false;
+        };
+        let array = array.get_mut();
+        array.collect_released(map);
+        if let Some(binding) = array.elements.get_mut(key) {
+            binding.traced = false;
+            if binding.is_retained() {
+                if invalidate_searches {
+                    array.state.invalidate_searches();
                 }
-                // SAFETY: the array element owned a +1; releasing balances it.
-                unsafe { obj::decr_ref_count(old) };
-                return true;
+            } else {
+                array.elements.remove(key);
+                array.state.remove(key);
             }
         }
-        false
+        let Some(old) = map.remove(key) else {
+            return false;
+        };
+        // SAFETY: the array element owned a +1; releasing balances it.
+        unsafe { obj::decr_ref_count(old) };
+        true
     }
 
     /// Install `link` under `name`, releasing any cell it replaces.
@@ -729,7 +894,7 @@ impl VarTable {
         name: &[u8],
         link: Link,
         origin: FrameLinkOrigin,
-        hold: Option<Rc<()>>,
+        hold: Option<LinkHold>,
     ) {
         let slot = self.slot_for(name);
         let cell = &mut self.cells[slot];
@@ -738,8 +903,7 @@ impl VarTable {
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
         }
-        cell.element_ids.clear();
-        cell.element_operation_refs.clear();
+        cell.array = None;
         if let Some(old) = cell.var.replace(Var::Link(link)) {
             old.release();
         }
@@ -780,6 +944,24 @@ impl VarTable {
             Some(Var::Array(map)) => Some(map.keys().map(|k| k.as_slice()).collect()),
             _ => None,
         }
+    }
+
+    pub(crate) fn with_array_state<T>(
+        &self,
+        name: &[u8],
+        id: VarId,
+        operation: impl FnOnce(&ArrayState, &dyn Fn(&[u8]) -> bool) -> T,
+    ) -> Option<T> {
+        let cell = self.cells.get(*self.slots.get(name)?)?;
+        if cell.binding_id != Some(id) {
+            return None;
+        }
+        let Var::Array(elements) = cell.var.as_ref()? else {
+            return None;
+        };
+        let mut array = cell.array.as_ref()?.borrow_mut();
+        array.collect_released(elements);
+        Some(operation(&array.state, &|key| elements.contains_key(key)))
     }
 }
 
