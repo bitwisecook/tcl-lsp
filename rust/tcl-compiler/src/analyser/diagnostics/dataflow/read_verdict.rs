@@ -62,6 +62,8 @@ pub(in crate::analyser::diagnostics) enum TraceEvidence {
 pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// The body runs in the document's initial global frame.
     pub initial_global: bool,
+    /// Namespace used by bare command names in this frame.
+    pub execution_namespace: &'a str,
     pub trace_evidence: TraceEvidence,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
