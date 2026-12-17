@@ -1380,6 +1380,14 @@ impl Reads<'_> {
         Some(names)
     }
 
+    fn scalar_output_conflicts(&self, facts: &Facts, name: &str) -> bool {
+        if let Some((base, _)) = crate::naming::split_element_ref(name) {
+            self.at(facts, base) == Existence::Bound(BindingKind::Scalar)
+        } else {
+            self.at(facts, name) == Existence::Bound(BindingKind::Array)
+        }
+    }
+
     fn write_outputs(
         &self,
         call: &ResolvedInvocation<'_, '_>,
@@ -1392,11 +1400,24 @@ impl Reads<'_> {
             && !names.is_empty()
             && let Some(exact) = self.literal_output_writes(call, args)
         {
+            use crate::naming::split_element_ref;
+            let destinations: FxHashSet<&str> = exact.iter().map(String::as_str).collect();
+            // The literal outcome assumes compatible destinations. A clash
+            // can prevent the remaining stores and later reads from running.
+            let compatible = !facts.dispatch_uncertain
+                && exact.iter().all(|name| {
+                    !self.scalar_output_conflicts(facts, name)
+                        && split_element_ref(name)
+                            .is_none_or(|(base, _)| !destinations.contains(base))
+                });
+            let kind = if compatible {
+                BindingKind::Scalar
+            } else {
+                BindingKind::Either
+            };
             for name in exact {
-                // Both exact stores write a scalar. An element store also
-                // establishes the array binding in Facts::write.
-                if self.at(facts, &name) != Existence::Bound(BindingKind::Array) {
-                    facts.write(name, Existence::Bound(BindingKind::Scalar));
+                if !self.scalar_output_conflicts(facts, &name) {
+                    facts.write(name, Existence::Bound(kind));
                 }
             }
             return;
