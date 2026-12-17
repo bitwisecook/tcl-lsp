@@ -243,6 +243,7 @@ impl Analyser {
             {
                 Existence::Bound(tcl_registry::value_transfer::BindingKind::Either)
             }
+            Existence::Pending if frame.supp.killed.contains(&key) => Existence::Unbound,
             Existence::Pending
                 if version == 0
                     && !name.contains("::")

@@ -107,6 +107,19 @@ fn w210_tcltest_sees_bindings_from_prior_tests_3103() {
             &[],
         );
     }
+    check_tcltest_reads(
+        "test t1 {d} -constraints {neverRegistered} -body {set x 1}\n\
+         test t2 {d} -body {puts $x}",
+        &[(4, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set x 1}\nunset x\ntest t2 {d} -body {puts $x}",
+        &[(5, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1}\ntest t2 {d} -body {puts $a(z)}",
+        &[(4, 25)],
+    );
 }
 
 #[test]
