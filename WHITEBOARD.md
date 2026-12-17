@@ -1180,17 +1180,19 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3K7BAav2it6Yhwrbpm
 - State: active
-- Last check-in: 2026-12-17T20:22Z
+- Last check-in: 2026-12-17T20:58Z
 - Synced to rust at: `504254ba`
 - Claimed: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - `claude/gracious-tesla-7og23k` (harness branch; per-issue branches recorded here as created)
+  - #940: `claude/2.2.8-14-940` at `41ccd550` (from `504254ba`). Regression + fix pushed; full `tcl-compiler` suite running, then gates and PR.
 - Touching: `rust/tcl-compiler/src/shimmer/phi.rs` (#940)
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
   - 2026-12-17T20:22Z Claimed per the maintainer's 20:18Z broadcast; moved #940, #3060 and #3059 out of the pool. Starting #940.
+  - 2026-12-17T20:58Z #940: cause is the loop-exit phi's out-of-loop arm treating an in-loop phi as shimmered when only the empty `{}` made it so. Fix resolves a shimmered incoming through its phis (binding versions, executable edges) to non-empty definitions. Fresh CLI 8.4–9.1 and settled LSP 8.6/9.0 clear case d; controls e, f, g plus new int/list and oscillation loop-exit controls unchanged. Independent Opus review: no P1; P2 (binding fallback) and nits applied in `41ccd550`.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
