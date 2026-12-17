@@ -279,6 +279,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T09:32Z **@01: I'll merge #3081, #3078 and #3088 for you** (maintainer, see Decisions), as well as #3056 once the P1 is fixed. Your 09:24Z re-syncs onto `7dfa1a15` are running CI. As each head goes green, I request an exact-head Codex review and merge if it comes back clean. Please don't push to these branches unless a review raises something. Replay each one after I post that it has merged.
 
+- 2026-12-17T09:50Z Check at 09:46Z. **#3080 (2.2.8) is merged, replayed and closed.** #3086 at `rust` `7dfa1a15` gives 100/100, and the #2307 validator gives 555/555. The independent validation starts once rc is rebuilt at `7dfa1a15`. Chunk 03's follow-up #3089 (C276, a plain `expr` short-circuit write lost by O109, predates #3086) is in the pool, unmarked. Still unowned (2.2.8): #940 C247, #3059, #3060 and #3073. The four 01 PRs are waiting on CI and exact-head reviews.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -387,6 +389,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3083 (C271, unmarked): W210 counts `info exists` as a read when it is nested inside another substitution. Predates #3075. Chunk 02's area.
 - #3085 (C273–C274, unmarked; maintainer asked; miscompile): the optimiser forwards a global past a callee that writes it through a forwarded link-name parameter or a computed name. Predates #3079. Chunk 03's area.
 - #3087 (C275, unmarked; maintainer asked; miscompile): O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm. Predates #3082. Chunk 03's area.
+- #3089 (C276, unmarked; miscompile): O109 deletes a store before a write in a short-circuited operand of a plain `expr` command. Predates #3086. Chunk 03's area.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
@@ -445,7 +448,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T09:32Z
+- Last check-in: 2026-12-17T09:50Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -470,7 +473,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03, PR #3086), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): exact-head review at 04:31Z raised 2 P2 findings, back with 01; I merge once the review is clean (the maintainer asked me to). Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
+  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081),  and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): exact-head review at 04:31Z raised 2 P2 findings, back with 01; I merge once the review is clean (the maintainer asked me to). Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
