@@ -45,6 +45,7 @@ use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::unseen_effects::Policy;
 
+mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
 
@@ -1312,11 +1313,15 @@ file; this call falls through to the 'unknown' handler."
         let mut state = self.read_state(fu, frame);
         let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
+        let projected = ordered_scripts::collect(self, fu, frame, &mut first);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
                 let Some(read) = chain_read(fu, chain, site) else {
                     continue;
                 };
+                if projected.contains(&(read.block, read.index)) {
+                    continue;
+                }
                 match self.read_verdict(fu, frame, &mut state, &read) {
                     Verdict::Silent => {}
                     Verdict::ReadBeforeSet(_) => {

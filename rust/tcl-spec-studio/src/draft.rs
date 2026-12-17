@@ -2432,6 +2432,13 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
             str_list(&[e.codes_option, e.script_option])
         }),
     );
+    d.insert(
+        "ordered_caller_scripts".into(),
+        lost.expr(
+            "ordered_caller_scripts",
+            spec.ordered_caller_scripts.is_some(),
+        ),
+    );
     command_object_facts(d, spec, lost);
 }
 

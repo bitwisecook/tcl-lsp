@@ -1153,6 +1153,14 @@ enclosing method frame (`self`, the defining class), letting the \
 optimiser fold them. Leave unset outside the TclOO core.",
     ),
     (
+        "ordered_caller_scripts",
+        "A native resolver identifies which source arguments a command evaluates \
+as setup, body and cleanup in its caller's frame. For tcltest the option \
+positions may vary and the whole test may be skipped. The caller evaluates \
+ordinary arguments before running the selected scripts. This field is \
+available in a Rust command spec.",
+    ),
+    (
         "expected_completion",
         "For a test-definition command: the option listing the completion \
 codes a script may finish with, then that script option (`tcltest::test`'s \
