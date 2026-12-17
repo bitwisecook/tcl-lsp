@@ -40,7 +40,7 @@
 //! edges before taint runs ([`restrict_to_edges`]).
 
 use std::borrow::Cow;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use rustc_hash::FxHashMap;
 use tcl_registry::{CommandRegistry, StateTransitionDomain, VariableAliasTarget};
@@ -72,7 +72,10 @@ enum Source {
     Write(Symbol, Version),
 }
 
-type State = Vec<BTreeSet<Source>>;
+/// Per class, each source that may supply the cell, with the spellings it is
+/// hidden from: a later write through a spelling supplies every read of that
+/// spelling, linked or not, until the name is linked again.
+type State = Vec<BTreeMap<Source, BTreeSet<Symbol>>>;
 
 struct Classes {
     of: HashMap<Symbol, usize>,
@@ -82,6 +85,8 @@ struct Classes {
     /// The locals a link statement that also writes a value (`variable x v`)
     /// only binds.
     bound: HashSet<(BlockId, usize, Symbol)>,
+    /// The locals each link statement binds.
+    relinked: HashMap<(BlockId, usize), Vec<Symbol>>,
 }
 
 /// Compute the per-cell reads of `ssa`, built from `func`.
@@ -197,10 +202,10 @@ fn block_entry(
     width: usize,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> State {
-    let mut state: State = vec![BTreeSet::new(); width];
+    let mut state: State = vec![BTreeMap::new(); width];
     if block == entry {
         for sources in &mut state {
-            sources.insert(Source::Entry);
+            sources.insert(Source::Entry, BTreeSet::new());
         }
     }
     for pred in preds.get(&block).into_iter().flatten() {
@@ -209,7 +214,14 @@ fn block_entry(
         }
         if let Some(pred_out) = out.get(pred) {
             for (sources, from) in state.iter_mut().zip(pred_out) {
-                sources.extend(from.iter().copied());
+                for (source, hidden) in from {
+                    match sources.get_mut(source) {
+                        Some(joined) => joined.retain(|symbol| hidden.contains(symbol)),
+                        None => {
+                            sources.insert(*source, hidden.clone());
+                        }
+                    }
+                }
             }
         }
     }
@@ -234,6 +246,13 @@ fn transfer_block(
                 }
             }
         }
+        for symbol in classes.relinked.get(&(block, index)).into_iter().flatten() {
+            if let Some(&class) = classes.of.get(symbol) {
+                for hidden in state[class].values_mut() {
+                    hidden.remove(symbol);
+                }
+            }
+        }
         if !classes.links.contains(&(block, index)) {
             let writes: Vec<(usize, Symbol, Version)> = statement
                 .defs
@@ -244,12 +263,18 @@ fn transfer_block(
                 })
                 .collect();
             for &(class, symbol, _) in &writes {
-                if classes.definite[class] && !statement.may_defs.contains(&symbol) {
+                if statement.may_defs.contains(&symbol) {
+                    continue;
+                }
+                if classes.definite[class] {
                     state[class].clear();
+                }
+                for hidden in state[class].values_mut() {
+                    hidden.insert(symbol);
                 }
             }
             for (class, symbol, version) in writes {
-                state[class].insert(Source::Write(symbol, version));
+                state[class].insert(Source::Write(symbol, version), BTreeSet::new());
             }
         }
         if let Some(versions) = ssa
@@ -259,7 +284,7 @@ fn transfer_block(
         {
             for (&symbol, &(_, fresh)) in versions {
                 if let Some(&class) = classes.of.get(&symbol) {
-                    state[class].insert(Source::Write(symbol, fresh));
+                    state[class].insert(Source::Write(symbol, fresh), BTreeSet::new());
                 }
             }
         }
@@ -268,7 +293,11 @@ fn transfer_block(
 
 fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
     let class = *classes.of.get(&symbol)?;
-    let sources = &state[class];
+    let sources: Vec<Source> = state[class]
+        .iter()
+        .filter(|(_, hidden)| !hidden.contains(&symbol))
+        .map(|(&source, _)| source)
+        .collect();
     if sources.iter().all(|source| {
         matches!(source, Source::Entry) || matches!(source, Source::Write(s, _) if *s == symbol)
     }) {
@@ -279,8 +308,8 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
         version,
         view: 0,
         sources: sources
-            .iter()
-            .filter_map(|source| match *source {
+            .into_iter()
+            .filter_map(|source| match source {
                 Source::Write(symbol, version) => Some((symbol, version)),
                 Source::Entry => None,
             })
@@ -360,6 +389,7 @@ fn classes(
     let mut definite = vec![!unresolved; roots.len()];
     let mut links = HashSet::new();
     let mut bound = HashSet::new();
+    let mut relinked: HashMap<(BlockId, usize), Vec<Symbol>> = HashMap::new();
     for (local, block, index, writes_value) in link_sites {
         let Some(symbol) = ssa.var_symbol(&local) else {
             continue;
@@ -367,6 +397,7 @@ fn classes(
         let Some(&class) = of.get(&symbol) else {
             continue;
         };
+        relinked.entry((block, index)).or_default().push(symbol);
         if !writing.contains(&(block, index)) {
             links.insert((block, index));
         } else if !writes_value {
@@ -389,6 +420,7 @@ fn classes(
         definite,
         links,
         bound,
+        relinked,
     })
 }
 
