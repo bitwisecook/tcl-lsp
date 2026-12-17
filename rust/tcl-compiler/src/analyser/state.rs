@@ -879,6 +879,9 @@ pub struct Analyser {
     /// calls are not order-gated (the whole file loads, establishing
     /// every alias, before any proc body runs).
     pub alias_offsets: HashMap<String, u32>,
+    /// Every offset at which an alias, a rename target or a class
+    /// established each qualified name, in source order (#973).
+    pub(crate) command_establishments: HashMap<String, Vec<u32>>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1926,6 +1929,7 @@ impl Analyser {
             command_aliases: HashMap::new(),
             renamed_commands: HashMap::new(),
             alias_offsets: HashMap::new(),
+            command_establishments: HashMap::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
@@ -3393,6 +3397,14 @@ impl Analyser {
         self.result.destroyed_commands = all
             .into_iter()
             .filter(|&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
+            .collect();
+        let retired = std::mem::take(&mut self.result.retired_commands);
+        self.result.retired_commands = retired
+            .into_iter()
+            .filter_map(|(name, mut offsets)| {
+                offsets.retain(|&off| !self.result.offset_is_inside_any_definition_body(off));
+                (!offsets.is_empty()).then_some((name, offsets))
+            })
             .collect();
     }
 

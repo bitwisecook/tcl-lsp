@@ -593,6 +593,11 @@ fn position_definition(
         analysis,
         resolution,
     } = ctx;
+    // A head the document retired before the call names none of its own
+    // declarations (#973).
+    if retired_command_head(source, line, character, analysis) {
+        return Some(Vec::new());
+    }
     // Resolved through the shared gate, not the raw character scan: a cursor
     // inside a brace-quoted variable-name word (`set {$n} 1`) is not a `$n`
     // reference, and must fall through to the declaration-span search below
@@ -4194,6 +4199,52 @@ pub(crate) fn import_chain_target(
     wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)
 }
 
+/// Whether the command head under the cursor names a command this document
+/// deleted or renamed away before the call, with nothing re-establishing it
+/// there: none of the document's own declarations of that name is a target.
+#[must_use]
+pub fn retired_command_head(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> bool {
+    let line_index = LineIndex::new(source);
+    let at = byte_offset_at(&line_index, source, line, character);
+    find_word_span_at_position(source, line, character)
+        .is_some_and(|(word, _, _)| retired_head_at(analysis, &word, at))
+}
+
+fn retired_head_at(analysis: &AnalysisResult, word: &str, at: u32) -> bool {
+    offset_is_command_head(analysis, at)
+        && retired_at_unresolved_call(
+            analysis,
+            &namespace_context_at(&analysis.global_scope, at, &analysis.namespace_overrides),
+            word,
+            at,
+        )
+}
+
+/// The analyser proved `word` absent at `call_off` after the document
+/// deleted or renamed one of its candidate names away: no declaration of
+/// that name is the call's target (#973).
+fn retired_at_unresolved_call(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+) -> bool {
+    analysis
+        .unresolved_command_sites
+        .iter()
+        .any(|(span, _)| span.start() <= call_off && call_off <= span.end())
+        && tcl_syntax::naming::bareword_resolution_candidates(namespace, word)
+            .iter()
+            .filter_map(|candidate| analysis.retired_commands.get(candidate))
+            .flatten()
+            .any(|&at| indirection::in_effect(analysis, at, call_off))
+}
+
 /// Resolve a call `word` written in `namespace` to the proc it denotes:
 /// C Tcl's rule first ([`proc_visible_from_namespace`]); then, unless the
 /// word names a `registry` builtin — which C Tcl would resolve instead, so a
@@ -4231,6 +4282,9 @@ pub(crate) fn resolve_called_proc<'a>(
     call_off: u32,
     ctx: CallResolution<'_>,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+    if retired_at_unresolved_call(analysis, namespace, word, call_off) {
+        return None;
+    }
     let has_builtin = ctx.registry.is_some_and(|r| r.get(word).is_some());
     // A `namespace import -force` *replaces* a same-named command the
     // importing namespace already holds, so from its own position onward the

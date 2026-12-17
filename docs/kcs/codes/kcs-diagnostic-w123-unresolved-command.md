@@ -63,7 +63,22 @@ proc caller {} { helper }
 
 The analyser reports **`W123`** on `helper` inside `caller`. Defining a
 fresh `helper` (or `rename`-ing a different command to that name) after
-the deletion re-establishes it and clears the warning.
+the deletion re-establishes it and clears the warning for later calls. A
+top-level call between the deletion and the new definition still draws
+W123, because the name does not exist when that call runs:
+
+```tcl
+proc helper {} { return first }
+rename helper {}
+catch {helper}               ;# W123: invalid command name "helper"
+proc helper {} { return revived }
+helper                       ;# fine
+```
+
+The same holds for each old name in a `rename` chain. After
+`rename helper saved` and `rename saved current`, a call to `saved` draws
+W123, and go-to-definition and hover offer nothing there. The settled
+editor and `tcl diag` agree.
 
 ## What does not trigger it
 
@@ -116,7 +131,10 @@ not whether the branch is taken: `if {1} { rename Dog {} }` behaves the same.
 
 A name vacated by a `rename` is still flagged even though the command survives
 under its new name. `rename Dog Cat` moves the class to `Cat`; `Dog new`
-afterwards fails with `invalid command name "Dog"`.
+afterwards fails with `invalid command name "Dog"`. The same holds when the
+name is written absolutely: after `rename ::Dog {}`, `::Dog new` is flagged
+until a later `oo::class create ::Dog` recreates it. Other qualified names
+(`ns::cmd`) are not checked.
 
 A procedure that a factory call creates from a `subst -nocommands` template is
 known once that call has run (#2143):
