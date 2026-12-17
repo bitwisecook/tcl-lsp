@@ -1,0 +1,8 @@
+package require tcltest
+::tcltest::test unrelated {} -body {
+    set a(k) 1
+    unset a(k)
+    array set b {k 2}
+    list $a(k)
+} -returnCodes error -match glob -result {can't read "a(k)": no such element in array}
+::tcltest::cleanupTests
