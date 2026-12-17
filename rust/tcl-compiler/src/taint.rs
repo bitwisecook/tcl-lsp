@@ -2017,8 +2017,9 @@ fn propagate_statement_taints(
 }
 
 /// Give each read at statement `index` of `bn` of a cell another spelling
-/// may have written ([`crate::cell_reads`]) the join of its own SSA value and
-/// the writes that may supply it, under the read's view version. Returns `true` if any changed.
+/// may have written ([`crate::cell_reads`]) the join of its own SSA value
+/// (bar the synthetic global seed) and the writes that may supply it, under
+/// the read's view version. Returns `true` if any changed.
 fn propagate_cell_read_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     ssa: &SsaFunction,
@@ -2031,12 +2032,16 @@ fn propagate_cell_read_taints(
         for source in &read.sources {
             taint = taint.join(taints.get(source).copied().unwrap_or(TaintLattice::clean()));
         }
-        taint = taint.join(
-            taints
-                .get(&(read.symbol, read.version))
-                .copied()
-                .unwrap_or(TaintLattice::clean()),
-        );
+        // The conservative global-write seed is no taint of its own: a sink
+        // never reports it ([`is_seeded_global_v0`]), so a view must not either.
+        if !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
+            taint = taint.join(
+                taints
+                    .get(&(read.symbol, read.version))
+                    .copied()
+                    .unwrap_or(TaintLattice::clean()),
+            );
+        }
         let key = (read.symbol, read.view);
         let merged = taints.get(&key).map_or(taint, |&old| old.join(taint));
         if taints.get(&key) != Some(&merged) {
@@ -4617,12 +4622,15 @@ fn uses_for_names_at_statement(
     // A variable mentioned only in brace-quoted script text is not necessarily
     // a direct SSA use of the generic outer call. Recover its version at this
     // precise statement by replaying definitions from the containing block's
-    // entry. Pointer identity is valid here: callers iterate the statements in
-    // this same `SsaFunction`, rather than passing a clone.
-    for block in ssa.blocks.values() {
+    // entry. Callers pass a statement of this `SsaFunction` or its cell view
+    // ([`SsaFunction::cell_view`]), a clone that only renames some uses.
+    for (&bn, block) in &ssa.blocks {
         let mut versions = block.entry_versions.clone();
-        for candidate in &block.statements {
-            if std::ptr::eq(candidate, statement) {
+        for (index, candidate) in block.statements.iter().enumerate() {
+            if std::ptr::eq(candidate, statement)
+                || (!ssa.cell_reads_at(bn, index).is_empty()
+                    && *ssa.cell_view(bn, index, candidate) == *statement)
+            {
                 for name in names {
                     if let Some(symbol) = ssa.var_symbol(name) {
                         uses.entry(symbol)
