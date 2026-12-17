@@ -175,3 +175,16 @@ fn vacated_absolute_names_are_unknown_until_recreated_issue_973() {
         "the recreated class is the target: {live:?}"
     );
 }
+
+#[test]
+fn a_body_alias_reestablishes_a_deleted_name_in_the_settled_editor_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `target`: `caller` re-establishes `a`
+    // before calling it.
+    let src = "proc target {} {return target}\n\
+               interp alias {} a {} target\n\
+               rename a {}\n\
+               proc caller {} {interp alias {} a {} target; a}\n\
+               puts [caller]\n";
+    let (_lsp, _uri, diags) = settled(src);
+    assert_eq!(w123_lines(&diags), Vec::<u64>::new(), "{diags:?}");
+}

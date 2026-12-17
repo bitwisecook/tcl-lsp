@@ -12056,6 +12056,27 @@ fn w123_spares_a_recreated_object_issue_973() {
 }
 
 #[test]
+fn w123_reads_a_body_alias_on_the_per_item_path_issue_973() {
+    // tclsh 8.4.20 to 9.1.0 print `target`: `caller` re-establishes the
+    // deleted alias before it calls `a`. Both analysis paths must agree.
+    let src = "proc target {} {return target}\ninterp alias {} a {} target\nrename a {}\n\
+               proc caller {} {interp alias {} a {} target; a}\nputs [caller]\n";
+    for per_item in [false, true] {
+        let mut a = Analyser::new();
+        let r = if per_item {
+            a.analyse_per_item(src, "tcl8.6")
+        } else {
+            a.analyse(src, "tcl8.6")
+        };
+        assert!(
+            !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+            "per_item={per_item}: {:?}",
+            r.diagnostics
+        );
+    }
+}
+
+#[test]
 fn w123_reads_the_alias_or_rename_in_effect_at_the_call_issue_973() {
     // tclsh 8.4.20 to 9.1.0 print `ok`, `u`, `v`: each call follows a
     // recreation that a later rebinding of the same name supersedes.
