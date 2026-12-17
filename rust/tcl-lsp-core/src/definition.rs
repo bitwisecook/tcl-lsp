@@ -1960,15 +1960,18 @@ fn namespaced_rename_hop(
     None
 }
 
-/// Whether `key` holds a live import, or a procedure or a fresh interpreter's
-/// command that no rename or deletion has emptied, at `call_off`, so a lookup
-/// that reaches it stops there: `abs` in a namespace whose path is
-/// `::tcl::mathfunc` runs the math function, not a global rename destination
+/// Whether `key` holds a live import, or a procedure, class or fresh
+/// interpreter's command that no rename or deletion has emptied, at
+/// `call_off`, so a lookup that reaches it stops there: `abs` in a namespace
+/// whose path is `::tcl::mathfunc` runs the math function, not a global
+/// rename destination
 /// `::abs`.
 fn holds_command(analysis: &AnalysisResult, key: &str, call_off: u32) -> bool {
     let declared = analysis
         .proc_declarations(key)
-        .any(|p| indirection::in_effect(analysis, p.name_span.start(), call_off))
+        .map(|p| p.name_span.start())
+        .chain(analysis.all_classes.get(key).map(|c| c.name_span.start()))
+        .any(|at| indirection::in_effect(analysis, at, call_off))
         || crate::registry_for_dialect(&analysis.dialect).declares_command_at(key);
     (declared
         && !matches!(

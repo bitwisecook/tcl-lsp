@@ -4826,6 +4826,25 @@ moved 1 2
     }
 
     #[test]
+    fn a_class_ahead_of_a_global_rename_destination_wins_issue_3070() {
+        // tclsh 8.6.18 to 9.1.0 print `::n::moved`: `moved new` in `n` runs
+        // the local class, not the global rename destination.
+        let source = "proc original {old} {}\nrename original moved\nnamespace eval n {oo::class create moved {}; moved new}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 2, 45, &analysis, None).map_or_default(|h| h.value);
+        assert!(!value.contains("{old}"), "{value}");
+        let lines: Vec<u32> = crate::definition::definition(source, 2, 45, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert!(
+            !lines.contains(&0),
+            "definition is not the renamed original: {lines:?}"
+        );
+    }
+
+    #[test]
     fn a_live_import_ahead_of_a_global_rename_destination_wins_issue_3070() {
         // tclsh 8.4.20 to 9.1.0: in `n` the imported `::n::moved` is found
         // before the global rename destination, so `moved 1 2` runs

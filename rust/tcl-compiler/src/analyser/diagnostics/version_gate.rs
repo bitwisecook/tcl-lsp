@@ -2406,6 +2406,12 @@ mod tests {
                 "namespace eval n {namespace import ::lib::*}\nnamespace eval n {puts [format %b 5]}\n",
                 vec![],
             ),
+            // Forgetting a forced global import leaves no `format` at all,
+            // not the built-in it replaced.
+            (
+                "namespace import -force ::lib::format\nnamespace forget ::lib::format\nputs [catch {format %b 5}]\n",
+                vec![],
+            ),
             // Without `-force` a global import cannot replace the built-in.
             (
                 "catch {namespace import ::lib::format}\nputs [catch {format %b 5}] ;# BUILTIN\n",
