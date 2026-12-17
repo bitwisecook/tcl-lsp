@@ -1,0 +1,34 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 1m 05s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 1 test
+test undescribed_script_word_bindings_no_false_w210::tcltest_reads_dictionary_before_its_body ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_reads_dictionary_before_its_body stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_reads_dictionary_before_its_body' (1082597) panicked at rust/tcl-compiler/tests/checks.rs:2803:13:
+assertion `left == right` failed: package require tcltest
+::tcltest::test dict-input {} -body {set d {k 1}; dict update d k item {unset -nocomplain d}; list ok}
+: [("Variable 'd' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::tcltest_reads_dictionary_before_its_body
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 293 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`
