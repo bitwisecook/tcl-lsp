@@ -392,6 +392,17 @@ enum ProcBodyCompletion {
     ReturnsNormally,
 }
 
+/// A procedure formal's value while a static completion proof walks the
+/// body: its text, and the source span of the call word that supplied it,
+/// when one word spells it. A formal the body may have written is `None`.
+#[derive(Clone)]
+struct FormalValue {
+    text: String,
+    span: Option<Span>,
+}
+
+type FormalValues = std::collections::HashMap<String, Option<FormalValue>>;
+
 /// `word` with each `$name` / `${name}` reading one of `params` replaced by
 /// the call site's argument at that parameter's position.
 ///
@@ -7312,11 +7323,119 @@ impl Analyser {
             return None;
         }
         let actuals: Vec<Option<String>> = seg.args().iter().cloned().map(Some).collect();
-        bind_proc_formals(&proc_def.params, &actuals, self.word_rules())?;
+        let bound = bind_proc_formals(&proc_def.params, &actuals, self.word_rules())?;
+        let fixed = proc_def.params.len()
+            - usize::from(
+                proc_def
+                    .params
+                    .last()
+                    .is_some_and(|param| param.name == "args"),
+            );
+        let mut formals: FormalValues = bound
+            .into_iter()
+            .enumerate()
+            .map(|(index, (name, value))| {
+                let span = (index < fixed)
+                    .then(|| seg.arg_tokens().get(index))
+                    .flatten()
+                    .filter(|tok| matches!(tok.kind, TokenType::Str | TokenType::Esc))
+                    .map(|tok| tok.span);
+                (name, value.map(|text| FormalValue { text, span }))
+            })
+            .collect();
         stack.push(qname.clone());
-        let completion = self.static_proc_body_completion(&qname, proc_def.body_span, depth, stack);
+        let completion = self.static_proc_body_completion(
+            &qname,
+            proc_def.body_span,
+            depth,
+            stack,
+            &mut formals,
+        );
         stack.pop();
         completion.map(|_| ())
+    }
+
+    /// The formal `seg` evaluates as a script in the procedure's own frame
+    /// (`eval $ninja`), when its one argument is exactly that formal's value.
+    fn evaluated_formal(&self, seg: &SegmentedCommand) -> Option<String> {
+        use tcl_registry::frame_effect::FrameArgLayout;
+
+        let registry = self.registry.as_ref()?;
+        let layout = registry.frame_effect(seg.name())?.layout;
+        if layout != FrameArgLayout::ScriptInCurrentFrame {
+            return None;
+        }
+        let ([word], [tok]) = (seg.args(), seg.arg_tokens()) else {
+            return None;
+        };
+        if tok.kind != TokenType::Var || !seg.arg_single_token().first().copied()? {
+            return None;
+        }
+        let name = word.strip_prefix('$')?;
+        let name = name
+            .strip_prefix('{')
+            .and_then(|inner| inner.strip_suffix('}'))
+            .unwrap_or(name);
+        (!name.is_empty() && !name.contains(['(', '$', '[', '\\'])).then(|| name.to_owned())
+    }
+
+    /// Forget every formal `seg` may write before the proof reads it again:
+    /// the cells the registry projects as written, all of them when a write
+    /// cannot be named, a frame-reaching command (`upvar`, `uplevel`) runs, or
+    /// a procedure is called, and any formal the words name literally.
+    fn forget_written_formals(&self, seg: &SegmentedCommand, formals: &mut FormalValues) {
+        let forget_all = |formals: &mut FormalValues| formals.values_mut().for_each(|v| *v = None);
+        let Some(registry) = self.registry.as_ref() else {
+            forget_all(formals);
+            return;
+        };
+        if registry.get(seg.name()).is_none()
+            || registry.frame_effect(seg.name()).is_some()
+            || seg
+                .arg_tokens()
+                .iter()
+                .any(|tok| tok.kind == TokenType::Expand)
+        {
+            forget_all(formals);
+            return;
+        }
+        let writes = self
+            .source_call(seg.name(), seg.args(), seg.arg_tokens(), &[])
+            .variable_writes();
+        if writes.opaque_variable_frame {
+            forget_all(formals);
+            return;
+        }
+        for (name, value) in formals.iter_mut() {
+            if writes.literal_names.iter().any(|written| written == name)
+                || seg.args().iter().any(|word| word == name)
+            {
+                *value = None;
+            }
+        }
+    }
+
+    /// The completion of `eval $formal` in the procedure's frame: an empty
+    /// script falls through, a script the call spelled is walked as part of
+    /// the body (a `return` in it returns the procedure), and anything else,
+    /// including a script Tcl cannot parse, abstains.
+    fn evaluated_formal_completion(
+        &mut self,
+        qname: &str,
+        value: &FormalValue,
+        depth: u32,
+        stack: &mut Vec<String>,
+        formals: &mut FormalValues,
+    ) -> Option<ProcBodyCompletion> {
+        if crate::lowering::first_fatal_parse_error_with_config(&value.text, self.lexer_config())
+            .is_some()
+        {
+            return None;
+        }
+        if value.text.trim().is_empty() {
+            return Some(ProcBodyCompletion::FallsThrough);
+        }
+        self.static_proc_body_completion(qname, value.span?, depth + 1, stack, formals)
     }
 
     fn static_proc_body_completion(
@@ -7325,6 +7444,7 @@ impl Analyser {
         body_span: Span,
         depth: u32,
         stack: &mut Vec<String>,
+        formals: &mut FormalValues,
     ) -> Option<ProcBodyCompletion> {
         use tcl_registry::hooks::LoweringHookId::{If, Switch};
         use tcl_registry::registry::InvocationCompletion;
@@ -7336,6 +7456,16 @@ impl Analyser {
         let context = self.analysis_context();
         let dialect = Some(context.context().authoring_query());
         for seg in self.direct_statements_in_span(body_span)? {
+            if let Some(name) = self.evaluated_formal(&seg) {
+                let value = formals.get(&name).cloned().flatten()?;
+                let completion =
+                    self.evaluated_formal_completion(qname, &value, depth, stack, formals)?;
+                if matches!(completion, ProcBodyCompletion::ReturnsNormally) {
+                    return Some(completion);
+                }
+                continue;
+            }
+            self.forget_written_formals(&seg, formals);
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
             match registry.invocation_completion(seg.name(), &args, dialect) {
                 InvocationCompletion::ReturnsResult(_) => {
@@ -7369,12 +7499,17 @@ impl Analyser {
                         if !controls.complete {
                             return None;
                         }
+                        // The conditions run before any arm: `if {[error stop]}`
+                        // never reaches one.
+                        self.substitutions_complete_normally(qname, &seg, depth, stack)?;
+                        self.expr_words_complete_normally(qname, &seg, depth, stack)?;
                         let completion = self.selected_arms_completion(
                             &controls.arms,
                             (qname, &std::collections::HashMap::new()),
                             depth,
                             |analyser, span, depth| {
-                                analyser.static_proc_body_completion(qname, span, depth, stack)
+                                analyser
+                                    .static_proc_body_completion(qname, span, depth, stack, formals)
                             },
                         )?;
                         if matches!(completion, ProcBodyCompletion::ReturnsNormally) {
@@ -7444,6 +7579,44 @@ impl Analyser {
                     }
                     _ => return None,
                 }
+            }
+        }
+        Some(())
+    }
+
+    /// Prove that the command substitutions inside `seg`'s braced
+    /// expression words complete normally. Each word is segmented where it is
+    /// written, so its `[…]` groups are ordinary command words for
+    /// [`Self::substitutions_complete_normally`]. A word this cannot place
+    /// abstains.
+    fn expr_words_complete_normally(
+        &mut self,
+        qname: &str,
+        seg: &SegmentedCommand,
+        depth: u32,
+        stack: &mut Vec<String>,
+    ) -> Option<()> {
+        let registry = self.registry.clone()?;
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        for index in registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr) {
+            let (tok, text) = (seg.arg_tokens().get(index)?, seg.args().get(index)?);
+            if tok.kind != TokenType::Str || !text.contains('[') {
+                continue;
+            }
+            let base = tok.span.start().checked_add(1)?;
+            let start = base as usize;
+            if text.contains('#')
+                || self.source.get(start..start + text.len()) != Some(text.as_str())
+            {
+                return None;
+            }
+            let words = crate::segmenter::segment_commands_with_offset_and_config(
+                text,
+                base,
+                self.lexer_config(),
+            );
+            for words in words {
+                self.substitutions_complete_normally(qname, &words, depth + 1, stack)?;
             }
         }
         Some(())

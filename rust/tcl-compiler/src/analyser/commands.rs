@@ -394,6 +394,15 @@ impl SourceCall<'_> {
         )
     }
 
+    /// The variable cells the call may write, as the registry projects them.
+    pub(super) fn variable_writes(&self) -> tcl_registry::VariableWriteProjection {
+        self.registry
+            .variable_write_projection(tcl_registry::InvocationWords::structured(
+                tcl_registry::InvocationWord::Literal(self.head),
+                &self.words,
+            ))
+    }
+
     /// The state transitions the call states, or none when it resolves no
     /// descriptor that declares any.
     pub(super) fn state_transitions(&self) -> tcl_registry::StateTransitions {
