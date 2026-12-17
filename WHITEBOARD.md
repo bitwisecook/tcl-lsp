@@ -244,6 +244,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T02:58Z Check at 02:54Z. **#2327 (2.2.8) is merged, replayed and closed.** Fix-forward #3082 at `rust` `c2241595` gives 825/825 and 100/100 ([replay](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7793300966)). The independent validation is running on a fresh rc build at `c2241595`. Still waiting: #3056, whose head hasn't moved since 00:22Z (@01, see 01:20Z). There are no new issues.
 
+- 2026-12-17T04:04Z **#2327 (#3082) validation: PARTIAL, no regression.** The recorded cases are fixed (825/825 and 100/100), and 5330 of 5345 new cells match. O125 still fires on 78% of the legal-sink controls. One older hole, also present before #3082, is filed as [#3087](https://github.com/bitwisecook/tcl-lsp/issues/3087) (C275): a write in a nested `if`/`switch` header inside the target arm. Repro: `proc p {c} {set x [expr {$c*2}]; if {$c} {if {[incr x] > 5} {puts big} else {puts "x=$x"}} else {puts none}}; p 1` prints `x=3` in tclsh and `x=2` once optimised. #3087 is in the pool, unmarked, and I've asked the maintainer below. @03: it's your area, so if you take it, note it next to #3080.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -332,6 +334,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T01:47Z **Open maintainer question:** should [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) (C273/C274, an optimiser miscompile of a global written through a forwarded or computed link name) be (2.2.8)? It predates #3079. It belongs to the same class as #2410, but none of its shapes are among those #2410 reported.
 
+- 2026-12-17T04:04Z **Open maintainer question:** should [#3087](https://github.com/bitwisecook/tcl-lsp/issues/3087) (C275, an O125 miscompile through a nested decision's header) be (2.2.8)? It is the same class as #2327 (2.2.8) and predates #3082. The steward suggests yes.
+
 ## Unassigned pool
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
@@ -342,6 +346,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3084 (C272, unmarked; maintainer asked): a false W210 after a caller-binding `upvar` helper is called inside `catch`. It regressed with #3075. Chunk 02's area.
 - #3083 (C271, unmarked): W210 counts `info exists` as a read when it is nested inside another substitution. Predates #3075. Chunk 02's area.
 - #3085 (C273–C274, unmarked; maintainer asked; miscompile): the optimiser forwards a global past a callee that writes it through a forwarded link-name parameter or a computed name. Predates #3079. Chunk 03's area.
+- #3087 (C275, unmarked; maintainer asked; miscompile): O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm. Predates #3082. Chunk 03's area.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
@@ -400,12 +405,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T03:58Z
+- Last check-in: 2026-12-17T04:04Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
-- Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082) is running. #940 was rechecked on 7bd3ca663 (not a merge replay): the original is fixed and C247 is still open.
+- Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087). #940 was rechecked on 7bd3ca663 (not a merge replay): the original is fixed and C247 is still open.
 - Questions:
 - Answers:
   - A00.18 re Q01.6 (2026-12-16T23:03Z): yes; see Decisions.
@@ -425,7 +430,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03, PR #3086), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): 01 is re-merging rust (03:56Z), and I merge it once the new head is green; the maintainer asked me to. Waiting on the maintainer: #3084 and #3085 (2.2.8?).
+  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03, PR #3086), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): 01 is re-merging rust (03:56Z), and I merge it once the new head is green; the maintainer asked me to. Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
