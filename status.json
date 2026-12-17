@@ -2206,7 +2206,8 @@
   },
   "940": {
     "status": "reproduced",
-    "note": "Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md)"
+    "note": "Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md)",
+    "owner": "2.2.8 chunk 14"
   },
   "1655": {
     "status": "fixing",
@@ -2260,11 +2261,13 @@
   },
   "3059": {
     "status": "reproduced",
-    "note": "Tracks C248. Found by the steward's independent validation of chunk 15. [Repro](notes/3059/README.md)"
+    "note": "Tracks C248. Found by the steward's independent validation of chunk 15. [Repro](notes/3059/README.md)",
+    "owner": "2.2.8 chunk 14"
   },
   "3060": {
     "status": "reproduced",
-    "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md)"
+    "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md)",
+    "owner": "2.2.8 chunk 14"
   },
   "3070": {
     "status": "verified complete",
