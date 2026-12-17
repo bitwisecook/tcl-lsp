@@ -1,0 +1,7 @@
+can't read "target": no such variable
+    while executing
+"set target"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+    (file "/workspace/tcl-lsp-chunk02-audit/notes/2658/chunk02-native/fixtures/earlier-getter.tcl" line 5)

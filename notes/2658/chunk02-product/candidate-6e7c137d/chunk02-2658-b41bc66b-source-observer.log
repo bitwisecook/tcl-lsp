@@ -1,0 +1,17 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-sslictcl)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-engine-tclvm)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-lsp-core)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-spec-hooks)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 3m 07s
+     Running unittests src/lib.rs (target/debug/build/tcl-compiler/d2199a2ffef03f9f/out/tcl_compiler-d2199a2ffef03f9f)
+
+running 2 tests
+test ir_helpers::tests::source_observer_interleaves_words_and_dispatches_in_one_parse_per_script ... ok
+test ir_helpers::tests::source_observer_marks_transformed_or_protected_paths_incomplete ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7203 filtered out; finished in 0.01s

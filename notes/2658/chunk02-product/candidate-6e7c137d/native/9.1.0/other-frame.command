@@ -1,0 +1,3 @@
+cd /tmp/chunk02-2658-6e7c137d-product.SXd6mH/replay/native/9.1.0
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh9.1 /workspace/tcl-lsp-chunk02-audit/notes/2658/chunk02-native/fixtures/other-frame.tcl
+exit_status=1

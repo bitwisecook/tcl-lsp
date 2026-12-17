@@ -1,0 +1,27 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-lsp-core)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-spec-hooks)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-spectcl)
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-version)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-bigip-query)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-explorer)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/f5-xc)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-diagram)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk02-2658/rust/tcl-cli)
+    Finished `test` profile [unoptimized] target(s) in 2m 47s
+     Running tests/value_transfers_cli_diag.rs (target/debug/build/tcl-cli/d8238a8f7478c8af/out/value_transfers_cli_diag-d8238a8f7478c8af)
+
+running 1 test
+test same_frame_alias_reads_follow_word_evaluation_2658 has been running for over 60 seconds
+test same_frame_alias_reads_follow_word_evaluation_2658 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 67.21s
