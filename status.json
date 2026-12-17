@@ -2380,14 +2380,14 @@
     "note": "Filed by the steward from the independent validation of #3066. C285. Predates #3066."
   },
   "3109": {
-    "status": "reproduced",
+    "status": "fixing",
     "owner": "2.2.8 chunk 01",
-    "note": "Filed by the steward from the independent validation of #3056. C286. New with #3056. 2026-12-17: (2.2.8) by the maintainer; offered to chunk 01."
+    "note": "Filed by the steward from the independent validation of #3056. C286. New with #3056. 2026-12-17: (2.2.8) by the maintainer; offered to chunk 01. Chunk 01: [PR #3128](https://github.com/bitwisecook/tcl-lsp/pull/3128) open (rust 504254ba merged). The in-document import resolver follows a qualified call through the live import edge and declines after a retirement of that slot; 85a94544 adds the call and the in-document import word to the procedure's references. LSP e2e fails first on rust 67b9a2b7 (definition None) and on df6a07c5 (references [0]); passes on 85a94544. Gates running."
   },
   "3110": {
-    "status": "reproduced",
+    "status": "fixing",
     "owner": "2.2.8 chunk 01",
-    "note": "Filed by the steward from the independent validation of #3056. C287. New with #3056. 2026-12-17: (2.2.8) by the maintainer; offered to chunk 01."
+    "note": "Filed by the steward from the independent validation of #3056. C287. New with #3056. 2026-12-17: (2.2.8) by the maintainer; offered to chunk 01. Chunk 01: [PR #3120](https://github.com/bitwisecook/tcl-lsp/pull/3120) open at e1985f85 (rust 504254ba merged; CI green). A rename onto a live command (itself, an earlier live proc/class, an unretired builtin) no longer retires its source. W123 and E003 regressions fail first; the stale E003 test that assumed `rename myimpl close` succeeds was corrected (tclsh 8.4.20–9.1.0 refuse it). Codex P2 (a destination declared only in a branch) confirmed on tclsh; fix in progress."
   },
   "3111": {
     "status": "reproduced",
