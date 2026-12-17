@@ -1,0 +1,16 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 1m 11s
+     Running `target/debug/xtask registry-axes`
+registry-axes: OK (7828 vocabulary word(s), 25 file(s) clean, 77 site(s) waived, 833 site(s) pinned across 140 ratcheted file(s))

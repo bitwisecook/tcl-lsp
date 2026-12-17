@@ -1,0 +1,3 @@
+    Finished `dev` profile [unoptimized] target(s) in 0.76s
+     Running `target/debug/xtask value-transfers`
+value-transfers: OK (31 file(s) clean, 20 site(s) waived, 48 site(s) pinned across 24 ratcheted file(s), 6624 inventory row(s))
