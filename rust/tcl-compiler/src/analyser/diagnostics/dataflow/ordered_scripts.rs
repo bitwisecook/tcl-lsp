@@ -100,6 +100,13 @@ struct Condition {
     edges: EdgeFacts,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UnbindEvidence {
+    TracePossible,
+    TraceFree,
+    ExactCompletion,
+}
+
 struct Reads<'a> {
     analyser: &'a Analyser,
     registry: &'a CommandRegistry,
@@ -110,7 +117,7 @@ struct Reads<'a> {
     first: &'a mut std::collections::HashMap<String, Span>,
     complete: bool,
     may_have_trace: bool,
-    can_prove_unbind_completion: bool,
+    unbind_evidence: UnbindEvidence,
     work_left: usize,
 }
 
@@ -1222,6 +1229,15 @@ impl Reads<'_> {
             .normal
             .as_ref()
             .filter(|facts| !facts.dispatch_uncertain && !facts.opaque)?;
+        // The ordered facts track spellings. Qualified names may refer to a
+        // cell written under a different spelling, so they cannot prove an error.
+        let qualified = |name: &str| {
+            let base = crate::naming::split_element_ref(name).map_or(name, |(base, _)| base);
+            tcl_syntax::naming::is_qualified(base.as_bytes())
+        };
+        if facts.places.keys().any(|name| qualified(name)) {
+            return None;
+        }
         let args = call.words.arguments();
         let texts = (0..args.exact_argv_len()?)
             .map(|index| args.literal_at(index))
@@ -1235,6 +1251,9 @@ impl Reads<'_> {
         for (index, role) in call.arg_roles()? {
             if role == ArgRole::VarWrite {
                 let name = texts.get(index)?;
+                if qualified(name) {
+                    return None;
+                }
                 inputs = inputs
                     .with_role(OperandId(index), role)
                     .with_existence(name, self.at(facts, name));
@@ -1299,7 +1318,7 @@ impl Reads<'_> {
         flow: &mut Flow,
     ) {
         let traits = call.semantics.traits;
-        if self.can_prove_unbind_completion
+        if self.unbind_evidence == UnbindEvidence::ExactCompletion
             && traits.contains(Traits::DESTROYS_VARIABLE)
             && let Some(failed) = self.unbind_error(call, flow)
         {
@@ -1316,8 +1335,13 @@ impl Reads<'_> {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
         self.may_have_trace |= establishes_trace;
-        self.can_prove_unbind_completion &=
-            !establishes_trace && transitions.variable_aliases().next().is_none();
+        if establishes_trace {
+            self.unbind_evidence = UnbindEvidence::TracePossible;
+        } else if self.unbind_evidence == UnbindEvidence::ExactCompletion
+            && transitions.variable_aliases().next().is_some()
+        {
+            self.unbind_evidence = UnbindEvidence::TraceFree;
+        }
         facts.dispatch_uncertain |=
             transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
         if writes.opaque_variable_frame {
@@ -1353,12 +1377,17 @@ impl Reads<'_> {
             }
         }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
+            let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
+                Existence::Pending
+            } else {
+                Existence::Unbound
+            };
             for name in self
                 .registry
                 .variable_read_projection(call.words)
                 .literal_names
             {
-                facts.write(name, Existence::Unbound);
+                facts.write(name, removed);
             }
         }
         self.finish_invocation(call, flow, dispatch_uncertain);
@@ -1793,6 +1822,16 @@ pub(super) fn collect(
             Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
             Projection::Invocation => true,
         };
+        let selected_script = matches!(projection, Projection::Phases(_));
+        let unbind_evidence = if frame.trace_evidence == TraceEvidence::Possible
+            || host_count > usize::from(selected_script)
+        {
+            UnbindEvidence::TracePossible
+        } else if selected_script {
+            UnbindEvidence::TraceFree
+        } else {
+            UnbindEvidence::ExactCompletion
+        };
         let mut reads = Reads {
             analyser,
             registry,
@@ -1803,9 +1842,7 @@ pub(super) fn collect(
             first: &mut ordered,
             complete: true,
             may_have_trace,
-            can_prove_unbind_completion: matches!(projection, Projection::Invocation)
-                && frame.trace_evidence != TraceEvidence::Possible
-                && host_count == 0,
+            unbind_evidence,
             work_left,
         };
         let mut flow = Flow::continuing(Facts::default());
