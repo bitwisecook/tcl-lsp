@@ -1128,8 +1128,8 @@ fn a_rename_moves_the_handle_not_the_interpreter_path_2289() {
 
 #[test]
 fn conditional_list_append_940() {
-    assert_no_compiler_findings(
-        r"set ys {}
+    let shimmers = [DiagCode::S100, DiagCode::S101, DiagCode::S102];
+    let accumulators = r"set ys {}
 set pts {}
 foreach pt {{1 2} {3 4} {5 6}} {
     set y [lindex $pt 1]
@@ -1138,9 +1138,21 @@ foreach pt {{1 2} {3 4} {5 6}} {
         lappend pts $pt
     }
 }
-",
-        &[DiagCode::S102],
-    );
+puts [list $ys $pts]
+";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let findings = compiler_findings_for(dialect, accumulators, &shimmers);
+        assert!(findings.is_empty(), "{dialect}: {findings:?}");
+    }
+    assert_absent(accumulators, &shimmers, &[]);
+
+    let genuine = "set x 1\nforeach i {1 2} {\n    if {[gets stdin] ne {}} {\n        \
+                   set x [list a b]\n    }\n}\nputs [llength $x]\n";
+    let merges: Vec<_> = compiler_findings(genuine, &[DiagCode::S100])
+        .into_iter()
+        .filter(|d| d.message.contains("'x' merges"))
+        .collect();
+    assert_eq!(merges.len(), 1, "{merges:?}");
 }
 
 #[test]
