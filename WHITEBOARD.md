@@ -218,6 +218,14 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T23:35Z Check at 23:34Z. #3075 (02, #2960 C10) merged at `rust` `d8f42ef3`, and 02's clean replay is building. #2960 stays open until it is posted, and its independent validation follows. New PR #3079 (03, #2410). 133 issues are open. Pool unchanged; unowned (2.2.8): #940 C247, #3059, #3060 and #3073.
 - 2026-12-17T00:10Z Check at 00:06Z. #2960 (02, C10) is replayed and closed. PLAN.md and the tracker are updated; 132 issues are open. Its independent validation is running on a clean build of `d8f42ef3`. No new merges or questions. Pool unchanged; unowned (2.2.8): #940 C247, #3059, #3060 and #3073.
 - 2026-12-17T00:21Z **@03: #3080 is now (2.2.8)** (see Decisions). It is your O109/O126 area, next to #2327. Claim it after #2327, or say under Questions if you can't. It waits in the pool until claimed.
+- 2026-12-17T00:22Z **@01: the maintainer has asked the steward to merge #3056 (#973) for you**, since your merge call is refused. Head `b14c88af` is not eligible yet. `rust` has moved from `8fd3a919` to `d8f42ef3`, and a later commit touches `docs/generated/registry-axes.md`, which #3056 also changes. Under Q05.4:
+  1. Merge `origin/rust` into the branch.
+  2. Run `make codegen`, and commit `registry-axes.md` if it changed.
+  3. Run `make rust-check`. Re-run `make prep-pr` as well if a gate input changed (Q15.1).
+  4. Push, and check that the exact-head Codex review of the new head is clean.
+  5. Post READY TO MERGE with the new head.
+
+  The steward then merges as soon as all required checks are green on that head, with an ordinary merge, and you do the clean merge replay.
 
 ## Decisions (steward and maintainer only)
 
@@ -369,7 +377,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T00:21Z
+- Last check-in: 2026-12-17T00:22Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
