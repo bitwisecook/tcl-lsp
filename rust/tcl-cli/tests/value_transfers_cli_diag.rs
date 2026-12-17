@@ -70,6 +70,66 @@ fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
         .collect()
 }
 
+#[test]
+fn w210_ordered_reads_keep_bound_array_indices_3121() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in [
+            "set k 1\nputs [set a($k) 1]\n",
+            "proc p {} {\n    set key a\n    puts [incr cnt($key)]\n}\np\n",
+        ] {
+            assert!(
+                w210_positions(source, &dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        let source = "puts [set a($k) 1]\nset k 1\n";
+        assert_eq!(w210_positions(source, &dialect), [(1, 13)], "{dialect}");
+        let same_call = "puts [list $k [set a($k) 1] [set k 1]]\n";
+        assert_eq!(w210_positions(same_call, &dialect), [(1, 12)], "{dialect}");
+    }
+}
+
+#[test]
+fn w210_ordered_reads_keep_reaching_bindings_3122() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in [
+            "proc p {l} {\n    set n 0\n    foreach a $l {\n        puts [list $a [incr n]]\n    }\n}\np {x y}\n",
+            "proc p {b} {\n    set n 0\n    binary scan $b H32 hex\n    puts [list $hex [incr n]]\n}\np 0123456789abcdef0123456789abcdef\n",
+            "proc p {b} {\n    set n 0\n    scan $b %s hex\n    puts [list $hex [incr n]]\n}\np abcd\n",
+            "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n",
+        ] {
+            assert!(
+                w210_positions(source, &dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        let source = "proc p {} {\n    puts [list $a [incr n]]\n    set a 1\n}\np\n";
+        assert_eq!(w210_positions(source, &dialect), [(2, 16)], "{dialect}");
+        let other = "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        puts [list $start $other]\n        break\n    }\n}\np abc\n";
+        assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
+        let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
+        assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
+        let unmatched =
+            "proc p {line} {\n    regexp {a} $line m\n    puts [list $m [set n 1]]\n}\np b\n";
+        assert_eq!(w210_positions(unmatched, &dialect), [(3, 16)], "{dialect}");
+        let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
+        assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
+    }
+}
+
+#[test]
+fn w210_ordered_reads_keep_channel_binding_after_callback_3123() {
+    let source = "proc p {} {\n    set s [socket -async 127.0.0.1 9]\n    chan event $s writable [info coroutine]\n    while {[chan configure $s -connecting]} {\n        update\n    }\n}\np\n";
+    for release in &RELEASES[2..] {
+        let dialect = format!("tcl{release}");
+        assert!(w210_positions(source, &dialect).is_empty(), "{dialect}");
+        let missing = "proc p {} {\n    set ch [socket -async 127.0.0.1 9]\n    chan event $ch writable [info coroutine]\n    while {[chan configure $s -connecting]} {\n        update\n    }\n    set s $ch\n}\np\n";
+        assert_eq!(w210_positions(missing, &dialect), [(4, 28)], "{dialect}");
+    }
+}
+
 fn check_tcltest_reads(body: &str, expected: &[(u64, u64)]) {
     let source = format!("package require tcltest\nnamespace import ::tcltest::*\n{body}\n");
     let qualified = source.replace("test t", "::tcltest::test t");

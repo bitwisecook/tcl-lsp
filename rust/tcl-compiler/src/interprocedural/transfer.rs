@@ -352,6 +352,10 @@ pub(crate) struct RerunStance<'s> {
 }
 
 impl<'a> ModuleProcedures<'a> {
+    pub(crate) const fn command_mutations(&self) -> &ModuleCommandMutations {
+        self.mutations
+    }
+
     /// Whole-module builtin trust for ordered local alias reads in a
     /// retained root-namespace procedure.
     pub(crate) fn ordered_alias_mutations(

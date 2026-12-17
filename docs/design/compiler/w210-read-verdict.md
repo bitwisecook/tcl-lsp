@@ -57,6 +57,11 @@ It follows eager words before the scripts, the body after normal setup
 completion, and cleanup from the states that reach it. Each reported read
 carries its source span. The emitter includes these reads in the same W210
 selection as CFG reads, replacing the collapsed uses at the projected call.
+Eager reads use the caller state before synthetic effects that may change
+the place. A may-bound fact alone does not report when the reaching binding
+has no undefined origin and no intervening clobber. A direct, trusted
+condition can also use the registry's guarantee about outputs written on
+a truthy result. Only the selected branch uses that guarantee.
 The host can skip a test, so its writes are possible bindings for a later
 selected call in the same block. An intervening write or clobber can
 invalidate that evidence. An explicitly constrained test supplies no
