@@ -2149,6 +2149,32 @@ fn diag_accepts_tcllib_provider_requirements() {
     }
 }
 
+/// The `virtchannel_core` classes are `TclOO` classes: `create`, `new` and a
+/// subclass's `create` take an object name, not the class's own (#3060).
+#[test]
+fn diag_accepts_tcllib_virtchannel_class_constructors() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::class create Handler {{superclass ::tcl::chan::events}}\n\
+         set core [::tcl::chan::core create ::AuditCore]\n\
+         set events [::tcl::chan::events create ::AuditEvents]\n\
+         set transform [::tcl::transform::core create ::AuditTransform]\n\
+         set made [list [::tcl::chan::core new] [tcl::chan::events new] [::tcl::transform::core new]]\n\
+         set handler [Handler create ::AuditHandler]\n\
+         puts [list [info object class $core] [info object class $events] \\
+             [info object class $transform] $made [info object class $handler]]\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let messages =
+            diag_messages(&["diag", "--json", "--dialect", dialect, "--source", &source]);
+        let wrong: Vec<_> = messages
+            .iter()
+            .filter(|message| message.starts_with("E0") || message.starts_with("W120 "))
+            .collect();
+        assert!(wrong.is_empty(), "{dialect}: {messages:?}");
+    }
+}
+
 #[test]
 fn diag_suggests_actual_tcllib_provider_requirements() {
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {

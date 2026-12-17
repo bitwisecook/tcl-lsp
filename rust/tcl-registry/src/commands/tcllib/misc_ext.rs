@@ -2395,29 +2395,183 @@ const SMTPD_CMDS: &[Row] = &[(
     "Halt the server and release the listening socket.",
 )];
 
-/// The `tcl::chan::core` package.
-const TCL__CHAN__CORE_CMDS: &[Row] = &[(
-    "tcl::chan::core",
-    Arity::exact(1),
-    &["tcl::chan::core objectName"],
-    "Create a channel core object with the given command name.",
-)];
+/// The constructors of a `virtchannel_core` class (`oo::class create` in
+/// `core.tcl`, `events.tcl` and `transformcore.tcl`): `create` names the
+/// instance, `new` generates the name.
+const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] = &[
+    SubCommand {
+        name: "create",
+        arity: Arity::at_least(1),
+        detail: "Create an instance with the given command name.",
+        synopsis: "create objectName",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "new",
+        detail: "Create an instance with a generated command name.",
+        synopsis: "new",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "destroy",
+        arity: Arity::exact(0),
+        detail: "Destroy the class and its instances.",
+        synopsis: "destroy",
+        ..SubCommand::DEFAULT
+    },
+];
 
-/// The `tcl::chan::events` package.
-const TCL__CHAN__EVENTS_CMDS: &[Row] = &[(
-    "tcl::chan::events",
-    Arity::exact(1),
-    &["tcl::chan::events objectName"],
-    "Create a channel event core object with the given command name.",
-)];
+const VIRTCHANNEL_MANUFACTURERS: &[crate::definer::ManufacturerMethod] = &[
+    crate::definer::ManufacturerMethod {
+        keyword: "create",
+        visibility: crate::definer::MemberVisibility::Exported,
+        names_instance_at: Some(1),
+        definition_body_at: None,
+        constructor_args_from: 2,
+    },
+    crate::definer::ManufacturerMethod {
+        keyword: "new",
+        visibility: crate::definer::MemberVisibility::Exported,
+        names_instance_at: None,
+        definition_body_at: None,
+        constructor_args_from: 1,
+    },
+];
 
-/// The `tcl::transform::core` package.
-const TCL__TRANSFORM__CORE_CMDS: &[Row] = &[(
-    "tcl::transform::core",
-    Arity::exact(1),
-    &["tcl::transform::core objectName"],
-    "Create a transform core object with the given command name.",
-)];
+const fn instance_method(
+    name: &'static str,
+    arity: Arity,
+    synopsis: &'static str,
+    detail: &'static str,
+) -> SubCommand {
+    SubCommand {
+        name,
+        arity,
+        synopsis,
+        detail,
+        ..SubCommand::DEFAULT
+    }
+}
+
+const CHANNEL_CORE_METHODS: &[SubCommand] = &[
+    instance_method(
+        "initialize",
+        Arity::exact(2),
+        "initialize thechannel mode",
+        "Return the handler methods the instance supports.",
+    ),
+    instance_method(
+        "finalize",
+        Arity::exact(1),
+        "finalize thechannel",
+        "Destroy the instance.",
+    ),
+    instance_method(
+        "destroy",
+        Arity::exact(0),
+        "destroy",
+        "Destroy the instance and close its channel.",
+    ),
+];
+
+static CHANNEL_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
+    class_name: "tcl::chan::core",
+    instance_methods: CHANNEL_CORE_METHODS,
+    superclasses: &[],
+    allow_unknown_methods: true,
+    method_prefix_matching: PrefixMatching::Strict,
+};
+
+const CHANNEL_EVENTS_METHODS: &[SubCommand] = &[
+    instance_method(
+        "finalize",
+        Arity::exact(1),
+        "finalize thechannel",
+        "Stop posting events and destroy the instance.",
+    ),
+    instance_method(
+        "watch",
+        Arity::exact(2),
+        "watch thechannel eventmask",
+        "Record the events the IO system is interested in.",
+    ),
+    instance_method(
+        "allow",
+        Arity::at_least(0),
+        "allow eventname...",
+        "Mark the named events as able to occur.",
+    ),
+    instance_method(
+        "disallow",
+        Arity::at_least(0),
+        "disallow eventname...",
+        "Mark the named events as unable to occur.",
+    ),
+];
+
+static CHANNEL_EVENTS_CLASS: ObjectClassSpec = ObjectClassSpec {
+    class_name: "tcl::chan::events",
+    instance_methods: CHANNEL_EVENTS_METHODS,
+    superclasses: &["tcl::chan::core"],
+    allow_unknown_methods: true,
+    method_prefix_matching: PrefixMatching::Strict,
+};
+
+static TRANSFORM_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
+    class_name: "tcl::transform::core",
+    instance_methods: CHANNEL_CORE_METHODS,
+    superclasses: &[],
+    allow_unknown_methods: true,
+    method_prefix_matching: PrefixMatching::Strict,
+};
+
+/// A `virtchannel_core` base class, a `TclOO` class that a channel or
+/// transform handler instantiates or inherits from.
+fn virtchannel_class_spec(
+    package: &'static str,
+    object_class: &'static ObjectClassSpec,
+    summary: &'static str,
+    synopsis: &'static [&'static str],
+) -> CommandSpec {
+    CommandSpec {
+        name: object_class.class_name,
+        arity: Arity::at_least(1),
+        subcommands: VIRTCHANNEL_CLASS_METHODS,
+        allow_unknown_subcommands: true,
+        manufacturer_methods: VIRTCHANNEL_MANUFACTURERS,
+        object_class: Some(object_class),
+        hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
+        tcllib_package: Some(package),
+        required_package: Some(package),
+        ..CommandSpec::DEFAULT
+    }
+}
+
+fn virtchannel_class_specs() -> [CommandSpec; 3] {
+    [
+        virtchannel_class_spec(
+            "tcl::chan::core",
+            &CHANNEL_CORE_CLASS,
+            "TclOO base class for channel handlers.",
+            &["tcl::chan::core create objectName", "tcl::chan::core new"],
+        ),
+        virtchannel_class_spec(
+            "tcl::chan::events",
+            &CHANNEL_EVENTS_CLASS,
+            "TclOO base class for channel handlers that post events.",
+            &["tcl::chan::events create objectName", "tcl::chan::events new"],
+        ),
+        virtchannel_class_spec(
+            "tcl::transform::core",
+            &TRANSFORM_CORE_CLASS,
+            "TclOO base class for transform handlers.",
+            &[
+                "tcl::transform::core create objectName",
+                "tcl::transform::core new",
+            ],
+        ),
+    ]
+}
 
 /// The `term::ansi::code::attr` package.
 const TERM__ANSI__CODE__ATTR_CMDS: &[Row] = &[(
@@ -2906,9 +3060,6 @@ const GROUPS: &[(&str, &[Row])] = &[
     ("simulation::montecarlo", SIMULATION__MONTECARLO_CMDS),
     ("simulation::random", SIMULATION__RANDOM_CMDS),
     ("smtpd", SMTPD_CMDS),
-    ("tcl::chan::core", TCL__CHAN__CORE_CMDS),
-    ("tcl::chan::events", TCL__CHAN__EVENTS_CMDS),
-    ("tcl::transform::core", TCL__TRANSFORM__CORE_CMDS),
     ("term::ansi::code::attr", TERM__ANSI__CODE__ATTR_CMDS),
     ("term::ansi::code::ctrl", TERM__ANSI__CODE__CTRL_CMDS),
     ("term::ansi::code::macros", TERM__ANSI__CODE__MACROS_CMDS),
@@ -3015,6 +3166,7 @@ pub fn specs() -> Vec<CommandSpec> {
         // 4-tuple [`Row`], so it is appended separately.
         .chain(html_rows(HTML_CMDS))
         .chain(std::iter::once(processman_onexit_spec()))
+        .chain(virtchannel_class_specs())
         .collect();
     sync_textutil_submodule_traits(&mut specs);
     specs
