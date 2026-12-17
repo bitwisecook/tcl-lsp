@@ -2447,8 +2447,8 @@ const fn instance_method(
     SubCommand {
         name,
         arity,
-        synopsis,
         detail,
+        synopsis,
         ..SubCommand::DEFAULT
     }
 }
@@ -2553,21 +2553,27 @@ fn virtchannel_class_specs() -> [CommandSpec; 3] {
             "tcl::chan::core",
             &CHANNEL_CORE_CLASS,
             "TclOO base class for channel handlers.",
-            &["tcl::chan::core create objectName", "tcl::chan::core new"],
+            &[
+                "tcl::chan::core create objectName ?arg ...?",
+                "tcl::chan::core new ?arg ...?",
+            ],
         ),
         virtchannel_class_spec(
             "tcl::chan::events",
             &CHANNEL_EVENTS_CLASS,
             "TclOO base class for channel handlers that post events.",
-            &["tcl::chan::events create objectName", "tcl::chan::events new"],
+            &[
+                "tcl::chan::events create objectName ?arg ...?",
+                "tcl::chan::events new ?arg ...?",
+            ],
         ),
         virtchannel_class_spec(
             "tcl::transform::core",
             &TRANSFORM_CORE_CLASS,
             "TclOO base class for transform handlers.",
             &[
-                "tcl::transform::core create objectName",
-                "tcl::transform::core new",
+                "tcl::transform::core create objectName ?arg ...?",
+                "tcl::transform::core new ?arg ...?",
             ],
         ),
     ]
