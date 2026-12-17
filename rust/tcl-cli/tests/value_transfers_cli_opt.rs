@@ -456,7 +456,7 @@ fn sinking_never_moves_a_store_past_a_write() {
 }
 
 /// `(name, program, whether `set r 0` stays)`; `None` checks behaviour only.
-const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 7] = [
+const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 9] = [
     (
         "fall-through arm hides the default arm's read",
         "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\n\
@@ -496,6 +496,18 @@ const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 7] = [
         "store no arm reads",
         "proc p {y} {set r 0; switch -- $y {y - z {puts yz} default {puts d}}}\np w\np y\n",
         Some(false),
+    ),
+    (
+        "nested body writes before it reads",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {$c} {set r 1; puts $r} \
+         else {set r 2}} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(false),
+    ),
+    (
+        "nested body reads before it writes",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {$c} {puts $r; set r 1} \
+         else {set r 2}} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(true),
     ),
 ];
 

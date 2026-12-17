@@ -4753,3 +4753,23 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     let on_85 = run_on_source_without_panic(&["opt", "--profile", "full"], Some("tcl8.5"), program);
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
 }
+
+/// A read inside an opaque `switch` arm's nested body that follows a write
+/// in that body is not a read of the value before the `switch` (#3080), so
+/// it draws no W210; a read before the nested write still does.
+#[test]
+fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
+    let after = "proc p {y c} {\n    switch -glob -- $y {a* {if {$c} {set r 1; puts $r} else {set r 2}} default {set r 3}}\n}\np ab 1\n";
+    let before = "proc p {y c} {\n    switch -glob -- $y {a* {if {$c} {puts $r; set r 1} else {set r 2}} default {set r 3}}\n}\np ab 1\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, reported) in [(after, false), (before, true)] {
+            let messages =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+            assert_eq!(
+                messages.iter().any(|m| m.starts_with("W210 ")),
+                reported,
+                "{dialect} {source:?}: {messages:?}"
+            );
+        }
+    }
+}

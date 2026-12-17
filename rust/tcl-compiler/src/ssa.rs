@@ -2572,7 +2572,7 @@ fn free_reads_in_script(
     let mut written = HashSet::new();
     let mut reads = ClassifiedUses::default();
     for stmt in &script.statements {
-        let mut own = reads_in_stmt(stmt, scanner, registry);
+        let mut own = reads_in_stmt(stmt, defined, scanner, registry);
         own.remove_defs(&defs);
         own.remove_defs(&written);
         reads.merge(own);
@@ -2585,23 +2585,13 @@ fn free_reads_in_script(
     reads
 }
 
-/// Recursively collect classified variable reads from an un-lowered IR script.
-fn reads_in_script(
-    script: &crate::ir::Script,
-    scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
-) -> ClassifiedUses {
-    let mut reads = ClassifiedUses::default();
-    for stmt in &script.statements {
-        reads.merge(reads_in_stmt(stmt, scanner, registry));
-    }
-    reads
-}
-
 /// Classified variable reads of a single statement, recursing into nested
 /// bodies. Leaf reads come from [`uses_of_classified`] (which resolves a
 /// nested `Statement::Switch` via [`switch_reads`]); structured statements are
 /// walked here because they are not lowered inside an opaque switch arm.
+/// Each nested body goes through [`free_reads_in_script`], so a read that
+/// follows a write of a `defined` name in its own body is not a read of the
+/// value before it.
 ///
 /// Every context this walk adds by hand — an `if`/`while`/`for` condition, a
 /// loop's value word, a nested body — is one the enclosing frame really does
@@ -2609,6 +2599,7 @@ fn reads_in_script(
 /// **braced** loop value word, which is literal list text.
 fn reads_in_stmt(
     stmt: &Statement,
+    defined: &HashSet<String>,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
 ) -> ClassifiedUses {
@@ -2622,10 +2613,15 @@ fn reads_in_stmt(
                 reads
                     .substituted
                     .extend(scanner.scan_expression(&clause.condition, registry));
-                reads.merge(reads_in_script(&clause.body, scanner, registry));
+                reads.merge(free_reads_in_script(
+                    &clause.body,
+                    defined,
+                    scanner,
+                    registry,
+                ));
             }
             if let Some(eb) = else_body {
-                reads.merge(reads_in_script(eb, scanner, registry));
+                reads.merge(free_reads_in_script(eb, defined, scanner, registry));
             }
         }
         Statement::While {
@@ -2634,7 +2630,7 @@ fn reads_in_stmt(
             reads
                 .substituted
                 .extend(scanner.scan_expression(condition, registry));
-            reads.merge(reads_in_script(body, scanner, registry));
+            reads.merge(free_reads_in_script(body, defined, scanner, registry));
         }
         Statement::For {
             init,
@@ -2643,12 +2639,12 @@ fn reads_in_stmt(
             body,
             ..
         } => {
-            reads.merge(reads_in_script(init, scanner, registry));
+            reads.merge(free_reads_in_script(init, defined, scanner, registry));
             reads
                 .substituted
                 .extend(scanner.scan_expression(condition, registry));
-            reads.merge(reads_in_script(next, scanner, registry));
-            reads.merge(reads_in_script(body, scanner, registry));
+            reads.merge(free_reads_in_script(next, defined, scanner, registry));
+            reads.merge(free_reads_in_script(body, defined, scanner, registry));
         }
         Statement::Foreach {
             iterators, body, ..
@@ -2667,10 +2663,10 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
-            reads.merge(reads_in_script(body, scanner, registry));
+            reads.merge(free_reads_in_script(body, defined, scanner, registry));
         }
         Statement::Catch { body, .. } => {
-            reads.merge(reads_in_script(body, scanner, registry));
+            reads.merge(free_reads_in_script(body, defined, scanner, registry));
         }
         Statement::Try {
             body,
@@ -2678,12 +2674,17 @@ fn reads_in_stmt(
             finally_body,
             ..
         } => {
-            reads.merge(reads_in_script(body, scanner, registry));
+            reads.merge(free_reads_in_script(body, defined, scanner, registry));
             for handler in handlers {
-                reads.merge(reads_in_script(&handler.body, scanner, registry));
+                reads.merge(free_reads_in_script(
+                    &handler.body,
+                    defined,
+                    scanner,
+                    registry,
+                ));
             }
             if let Some(fb) = finally_body {
-                reads.merge(reads_in_script(fb, scanner, registry));
+                reads.merge(free_reads_in_script(fb, defined, scanner, registry));
             }
         }
         _ => {}
