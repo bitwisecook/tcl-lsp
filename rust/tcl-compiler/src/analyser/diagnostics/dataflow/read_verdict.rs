@@ -50,15 +50,19 @@ use crate::ir::Statement;
 use crate::ssa::{UseClass, Version};
 use crate::unseen_effects::UnseenView;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::analyser::diagnostics) enum TraceEvidence {
+    Possible,
+    ModuleTraceFree,
+    TopLevelTraceFree,
+}
+
 /// What the verdict reads about one function's frame, built once per
 /// function by the dispatcher.
 pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// The body runs in the document's initial global frame.
     pub initial_global: bool,
-    /// The module has neither recorded traces nor separate procedure bodies.
-    pub top_level_is_trace_free: bool,
-    /// A variable or execution trace may run in this module.
-    pub module_trace_possible: bool,
+    pub trace_evidence: TraceEvidence,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
     /// Every name the function assigns, for the "did you mean" suffix.

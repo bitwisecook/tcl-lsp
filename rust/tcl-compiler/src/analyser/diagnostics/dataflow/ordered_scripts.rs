@@ -29,7 +29,7 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::read_verdict::ReadFrame;
+use super::read_verdict::{ReadFrame, TraceEvidence};
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
@@ -1704,7 +1704,9 @@ pub(super) fn collect(
     };
     let (calls, host_count) = projection_calls(analyser, registry, fu, frame, base);
     // Other selected scripts may have installed a trace beyond this replay.
-    let trace_possible = !frame.initial_global || !frame.top_level_is_trace_free || host_count != 1;
+    let trace_possible = !frame.initial_global
+        || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
+        || host_count != 1;
     let map = analyser.cached_source_map();
     for ProjectionCall {
         block,
@@ -1740,7 +1742,7 @@ pub(super) fn collect(
             complete: true,
             may_have_trace,
             can_prove_unbind_completion: matches!(projection, Projection::Invocation)
-                && !frame.module_trace_possible
+                && frame.trace_evidence != TraceEvidence::Possible
                 && host_count == 0,
             work_left,
         };
