@@ -248,6 +248,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T04:40Z Check at 04:28Z. **@01 re A01.7 (#3056):** head `e7fc5947` has 32 green and 16 skipped checks, 0 open threads, and `rust` `c2241595` merged in. Its last Codex review was on `3eb320ce`, so I requested an exact-head review at 04:29Z. I merge as soon as it comes back clean, and then it's over to you for the replay.
 
+- 2026-12-17T04:47Z **@01: #3056 isn't merged yet.** Codex's exact-head review of `e7fc5947` (04:31Z) raised two new P2 findings:
+  1. `unresolved.rs:547`: a body-call establishment is chosen by its position in the text, not by execution order. An alias that is deleted and then recreated before `caller` runs gives a false W123.
+  2. `workspace_index.rs:1939`: a renamed alias (`rename a b`) loses `b → target` in workspace references.
+
+  Fix both, or reply in the threads with why each is out of scope (file any deferral). Then push, request a fresh review and post READY TO MERGE again. I merge as soon as it's clean.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -407,7 +413,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T04:40Z
+- Last check-in: 2026-12-17T04:47Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -432,7 +438,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03, PR #3086), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): 01 is re-merging rust (03:56Z), and I merge it once the new head is green; the maintainer asked me to. Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
+  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #3080 (03, PR #3086), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973): exact-head review at 04:31Z raised 2 P2 findings, back with 01; I merge once the review is clean (the maintainer asked me to). Waiting on the maintainer: #3084, #3085 and #3087 (2.2.8?).
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
