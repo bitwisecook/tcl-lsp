@@ -455,6 +455,164 @@ fn sinking_never_moves_a_store_past_a_write() {
     }
 }
 
+/// `(name, program, whether `set r 0` stays)`; `None` checks behaviour only.
+const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 15] = [
+    (
+        "fall-through arm hides the default arm's read",
+        "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\n\
+         p w\np y\n",
+        Some(true),
+    ),
+    (
+        "switch without -- whose arm increments",
+        "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p b]\nputs [p a]\n",
+        Some(true),
+    ),
+    (
+        "glob arm reads before its own write",
+        "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {puts $r; set r 1} \
+         default {set r 2}}; puts $r}\np ab\np b\n",
+        Some(true),
+    ),
+    (
+        "glob arm appends",
+        "proc p {y} {set r 0; switch -glob -- $y {a* {append r x; puts $r} default {puts no}}}\n\
+         p ab\np b\n",
+        None,
+    ),
+    (
+        "arm-local temporary",
+        "proc p {y} {set r 0; switch -glob -- $y {a* {set r 1; puts $r} default {puts no}}}\n\
+         p ab\np b\n",
+        None,
+    ),
+    (
+        "every arm overwrites before reading",
+        "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {set r 1; puts $r} \
+         default {set r 2}}; puts $r}\np ab\np b\n",
+        Some(false),
+    ),
+    (
+        "store no arm reads",
+        "proc p {y} {set r 0; switch -- $y {y - z {puts yz} default {puts d}}}\np w\np y\n",
+        Some(false),
+    ),
+    (
+        "nested body writes before it reads",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {$c} {set r 1; puts $r} \
+         else {set r 2}} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(false),
+    ),
+    (
+        "nested body reads before it writes",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {$c} {puts $r; set r 1} \
+         else {set r 2}} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(true),
+    ),
+    (
+        "for initialiser writes before the loop reads",
+        "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {for {set r 1} {$r < 3} {incr r} {}; \
+         set r 5} default {set r 3}}; puts $r}\np ab\np b\n",
+        Some(false),
+    ),
+    (
+        "foreach body reads its loop variable",
+        "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {foreach r {x y} {puts $r}; \
+         set r 5} default {set r 3}}; puts $r}\np ab\np b\n",
+        Some(false),
+    ),
+    (
+        "for body writes before the next script reads",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {for {} {$c} {puts $r; set c 0} \
+         {set r 1}; set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(false),
+    ),
+    (
+        "for body may continue to the next script before it writes",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {for {} {$c} {puts $r; set c 0} \
+         {if {$c} continue; set r 1}; set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(true),
+    ),
+    (
+        "if condition writes before the body reads",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {[set r 1]} {puts $r}; \
+         set r 2} default {set r 3}}; puts $r}\np ab 1\np b 1\n",
+        Some(false),
+    ),
+    (
+        "if condition may short-circuit its write",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {$c || [set r 1]} {puts $r}; \
+         set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(true),
+    ),
+];
+
+/// #3080: O109 and O126 see a read in every arm of a `switch` the CFG keeps
+/// opaque (a fall-through `-` arm, `-glob`, Tcl 8.4 without `--`): a
+/// read-modify-write of the variable, or a read after a write that may not
+/// run, reads the store before the `switch`. tclsh 8.4 to 9.1 print `0 d`
+/// and `3`, where the rewrites printed `d` and raised `can't read "r"`. A store
+/// every arm overwrites before reading it, or that no arm reads, still goes.
+#[test]
+fn opaque_switch_arms_read_the_store_before_them() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, kept) in OPAQUE_SWITCH_ARM_READS {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            if let Some(kept) = kept {
+                assert_eq!(
+                    optimised.contains("set r 0"),
+                    kept,
+                    "tclsh{series} {name}:\n{optimised}"
+                );
+            }
+        }
+    }
+}
+
+/// `(name, source, whether `set r 0` must stay)`: a write in a condition operand
+/// Tcl may skip leaves the earlier store observable.
+const SKIPPABLE_CONDITION_WRITES: [(&str, &str, bool); 5] = [
+    (
+        "right of ||",
+        "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\n",
+        true,
+    ),
+    (
+        "right of &&",
+        "proc p {c} {set r 0; if {$c && [set r 1]} {puts $r} else {puts $r}}\np 0\np 1\n",
+        true,
+    ),
+    (
+        "ternary branch",
+        "proc p {c} {set r 0; if {$c ? [set r 1] : 1} {puts $r}}\np 0\np 1\n",
+        true,
+    ),
+    (
+        "while condition right of &&",
+        "proc p {c} {set r 0; set i 0; while {$c && [set r [incr i]] < 2} {}; puts $r}\np 0\np 1\n",
+        true,
+    ),
+    (
+        "left of || always runs",
+        "proc p {c} {set r 0; if {[set r 1] || $c} {puts $r}}\np 0\np 1\n",
+        false,
+    ),
+];
+
+#[test]
+fn skippable_condition_writes_keep_the_store_before_them() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, kept) in SKIPPABLE_CONDITION_WRITES {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert_eq!(
+                optimised.contains("set r 0"),
+                kept,
+                "tclsh{series} {name}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// `(name, first release, statements run before the arm's read of x, sinks)`.
 const NESTED_WRITE_CASES: [(&str, &str, &str, bool); 15] = [
     (
