@@ -3034,6 +3034,28 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn ordered_unbind_retains_reads_after_qualified_writes() {
+        let source = "proc p {} {puts [list [unset -nocomplain ::x] [set ::::x 1] \
+                      [unset ::x] $missing]}\np";
+        let result = Analyser::new().analyse(source, D);
+        let reads: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code.as_str() == "W210")
+            .map(|d| d.span.start() as usize)
+            .collect();
+        assert_eq!(reads, [source.find("$missing").expect("reachable read")]);
+    }
+
+    #[test]
+    fn ordered_unbind_preserves_a_target_restored_by_a_leave_trace() {
+        let source = "proc restore {cmd code result op} {uplevel 1 {set x 2}}\n\
+                      trace add execution unset leave restore\n\
+                      proc p {} {set x 1; puts [list [info exists x] [unset x] $x]}\np";
+        assert!(of_code(source, D, "W210").is_empty());
+    }
+
+    #[test]
     fn tcltest_does_not_treat_unresolved_aliases_as_unset() {
         for (body, expected) in [
             ("set ::known 1; upvar #0 ::known linked; list $linked", 0),
