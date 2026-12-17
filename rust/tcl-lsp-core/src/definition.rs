@@ -3624,9 +3624,10 @@ fn proc_visible_via_wildcard_import<'a>(
     call_off: u32,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     let source_ns = wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
-    analysis
-        .all_procs
-        .get(&tcl_syntax::naming::qualify(&source_ns, word))
+    analysis.all_procs.get(&tcl_syntax::naming::qualify(
+        &source_ns,
+        tcl_syntax::naming::key_tail(word),
+    ))
 }
 
 /// Whether a live `namespace import -force` covering `word` has taken the
@@ -3868,13 +3869,26 @@ fn wildcard_import_source_namespace(
     word: &str,
     call_off: u32,
 ) -> Option<String> {
-    if word.contains("::") {
+    // A qualified call (`dst::p`) names the importing namespace itself, so
+    // only its first hop reads the qualifier, and `namespace path` never
+    // applies to it (#3109).
+    let tail = tcl_syntax::naming::key_tail(word);
+    // …and a load-level `rename dst::p …` before the call has taken the
+    // imported command out of that slot.
+    if word.contains("::")
+        && tcl_syntax::naming::command_resolution_candidates::<&str>(namespace, &[], word)
+            .iter()
+            .filter_map(|slot| analysis.retired_commands.get(slot))
+            .flatten()
+            .any(|&at| indirection::in_effect(analysis, at, call_off))
+    {
         return None;
     }
+    let mut lookup = word;
     let mut current = namespace.to_owned();
     let mut first_hop = true;
     for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
-        let path = if first_hop {
+        let path = if first_hop && !word.contains("::") {
             analysis
                 .namespace_paths
                 .get(current.as_str())
@@ -3891,19 +3905,20 @@ fn wildcard_import_source_namespace(
             ctx,
             &current,
             path,
-            word,
+            lookup,
             call_off,
             ImportQuery::Resolve,
         )?;
         // The chain terminates where a real definition lives: everything the
         // caller can look the name up in.
-        let qualified = tcl_syntax::naming::qualify(&hop, word);
+        let qualified = tcl_syntax::naming::qualify(&hop, tail);
         if analysis.all_procs.contains_key(&qualified)
             || analysis.all_classes.contains_key(&qualified)
         {
             return Some(hop);
         }
         current = hop;
+        lookup = tail;
         first_hop = false;
     }
     None
@@ -3926,7 +3941,7 @@ fn import_hop<S: AsRef<str>>(
         analysis,
         ctx,
         candidates.iter().map(String::as_str),
-        word,
+        tcl_syntax::naming::key_tail(word),
         call_off,
         query,
     )
@@ -4718,7 +4733,10 @@ pub(crate) fn resolve_class_target_at<'a>(
     let source_ns = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
     analysis
         .all_classes
-        .get_key_value(&tcl_syntax::naming::qualify(&source_ns, word))
+        .get_key_value(&tcl_syntax::naming::qualify(
+            &source_ns,
+            tcl_syntax::naming::key_tail(word),
+        ))
 }
 
 /// Deterministic tail match, in place of a first-`HashMap`-hit one: of

@@ -123,6 +123,12 @@ has already placed the document's own at the call. Go-to-definition at such a
 retired call answers none of the document's own declarations, whichever tier
 asks (#973).
 
+A call through a qualified import (`dst::p` after `namespace eval dst
+{namespace import ::src::p}`) resolves in its own document through the import
+edge live at the call, as a bare call inside `dst` does. A later `rename dst::p
+…` retires the link for the workspace but not for the calls that ran before it
+(#3109).
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
