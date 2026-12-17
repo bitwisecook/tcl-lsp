@@ -1,0 +1,3 @@
+Independent review of `640fa86e` checked the adjacent case where a possible whole-variable write sets a different key in the same array. The native test succeeds on each pinned Tcl because the attempted read of `a(k)` produces the expected `no such element in array` error.
+
+The ordered projection currently receives the whole-variable write role and widens the base. It drops the prior element fact, so the read becomes unknown when no key-specific facts are available. The before-write and different-array controls retain their W210 warnings. The same-base precision case belongs with the post-RC ordered Tcltest recovery work under Q02.8.
