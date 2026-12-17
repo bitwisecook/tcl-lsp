@@ -6966,8 +6966,8 @@ mod class_factories {
             ("if {0} {set x 1} elseif {[set y 1]} {set x 2}", true),
             ("if {[string length [set y ab]] == 2} {set x 1}", true),
         ] {
-            let source = COMPUTED_METACLASS
-                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", body));
+            let source =
+                COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", body));
             assert_eq!(
                 analysis(&source, "tcl9.0")
                     .class_factories()
