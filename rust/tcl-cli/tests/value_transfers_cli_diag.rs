@@ -84,7 +84,10 @@ fn w210_accounts_for_opaque_procedure_effects_3098() {
                 "set ::code {set ::absent 1}\nproc Make {args} {eval $::code}",
             ] {
                 let source = format!("{prelude}{procedure}\nMake new\nputs $absent\n");
-                assert!(w210_positions(&source, &dialect).is_empty(), "{dialect}: {source}");
+                assert!(
+                    w210_positions(&source, &dialect).is_empty(),
+                    "{dialect}: {source}"
+                );
             }
         }
         let source = "package require tcltest\nrename proc ::saved\n\
