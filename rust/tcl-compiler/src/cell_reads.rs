@@ -892,11 +892,7 @@ fn cell_key(
             }
         }
         VariableAliasTarget::CurrentNamespace { variable } => {
-            let variable = variable.literal()?;
-            Some(match namespace {
-                Some(namespace) => namespace_cell_key(namespace, variable),
-                None => format!("\0namespace {variable}"),
-            })
+            Some(current_namespace_key(namespace, variable.literal()?))
         }
         VariableAliasTarget::Namespace {
             namespace,
@@ -905,6 +901,17 @@ fn cell_key(
             namespace.literal()?,
             variable.literal()?,
         )),
+    }
+}
+
+/// The key of `variable` resolved in the body's namespace. An absolute name
+/// keys itself even when that namespace is chosen at runtime (a TclOO
+/// method); a relative one then gets a cell no spelling of the frame names.
+fn current_namespace_key(namespace: Option<&str>, variable: &str) -> String {
+    match namespace {
+        Some(namespace) => namespace_cell_key(namespace, variable),
+        None if variable.starts_with("::") => namespace_cell_key("::", variable),
+        None => format!("\0namespace {variable}"),
     }
 }
 
@@ -989,4 +996,19 @@ fn max_version(ssa: &SsaFunction) -> Version {
         }
     }
     max
+}
+
+#[cfg(test)]
+mod tests {
+    use super::current_namespace_key;
+
+    #[test]
+    fn an_absolute_variable_keys_its_cell_in_an_unknown_namespace() {
+        assert_eq!(current_namespace_key(None, "::x"), "::x");
+        assert_eq!(current_namespace_key(None, "::n::x"), "::n::x");
+        assert_eq!(current_namespace_key(Some("::m"), "::n::x"), "::n::x");
+        assert_eq!(current_namespace_key(Some("::m"), "x"), "::m::x");
+        assert!(current_namespace_key(None, "x").starts_with('\0'));
+        assert!(current_namespace_key(None, "n::x").starts_with('\0'));
+    }
 }
