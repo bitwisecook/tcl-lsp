@@ -290,6 +290,36 @@ namespace, and a `namespace eval` that implicitly creates a parent (`::n` for
 head looks in the current namespace's table before the global one, so a later
 deletion of the local slot restores the global fallback (#2065).
 
+A literal `namespace import` installs each matching exported command into the
+importing namespace's table. The candidates are the registry's exported
+commands and the document's own commands whose names match the source
+namespace's `namespace export` patterns at the time of the import. An imported
+document command takes the identity its source has: the registry command a
+proven alias or import chain names, or a takeover of the name it lands on.
+Without `-force`, an import that would replace a defined command or a builtin
+in the destination installs nothing, and neither do the patterns after it, as
+in `Tcl_Import`. An export pattern the scan cannot read leaves the namespace's
+exports unknown, so a later import from it states nothing. `namespace delete`
+deletes every command in the deleted tree, and every import of one of them
+into another namespace. An import runs the command it was made from wherever a
+later `rename` moves that command, so deleting or forgetting the old source
+namespace leaves the import, and `namespace forget` of the new location
+removes it. Deleting that command (`rename SOURCE {}`) deletes every import
+of it, including one a `rename` has moved to another name. A `proc` or an
+alias that rebinds that command in place keeps its imports, which then run the
+new command, and so does a `namespace import -force` that replaces it. A later `namespace eval` of the same name starts with
+an empty table, so bare heads fall back to the global table (#3070).
+
+Hover and go-to-definition follow a `rename` whose destination a call reaches
+through its namespace (`fmt2` in `::n` after `rename ::n::format ::n::fmt2`).
+Hover shows the procedure under the name the call reaches, and definition
+returns the declaration the call runs. As in Tcl's lookup, the first
+candidate name that holds a procedure, a live import or a builtin the
+document has not destroyed decides, so an import
+into the call's namespace wins over a global rename destination. Neither
+resolves after a later load-level deletion, procedure declaration or forced
+import of the destination.
+
 The builtins that depend on a rebound implementation command (the ensemble
 of `proc ::tcl::dict::size`) are a projection's concern, `untrusted_names_for`,
 not the head's own identity.
