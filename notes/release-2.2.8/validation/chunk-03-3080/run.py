@@ -37,6 +37,8 @@ def one(binary, w, rel, prof, ref):
 def main():
     fxdir = os.path.join(HERE, "fx")
     fixtures = sorted(f for f in os.listdir(fxdir) if f.endswith(".tcl"))
+    if os.environ.get("FILTER"):  # regex on fixture name, for partial reruns (merge results by hand)
+        fixtures = [f for f in fixtures if re.search(os.environ["FILTER"], f)]
     scratch = tempfile.mkdtemp(prefix="v3080-")
     have_pre = os.path.exists(PRE) and os.environ.get("NOPRE") != "1"
     def case(fx, rel):

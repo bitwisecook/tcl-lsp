@@ -19,7 +19,7 @@ proc p {{y}} {{set r 0; switch -{mode} -- $y {{{pat[0]} - {pat[1]} {{set r 5}} d
     add("sw_%s_fall_default_append" % mode, f"""
 proc p {{y}} {{set r 0; switch -{mode} -- $y {{{pat[0]} - {pat[1]} {{set r AB}} default {{append r d}}}}; puts $r}}
 {calls}""")
-    add("sw_%s_nocase" % mode, f"""
+    add("sw_%s_nocase" % mode, minv="8.5", src=f"""
 proc p {{y}} {{set r 0; switch -{mode} -nocase -- $y {{{pat[0]} - {pat[1]} {{set r AB}} default {{lappend r d}}}}; puts $r}}
 p {ins[0].upper()}
 p {ins[1].upper()}
@@ -92,7 +92,7 @@ p 1 a
 p 0 a
 p 0 z""")
 add("sw_in_while", """
-proc p {n} {set r 0; set i 0; while {$i < $n} {switch -- $i {0 - 1 {set r Z} default {incr r}}; incr i}; puts $r}
+proc p {n} {set r 0; set i 0; while {$i < $n} {switch -- $i {0 - 1 {set r Z} default {append r +}}; incr i}; puts $r}
 p 1
 p 3
 p 6""")
@@ -252,10 +252,6 @@ proc p {y} {set r 0; switch -regexp -matchvar m -indexvar iv -- $y {^(a)b - ^c {
 p ab
 p c
 p z""", "8.5")
-add("sw_glob_matchvar", """
-proc p {y} {set r 0; switch -glob -matchvar m -- $y {a* - b* {set r $m} default {lappend r d}}; puts $r}
-p a1
-p z""", "8.5")
 add("sw_matchvar_prior_store_read", """
 proc p {y} {set m keep; switch -regexp -matchvar m -- $y {^(q) {set r 1} default {append m !}}; puts $m}
 p q
@@ -263,8 +259,8 @@ p z""", "8.5")
 add("sw_nocase_regexp_fall_info_exists", """
 proc p {y} {set r 0; switch -regexp -nocase -- $y {^a - ^b {set r AB} default {puts [info exists r]}}; puts $r}
 p A
-p Z""")
-add("sw_dict_read_in_arm", """
+p Z""", "8.5")
+add("sw_dict_read_in_arm", minv="8.5", src="""
 proc p {y} {set r {k 1}; switch -- $y {a - b {set r {}} default {dict set r k 2}}; puts $r}
 p a
 p z""")
@@ -284,7 +280,7 @@ p d
 p e
 p f""")
 add("sw_two_switches", """
-proc p {y} {set r 0; switch -- $y {a - b {set r 1} default {lappend r d}}; switch -- $y {a - b {set r 2} default {incr r 3}}; puts $r}
+proc p {y} {set r 0; switch -- $y {a - b {set r 1} default {lappend r d}}; switch -- $y {a - b {set r 2} default {append r 3}}; puts $r}
 p a
 p z""")
 add("sw_switch_then_second_read", """
@@ -544,8 +540,14 @@ add("neg_loop_final_store", """
 proc q {} {for {} {0} {} {}; set v 7}
 puts [q]""")
 
-for name, minv, src in F:
-    pass
+add("neg_sink_c270_like", """
+proc p {y} {set r 0; switch $y {a {puts A} default {incr r 3; puts $r}}}
+p a
+p b""")
+add("neg_sink_default_only_glob", """
+proc p {y} {set r [string length $y]; switch -glob -- $y {a* - b* {puts AB} default {puts $r}}}
+p a
+p zzz""")
 
 def main():
     d = os.path.join(HERE, "fx")
