@@ -1932,7 +1932,8 @@ impl DocumentRecords {
 /// hands over its target: `interp alias {} a {} target; rename a b` leaves
 /// `b` running `target` once `a` is gone. A load-level `namespace import`,
 /// exact or glob, that installed the source likewise hands over the imported
-/// command, unless a load-level `proc` replaced it before the rename.
+/// command, unless a load-level `proc` replaced it before the rename. Only an
+/// import this document proves installed the command counts.
 fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> String {
     use tcl_syntax::naming::normalise_qualified_name;
 
@@ -1970,7 +1971,10 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
                 .iter()
                 .filter(|imp| {
                     let at = imp.range.start();
-                    at < horizon && !analysis.offset_is_inside_any_definition_body(at)
+                    at < horizon
+                        && !imp.conditional
+                        && !imp.conjectured
+                        && !analysis.offset_is_inside_any_definition_body(at)
                 })
                 .filter_map(|imp| {
                     let (source_ns, tail) = import_pattern_parts(&imp.pattern)?;
@@ -1981,12 +1985,45 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
                         .then(|| (imp, tcl_syntax::naming::qualify(&source_ns, own_tail)))
                 })
                 .max_by_key(|(imp, _)| imp.range.start())
+                .filter(|(imp, target)| import_installed(analysis, imp, target, &normalised))
                 .filter(|(imp, _)| {
                     !defined_between(analysis, &normalised, imp.range.start(), horizon)
                 })
                 .map(|(_, target)| target)
         })
         .unwrap_or(source)
+}
+
+/// Whether `imp` provably installed `target` as `into`: this document exports
+/// the target's tail from its namespace before the import, and no load-level
+/// `proc` already held `into` unless the import is `-force`. Without `-force`
+/// an import over an existing command fails, and an unexported command is
+/// silently skipped; either way the local command keeps the name.
+fn import_installed(
+    analysis: &AnalysisResult,
+    imp: &tcl_compiler::signature_scan::types::SignatureNamespaceImport,
+    target: &str,
+    into: &str,
+) -> bool {
+    use tcl_syntax::naming::normalise_qualified_name;
+
+    let at = imp.range.start();
+    let Some((source_ns, tail)) = import_pattern_parts(target) else {
+        return false;
+    };
+    let source_ns = normalise_qualified_name(&source_ns);
+    let exported = analysis
+        .namespace_exports
+        .iter()
+        .filter(|ex| ex.range.start() < at && normalise_qualified_name(&ex.ns) == source_ns)
+        .fold(false, |exported, ex| {
+            if ex.clears {
+                false
+            } else {
+                exported || tcl_syntax::glob::string_match(&ex.pattern, &tail)
+            }
+        });
+    exported && (imp.forced || !defined_between(analysis, into, 0, at))
 }
 
 /// Whether a load-level `proc` defines the `::`-rooted `qualified` between `from` and `to`,
@@ -8394,6 +8431,35 @@ mod tests {
             ),
             "::src::helper"
         );
+    }
+
+    #[test]
+    fn a_renamed_name_keeps_the_local_proc_an_import_did_not_replace_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: an unexported import installs nothing and an
+        // import over a local proc fails, so `saved` runs `local`; `-force`
+        // replaces it, so `saved` runs `source`.
+        let target = |lib_src: &str| {
+            let lib = analyse(lib_src);
+            let app = analyse("saved\n");
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)])
+                .resolve_command_target("::saved")
+        };
+        let tail = "rename ::dst::helper ::saved\n";
+        let unexported = format!(
+            "namespace eval src {{proc helper {{}} {{return source}}}}\n\
+             namespace eval dst {{proc helper {{}} {{return local}}; namespace import ::src::helper}}\n{tail}"
+        );
+        assert_ne!(target(&unexported), "::src::helper");
+        let over_local = format!(
+            "namespace eval src {{proc helper {{}} {{return source}}; namespace export helper}}\n\
+             namespace eval dst {{proc helper {{}} {{return local}}; catch {{namespace import ::src::helper}}}}\n{tail}"
+        );
+        assert_ne!(target(&over_local), "::src::helper");
+        let forced = format!(
+            "namespace eval src {{proc helper {{}} {{return source}}; namespace export helper}}\n\
+             namespace eval dst {{proc helper {{}} {{return local}}; namespace import -force ::src::helper}}\n{tail}"
+        );
+        assert_eq!(target(&forced), "::src::helper");
     }
 
     #[test]
