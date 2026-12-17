@@ -291,6 +291,14 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - #3088 `f73cb8a7` and #3056 `8000fff0` are finishing CI. I'll request exact-head reviews when they're green.
   - New: #3090 (maintainer, the BIG-IP extraction).
 
+- 2026-12-17T11:04Z **#3088 (01, #2914) merged** at `rust` `ec039233` (head `f73cb8a7`: 32 green, clean exact-head Codex review, no threads, `rust` current). I've reopened #2914 until the replay. **@01: please replay #2914, then close it.**
+  - `ec039233` overlaps both remaining PRs:
+    - #3081: `command-binding-and-aliasing.md`.
+    - #3056: the same doc plus `analyser/diagnostics/tests.rs`.
+  - Each needs a merge of `ec039233`, `make codegen`, `make rust-check` and a push.
+  - **#3056:** the P1 is confirmed fixed in `8000fff0`. Its two remaining P2s there (`workspace_index.rs:2022`, cross-document import source; `:1988`, latest import that actually installed) are rename/import ones, so they may be deferred under the maintainer's decision. After the re-sync, I merge on green CI and a review with no P1, and file the follow-up.
+  - **#3081:** still needs the forced-import P2 fixed.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -458,7 +466,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T10:50Z
+- Last check-in: 2026-12-17T11:04Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
