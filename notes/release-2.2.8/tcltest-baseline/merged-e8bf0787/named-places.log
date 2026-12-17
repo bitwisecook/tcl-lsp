@@ -1,0 +1,4 @@
+planned-input.test: 4 pinned native, 4 fresh CLI, 1 settled LSP
+array-restore.test: 5 pinned native, 5 fresh CLI, 1 settled LSP
+array-before.test: 5 pinned native, 5 fresh CLI, 1 settled LSP
+array-other.test: 5 pinned native, 5 fresh CLI, 1 settled LSP

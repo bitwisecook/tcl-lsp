@@ -1,0 +1,4 @@
+can't read "target": no such variable
+    while executing
+"::tcltest::test eager-1 {} -body {set target 1} -result "$target""
+    (file "/tmp/chunk02-3066-e8bf0787-merged.ywWKuk/native-supplemental/selected-scripts.tcl" line 12)

@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T13:02:58Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow/ordered_scripts.rs",
+    "newest_source_mtime": "2026-12-17T11:41:58Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-e8bf0787-merged.ywWKuk/declared-command/namespace",
+  "file": "namespaced-stub.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}

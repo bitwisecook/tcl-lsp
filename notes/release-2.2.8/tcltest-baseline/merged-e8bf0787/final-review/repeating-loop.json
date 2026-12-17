@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2959/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T13:02:58Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow/ordered_scripts.rs",
+    "newest_source_mtime": "2026-12-17T11:41:58Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-e8bf0787-merged.ywWKuk/final-review",
+  "file": "repeating-loop.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "repeating-loop.test",
+        "line0": 1,
+        "col0": 38,
+        "end_line0": 1,
+        "end_col0": 40,
+        "text": "{1",
+        "line1": 2,
+        "col1": 39,
+        "severity": "warning",
+        "code": "W241",
+        "message": "while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+package require tcltest
+::tcltest::test missing-body-read {} -body {
+    set d {}
+    dict with d {list $missingBody}
+} -returnCodes error -match glob -result {can't read "missingBody": no such variable}

@@ -1,0 +1,12 @@
+package require tcltest
+namespace import ::tcltest::test
+test permits-unbind {} -body {
+    set d {k 1}
+    dict update d k item {unset -nocomplain d}
+    list ok
+} -result ok
+::tcltest::test reads-input {} -body {
+    dict update d k item {unset -nocomplain d}
+    list ok
+} -returnCodes error -match glob -result {can't read "d": no such variable}
+::tcltest::cleanupTests

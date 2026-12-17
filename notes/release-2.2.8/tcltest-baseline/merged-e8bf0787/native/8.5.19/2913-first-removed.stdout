@@ -1,0 +1,17 @@
+
+
+==== second-1  FAILED
+==== Contents of test case:
+list $absent
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "absent": no such variable
+    while executing
+"list $absent"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== second-1 FAILED
+
+summarise.tcl:	Total	1	Passed	0	Skipped	0	Failed	1

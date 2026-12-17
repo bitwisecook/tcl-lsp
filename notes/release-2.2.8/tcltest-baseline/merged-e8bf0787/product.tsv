@@ -1,0 +1,101 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+2117-imported	tcl8.4	∅	∅	∅
+2117-imported	tcl8.5	∅	∅	∅
+2117-imported	tcl8.6	∅	∅	∅
+2117-imported	tcl9.0	∅	∅	∅
+2117-imported	tcl9.1	∅	∅	∅
+2117-qualified	tcl8.4	∅	∅	∅
+2117-qualified	tcl8.5	∅	∅	∅
+2117-qualified	tcl8.6	∅	∅	∅
+2117-qualified	tcl9.0	∅	∅	∅
+2117-qualified	tcl9.1	∅	∅	∅
+2117-imported-early	tcl8.4	err 8:23	∅	err 7:22
+2117-imported-early	tcl8.5	err 8:23	∅	err 7:22
+2117-imported-early	tcl8.6	err 8:23	∅	err 7:22
+2117-imported-early	tcl9.0	err 8:23	∅	err 7:22
+2117-imported-early	tcl9.1	err 8:23	∅	err 7:22
+2117-qualified-early	tcl8.4	err 8:23	∅	err 7:22
+2117-qualified-early	tcl8.5	err 8:23	∅	err 7:22
+2117-qualified-early	tcl8.6	err 8:23	∅	err 7:22
+2117-qualified-early	tcl9.0	err 8:23	∅	err 7:22
+2117-qualified-early	tcl9.1	err 8:23	∅	err 7:22
+2117-missing	tcl8.4	missing 9:53	∅	missing 8:52
+2117-missing	tcl8.5	missing 9:53	∅	missing 8:52
+2117-missing	tcl8.6	missing 9:53	∅	missing 8:52
+2117-missing	tcl9.0	missing 9:53	∅	missing 8:52
+2117-missing	tcl9.1	missing 9:53	∅	missing 8:52
+2912-exact	tcl8.4	absent 6:13	∅	absent 5:12
+2912-exact	tcl8.5	absent 6:13	∅	absent 5:12
+2912-exact	tcl8.6	absent 6:13	∅	absent 5:12
+2912-exact	tcl9.0	absent 6:13	∅	absent 5:12
+2912-exact	tcl9.1	absent 6:13	∅	absent 5:12
+2912-proc	tcl8.4	missing 1:20	∅	missing 0:19
+2912-proc	tcl8.5	missing 1:20	∅	missing 0:19
+2912-proc	tcl8.6	missing 1:20	∅	missing 0:19
+2912-proc	tcl9.0	missing 1:20	∅	missing 0:19
+2912-proc	tcl9.1	missing 1:20	∅	missing 0:19
+2913-exact	tcl8.4	absent 4:30	∅	absent 3:29
+2913-exact	tcl8.5	absent 4:30	∅	absent 3:29
+2913-exact	tcl8.6	absent 4:30	∅	absent 3:29
+2913-exact	tcl9.0	absent 4:30	∅	absent 3:29
+2913-exact	tcl9.1	absent 4:30	∅	absent 3:29
+2913-first-removed	tcl8.4	absent 3:30	∅	absent 2:29
+2913-first-removed	tcl8.5	absent 3:30	∅	absent 2:29
+2913-first-removed	tcl8.6	absent 3:30	∅	absent 2:29
+2913-first-removed	tcl9.0	absent 3:30	∅	absent 2:29
+2913-first-removed	tcl9.1	absent 3:30	∅	absent 2:29
+2915-exact	tcl8.4	absent 2:44	∅	absent 1:43
+2915-exact	tcl8.5	absent 2:44	∅	absent 1:43
+2915-exact	tcl8.6	absent 2:44	∅	absent 1:43
+2915-exact	tcl9.0	absent 2:44	∅	absent 1:43
+2915-exact	tcl9.1	absent 2:44	∅	absent 1:43
+2915-imported	tcl8.4	absent 3:33	∅	absent 2:32
+2915-imported	tcl8.5	absent 3:33	∅	absent 2:32
+2915-imported	tcl8.6	absent 3:33	∅	absent 2:32
+2915-imported	tcl9.0	absent 3:33	∅	absent 2:32
+2915-imported	tcl9.1	absent 3:33	∅	absent 2:32
+2959-order-imported	tcl8.4	sameBefore 5:10, skipped 14:10	∅	sameBefore 4:9, skipped 13:9
+2959-order-imported	tcl8.5	sameBefore 5:10, skipped 14:10	∅	sameBefore 4:9, skipped 13:9
+2959-order-imported	tcl8.6	sameBefore 5:10, skipped 14:10	∅	sameBefore 4:9, skipped 13:9
+2959-order-imported	tcl9.0	sameBefore 5:10, skipped 14:10	∅	sameBefore 4:9, skipped 13:9
+2959-order-imported	tcl9.1	sameBefore 5:10, skipped 14:10	∅	sameBefore 4:9, skipped 13:9
+2959-order-qualified	tcl8.4	sameBefore 4:10, skipped 13:10	∅	sameBefore 3:9, skipped 12:9
+2959-order-qualified	tcl8.5	sameBefore 4:10, skipped 13:10	∅	sameBefore 3:9, skipped 12:9
+2959-order-qualified	tcl8.6	sameBefore 4:10, skipped 13:10	∅	sameBefore 3:9, skipped 12:9
+2959-order-qualified	tcl9.0	sameBefore 4:10, skipped 13:10	∅	sameBefore 3:9, skipped 12:9
+2959-order-qualified	tcl9.1	sameBefore 4:10, skipped 13:10	∅	sameBefore 3:9, skipped 12:9
+2959-nested-setup-imported	tcl8.4	cleanupOnly 15:10	∅	cleanupOnly 14:9
+2959-nested-setup-imported	tcl8.5	cleanupOnly 15:10	∅	cleanupOnly 14:9
+2959-nested-setup-imported	tcl8.6	cleanupOnly 15:10	∅	cleanupOnly 14:9
+2959-nested-setup-imported	tcl9.0	cleanupOnly 15:10	∅	cleanupOnly 14:9
+2959-nested-setup-imported	tcl9.1	cleanupOnly 15:10	∅	cleanupOnly 14:9
+2959-nested-setup-qualified	tcl8.4	cleanupOnly 14:10	∅	cleanupOnly 13:9
+2959-nested-setup-qualified	tcl8.5	cleanupOnly 14:10	∅	cleanupOnly 13:9
+2959-nested-setup-qualified	tcl8.6	cleanupOnly 14:10	∅	cleanupOnly 13:9
+2959-nested-setup-qualified	tcl9.0	cleanupOnly 14:10	∅	cleanupOnly 13:9
+2959-nested-setup-qualified	tcl9.1	cleanupOnly 14:10	∅	cleanupOnly 13:9
+2286-t9	tcl8.4	∅	∅	∅
+2286-t9	tcl8.5	∅	∅	∅
+2286-t9	tcl8.6	∅	∅	∅
+2286-t9	tcl9.0	∅	∅	∅
+2286-t9	tcl9.1	∅	∅	∅
+2286-m0	tcl8.4	∅	∅	∅
+2286-m0	tcl8.5	∅	∅	∅
+2286-m0	tcl8.6	∅	∅	∅
+2286-m0	tcl9.0	∅	∅	∅
+2286-m0	tcl9.1	∅	∅	∅
+2286-m1	tcl8.4	missing 6:44	∅	missing 5:43
+2286-m1	tcl8.5	missing 6:44	∅	missing 5:43
+2286-m1	tcl8.6	missing 6:44	∅	missing 5:43
+2286-m1	tcl9.0	missing 6:44	∅	missing 5:43
+2286-m1	tcl9.1	missing 6:44	∅	missing 5:43
+2286-q0	tcl8.4	∅	∅	∅
+2286-q0	tcl8.5	∅	∅	∅
+2286-q0	tcl8.6	∅	∅	∅
+2286-q0	tcl9.0	∅	∅	∅
+2286-q0	tcl9.1	∅	∅	∅
+2286-v8	tcl8.4	∅	∅	∅
+2286-v8	tcl8.5	∅	∅	∅
+2286-v8	tcl8.6	∅	∅	∅
+2286-v8	tcl9.0	∅	∅	∅
+2286-v8	tcl9.1	∅	∅	∅

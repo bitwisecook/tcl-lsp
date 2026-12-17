@@ -1,0 +1,8 @@
+proc stop {} {return -code break}
+package require tcltest
+::tcltest::test looping {} -body {
+    unset -nocomplain first
+    while {1} {if {[info exists first]} {stop}; set first 1}
+    list $missing
+} -returnCodes error -match glob -result {can't read "missing": no such variable}
+::tcltest::cleanupTests
