@@ -2294,6 +2294,7 @@ impl<'a> CfgBuilder<'a> {
         // every terminator / loop node / exception edge.
         let mut func = Function::new(name, &entry);
         func.top_level = top_level;
+        func.variable_namespace = self.invocation_namespace.for_head("").map(str::to_owned);
         let mut ordered: Vec<(BlockId, &String)> =
             self.block_ids.iter().map(|(n, id)| (*id, n)).collect();
         ordered.sort_by_key(|(id, _)| *id);

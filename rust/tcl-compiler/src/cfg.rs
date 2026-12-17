@@ -360,6 +360,10 @@ pub struct Function {
     /// bare `x` and `::x` name one variable: a top-level script in the root
     /// namespace, not a procedure body analysed as one (#2305).
     pub(crate) root_frame: bool,
+    /// The namespace a bare `variable x` in this body names, from the body's
+    /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
+    /// time (a method's object namespace).
+    pub(crate) variable_namespace: Option<String>,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -481,6 +485,7 @@ impl Function {
             name: name.into(),
             top_level: false,
             root_frame: false,
+            variable_namespace: None,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),

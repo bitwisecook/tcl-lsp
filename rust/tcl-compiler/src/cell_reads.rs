@@ -524,7 +524,12 @@ fn model(
             .chain(std::iter::once(func.entry))
             .collect()
     });
-    let (sites, weak) = link_sites(ssa, registry, reached.as_ref());
+    let (sites, weak) = link_sites(
+        ssa,
+        registry,
+        reached.as_ref(),
+        func.variable_namespace.as_deref(),
+    );
     let pairs = if func.root_frame {
         root_frame_pairs(ssa)
     } else {
@@ -643,6 +648,7 @@ fn link_sites(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
     reached: Option<&HashSet<BlockId>>,
+    namespace: Option<&str>,
 ) -> (Vec<LinkSite>, bool) {
     let mut sites = Vec::new();
     let mut unresolved = false;
@@ -656,9 +662,10 @@ fn link_sites(
             {
                 unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
                 for alias in transitions.variable_aliases() {
-                    let (Some(local), Some(key)) =
-                        (alias.local.literal(), cell_key(&alias.target, registry))
-                    else {
+                    let (Some(local), Some(key)) = (
+                        alias.local.literal(),
+                        cell_key(&alias.target, registry, namespace),
+                    ) else {
                         unresolved = true;
                         continue;
                     };
@@ -692,7 +699,7 @@ pub(crate) fn linked_names(
         }
         for alias in transitions.variable_aliases() {
             names.push(alias.local.literal()?.to_owned());
-            names.push(cell_key(&alias.target, registry)?);
+            names.push(cell_key(&alias.target, registry, None)?);
         }
     }
     Some(names)
@@ -732,7 +739,14 @@ fn link_transitions(
 /// global one or for a variable of an absolute namespace. A cell of another
 /// frame or of a relative namespace gets a key no variable spells, so the
 /// locals linked to it share a class without any local of the same name.
-fn cell_key(target: &VariableAliasTarget, registry: &CommandRegistry) -> Option<String> {
+/// The key of the cell `target` names. `namespace` is the body's execution
+/// namespace, which a bare `variable x` resolves against; unknown, that
+/// variable gets a cell no spelling of the frame names.
+fn cell_key(
+    target: &VariableAliasTarget,
+    registry: &CommandRegistry,
+    namespace: Option<&str>,
+) -> Option<String> {
     match target {
         VariableAliasTarget::Global { variable } => Some(global_spelling(variable.literal()?)),
         VariableAliasTarget::CallerSelectedFrame { frame, variable } => {
@@ -749,20 +763,30 @@ fn cell_key(target: &VariableAliasTarget, registry: &CommandRegistry) -> Option<
             }
         }
         VariableAliasTarget::CurrentNamespace { variable } => {
-            Some(format!("\0namespace {}", variable.literal()?))
+            let variable = variable.literal()?;
+            Some(match namespace {
+                Some(namespace) => namespace_cell_key(namespace, variable),
+                None => format!("\0namespace {variable}"),
+            })
         }
         VariableAliasTarget::Namespace {
             namespace,
             variable,
-        } => {
-            let (namespace, variable) = (namespace.literal()?, variable.literal()?);
-            Some(match namespace.strip_prefix("::") {
-                Some(_) if variable.contains("::") => format!("\0namespace {namespace} {variable}"),
-                Some("") => global_spelling(variable),
-                Some(_) => format!("{namespace}::{variable}"),
-                None => format!("\0namespace {namespace} {variable}"),
-            })
-        }
+        } => Some(namespace_cell_key(
+            namespace.literal()?,
+            variable.literal()?,
+        )),
+    }
+}
+
+/// The key of `variable` in `namespace`: its qualified spelling when the
+/// namespace is absolute and the variable is a plain name.
+fn namespace_cell_key(namespace: &str, variable: &str) -> String {
+    match namespace.strip_prefix("::") {
+        Some(_) if variable.contains("::") => format!("\0namespace {namespace} {variable}"),
+        Some("") => global_spelling(variable),
+        Some(_) => format!("{namespace}::{variable}"),
+        None => format!("\0namespace {namespace} {variable}"),
     }
 }
 
