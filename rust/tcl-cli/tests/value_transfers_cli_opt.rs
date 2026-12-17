@@ -455,6 +455,72 @@ fn sinking_never_moves_a_store_past_a_write() {
     }
 }
 
+/// `(name, program, whether `set r 0` stays)`; `None` checks behaviour only.
+const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 7] = [
+    (
+        "fall-through arm hides the default arm's read",
+        "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\n\
+         p w\np y\n",
+        Some(true),
+    ),
+    (
+        "switch without -- whose arm increments",
+        "proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}\nputs [p b]\nputs [p a]\n",
+        Some(true),
+    ),
+    (
+        "glob arm reads before its own write",
+        "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {puts $r; set r 1} \
+         default {set r 2}}; puts $r}\np ab\np b\n",
+        Some(true),
+    ),
+    (
+        "glob arm appends",
+        "proc p {y} {set r 0; switch -glob -- $y {a* {append r x; puts $r} default {puts no}}}\n\
+         p ab\np b\n",
+        None,
+    ),
+    (
+        "arm-local temporary",
+        "proc p {y} {set r 0; switch -glob -- $y {a* {set r 1; puts $r} default {puts no}}}\n\
+         p ab\np b\n",
+        None,
+    ),
+    (
+        "every arm overwrites before reading",
+        "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {set r 1; puts $r} \
+         default {set r 2}}; puts $r}\np ab\np b\n",
+        Some(false),
+    ),
+    (
+        "store no arm reads",
+        "proc p {y} {set r 0; switch -- $y {y - z {puts yz} default {puts d}}}\np w\np y\n",
+        Some(false),
+    ),
+];
+
+/// #3080: O109 and O126 see a read in every arm of a `switch` the CFG keeps
+/// opaque (a fall-through `-` arm, `-glob`, Tcl 8.4 without `--`): a
+/// read-modify-write of the variable, or a read after a write that may not
+/// run, reads the store before the `switch`. tclsh 8.4 to 9.1 print `0 d`
+/// and `3`, where the rewrites printed `d` and raised `can't read "r"`. A store
+/// every arm overwrites before reading it, or that no arm reads, still goes.
+#[test]
+fn opaque_switch_arms_read_the_store_before_them() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, kept) in OPAQUE_SWITCH_ARM_READS {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            if let Some(kept) = kept {
+                assert_eq!(
+                    optimised.contains("set r 0"),
+                    kept,
+                    "tclsh{series} {name}:\n{optimised}"
+                );
+            }
+        }
+    }
+}
+
 /// #2952: a read-modify-write whose variable or array name is computed reads
 /// whatever cell the name selects, so every earlier store stays. A computed
 /// whole-value write reads nothing, and an unused store before it still goes.

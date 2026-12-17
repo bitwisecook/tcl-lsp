@@ -1799,14 +1799,32 @@ pub fn uses_of_classified(
             patterns_braced,
             ..
         } => {
-            found.merge(switch_reads(
+            // A name every path through the arms defines is the statement's
+            // own definition, so its reads count only when an arm reads it
+            // before its own write: `default {lappend r d}` reads the `r` the
+            // `switch` began with (#3080).
+            let defined: HashSet<String> = defs_of_with_registry(stmt, Some(registry))
+                .into_iter()
+                .collect();
+            let arm_reads = switch_reads(
                 subject,
                 arms,
                 default_body.as_ref(),
                 *patterns_braced,
+                &defined,
                 scanner,
                 registry,
-            ));
+            );
+            reads_own_def.extend(
+                arm_reads
+                    .substituted
+                    .iter()
+                    .chain(&arm_reads.quoted)
+                    .chain(&arm_reads.by_name)
+                    .filter(|v| defined.contains(*v))
+                    .cloned(),
+            );
+            found.merge(arm_reads);
             // The subject is read *before* any arm assigns, so it stays a live
             // read even when an arm also defines it (`defs_of` may now report
             // the subject var as switch-defined). Without this the read-before-
@@ -2494,7 +2512,8 @@ fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass {
 
 /// Reads of a non-lowered (`-glob`/`-regexp`, or `-exact` with a fall-through
 /// arm) `switch` kept opaque in a CFG block: the subject word, every arm
-/// pattern, and the *free* reads of each arm/default body.
+/// pattern, and the *free* reads of each arm/default body. `defined` is what
+/// the statement defines on every path ([`free_reads_in_script`]).
 ///
 /// The arm bodies are the *only* scripts in the pipeline that reach SSA
 /// un-lowered, so this walk is the one place a `UseClass` would otherwise be
@@ -2507,6 +2526,7 @@ fn switch_reads(
     arms: &[crate::ir::SwitchArm],
     default_body: Option<&crate::ir::Script>,
     patterns_braced: bool,
+    defined: &HashSet<String>,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
 ) -> ClassifiedUses {
@@ -2529,11 +2549,11 @@ fn switch_reads(
         };
         pattern_sink.extend(scanner.scan_word(&arm.pattern, registry));
         if let Some(body) = &arm.body {
-            reads.merge(free_reads_in_script(body, scanner, registry));
+            reads.merge(free_reads_in_script(body, defined, scanner, registry));
         }
     }
     if let Some(db) = default_body {
-        reads.merge(free_reads_in_script(db, scanner, registry));
+        reads.merge(free_reads_in_script(db, defined, scanner, registry));
     }
     reads
 }
@@ -2542,8 +2562,15 @@ fn switch_reads(
 /// own defs (so arm-local temporaries — `set tmp 1; puts $tmp` — aren't seen as
 /// outer reads). The def set is completed with the `for`-init/next and
 /// if/while/for condition command-sub defs that `defs_from_ir_script` omits.
+///
+/// A name in `defined` (one the enclosing statement defines on every path)
+/// has no earlier version the statement reads, so dropping its read must
+/// follow order: it is the body's own only after an earlier statement of the
+/// body surely wrote it. `lappend r d`, `incr r 3` and `puts $r; set r 1` read
+/// the value the statement began with (#3080).
 fn free_reads_in_script(
     script: &crate::ir::Script,
+    defined: &HashSet<String>,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
 ) -> ClassifiedUses {
@@ -2551,8 +2578,20 @@ fn free_reads_in_script(
         .into_iter()
         .collect();
     defs.extend(collapsed_extra_defs(script, registry, 0));
-    let mut reads = reads_in_script(script, scanner, registry);
-    reads.remove_defs(&defs);
+    defs.retain(|name| !defined.contains(name));
+    let mut written = HashSet::new();
+    let mut reads = ClassifiedUses::default();
+    for stmt in &script.statements {
+        let mut own = reads_in_stmt(stmt, scanner, registry);
+        own.remove_defs(&defs);
+        own.remove_defs(&written);
+        reads.merge(own);
+        written.extend(
+            crate::cfg_builder::statement_must_defines(stmt, registry)
+                .into_iter()
+                .filter(|name| defined.contains(name)),
+        );
+    }
     reads
 }
 

@@ -4788,6 +4788,15 @@ pub(crate) fn switch_must_defines(
     flow_facts_stmt_with_classes(stmt, &command_classes).0
 }
 
+/// The names `stmt` defines on every path through it that completes normally,
+/// by the same definite-assignment facts as [`switch_must_defines`].
+pub(crate) fn statement_must_defines(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    flow_facts_stmt_with_classes(stmt, &CfgCommandClasses::from_registry(registry)).0
+}
+
 /// `(can_break, can_continue)` for `break`/`continue` that escape *script* to an
 /// enclosing loop.
 ///
