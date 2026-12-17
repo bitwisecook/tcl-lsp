@@ -1,0 +1,922 @@
+
+8.4 m01_cross_test_body_set.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+1
+
+8.4 m02_cross_test_setup_set.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+1
+
+8.4 m03_setup_regexp_setter.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+a
+
+8.4 m04_setup_scan_setter.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+5
+
+8.4 m05_set_after_test.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.4 m23_foreach_name_eager.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+8.4 m27_set_then_eager_name.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+8.4 m36_regexp_same_body.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+a
+
+8.4 m45_set_after_test_qualified.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.4 m46_set_after_test_single_import.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.4 m47_eager_name_single_import.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+8.4 m48_cross_test_qualified.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+1
+
+8.4 m49_binary_scan_body.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+A
+
+==== t1 d FAILED
+==== Contents of test case:
+binary scan A a v; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+65
+==== t1 FAILED
+
+
+8.4 m50_dict_for_body.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+==== t1 d FAILED
+==== Contents of test case:
+dict for {k v} {a 1} {}; puts $v
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: invalid command name "dict"
+    while executing
+"dict for {k v} {a 1} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.4 m51_regexp_qualified.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+a
+
+==== t1 d FAILED
+==== Contents of test case:
+regexp {a} a m; puts $m
+---- Result was:
+
+---- Result should have been (exact matching):
+a
+==== t1 FAILED
+
+
+8.4 m52_cleanup_reads_regexp_body.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+a
+
+8.4 m53_set_after_test_in_if.test
+error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got "9.0-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got "8.6-"
+error reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got "9.0-"
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.5 m01_cross_test_body_set.test
+1
+
+8.5 m02_cross_test_setup_set.test
+1
+
+8.5 m03_setup_regexp_setter.test
+a
+
+8.5 m04_setup_scan_setter.test
+5
+
+8.5 m05_set_after_test.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.5 m23_foreach_name_eager.test
+
+8.5 m27_set_then_eager_name.test
+
+8.5 m36_regexp_same_body.test
+a
+
+8.5 m45_set_after_test_qualified.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.5 m46_set_after_test_single_import.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.5 m47_eager_name_single_import.test
+
+8.5 m48_cross_test_qualified.test
+1
+
+8.5 m49_binary_scan_body.test
+A
+
+
+==== t1 d FAILED
+==== Contents of test case:
+binary scan A a v; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+65
+==== t1 FAILED
+
+
+8.5 m50_dict_for_body.test
+1
+
+
+==== t1 d FAILED
+==== Contents of test case:
+dict for {k v} {a 1} {}; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+1
+==== t1 FAILED
+
+
+8.5 m51_regexp_qualified.test
+a
+
+
+==== t1 d FAILED
+==== Contents of test case:
+regexp {a} a m; puts $m
+---- Result was:
+
+---- Result should have been (exact matching):
+a
+==== t1 FAILED
+
+
+8.5 m52_cleanup_reads_regexp_body.test
+a
+
+8.5 m53_set_after_test_in_if.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: NONE
+==== t1 FAILED
+
+
+8.6 m01_cross_test_body_set.test
+1
+
+8.6 m02_cross_test_setup_set.test
+1
+
+8.6 m03_setup_regexp_setter.test
+a
+
+8.6 m04_setup_scan_setter.test
+5
+
+8.6 m05_set_after_test.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+8.6 m23_foreach_name_eager.test
+
+8.6 m27_set_then_eager_name.test
+
+8.6 m36_regexp_same_body.test
+a
+
+8.6 m45_set_after_test_qualified.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+8.6 m46_set_after_test_single_import.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+8.6 m47_eager_name_single_import.test
+
+8.6 m48_cross_test_qualified.test
+1
+
+8.6 m49_binary_scan_body.test
+A
+
+
+==== t1 d FAILED
+==== Contents of test case:
+binary scan A a v; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+65
+==== t1 FAILED
+
+
+8.6 m50_dict_for_body.test
+1
+
+
+==== t1 d FAILED
+==== Contents of test case:
+dict for {k v} {a 1} {}; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+1
+==== t1 FAILED
+
+
+8.6 m51_regexp_qualified.test
+a
+
+
+==== t1 d FAILED
+==== Contents of test case:
+regexp {a} a m; puts $m
+---- Result was:
+
+---- Result should have been (exact matching):
+a
+==== t1 FAILED
+
+
+8.6 m52_cleanup_reads_regexp_body.test
+a
+
+8.6 m53_set_after_test_in_if.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.0 m01_cross_test_body_set.test
+1
+
+9.0 m02_cross_test_setup_set.test
+1
+
+9.0 m03_setup_regexp_setter.test
+a
+
+9.0 m04_setup_scan_setter.test
+5
+
+9.0 m05_set_after_test.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.0 m23_foreach_name_eager.test
+
+9.0 m27_set_then_eager_name.test
+
+9.0 m36_regexp_same_body.test
+a
+
+9.0 m45_set_after_test_qualified.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.0 m46_set_after_test_single_import.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.0 m47_eager_name_single_import.test
+
+9.0 m48_cross_test_qualified.test
+1
+
+9.0 m49_binary_scan_body.test
+A
+
+
+==== t1 d FAILED
+==== Contents of test case:
+binary scan A a v; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+65
+==== t1 FAILED
+
+
+9.0 m50_dict_for_body.test
+1
+
+
+==== t1 d FAILED
+==== Contents of test case:
+dict for {k v} {a 1} {}; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+1
+==== t1 FAILED
+
+
+9.0 m51_regexp_qualified.test
+a
+
+
+==== t1 d FAILED
+==== Contents of test case:
+regexp {a} a m; puts $m
+---- Result was:
+
+---- Result should have been (exact matching):
+a
+==== t1 FAILED
+
+
+9.0 m52_cleanup_reads_regexp_body.test
+a
+
+9.0 m53_set_after_test_in_if.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.1 m01_cross_test_body_set.test
+1
+
+9.1 m02_cross_test_setup_set.test
+1
+
+9.1 m03_setup_regexp_setter.test
+a
+
+9.1 m04_setup_scan_setter.test
+5
+
+9.1 m05_set_after_test.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.1 m23_foreach_name_eager.test
+
+9.1 m27_set_then_eager_name.test
+
+9.1 m36_regexp_same_body.test
+a
+
+9.1 m45_set_after_test_qualified.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.1 m46_set_after_test_single_import.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
+
+
+9.1 m47_eager_name_single_import.test
+
+9.1 m48_cross_test_qualified.test
+1
+
+9.1 m49_binary_scan_body.test
+A
+
+
+==== t1 d FAILED
+==== Contents of test case:
+binary scan A a v; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+65
+==== t1 FAILED
+
+
+9.1 m50_dict_for_body.test
+1
+
+
+==== t1 d FAILED
+==== Contents of test case:
+dict for {k v} {a 1} {}; puts $v
+---- Result was:
+
+---- Result should have been (exact matching):
+1
+==== t1 FAILED
+
+
+9.1 m51_regexp_qualified.test
+a
+
+
+==== t1 d FAILED
+==== Contents of test case:
+regexp {a} a m; puts $m
+---- Result was:
+
+---- Result should have been (exact matching):
+a
+==== t1 FAILED
+
+
+9.1 m52_cleanup_reads_regexp_body.test
+a
+
+9.1 m53_set_after_test_in_if.test
+
+
+==== t1 d FAILED
+==== Contents of test case:
+puts $x
+---- Test generated error; Return code was: 1
+---- Return code should have been one of: 0 2
+---- errorInfo: can't read "x": no such variable
+    while executing
+"puts $x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+---- errorCode: TCL LOOKUP VARNAME x
+==== t1 FAILED
