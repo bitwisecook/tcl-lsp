@@ -107,6 +107,7 @@ struct Reads<'a> {
     first: &'a mut std::collections::HashMap<String, Span>,
     complete: bool,
     may_have_trace: bool,
+    can_prove_unbind_completion: bool,
     work_left: usize,
 }
 
@@ -1158,6 +1159,77 @@ impl Reads<'_> {
         }
     }
 
+    fn read_named_operands<'a>(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        base: u32,
+        flow: &mut Flow,
+        names: impl Iterator<Item = (&'a str, ArgRole)>,
+    ) {
+        let mut names = names.peekable();
+        if names.peek().is_none() {
+            return;
+        }
+        let words = call.words.arguments();
+        let roles = call.arg_roles().unwrap_or_default();
+        for (name, role) in names {
+            let matches_name = |&index: &usize| words.literal_at(index) == Some(name);
+            let index = roles
+                .iter()
+                .filter_map(|&(index, found)| (found == role).then_some(index))
+                .find(matches_name)
+                .or_else(|| (0..args.len()).find(matches_name));
+            if let Some(word) = index.and_then(|index| args.get(index)) {
+                self.read(flow, name, absolute_span(word.source().span, base));
+            }
+        }
+    }
+
+    fn unbind_error(&self, call: &ResolvedInvocation<'_, '_>, flow: &Flow) -> Option<Facts> {
+        use tcl_registry::value_transfer::{
+            Budget, CompletionOutcome, EvalAnswer, LiteralInputs, OperandId, StoreOutcome,
+        };
+
+        let facts = flow
+            .normal
+            .as_ref()
+            .filter(|facts| !facts.dispatch_uncertain && !facts.opaque)?;
+        let args = call.words.arguments();
+        let texts = (0..args.exact_argv_len()?)
+            .map(|index| args.literal_at(index))
+            .collect::<Option<Vec<_>>>()?;
+        let mut inputs = LiteralInputs::new(
+            call.canonical_command,
+            None,
+            &texts,
+            self.registry.profile(),
+        );
+        for (index, role) in call.arg_roles()? {
+            if role == ArgRole::VarWrite {
+                let name = texts.get(index)?;
+                inputs = inputs
+                    .with_role(OperandId(index), role)
+                    .with_existence(name, self.at(facts, name));
+            }
+        }
+        let semantics = call.semantics.value.semantics()?;
+        let EvalAnswer::Evaluated(outcome) = semantics.evaluate(&inputs, &mut Budget::evaluation())
+        else {
+            return None;
+        };
+        let CompletionOutcome::Error { written, .. } = outcome.completion else {
+            return None;
+        };
+        let mut failed = facts.clone();
+        for store in outcome.ordered_stores.iter().take(written) {
+            if let StoreOutcome::Unbind { target } = store {
+                failed.write((*texts.get(target.0.0)?).to_owned(), Existence::Unbound);
+            }
+        }
+        Some(failed)
+    }
+
     fn effects(
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
@@ -1165,9 +1237,17 @@ impl Reads<'_> {
         base: u32,
         flow: &mut Flow,
     ) {
+        let traits = call.semantics.traits;
+        if self.can_prove_unbind_completion
+            && traits.contains(Traits::DESTROYS_VARIABLE)
+            && let Some(failed) = self.unbind_error(call, flow)
+        {
+            flow.normal = None;
+            self.join_completion(flow, Some(Code::Error), Some(failed));
+            return;
+        }
         let writes = self.registry.variable_write_projection(call.words);
         let reads = self.registry.variable_read_projection(call.words);
-        let traits = call.semantics.traits;
         let reads_value = !traits
             .intersects(Traits::DESTROYS_VARIABLE | Traits::TOLERATES_ABSENT_VAR_READ)
             && crate::existence_query::kind_of(call.semantics.operation).is_none();
@@ -1177,28 +1257,31 @@ impl Reads<'_> {
         let reads_before_write = writes
             .read_before_write_names
             .iter()
-            .filter(|_| !initialises);
-        for name in reads
+            .filter(|_| !initialises)
+            .map(|name| (name.as_str(), ArgRole::VarWrite));
+        let named_reads = reads
             .literal_names
             .iter()
             .filter(|_| reads_value)
-            .chain(reads_before_write)
-        {
-            let span = (0..args.len())
-                .find(|&index| call.words.arguments().literal_at(index) == Some(name))
-                .map(|index| absolute_span(args[index].source().span, base));
-            if let Some(span) = span {
-                self.read(flow, name, span);
-            }
-        }
+            .map(|name| (name.as_str(), ArgRole::VarRead));
+        self.read_named_operands(
+            call,
+            args,
+            base,
+            flow,
+            named_reads.chain(reads_before_write),
+        );
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
-        self.may_have_trace |= transitions.facts().iter().any(|fact| {
+        let establishes_trace = transitions.facts().iter().any(|fact| {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
+        self.may_have_trace |= establishes_trace;
+        self.can_prove_unbind_completion &=
+            !establishes_trace && transitions.variable_aliases().next().is_none();
         facts.dispatch_uncertain |=
             transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
         if writes.opaque_variable_frame {
@@ -1238,6 +1321,15 @@ impl Reads<'_> {
                 facts.write(name, Existence::Unbound);
             }
         }
+        self.finish_invocation(call, flow, dispatch_uncertain);
+    }
+
+    fn finish_invocation(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        flow: &mut Flow,
+        dispatch_uncertain: bool,
+    ) {
         let terminal = match self.registry.invocation_completion_knowledge(
             call.canonical_command,
             call.words.arguments(),
@@ -1254,7 +1346,11 @@ impl Reads<'_> {
             }
             Some(InvocationCompletionKnowledge::Dynamic) => None,
             Some(_) => Some(None),
-            None => traits.contains(Traits::TERMINATES_BLOCK).then_some(None),
+            None => call
+                .semantics
+                .traits
+                .contains(Traits::TERMINATES_BLOCK)
+                .then_some(None),
         };
         if let Some(code) = terminal {
             if dispatch_uncertain {
@@ -1643,6 +1739,9 @@ pub(super) fn collect(
             first: &mut ordered,
             complete: true,
             may_have_trace,
+            can_prove_unbind_completion: matches!(projection, Projection::Invocation)
+                && !frame.module_trace_possible
+                && host_count == 0,
             work_left,
         };
         let mut flow = Flow::continuing(Facts::default());

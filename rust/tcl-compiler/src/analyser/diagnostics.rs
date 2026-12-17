@@ -1012,6 +1012,8 @@ impl Analyser {
             initial_global,
             top_level_is_trace_free: module
                 .is_some_and(crate::interprocedural::ModuleProcedures::top_level_is_trace_free),
+            module_trace_possible: module
+                .is_none_or(crate::interprocedural::ModuleProcedures::alias_write_may_be_traced),
             global_aliases: &global_aliases,
             defined_vars: &defined,
             scope_aliases: observed.scope_aliases(),
