@@ -1,0 +1,61 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+array_conflict_imported	tcl8.4	∅	∅	∅
+array_conflict_imported	tcl8.5	∅	∅	∅
+array_conflict_imported	tcl8.6	∅	∅	∅
+array_conflict_imported	tcl9.0	∅	∅	∅
+array_conflict_imported	tcl9.1	∅	∅	∅
+array_conflict_qualified	tcl8.4	∅	∅	∅
+array_conflict_qualified	tcl8.5	∅	∅	∅
+array_conflict_qualified	tcl8.6	∅	∅	∅
+array_conflict_qualified	tcl9.0	∅	∅	∅
+array_conflict_qualified	tcl9.1	∅	∅	∅
+array_then_scalar_imported	tcl8.4	∅	∅	∅
+array_then_scalar_imported	tcl8.5	∅	∅	∅
+array_then_scalar_imported	tcl8.6	∅	∅	∅
+array_then_scalar_imported	tcl9.0	∅	∅	∅
+array_then_scalar_imported	tcl9.1	∅	∅	∅
+array_then_scalar_qualified	tcl8.4	∅	∅	∅
+array_then_scalar_qualified	tcl8.5	∅	∅	∅
+array_then_scalar_qualified	tcl8.6	∅	∅	∅
+array_then_scalar_qualified	tcl9.0	∅	∅	∅
+array_then_scalar_qualified	tcl9.1	∅	∅	∅
+element_imported	tcl8.4	∅	∅	∅
+element_imported	tcl8.5	∅	∅	∅
+element_imported	tcl8.6	∅	∅	∅
+element_imported	tcl9.0	∅	∅	∅
+element_imported	tcl9.1	∅	∅	∅
+element_qualified	tcl8.4	∅	∅	∅
+element_qualified	tcl8.5	∅	∅	∅
+element_qualified	tcl8.6	∅	∅	∅
+element_qualified	tcl9.0	∅	∅	∅
+element_qualified	tcl9.1	∅	∅	∅
+element_then_base_imported	tcl8.4	∅	∅	∅
+element_then_base_imported	tcl8.5	∅	∅	∅
+element_then_base_imported	tcl8.6	∅	∅	∅
+element_then_base_imported	tcl9.0	∅	∅	∅
+element_then_base_imported	tcl9.1	∅	∅	∅
+element_then_base_qualified	tcl8.4	∅	∅	∅
+element_then_base_qualified	tcl8.5	∅	∅	∅
+element_then_base_qualified	tcl8.6	∅	∅	∅
+element_then_base_qualified	tcl9.0	∅	∅	∅
+element_then_base_qualified	tcl9.1	∅	∅	∅
+known_scalar_imported	tcl8.4	m(k) 3:55	∅	m(k) 2:54
+known_scalar_imported	tcl8.5	m(k) 3:55	∅	m(k) 2:54
+known_scalar_imported	tcl8.6	m(k) 3:55	∅	m(k) 2:54
+known_scalar_imported	tcl9.0	m(k) 3:55	∅	m(k) 2:54
+known_scalar_imported	tcl9.1	m(k) 3:55	∅	m(k) 2:54
+known_scalar_qualified	tcl8.4	m(k) 3:66	∅	m(k) 2:65
+known_scalar_qualified	tcl8.5	m(k) 3:66	∅	m(k) 2:65
+known_scalar_qualified	tcl8.6	m(k) 3:66	∅	m(k) 2:65
+known_scalar_qualified	tcl9.0	m(k) 3:66	∅	m(k) 2:65
+known_scalar_qualified	tcl9.1	m(k) 3:66	∅	m(k) 2:65
+new_scalar_imported	tcl8.4	m(k) 3:46	∅	m(k) 2:45
+new_scalar_imported	tcl8.5	m(k) 3:46	∅	m(k) 2:45
+new_scalar_imported	tcl8.6	m(k) 3:46	∅	m(k) 2:45
+new_scalar_imported	tcl9.0	m(k) 3:46	∅	m(k) 2:45
+new_scalar_imported	tcl9.1	m(k) 3:46	∅	m(k) 2:45
+new_scalar_qualified	tcl8.4	m(k) 3:57	∅	m(k) 2:56
+new_scalar_qualified	tcl8.5	m(k) 3:57	∅	m(k) 2:56
+new_scalar_qualified	tcl8.6	m(k) 3:57	∅	m(k) 2:56
+new_scalar_qualified	tcl9.0	m(k) 3:57	∅	m(k) 2:56
+new_scalar_qualified	tcl9.1	m(k) 3:57	∅	m(k) 2:56

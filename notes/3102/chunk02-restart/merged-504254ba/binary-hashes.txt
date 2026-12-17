@@ -1,0 +1,2 @@
+8fde8bc7032d1d01f7e331251c63d050796f974020b19c7469ef9f1733b951c3  /Users/jimd/.codex/worktrees/chunk02-3102-merge/tcl-lsp/target/debug/tcl
+33b77d4939eb26899b8a5d35af1972a7807319c241cfe78a3d69c5f8cbb962e9  /Users/jimd/.codex/worktrees/chunk02-3102-merge/tcl-lsp/target/debug/tcl-lsp-server
