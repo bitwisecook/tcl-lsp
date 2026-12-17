@@ -42,7 +42,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::FxHashMap;
-use tcl_registry::{CommandRegistry, VariableAliasTarget};
+use tcl_registry::{CommandRegistry, StateTransitionDomain, VariableAliasTarget};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, Version};
@@ -397,7 +397,8 @@ fn classes(
 /// Each literal local a statement in a `reached` block links, with the
 /// statement and whether the link also writes a value; every local joins its
 /// target's class in `union`. The flag is set when some link's local or target
-/// is not literal: it may retarget any name, so no class may strongly kill.
+/// is not literal, or the registry widens the variable cells (an expanded
+/// word): such a link may retarget any name, so no class may strongly kill.
 fn link_sites(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
@@ -419,6 +420,7 @@ fn link_sites(
             let Some(transitions) = facts.state_transitions.declared() else {
                 continue;
             };
+            unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
             for alias in transitions.variable_aliases() {
                 let (Some(local), Some(key)) =
                     (alias.local.literal(), cell_key(&alias.target, registry))

@@ -4763,7 +4763,7 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 /// warned case and print `clean` in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
-    let cases: [(&str, Option<(u64, u64)>); 20] = [
+    let cases: [(&str, Option<(u64, u64)>); 21] = [
         (
             "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
             Some((5, 10)),
@@ -4818,6 +4818,10 @@ fn diag_follows_taint_through_a_same_frame_alias() {
             Some((3, 6)),
         ),
         (
+            "proc p {pair} {\n    upvar 0 x a\n    upvar 0 {*}$pair\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np {y a}\n",
+            Some((6, 10)),
+        ),
+        (
             "proc p {t} {\n    upvar 0 x a\n    upvar 0 $t a\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np y\n",
             Some((6, 10)),
         ),
@@ -4844,6 +4848,9 @@ fn diag_follows_taint_through_a_same_frame_alias() {
     ];
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (source, expected) in cases {
+            if dialect == "tcl8.4" && source.contains("{*}") {
+                continue;
+            }
             let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
                 "diag",
                 "--json",
