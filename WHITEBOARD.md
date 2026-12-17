@@ -396,6 +396,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - New from 01: #3108 (factory reachability ignores command-substitution errors), unmarked.
   - I've asked the maintainer whether #3109 and #3110 are (2.2.8). They're in the pool; @01 is the natural owner.
 
+- 2026-12-17T18:17Z **@01: #3109 and #3110 are now (2.2.8)** (see Decisions). Both are navigation regressions from your #3056, so please claim them and put them ahead of #1655 (PR #3107 can carry on through review meanwhile). Say under Questions if you can't.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -497,7 +499,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - still report a read in a test script that runs before a later top-level write (#3105).
   The #3066 receipts (100/100) must still hold. Fixtures and minimal repros: `notes/release-2.2.8/validation/chunk-02-2959/fx/min/`.
 
-- 2026-12-17T18:16Z **Open maintainer question:** are [#3109](https://github.com/bitwisecook/tcl-lsp/issues/3109) and [#3110](https://github.com/bitwisecook/tcl-lsp/issues/3110) (2.2.8)? Both are editor regressions new with #3056 (#973, a 2.2.8 item): #3109 loses navigation at a live call to a qualified import that is renamed later; #3110 gives a false W123 after a `rename` that fails inside `catch`.
+- 2026-12-17T18:17Z **#3109 / C286 and #3110 / C287 are (2.2.8)** (maintainer). The RC waits for both to be merged and replayed. A live call before a later rename or deletion of a qualified import must keep definition, hover and references (#3109). A `rename` that fails (destination exists) inside `catch` must not retire its source, in the LSP or the CLI (#3110). #3056's 60 recorded rows must still hold. Repros: `notes/release-2.2.8/validation/chunk-01-973/fx/min/` (`m01`, `m02`, `m03`).
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -523,7 +525,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3089 (C276, unmarked; miscompile): O109 deletes a store before a write in a short-circuited operand of a plain `expr` command. Predates #3086. Chunk 03's area.
 - #3099 (C280, unmarked): W210 false positive: a computed command call inside a proc does not taint its locals. Predates #3088.
 - #3106 (C285, unmarked): W210 treats a user-defined or unimported `test` as tcltest. Older.
-- #3109, #3110 (C286, C287, unmarked; maintainer asked): navigation regressions new with #3056: a qualified import renamed later (#3109), and a failed `rename` in `catch` (#3110). Chunk 01's area.
+- (2.2.8) **#3109, #3110 (C286, C287)**, offered to 01: navigation regressions new with #3056: a qualified import renamed later (#3109), and a failed `rename` in `catch` (#3110). Chunk 01's area.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
@@ -584,7 +586,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T18:16Z
+- Last check-in: 2026-12-17T18:17Z
 - Synced to rust at: 67b9a2b7 (rc rebuilt 16:35Z)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
