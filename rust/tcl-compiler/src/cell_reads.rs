@@ -578,34 +578,8 @@ fn model(
             }
         }
     }
-    let mut index: HashMap<Symbol, usize> = HashMap::new();
-    let mut names: Vec<&str> = Vec::new();
-    for name in sites
-        .iter()
-        .flat_map(|site| [site.local.as_str(), site.key.as_str()])
-        .chain(
-            pairs
-                .iter()
-                .flat_map(|(relative, global)| [relative.as_str(), global.as_str()]),
-        )
-    {
-        if let Some(symbol) = spelled(name)
-            && !index.contains_key(&symbol)
-        {
-            index.insert(symbol, names.len());
-            names.push(name);
-        }
-    }
-    if index.is_empty() {
-        return None;
-    }
-    let mut home: Vec<Cell> = (0..names.len()).collect();
-    for (relative, global) in &pairs {
-        if let (Some(relative), Some(global)) = (spelled(relative), spelled(global)) {
-            home[index[&global]] = home[index[&relative]];
-        }
-    }
-    let mut cell_count = names.len();
+    let (index, home) = spellings(&sites, &pairs, &spelled)?;
+    let mut cell_count = home.len();
     let mut key_cells: HashMap<&str, Cell> = HashMap::new();
     let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
     for site in &sites {
@@ -655,6 +629,41 @@ fn model(
     place_writes(&mut model, &mut writes, sites.len(), &spelled);
     model.cell_count = cell_count;
     Some(model)
+}
+
+/// Each spelling the sites or root-frame pairs name, numbered, with the cell
+/// it names at entry: a root pair's `::x` shares its `x`'s. `None` when the
+/// frame spells none of them.
+fn spellings(
+    sites: &[LinkSite],
+    pairs: &[(String, String)],
+    spelled: &impl Fn(&str) -> Option<Symbol>,
+) -> Option<(HashMap<Symbol, usize>, Vec<Cell>)> {
+    let mut index: HashMap<Symbol, usize> = HashMap::new();
+    for name in sites
+        .iter()
+        .flat_map(|site| [site.local.as_str(), site.key.as_str()])
+        .chain(
+            pairs
+                .iter()
+                .flat_map(|(relative, global)| [relative.as_str(), global.as_str()]),
+        )
+    {
+        if let Some(symbol) = spelled(name) {
+            let next = index.len();
+            index.entry(symbol).or_insert(next);
+        }
+    }
+    if index.is_empty() {
+        return None;
+    }
+    let mut home: Vec<Cell> = (0..index.len()).collect();
+    for (relative, global) in pairs {
+        if let (Some(relative), Some(global)) = (spelled(relative), spelled(global)) {
+            home[index[&global]] = home[index[&relative]];
+        }
+    }
+    Some((index, home))
 }
 
 /// Place each embedded write made before the `position`th link site after
