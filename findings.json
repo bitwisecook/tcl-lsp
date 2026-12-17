@@ -2430,5 +2430,26 @@
     "status": "reproduced",
     "title": "W210 treats a user-defined or unimported `test` command as tcltest (older)",
     "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `proc test {args} {puts hi}; test t1 {d} -body {puts $x}`: W210 at 2:1 on every build back to d457b2d0; tclsh prints hi. Verified by hand by the steward on tcl8.6 and tcl9.1."
+  },
+  {
+    "key": "C286",
+    "github_issue": 3109,
+    "status": "reproduced",
+    "title": "Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056)",
+    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `namespace eval dst {namespace import ::src::p}; dst::p; rename dst::p {}`: settled LSP definition/hover/references at the live `dst::p` are empty on eb43eccf and 67b9a2b7; 5327196f gives proc ::src::p. tclsh runs it. Verified by hand by the steward (settled LSP, both builds)."
+  },
+  {
+    "key": "C287",
+    "github_issue": 3110,
+    "status": "reproduced",
+    "title": "A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056)",
+    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `proc a {}; catch {rename a a}; a`: settled LSP W123 at a and empty definition on eb43eccf and 67b9a2b7; none on 5327196f. CLI W123 on both (older). tclsh runs a. Verified by hand by the steward (settled LSP, both builds)."
+  },
+  {
+    "key": "C288",
+    "github_issue": 3111,
+    "status": "reproduced",
+    "title": "Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older)",
+    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). Six shapes predating #3056 (m04, m05, m24, m06/m06b, m07, m21_cross_doc)."
   }
 ]

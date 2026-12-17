@@ -1,0 +1,282 @@
+===== m01_import_call_before_rename
+tclsh8.6:
+   1   ok  namespace eval src {proc p {} {return 1}; namespace export p} 
+   2   ok  namespace eval dst {namespace import ::src::p} 
+   3   ok  dst::p 
+   4   ok  rename dst::p {}
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+       nav m01_import_call_before_rename.tcl:3:dst::p: def [] refs [] hover None
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+       nav m01_import_call_before_rename.tcl:3:dst::p: def [('m01_import_call_before_rename.tcl', 1)] refs [('m01_import_call_before_rename.tcl', 1), ('m01_import_call_before_rename.tcl', 2), ('m01_import_call_before_rename.tcl', 3), ('m01_import_call_before_rename.tcl', 4)] hover yes
+===== m02_failed_rename_in_catch_onto_existing
+tclsh8.6:
+   1   ok  proc a {} {return 1} 
+   2   ok  proc b {} {return 2} 
+   3   ok  catch {rename a b} 
+   4   ok  a
+ fixed tcl8.6 cli [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)] lsp [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)]
+ fixed tcl9.1 cli [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)] lsp [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)]
+       nav m02_failed_rename_in_catch_onto_existing.tcl:4:a: def [] refs [] hover None
+ base  tcl8.6 cli [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)] lsp [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)]
+ base  tcl9.1 cli [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)] lsp [('m02_failed_rename_in_catch_onto_existing.tcl', 'W123', 4, 1)]
+       nav m02_failed_rename_in_catch_onto_existing.tcl:4:a: def [('m02_failed_rename_in_catch_onto_existing.tcl', 1)] refs [('m02_failed_rename_in_catch_onto_existing.tcl', 1), ('m02_failed_rename_in_catch_onto_existing.tcl', 3), ('m02_failed_rename_in_catch_onto_existing.tcl', 4)] hover yes
+===== m03_rename_to_self_in_catch
+tclsh8.6:
+   1   ok  proc a {} {return 1} 
+   2   ok  catch {rename a a} 
+   3   ok  a
+ fixed tcl8.6 cli [('m03_rename_to_self_in_catch.tcl', 'W123', 3, 1)] lsp [('m03_rename_to_self_in_catch.tcl', 'W123', 3, 1)]
+ fixed tcl9.1 cli [('m03_rename_to_self_in_catch.tcl', 'W123', 3, 1)] lsp [('m03_rename_to_self_in_catch.tcl', 'W123', 3, 1)]
+       nav m03_rename_to_self_in_catch.tcl:3:a: def [] refs [('m03_rename_to_self_in_catch.tcl', 1), ('m03_rename_to_self_in_catch.tcl', 2), ('m03_rename_to_self_in_catch.tcl', 3)] hover yes
+ base  tcl8.6 cli [('m03_rename_to_self_in_catch.tcl', 'W123', 3, 1)] lsp []
+ base  tcl9.1 cli [('m03_rename_to_self_in_catch.tcl', 'W123', 3, 1)] lsp []
+       nav m03_rename_to_self_in_catch.tcl:3:a: def [('m03_rename_to_self_in_catch.tcl', 1)] refs [('m03_rename_to_self_in_catch.tcl', 1), ('m03_rename_to_self_in_catch.tcl', 2), ('m03_rename_to_self_in_catch.tcl', 3)] hover yes
+===== m04_class_deleted_hover_refs
+tclsh8.6:
+   1   ok  oo::class create Sample {method m {} {return 1}} 
+   2   ok  Sample new 
+   3   ok  rename Sample {} 
+   4   ERR Sample new => invalid command name "Sample"
+ fixed tcl8.6 cli [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)] lsp [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)] lsp [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)]
+       nav m04_class_deleted_hover_refs.tcl:2:Sample: def [('m04_class_deleted_hover_refs.tcl', 1)] refs [('m04_class_deleted_hover_refs.tcl', 1), ('m04_class_deleted_hover_refs.tcl', 2), ('m04_class_deleted_hover_refs.tcl', 3), ('m04_class_deleted_hover_refs.tcl', 4)] hover yes
+       nav m04_class_deleted_hover_refs.tcl:4:Sample: def [] refs [('m04_class_deleted_hover_refs.tcl', 1), ('m04_class_deleted_hover_refs.tcl', 2), ('m04_class_deleted_hover_refs.tcl', 3), ('m04_class_deleted_hover_refs.tcl', 4)] hover yes
+ base  tcl8.6 cli [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)] lsp [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)] lsp [('m04_class_deleted_hover_refs.tcl', 'W123', 4, 1), ('m04_class_deleted_hover_refs.tcl', 'W128', 4, 1)]
+       nav m04_class_deleted_hover_refs.tcl:2:Sample: def [('m04_class_deleted_hover_refs.tcl', 1)] refs [('m04_class_deleted_hover_refs.tcl', 1), ('m04_class_deleted_hover_refs.tcl', 2), ('m04_class_deleted_hover_refs.tcl', 3), ('m04_class_deleted_hover_refs.tcl', 4)] hover yes
+       nav m04_class_deleted_hover_refs.tcl:4:Sample: def [('m04_class_deleted_hover_refs.tcl', 1)] refs [('m04_class_deleted_hover_refs.tcl', 1), ('m04_class_deleted_hover_refs.tcl', 2), ('m04_class_deleted_hover_refs.tcl', 3), ('m04_class_deleted_hover_refs.tcl', 4)] hover yes
+===== m05_alias_renamed_hover
+tclsh8.6:
+   1   ok  proc tgt {} {return 1} 
+   2   ok  interp alias {} h {} tgt 
+   3   ok  h 
+   4   ok  rename h h_moved 
+   5   ERR h => invalid command name "h"
+ fixed tcl8.6 cli [('m05_alias_renamed_hover.tcl', 'W123', 5, 1), ('m05_alias_renamed_hover.tcl', 'W128', 5, 1)] lsp [('m05_alias_renamed_hover.tcl', 'W123', 5, 1), ('m05_alias_renamed_hover.tcl', 'W128', 5, 1)]
+ fixed tcl9.1 cli [('m05_alias_renamed_hover.tcl', 'W123', 5, 1), ('m05_alias_renamed_hover.tcl', 'W128', 5, 1)] lsp [('m05_alias_renamed_hover.tcl', 'W123', 5, 1), ('m05_alias_renamed_hover.tcl', 'W128', 5, 1)]
+       nav m05_alias_renamed_hover.tcl:3:h: def [('m05_alias_renamed_hover.tcl', 1)] refs [('m05_alias_renamed_hover.tcl', 1), ('m05_alias_renamed_hover.tcl', 2)] hover yes
+       nav m05_alias_renamed_hover.tcl:5:h: def [] refs [] hover yes
+ base  tcl8.6 cli [('m05_alias_renamed_hover.tcl', 'W123', 5, 1), ('m05_alias_renamed_hover.tcl', 'W128', 5, 1)] lsp [('m05_alias_renamed_hover.tcl', 'W128', 5, 1)]
+ base  tcl9.1 cli [('m05_alias_renamed_hover.tcl', 'W123', 5, 1), ('m05_alias_renamed_hover.tcl', 'W128', 5, 1)] lsp [('m05_alias_renamed_hover.tcl', 'W128', 5, 1)]
+       nav m05_alias_renamed_hover.tcl:3:h: def [('m05_alias_renamed_hover.tcl', 1)] refs [('m05_alias_renamed_hover.tcl', 1), ('m05_alias_renamed_hover.tcl', 2), ('m05_alias_renamed_hover.tcl', 3), ('m05_alias_renamed_hover.tcl', 4), ('m05_alias_renamed_hover.tcl', 5)] hover yes
+       nav m05_alias_renamed_hover.tcl:5:h: def [('m05_alias_renamed_hover.tcl', 1)] refs [('m05_alias_renamed_hover.tcl', 1), ('m05_alias_renamed_hover.tcl', 2), ('m05_alias_renamed_hover.tcl', 3), ('m05_alias_renamed_hover.tcl', 4), ('m05_alias_renamed_hover.tcl', 5)] hover yes
+===== m06_move_into_namespace
+tclsh8.6:
+   1   ok  namespace eval n {} 
+   2   ok  proc h {} {return 1} 
+   3   ok  rename h ::n::h 
+   4   ERR h => invalid command name "h"
+ fixed tcl8.6 cli [('m06_move_into_namespace.tcl', 'W128', 4, 1)] lsp [('m06_move_into_namespace.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m06_move_into_namespace.tcl', 'W128', 4, 1)] lsp [('m06_move_into_namespace.tcl', 'W128', 4, 1)]
+       nav m06_move_into_namespace.tcl:4:h: def [('m06_move_into_namespace.tcl', 2)] refs [('m06_move_into_namespace.tcl', 2), ('m06_move_into_namespace.tcl', 3), ('m06_move_into_namespace.tcl', 4)] hover yes
+ base  tcl8.6 cli [('m06_move_into_namespace.tcl', 'W128', 4, 1)] lsp [('m06_move_into_namespace.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m06_move_into_namespace.tcl', 'W128', 4, 1)] lsp [('m06_move_into_namespace.tcl', 'W128', 4, 1)]
+       nav m06_move_into_namespace.tcl:4:h: def [('m06_move_into_namespace.tcl', 2)] refs [('m06_move_into_namespace.tcl', 2), ('m06_move_into_namespace.tcl', 3), ('m06_move_into_namespace.tcl', 4)] hover yes
+===== m06b_move_into_ns_relative
+tclsh8.6:
+   1   ok  namespace eval n {} 
+   2   ok  proc h {} {return 1} 
+   3   ok  rename h n::h 
+   4   ERR h => invalid command name "h"
+ fixed tcl8.6 cli [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)] lsp [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)] lsp [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)]
+ base  tcl8.6 cli [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)] lsp [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)] lsp [('m06b_move_into_ns_relative.tcl', 'W128', 4, 1)]
+===== m06c_move_abs_to_abs_ns
+tclsh8.6:
+   1   ok  namespace eval n {} 
+   2   ok  proc ::h {} {return 1} 
+   3   ok  rename ::h ::n::h 
+   4   ERR ::h => invalid command name "::h"
+ fixed tcl8.6 cli [('m06c_move_abs_to_abs_ns.tcl', 'W123', 4, 1), ('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)] lsp [('m06c_move_abs_to_abs_ns.tcl', 'W123', 4, 1), ('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m06c_move_abs_to_abs_ns.tcl', 'W123', 4, 1), ('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)] lsp [('m06c_move_abs_to_abs_ns.tcl', 'W123', 4, 1), ('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)]
+ base  tcl8.6 cli [('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)] lsp [('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)] lsp [('m06c_move_abs_to_abs_ns.tcl', 'W128', 4, 1)]
+===== m06d_move_to_plain_name_control
+tclsh8.6:
+   1   ok  proc h {} {return 1} 
+   2   ok  rename h g 
+   3   ERR h => invalid command name "h"
+ fixed tcl8.6 cli [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)] lsp [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)]
+ fixed tcl9.1 cli [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)] lsp [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)]
+ base  tcl8.6 cli [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)] lsp [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)]
+ base  tcl9.1 cli [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)] lsp [('m06d_move_to_plain_name_control.tcl', 'W123', 3, 1), ('m06d_move_to_plain_name_control.tcl', 'W128', 3, 1)]
+===== m07_rename_in_cmdsubst
+tclsh8.6:
+   1   ok  proc a {} {return 1} 
+   2   ok  set x [rename a b] 
+   3   ERR a => invalid command name "a"
+   4   ok  b
+ fixed tcl8.6 cli [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)] lsp [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)]
+ fixed tcl9.1 cli [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)] lsp [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)]
+       nav m07_rename_in_cmdsubst.tcl:3:a: def [('m07_rename_in_cmdsubst.tcl', 1)] refs [('m07_rename_in_cmdsubst.tcl', 1), ('m07_rename_in_cmdsubst.tcl', 3)] hover yes
+       nav m07_rename_in_cmdsubst.tcl:4:b: def [] refs [] hover None
+ base  tcl8.6 cli [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)] lsp [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)]
+ base  tcl9.1 cli [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)] lsp [('m07_rename_in_cmdsubst.tcl', 'W123', 4, 1)]
+       nav m07_rename_in_cmdsubst.tcl:3:a: def [('m07_rename_in_cmdsubst.tcl', 1)] refs [('m07_rename_in_cmdsubst.tcl', 1), ('m07_rename_in_cmdsubst.tcl', 3)] hover yes
+       nav m07_rename_in_cmdsubst.tcl:4:b: def [] refs [] hover None
+===== m08_global_deleted_ns_sibling_exists
+tclsh8.6:
+   1   ok  proc h {} {return 1} 
+   2   ok  namespace eval a {proc h {} {return 2}} 
+   3   ok  rename ::h {} 
+   4   ERR h => invalid command name "h"
+ fixed tcl8.6 cli [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)] lsp [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)] lsp [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)]
+ base  tcl8.6 cli [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)] lsp [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)] lsp [('m08_global_deleted_ns_sibling_exists.tcl', 'W128', 4, 1)]
+===== m09_package_require_after_delete
+tclsh8.6:
+   1   ok  proc h {} {return 1} 
+   2   ok  rename h {} 
+   3   ok  package require Tcl 
+   4   ERR h => invalid command name "h"
+ fixed tcl8.6 cli [('m09_package_require_after_delete.tcl', 'W128', 4, 1)] lsp [('m09_package_require_after_delete.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m09_package_require_after_delete.tcl', 'W128', 4, 1)] lsp [('m09_package_require_after_delete.tcl', 'W128', 4, 1)]
+ base  tcl8.6 cli [('m09_package_require_after_delete.tcl', 'W128', 4, 1)] lsp [('m09_package_require_after_delete.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m09_package_require_after_delete.tcl', 'W128', 4, 1)] lsp [('m09_package_require_after_delete.tcl', 'W128', 4, 1)]
+===== m10_oo_destroy
+tclsh8.6:
+   1   ok  oo::class create C {method m {} {return 1}} 
+   2   ok  C destroy 
+   3   ERR C new => invalid command name "C"
+ fixed tcl8.6 cli [('m10_oo_destroy.tcl', 'W128', 3, 1)] lsp [('m10_oo_destroy.tcl', 'W128', 3, 1)]
+ fixed tcl9.1 cli [('m10_oo_destroy.tcl', 'W128', 3, 1)] lsp [('m10_oo_destroy.tcl', 'W128', 3, 1)]
+ base  tcl8.6 cli [('m10_oo_destroy.tcl', 'W128', 3, 1)] lsp [('m10_oo_destroy.tcl', 'W128', 3, 1)]
+ base  tcl9.1 cli [('m10_oo_destroy.tcl', 'W128', 3, 1)] lsp [('m10_oo_destroy.tcl', 'W128', 3, 1)]
+===== m11_obj_destroy
+tclsh8.6:
+   1   ok  oo::class create C {method m {} {return 1}} 
+   2   ok  C create o 
+   3   ok  o destroy 
+   4   ERR o m => invalid command name "o"
+ fixed tcl8.6 cli [('m11_obj_destroy.tcl', 'W128', 4, 1)] lsp [('m11_obj_destroy.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m11_obj_destroy.tcl', 'W128', 4, 1)] lsp [('m11_obj_destroy.tcl', 'W128', 4, 1)]
+ base  tcl8.6 cli [('m11_obj_destroy.tcl', 'W128', 4, 1)] lsp [('m11_obj_destroy.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m11_obj_destroy.tcl', 'W128', 4, 1)] lsp [('m11_obj_destroy.tcl', 'W128', 4, 1)]
+===== m12_ensemble_deleted
+tclsh8.6:
+   1   ok  namespace eval ens {proc f {} {return 1}; namespace export f; namespace ensemble create -command ::h} 
+   2   ok  rename h {} 
+   3   ERR h f => invalid command name "h"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+===== m13_namespace_delete
+tclsh8.6:
+   1   ok  namespace eval a {proc h {} {return 1}} 
+   2   ok  namespace delete a 
+   3   ERR ::a::h => invalid command name "::a::h"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+===== m14_if0_alias_delete_known3100
+tclsh8.6:
+   1   ok  proc tgt {} {return 1} 
+   2   ok  interp alias {} h {} tgt 
+   3   ok  if {0} {interp alias {} h {}} 
+   4   ok  h
+ fixed tcl8.6 cli [('m14_if0_alias_delete_known3100.tcl', 'W123', 4, 1)] lsp [('m14_if0_alias_delete_known3100.tcl', 'W123', 4, 1)]
+ fixed tcl9.1 cli [('m14_if0_alias_delete_known3100.tcl', 'W123', 4, 1)] lsp [('m14_if0_alias_delete_known3100.tcl', 'W123', 4, 1)]
+ base  tcl8.6 cli [('m14_if0_alias_delete_known3100.tcl', 'W123', 4, 1)] lsp []
+ base  tcl9.1 cli [('m14_if0_alias_delete_known3100.tcl', 'W123', 4, 1)] lsp []
+===== m15_user_unknown_handler
+tclsh8.6:
+   1   ok  proc unknown {args} {return handled} 
+   2   ok  proc h {} {return 1} 
+   3   ok  rename h {} 
+   4   ok  h
+ fixed tcl8.6 cli [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)] lsp [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)]
+ fixed tcl9.1 cli [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)] lsp [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)]
+ base  tcl8.6 cli [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)] lsp [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)]
+ base  tcl9.1 cli [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)] lsp [('m15_user_unknown_handler.tcl', 'W123', 4, 1), ('m15_user_unknown_handler.tcl', 'W128', 4, 1)]
+===== m16_imported_unqualified
+tclsh8.6:
+   1   ok  namespace eval src {proc p {} {return 1}; namespace export p} 
+   2   ok  namespace import ::src::p 
+   3   ok  p 
+   4   ok  rename p {}
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+       nav m16_imported_unqualified.tcl:3:p: def [('m16_imported_unqualified.tcl', 1)] refs [('m16_imported_unqualified.tcl', 1), ('m16_imported_unqualified.tcl', 3), ('m16_imported_unqualified.tcl', 4)] hover yes
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+       nav m16_imported_unqualified.tcl:3:p: def [('m16_imported_unqualified.tcl', 1)] refs [('m16_imported_unqualified.tcl', 1), ('m16_imported_unqualified.tcl', 3), ('m16_imported_unqualified.tcl', 4)] hover yes
+===== m17_dynamic_forms
+tclsh8.6:
+   1   ok  proc h {} {return 1} 
+   2   ok  rename h {} 
+   3   ERR eval "h 1" => invalid command name "h"
+   4   ERR {*}[list h] => invalid command name "h"
+   5   ok  set cmd h 
+   6   ERR $cmd => invalid command name "h"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+===== m18_proc_body_absolute_head
+tclsh8.6:
+   1   ok  namespace eval a {proc h {} {return 1}} 
+   2   ok  rename ::a::h {} 
+   3   ok  proc c {} {::a::h} 
+   4   ERR c => invalid command name "::a::h"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+===== m19_qualified_relative_head
+tclsh8.6:
+   1   ok  namespace eval a {proc h {} {return 1}} 
+   2   ok  rename ::a::h {} 
+   3   ERR a::h => invalid command name "a::h"
+ fixed tcl8.6 cli [('m19_qualified_relative_head.tcl', 'W128', 3, 1)] lsp [('m19_qualified_relative_head.tcl', 'W128', 3, 1)]
+ fixed tcl9.1 cli [('m19_qualified_relative_head.tcl', 'W128', 3, 1)] lsp [('m19_qualified_relative_head.tcl', 'W128', 3, 1)]
+ base  tcl8.6 cli [('m19_qualified_relative_head.tcl', 'W128', 3, 1)] lsp [('m19_qualified_relative_head.tcl', 'W128', 3, 1)]
+ base  tcl9.1 cli [('m19_qualified_relative_head.tcl', 'W128', 3, 1)] lsp [('m19_qualified_relative_head.tcl', 'W128', 3, 1)]
+===== m20_rename_inside_ns_eval_known3097
+tclsh8.6:
+   1   ok  namespace eval n {proc moved {} {return 1}} 
+   2   ok  namespace eval n {rename moved {}} 
+   3   ERR namespace eval n {moved} => invalid command name "moved"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+===== m21_cross_doc
+tclsh8.6:
+   1   ok  proc helper {} {return 1} 
+   1   ok  rename helper {} 
+   2   ERR helper => invalid command name "helper"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+       nav c.tcl:2:helper: def [('a.tcl', 1)] refs [('a.tcl', 1), ('c.tcl', 1), ('c.tcl', 2)] hover yes
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+       nav c.tcl:2:helper: def [('a.tcl', 1)] refs [('a.tcl', 1), ('c.tcl', 1), ('c.tcl', 2)] hover yes
+===== m22_package_require_other_cmd
+tclsh8.6:
+   1   ok  package require Tcl 
+   2   ERR zzz_never_defined => invalid command name "zzz_never_defined"
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+===== m23_refs_omit_first_decl_redefined
+tclsh8.6:
+   1   ok  proc h {} {return 1} 
+   2   ok  h 
+   3   ok  rename h {} 
+   4   ok  proc h {} {return 2} 
+   5   ok  h
+ fixed tcl8.6 cli [] lsp []
+ fixed tcl9.1 cli [] lsp []
+       nav m23_refs_omit_first_decl_redefined.tcl:2:h: def [('m23_refs_omit_first_decl_redefined.tcl', 1)] refs [('m23_refs_omit_first_decl_redefined.tcl', 2), ('m23_refs_omit_first_decl_redefined.tcl', 3), ('m23_refs_omit_first_decl_redefined.tcl', 4), ('m23_refs_omit_first_decl_redefined.tcl', 5)] hover yes
+       nav m23_refs_omit_first_decl_redefined.tcl:5:h: def [('m23_refs_omit_first_decl_redefined.tcl', 4)] refs [('m23_refs_omit_first_decl_redefined.tcl', 2), ('m23_refs_omit_first_decl_redefined.tcl', 3), ('m23_refs_omit_first_decl_redefined.tcl', 4), ('m23_refs_omit_first_decl_redefined.tcl', 5)] hover yes
+ base  tcl8.6 cli [] lsp []
+ base  tcl9.1 cli [] lsp []
+       nav m23_refs_omit_first_decl_redefined.tcl:2:h: def [('m23_refs_omit_first_decl_redefined.tcl', 1)] refs [('m23_refs_omit_first_decl_redefined.tcl', 2), ('m23_refs_omit_first_decl_redefined.tcl', 3), ('m23_refs_omit_first_decl_redefined.tcl', 4), ('m23_refs_omit_first_decl_redefined.tcl', 5)] hover yes
+       nav m23_refs_omit_first_decl_redefined.tcl:5:h: def [('m23_refs_omit_first_decl_redefined.tcl', 4)] refs [('m23_refs_omit_first_decl_redefined.tcl', 2), ('m23_refs_omit_first_decl_redefined.tcl', 3), ('m23_refs_omit_first_decl_redefined.tcl', 4), ('m23_refs_omit_first_decl_redefined.tcl', 5)] hover yes

@@ -2255,7 +2255,7 @@
   },
   "973": {
     "status": "verified complete",
-    "note": "Reopened for C245. Chunk 01 PR #3056 at `873ab2ff` (based on `rust` `80e36c3f`). On fresh binaries, CLI and settled LSP agree on all 60 comparisons, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. Seven regressions fail first; the suites and both local gates pass. [Evidence](notes/973/README.md#chunk-01-candidate-pr-3056) [PR #3056](https://github.com/bitwisecook/tcl-lsp/pull/3056) 2026-12-17T15:24Z: #3056 merged at rust `eb43eccf` by the steward (maintainer instruction); deferred automated-review P2s filed as #3100. Issue open pending chunk 01's clean post-merge replay. 2026-12-17: chunk 01 post-merge replay on fresh `rust` `eb43eccf`: 60/60 CLI and settled LSP rows agree, and all 72 rows (natives included) match the `873ab2ff` receipt with 0 differences. Issue closed as completed. Deferred review P2s are in #3100; unqualified `rename` keying is in #3097. [Replay](notes/973/repros/eb43eccf-replay.json) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7812336509)",
+    "note": "Reopened for C245. Chunk 01 PR #3056 at `873ab2ff` (based on `rust` `80e36c3f`). On fresh binaries, CLI and settled LSP agree on all 60 comparisons, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. Seven regressions fail first; the suites and both local gates pass. [Evidence](notes/973/README.md#chunk-01-candidate-pr-3056) [PR #3056](https://github.com/bitwisecook/tcl-lsp/pull/3056) 2026-12-17T15:24Z: #3056 merged at rust `eb43eccf` by the steward (maintainer instruction); deferred automated-review P2s filed as #3100. Issue open pending chunk 01's clean post-merge replay. 2026-12-17: chunk 01 post-merge replay on fresh `rust` `eb43eccf`: 60/60 CLI and settled LSP rows agree, and all 72 rows (natives included) match the `873ab2ff` receipt with 0 differences. Issue closed as completed. Deferred review P2s are in #3100; unqualified `rename` keying is in #3097. [Replay](notes/973/repros/eb43eccf-replay.json) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/973#issuecomment-7812336509) 2026-12-17T18:30Z: independent validation of #3056 PARTIAL (notes/release-2.2.8/validation/chunk-01-973/): part 1 60/60; part 2 98 CLI and 130 LSP sites FN->TP, CLI = LSP 548/548; new #3109, #3110; older #3111.",
     "owner": "2.2.8 chunk 01, claude/2.2.8-01-973"
   },
   "3059": {
@@ -2375,5 +2375,25 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent validation of #3066. C285. Predates #3066."
+  },
+  "3109": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3056. C286. New with #3056."
+  },
+  "3110": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3056. C287. New with #3056."
+  },
+  "3111": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3056. C288. Predates #3056."
+  },
+  "3108": {
+    "status": "investigating",
+    "owner": "unassigned",
+    "note": "Filed by chunk 01 while working #1655 (PR #3107); predates it on rust 67b9a2b7. Unmarked."
   }
 }

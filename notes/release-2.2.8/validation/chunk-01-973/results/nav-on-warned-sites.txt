@@ -1,0 +1,9 @@
+Navigation at call sites where fixed LSP emits W123 and tclsh fails (TP)
+tcl8.6: TP sites 155; definition empty 154/155; hover empty (no later decl) 108/121 (+34 sites with a later decl, lenient); refs without stale declaration 114/121
+   hover 13 [('A0_alias_ren', '3'), ('A0_class_abs', '2'), ('A0_class_del', '2'), ('A0_class_ren', '3'), ('B_catch_class_del', '2'), ('B_eval_class_del', '2'), ('D_ns_path', '2'), ('F_abc_absolute', '1'), ('F_abc_absolute', '2'), ('F_alias_chain', '1'), ('F_builtin_deleted', '1'), ('F_builtin_moved', '1'), ('H_oo_define_after_class_deleted_method', '1')]
+   refs 7 [('A0_class_abs', '2'), ('A0_class_del', '2'), ('A0_class_ren', '3'), ('B_catch_class_del', '2'), ('B_eval_class_del', '2'), ('D_ns_path', '2'), ('H_oo_define_after_class_deleted_method', '1')]
+   def 1 [('D_ns_path', '2')]
+tcl9.1: TP sites 155; definition empty 154/155; hover empty (no later decl) 108/121 (+34 sites with a later decl, lenient); refs without stale declaration 114/121
+   hover 13 [('A0_alias_ren', '3'), ('A0_class_abs', '2'), ('A0_class_del', '2'), ('A0_class_ren', '3'), ('B_catch_class_del', '2'), ('B_eval_class_del', '2'), ('D_ns_path', '2'), ('F_abc_absolute', '1'), ('F_abc_absolute', '2'), ('F_alias_chain', '1'), ('F_builtin_deleted', '1'), ('F_builtin_moved', '1'), ('H_oo_define_after_class_deleted_method', '1')]
+   refs 7 [('A0_class_abs', '2'), ('A0_class_del', '2'), ('A0_class_ren', '3'), ('B_catch_class_del', '2'), ('B_eval_class_del', '2'), ('D_ns_path', '2'), ('H_oo_define_after_class_deleted_method', '1')]
+   def 1 [('D_ns_path', '2')]

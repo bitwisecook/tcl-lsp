@@ -136,3 +136,7 @@
 3104	W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (new with #3066)
 3105	W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression)
 3106	W210 treats a user-defined or unimported `test` command as tcltest (older)
+3108	Factory reachability ignores command-substitution errors at load level and in the factory procedure
+3109	Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056)
+3110	A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056)
+3111	Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older)

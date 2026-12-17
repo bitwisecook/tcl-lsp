@@ -1,0 +1,1067 @@
+{
+ "m01_import_call_before_rename": {
+  "base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "def": [
+      [
+       "m01_import_call_before_rename.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  },
+  "fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  }
+ },
+ "m02_failed_rename_in_catch_onto_existing": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "def": [
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       1
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  }
+ },
+ "m03_rename_to_self_in_catch": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     3,
+     1
+    ]
+   ],
+   "lsp": [],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "def": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     3,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     3,
+     1
+    ]
+   ],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "def": [],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     3,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     3,
+     1
+    ]
+   ],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "def": [],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  }
+ },
+ "m04_class_deleted_hover_refs": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "def": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "def": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "def": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "def": [],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "def": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "def": [],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  }
+ },
+ "m05_alias_renamed_hover": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     5,
+     1
+    ],
+    [
+     "W128",
+     5,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     5,
+     1
+    ]
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "def": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "refs": 5,
+     "hover": true
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "def": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "refs": 5,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     5,
+     1
+    ],
+    [
+     "W128",
+     5,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     5,
+     1
+    ],
+    [
+     "W128",
+     5,
+     1
+    ]
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "def": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "def": [],
+     "refs": 0,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     5,
+     1
+    ],
+    [
+     "W128",
+     5,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     5,
+     1
+    ],
+    [
+     "W128",
+     5,
+     1
+    ]
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "def": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "def": [],
+     "refs": 0,
+     "hover": true
+    }
+   }
+  }
+ },
+ "m06_move_into_namespace": {
+  "base": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "def": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "def": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "def": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  }
+ },
+ "m06b_move_into_ns_relative": {
+  "base": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {}
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {}
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {}
+  }
+ },
+ "m06c_move_abs_to_abs_ns": {
+  "base": {
+   "cli": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {}
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {}
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ],
+    [
+     "W128",
+     4,
+     1
+    ]
+   ],
+   "nav": {}
+  }
+ },
+ "m06d_move_to_plain_name_control": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     3,
+     1
+    ],
+    [
+     "W128",
+     3,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     3,
+     1
+    ],
+    [
+     "W128",
+     3,
+     1
+    ]
+   ],
+   "nav": {}
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     3,
+     1
+    ],
+    [
+     "W128",
+     3,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     3,
+     1
+    ],
+    [
+     "W128",
+     3,
+     1
+    ]
+   ],
+   "nav": {}
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     3,
+     1
+    ],
+    [
+     "W128",
+     3,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     3,
+     1
+    ],
+    [
+     "W128",
+     3,
+     1
+    ]
+   ],
+   "nav": {}
+  }
+ },
+ "m07_rename_in_cmdsubst": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "def": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "def": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     1
+    ]
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "def": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "def": [],
+     "refs": 0,
+     "hover": false
+    }
+   }
+  }
+ },
+ "m21_cross_doc": {
+  "base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "def": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "def": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "def": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "refs": 3,
+     "hover": true
+    }
+   }
+  }
+ },
+ "m23_refs_omit_first_decl_redefined": {
+  "base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "def": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "def": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "def": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "def": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "def": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "def": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "refs": 4,
+     "hover": true
+    }
+   }
+  }
+ },
+ "m24_namespace_path_deleted": {
+  "base": {
+   "cli": [
+    [
+     "W123",
+     4,
+     19
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     19
+    ]
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "def": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    }
+   }
+  },
+  "eb43": {
+   "cli": [
+    [
+     "W123",
+     4,
+     19
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     19
+    ]
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "def": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    }
+   }
+  },
+  "fixed": {
+   "cli": [
+    [
+     "W123",
+     4,
+     19
+    ]
+   ],
+   "lsp": [
+    [
+     "W123",
+     4,
+     19
+    ]
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "def": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "refs": 2,
+     "hover": true
+    }
+   }
+  }
+ }
+}

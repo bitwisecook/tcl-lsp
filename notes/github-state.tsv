@@ -575,3 +575,7 @@ issue	github_state	state_reason	labels	audit_status
 3104	open		bug,compiler	reproduced
 3105	open		bug,compiler	reproduced
 3106	open		bug,compiler	reproduced
+3108	open			investigating
+3109	open		bug,compiler	reproduced
+3110	open		bug,compiler	reproduced
+3111	open		bug,compiler	reproduced

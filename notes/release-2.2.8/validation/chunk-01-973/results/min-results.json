@@ -1,0 +1,3930 @@
+{
+ "m01_import_call_before_rename": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval src {proc p {} {return 1}; namespace export p} ",
+    "2   ok  namespace eval dst {namespace import ::src::p} ",
+    "3   ok  dst::p ",
+    "4   ok  rename dst::p {}"
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval src {proc p {} {return 1}; namespace export p} ",
+    "2   ok  namespace eval dst {namespace import ::src::p} ",
+    "3   ok  dst::p ",
+    "4   ok  rename dst::p {}"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "definition": [
+      [
+       "m01_import_call_before_rename.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m01_import_call_before_rename.tcl",
+       1
+      ],
+      [
+       "m01_import_call_before_rename.tcl",
+       2
+      ],
+      [
+       "m01_import_call_before_rename.tcl",
+       3
+      ],
+      [
+       "m01_import_call_before_rename.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::src::p {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m01_import_call_before_rename.tcl:3:dst::p": {
+     "definition": [
+      [
+       "m01_import_call_before_rename.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m01_import_call_before_rename.tcl",
+       1
+      ],
+      [
+       "m01_import_call_before_rename.tcl",
+       2
+      ],
+      [
+       "m01_import_call_before_rename.tcl",
+       3
+      ],
+      [
+       "m01_import_call_before_rename.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::src::p {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m02_failed_rename_in_catch_onto_existing": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc a {} {return 1} ",
+    "2   ok  proc b {} {return 2} ",
+    "3   ok  catch {rename a b} ",
+    "4   ok  a"
+   ],
+   "tcl9.1": [
+    "1   ok  proc a {} {return 1} ",
+    "2   ok  proc b {} {return 2} ",
+    "3   ok  catch {rename a b} ",
+    "4   ok  a"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "definition": [
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       1
+      ],
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       3
+      ],
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m02_failed_rename_in_catch_onto_existing.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub a {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m02_failed_rename_in_catch_onto_existing.tcl:4:a": {
+     "definition": [
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       1
+      ],
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       3
+      ],
+      [
+       "m02_failed_rename_in_catch_onto_existing.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m03_rename_to_self_in_catch": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc a {} {return 1} ",
+    "2   ok  catch {rename a a} ",
+    "3   ok  a"
+   ],
+   "tcl9.1": [
+    "1   ok  proc a {} {return 1} ",
+    "2   ok  catch {rename a a} ",
+    "3   ok  a"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m03_rename_to_self_in_catch.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'?"
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m03_rename_to_self_in_catch.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'?"
+    }
+   ],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "definition": [],
+     "references": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       2
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m03_rename_to_self_in_catch.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'?"
+    }
+   ],
+   "lsp": [],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "definition": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       2
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m03_rename_to_self_in_catch.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'?"
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m03_rename_to_self_in_catch.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'?"
+    }
+   ],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "definition": [],
+     "references": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       2
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m03_rename_to_self_in_catch.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'a'; did you mean '!'?"
+    }
+   ],
+   "lsp": [],
+   "nav": {
+    "m03_rename_to_self_in_catch.tcl:3:a": {
+     "definition": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       1
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       2
+      ],
+      [
+       "m03_rename_to_self_in_catch.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m04_class_deleted_hover_refs": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  oo::class create Sample {method m {} {return 1}} ",
+    "2   ok  Sample new ",
+    "3   ok  rename Sample {} ",
+    "4   ERR Sample new => invalid command name \"Sample\""
+   ],
+   "tcl9.1": [
+    "1   ok  oo::class create Sample {method m {} {return 1}} ",
+    "2   ok  Sample new ",
+    "3   ok  rename Sample {} ",
+    "4   ERR Sample new => invalid command name \"Sample\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "definition": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "definition": [],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "definition": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "definition": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "definition": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "definition": [],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'Sample'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Sample {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m04_class_deleted_hover_refs.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'Sample' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m04_class_deleted_hover_refs.tcl:2:Sample": {
+     "definition": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    },
+    "m04_class_deleted_hover_refs.tcl:4:Sample": {
+     "definition": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       1
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       2
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       3
+      ],
+      [
+       "m04_class_deleted_hover_refs.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\noo::class create ::Sample\n```\n\n**Methods**: m"
+    }
+   }
+  }
+ },
+ "m05_alias_renamed_hover": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc tgt {} {return 1} ",
+    "2   ok  interp alias {} h {} tgt ",
+    "3   ok  h ",
+    "4   ok  rename h h_moved ",
+    "5   ERR h => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  proc tgt {} {return 1} ",
+    "2   ok  interp alias {} h {} tgt ",
+    "3   ok  h ",
+    "4   ok  rename h h_moved ",
+    "5   ERR h => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "line0": 4,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "line0": 4,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "definition": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       2
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "**Alias** \u2192 `tgt`"
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": "**Alias** \u2192 `tgt`"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "line0": 4,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "definition": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       2
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       3
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       4
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "**Alias** \u2192 `tgt`"
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "definition": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       2
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       3
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       4
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "**Alias** \u2192 `tgt`"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "line0": 4,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "line0": 4,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "definition": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       2
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "**Alias** \u2192 `tgt`"
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": "**Alias** \u2192 `tgt`"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m05_alias_renamed_hover.tcl",
+     "line1": 5,
+     "col1": 1,
+     "line0": 4,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m05_alias_renamed_hover.tcl:3:h": {
+     "definition": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       2
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       3
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       4
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "**Alias** \u2192 `tgt`"
+    },
+    "m05_alias_renamed_hover.tcl:5:h": {
+     "definition": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m05_alias_renamed_hover.tcl",
+       1
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       2
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       3
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       4
+      ],
+      [
+       "m05_alias_renamed_hover.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "**Alias** \u2192 `tgt`"
+    }
+   }
+  }
+ },
+ "m06_move_into_namespace": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval n {} ",
+    "2   ok  proc h {} {return 1} ",
+    "3   ok  rename h ::n::h ",
+    "4   ERR h => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval n {} ",
+    "2   ok  proc h {} {return 1} ",
+    "3   ok  rename h ::n::h ",
+    "4   ERR h => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "definition": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "references": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       3
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "definition": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "references": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       3
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "definition": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "references": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       3
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06_move_into_namespace.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {
+    "m06_move_into_namespace.tcl:4:h": {
+     "definition": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ]
+     ],
+     "references": [
+      [
+       "m06_move_into_namespace.tcl",
+       2
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       3
+      ],
+      [
+       "m06_move_into_namespace.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m06b_move_into_ns_relative": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval n {} ",
+    "2   ok  proc h {} {return 1} ",
+    "3   ok  rename h n::h ",
+    "4   ERR h => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval n {} ",
+    "2   ok  proc h {} {return 1} ",
+    "3   ok  rename h n::h ",
+    "4   ERR h => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06b_move_into_ns_relative.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m06c_move_abs_to_abs_ns": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval n {} ",
+    "2   ok  proc ::h {} {return 1} ",
+    "3   ok  rename ::h ::n::h ",
+    "4   ERR ::h => invalid command name \"::h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval n {} ",
+    "2   ok  proc ::h {} {return 1} ",
+    "3   ok  rename ::h ::n::h ",
+    "4   ERR ::h => invalid command name \"::h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command '::h'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ::h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command '::h'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ::h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command '::h'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ::h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command '::h'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ::h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06c_move_abs_to_abs_ns.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command '::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m06d_move_to_plain_name_control": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  rename h g ",
+    "3   ERR h => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  rename h g ",
+    "3   ERR h => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m06d_move_to_plain_name_control.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m07_rename_in_cmdsubst": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc a {} {return 1} ",
+    "2   ok  set x [rename a b] ",
+    "3   ERR a => invalid command name \"a\"",
+    "4   ok  b"
+   ],
+   "tcl9.1": [
+    "1   ok  proc a {} {return 1} ",
+    "2   ok  set x [rename a b] ",
+    "3   ERR a => invalid command name \"a\"",
+    "4   ok  b"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "definition": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ],
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "definition": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ],
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "definition": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ],
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m07_rename_in_cmdsubst.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'b'; did you mean '!'?"
+    }
+   ],
+   "nav": {
+    "m07_rename_in_cmdsubst.tcl:3:a": {
+     "definition": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       1
+      ],
+      [
+       "m07_rename_in_cmdsubst.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::a {} {...}\n```"
+    },
+    "m07_rename_in_cmdsubst.tcl:4:b": {
+     "definition": [],
+     "references": [],
+     "references_status": "NOT_ON_SYMBOL?",
+     "hover": null
+    }
+   }
+  }
+ },
+ "m08_global_deleted_ns_sibling_exists": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  namespace eval a {proc h {} {return 2}} ",
+    "3   ok  rename ::h {} ",
+    "4   ERR h => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  namespace eval a {proc h {} {return 2}} ",
+    "3   ok  rename ::h {} ",
+    "4   ERR h => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m08_global_deleted_ns_sibling_exists.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m09_package_require_after_delete": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  rename h {} ",
+    "3   ok  package require Tcl ",
+    "4   ERR h => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  rename h {} ",
+    "3   ok  package require Tcl ",
+    "4   ERR h => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m09_package_require_after_delete.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m10_oo_destroy": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  oo::class create C {method m {} {return 1}} ",
+    "2   ok  C destroy ",
+    "3   ERR C new => invalid command name \"C\""
+   ],
+   "tcl9.1": [
+    "1   ok  oo::class create C {method m {} {return 1}} ",
+    "2   ok  C destroy ",
+    "3   ERR C new => invalid command name \"C\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m10_oo_destroy.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'C' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m11_obj_destroy": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  oo::class create C {method m {} {return 1}} ",
+    "2   ok  C create o ",
+    "3   ok  o destroy ",
+    "4   ERR o m => invalid command name \"o\""
+   ],
+   "tcl9.1": [
+    "1   ok  oo::class create C {method m {} {return 1}} ",
+    "2   ok  C create o ",
+    "3   ok  o destroy ",
+    "4   ERR o m => invalid command name \"o\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m11_obj_destroy.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'o' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m12_ensemble_deleted": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval ens {proc f {} {return 1}; namespace export f; namespace ensemble create -command ::h} ",
+    "2   ok  rename h {} ",
+    "3   ERR h f => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval ens {proc f {} {return 1}; namespace export f; namespace ensemble create -command ::h} ",
+    "2   ok  rename h {} ",
+    "3   ERR h f => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m13_namespace_delete": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval a {proc h {} {return 1}} ",
+    "2   ok  namespace delete a ",
+    "3   ERR ::a::h => invalid command name \"::a::h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval a {proc h {} {return 1}} ",
+    "2   ok  namespace delete a ",
+    "3   ERR ::a::h => invalid command name \"::a::h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m14_if0_alias_delete_known3100": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc tgt {} {return 1} ",
+    "2   ok  interp alias {} h {} tgt ",
+    "3   ok  if {0} {interp alias {} h {}} ",
+    "4   ok  h"
+   ],
+   "tcl9.1": [
+    "1   ok  proc tgt {} {return 1} ",
+    "2   ok  interp alias {} h {} tgt ",
+    "3   ok  if {0} {interp alias {} h {}} ",
+    "4   ok  h"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m14_if0_alias_delete_known3100.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m14_if0_alias_delete_known3100.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m14_if0_alias_delete_known3100.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m14_if0_alias_delete_known3100.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m14_if0_alias_delete_known3100.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m14_if0_alias_delete_known3100.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m15_user_unknown_handler": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc unknown {args} {return handled} ",
+    "2   ok  proc h {} {return 1} ",
+    "3   ok  rename h {} ",
+    "4   ok  h"
+   ],
+   "tcl9.1": [
+    "1   ok  proc unknown {args} {return handled} ",
+    "2   ok  proc h {} {return 1} ",
+    "3   ok  rename h {} ",
+    "4   ok  h"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    },
+    {
+     "file": "m15_user_unknown_handler.tcl",
+     "line1": 4,
+     "col1": 1,
+     "line0": 3,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m16_imported_unqualified": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval src {proc p {} {return 1}; namespace export p} ",
+    "2   ok  namespace import ::src::p ",
+    "3   ok  p ",
+    "4   ok  rename p {}"
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval src {proc p {} {return 1}; namespace export p} ",
+    "2   ok  namespace import ::src::p ",
+    "3   ok  p ",
+    "4   ok  rename p {}"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m16_imported_unqualified.tcl:3:p": {
+     "definition": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       3
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::src::p {} {...}\n```"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m16_imported_unqualified.tcl:3:p": {
+     "definition": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       3
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::src::p {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m16_imported_unqualified.tcl:3:p": {
+     "definition": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       3
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::src::p {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m16_imported_unqualified.tcl:3:p": {
+     "definition": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m16_imported_unqualified.tcl",
+       1
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       3
+      ],
+      [
+       "m16_imported_unqualified.tcl",
+       4
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::src::p {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m17_dynamic_forms": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  rename h {} ",
+    "3   ERR eval \"h 1\" => invalid command name \"h\"",
+    "4   ERR {*}[list h] => invalid command name \"h\"",
+    "5   ok  set cmd h ",
+    "6   ERR $cmd => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  rename h {} ",
+    "3   ERR eval \"h 1\" => invalid command name \"h\"",
+    "4   ERR {*}[list h] => invalid command name \"h\"",
+    "5   ok  set cmd h ",
+    "6   ERR $cmd => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m18_proc_body_absolute_head": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval a {proc h {} {return 1}} ",
+    "2   ok  rename ::a::h {} ",
+    "3   ok  proc c {} {::a::h} ",
+    "4   ERR c => invalid command name \"::a::h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval a {proc h {} {return 1}} ",
+    "2   ok  rename ::a::h {} ",
+    "3   ok  proc c {} {::a::h} ",
+    "4   ERR c => invalid command name \"::a::h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m19_qualified_relative_head": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval a {proc h {} {return 1}} ",
+    "2   ok  rename ::a::h {} ",
+    "3   ERR a::h => invalid command name \"a::h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval a {proc h {} {return 1}} ",
+    "2   ok  rename ::a::h {} ",
+    "3   ERR a::h => invalid command name \"a::h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "severity": "warning",
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m19_qualified_relative_head.tcl",
+     "line1": 3,
+     "col1": 1,
+     "line0": 2,
+     "col0": 0,
+     "severity": 2,
+     "code": "W128",
+     "message": "Command 'a::h' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+    }
+   ],
+   "nav": {}
+  }
+ },
+ "m20_rename_inside_ns_eval_known3097": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval n {proc moved {} {return 1}} ",
+    "2   ok  namespace eval n {rename moved {}} ",
+    "3   ERR namespace eval n {moved} => invalid command name \"moved\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval n {proc moved {} {return 1}} ",
+    "2   ok  namespace eval n {rename moved {}} ",
+    "3   ERR namespace eval n {moved} => invalid command name \"moved\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m21_cross_doc": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc helper {} {return 1} ",
+    "1   ok  rename helper {} ",
+    "2   ERR helper => invalid command name \"helper\""
+   ],
+   "tcl9.1": [
+    "1   ok  proc helper {} {return 1} ",
+    "1   ok  rename helper {} ",
+    "2   ERR helper => invalid command name \"helper\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "definition": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "a.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       2
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::helper {} {...}\n```"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "definition": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "a.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       2
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::helper {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "definition": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "a.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       2
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::helper {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "c.tcl:2:helper": {
+     "definition": [
+      [
+       "a.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "a.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       1
+      ],
+      [
+       "c.tcl",
+       2
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::helper {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m22_package_require_other_cmd": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  package require Tcl ",
+    "2   ERR zzz_never_defined => invalid command name \"zzz_never_defined\""
+   ],
+   "tcl9.1": [
+    "1   ok  package require Tcl ",
+    "2   ERR zzz_never_defined => invalid command name \"zzz_never_defined\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {}
+  }
+ },
+ "m23_refs_omit_first_decl_redefined": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  h ",
+    "3   ok  rename h {} ",
+    "4   ok  proc h {} {return 2} ",
+    "5   ok  h"
+   ],
+   "tcl9.1": [
+    "1   ok  proc h {} {return 1} ",
+    "2   ok  h ",
+    "3   ok  rename h {} ",
+    "4   ok  proc h {} {return 2} ",
+    "5   ok  h"
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "DECLARATION_MISSING",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "DECLARATION_MISSING",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "DECLARATION_MISSING",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [],
+   "lsp": [],
+   "nav": {
+    "m23_refs_omit_first_decl_redefined.tcl:2:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "DECLARATION_MISSING",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    },
+    "m23_refs_omit_first_decl_redefined.tcl:5:h": {
+     "definition": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ]
+     ],
+     "references": [
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       2
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       3
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       4
+      ],
+      [
+       "m23_refs_omit_first_decl_redefined.tcl",
+       5
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::h {} {...}\n```"
+    }
+   }
+  }
+ },
+ "m24_namespace_path_deleted": {
+  "native": {
+   "tcl8.6": [
+    "1   ok  namespace eval p {proc h {} {return 1}} ",
+    "2   ok  namespace eval a {namespace path ::p} ",
+    "3   ok  rename ::p::h {} ",
+    "4   ERR namespace eval a {h} => invalid command name \"h\""
+   ],
+   "tcl9.1": [
+    "1   ok  namespace eval p {proc h {} {return 1}} ",
+    "2   ok  namespace eval a {namespace path ::p} ",
+    "3   ok  rename ::p::h {} ",
+    "4   ERR namespace eval a {h} => invalid command name \"h\""
+   ]
+  },
+  "tcl8.6|fixed": {
+   "cli": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "line0": 3,
+     "col0": 18,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "definition": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ],
+      [
+       "m24_namespace_path_deleted.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::p::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl8.6|base": {
+   "cli": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "line0": 3,
+     "col0": 18,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "definition": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ],
+      [
+       "m24_namespace_path_deleted.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::p::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|fixed": {
+   "cli": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "line0": 3,
+     "col0": 18,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "definition": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ],
+      [
+       "m24_namespace_path_deleted.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::p::h {} {...}\n```"
+    }
+   }
+  },
+  "tcl9.1|base": {
+   "cli": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "severity": "hint",
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "lsp": [
+    {
+     "file": "m24_namespace_path_deleted.tcl",
+     "line1": 4,
+     "col1": 19,
+     "line0": 3,
+     "col0": 18,
+     "severity": 4,
+     "code": "W123",
+     "message": "Unknown command 'h'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub h {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+    }
+   ],
+   "nav": {
+    "m24_namespace_path_deleted.tcl:4:h": {
+     "definition": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ]
+     ],
+     "references": [
+      [
+       "m24_namespace_path_deleted.tcl",
+       1
+      ],
+      [
+       "m24_namespace_path_deleted.tcl",
+       3
+      ]
+     ],
+     "references_status": "OK",
+     "hover": "```tcl\nproc ::p::h {} {...}\n```"
+    }
+   }
+  }
+ }
+}

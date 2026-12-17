@@ -1,0 +1,20 @@
+274 fixtures; 19 differ from tcl8.6 on some profile
+A0_ens_abs {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 5, 11)]}
+A0_ens_del {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 4, 8), ('main.tcl', 'W123', 5, 11)]}
+A0_ens_nsdel {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 5, 11)]}
+A0_ens_ren {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 4, 8), ('main.tcl', 'W123', 6, 11)]}
+A_ens_abs {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 5, 11), ('main.tcl', 'W123', 7, 11)]}
+A_ens_del {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 4, 8), ('main.tcl', 'W123', 5, 11), ('main.tcl', 'W123', 7, 11)]}
+A_ens_nsdel {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 5, 11), ('main.tcl', 'W123', 7, 11)]}
+A_ens_ren {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 4, 8), ('main.tcl', 'W123', 6, 11), ('main.tcl', 'W123', 8, 11)]}
+B_try_proc_del {'tcl8.4': [('main.tcl', 'W123', 4, 1)], 'tcl8.5': [('main.tcl', 'W123', 4, 1)]}
+C_apply {'tcl8.4': [('main.tcl', 'W123', 5, 11), ('main.tcl', 'W123', 5, 22)]}
+C_expand_list {'tcl8.4': [('main.tcl', 'W123', 5, 11)]}
+C_expand_lit {'tcl8.4': [('main.tcl', 'W123', 5, 11), ('main.tcl', 'W123', 5, 14), ('main.tcl', 'W128', 5, 11)]}
+C_list_cmd {'tcl8.4': [('main.tcl', 'W123', 5, 27)]}
+C_tailcall_proc {'tcl8.4': [('main.tcl', 'W123', 5, 15)], 'tcl8.5': [('main.tcl', 'W123', 5, 15)]}
+H_defined_by_namespace_ensemble_map {'tcl8.4': [('main.tcl', 'W123', 3, 11), ('main.tcl', 'W123', 4, 8), ('main.tcl', 'W123', 5, 11)]}
+H_oo_objectdefine {'tcl8.4': [('main.tcl', 'W123', 3, 19), ('main.tcl', 'W128', 6, 12)], 'tcl8.5': [('main.tcl', 'W123', 3, 19), ('main.tcl', 'W128', 6, 12)]}
+H_oo_self_delete_method {'tcl8.4': [('main.tcl', 'W123', 2, 61)], 'tcl8.5': [('main.tcl', 'W123', 2, 61)]}
+H_trace_delete {'tcl8.4': [('main.tcl', 'W123', 3, 29)]}
+H_trace_rename {'tcl8.4': [('main.tcl', 'W123', 3, 29)]}

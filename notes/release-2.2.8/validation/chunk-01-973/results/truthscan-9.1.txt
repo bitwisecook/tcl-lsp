@@ -1,0 +1,274 @@
+A_proc_del                                   1:OK 2:FAIL 3:OK 
+A0_proc_del                                  1:OK 2:FAIL 
+A_proc_abs                                   1:OK 2:FAIL 3:OK 
+A0_proc_abs                                  1:OK 2:FAIL 
+A_proc_ren                                   1:OK 2:OK 3:FAIL 4:OK 
+A0_proc_ren                                  1:OK 2:OK 3:FAIL 
+A_alias_del                                  1:OK 2:FAIL 3:OK 
+A0_alias_del                                 1:OK 2:FAIL 
+A_alias_abs                                  1:OK 2:FAIL 3:OK 
+A0_alias_abs                                 1:OK 2:FAIL 
+A_alias_ren                                  1:OK 2:OK 3:FAIL 4:OK 
+A0_alias_ren                                 1:OK 2:OK 3:FAIL 
+A_alias_aliasdel                             1:OK 2:FAIL 3:OK 
+A0_alias_aliasdel                            1:OK 2:FAIL 
+A_class_del                                  1:OK 2:FAIL 3:OK 
+A0_class_del                                 1:OK 2:FAIL 
+A_class_abs                                  1:OK 2:FAIL 3:OK 
+A0_class_abs                                 1:OK 2:FAIL 
+A_class_ren                                  1:OK 2:OK 3:FAIL 4:OK 
+A0_class_ren                                 1:OK 2:OK 3:FAIL 
+A_class_destroy                              1:OK 2:FAIL 3:OK 
+A0_class_destroy                             1:OK 2:FAIL 
+A_ens_del                                    1:OK 2:FAIL 3:OK 
+A0_ens_del                                   1:OK 2:FAIL 
+A_ens_abs                                    1:OK 2:FAIL 3:OK 
+A0_ens_abs                                   1:OK 2:FAIL 
+A_ens_ren                                    1:OK 2:OK 3:FAIL 4:OK 
+A0_ens_ren                                   1:OK 2:OK 3:FAIL 
+A_ens_nsdel                                  1:OK 2:FAIL 3:OK 
+A0_ens_nsdel                                 1:OK 2:FAIL 
+A_imp_del                                    1:OK 2:FAIL 3:OK 
+A0_imp_del                                   1:OK 2:FAIL 
+A_imp_abs                                    1:OK 2:FAIL 3:OK 
+A0_imp_abs                                   1:OK 2:FAIL 
+A_imp_ren                                    1:OK 2:OK 3:FAIL 4:OK 
+A0_imp_ren                                   1:OK 2:OK 3:FAIL 
+A_imp_forget                                 1:OK 2:FAIL 3:OK 
+A0_imp_forget                                1:OK 2:FAIL 
+A_obj_destroy                                1:OK 2:FAIL 3:OK 
+A0_obj_destroy                               1:OK 2:FAIL 
+A_obj_del                                    1:OK 2:FAIL 3:OK 
+A0_obj_del                                   1:OK 2:FAIL 
+A_obj_ren                                    1:OK 2:OK 3:FAIL 4:OK 
+A0_obj_ren                                   1:OK 2:OK 3:FAIL 
+B_if1_proc_del                               1:OK 2:FAIL 
+B_if1_proc_ren                               1:OK 2:OK 3:FAIL 
+B_if1_alias_aliasdel                         1:OK 2:FAIL 
+B_if0_proc_del                               1:OK 2:OK 
+B_if0_proc_ren                               1:OK 2:FAIL 3:OK 
+B_if0_alias_aliasdel                         1:OK 2:OK 
+B_ifelse_proc_del                            1:OK 2:FAIL 
+B_elseif_proc_del                            1:OK 2:FAIL 
+B_while_proc_del                             1:OK 2:FAIL 
+B_while_proc_ren                             1:OK 2:OK 3:FAIL 
+B_foreach_proc_del                           1:OK 2:FAIL 
+B_for_proc_del                               1:OK 2:FAIL 
+B_switch_proc_del                            1:OK 2:FAIL 
+B_catch_proc_del                             1:OK 2:FAIL 
+B_catch_proc_ren                             1:OK 2:OK 3:FAIL 
+B_catch_alias_aliasdel                       1:OK 2:FAIL 
+B_proc_called_proc_del                       1:OK 2:FAIL 
+B_proc_called_proc_ren                       1:OK 2:OK 3:FAIL 
+B_proc_called_alias_aliasdel                 1:OK 2:FAIL 
+B_proc_never_proc_del                        1:OK 2:OK 
+B_proc_never_proc_ren                        1:OK 2:FAIL 3:OK 
+B_proc_never_alias_aliasdel                  1:OK 2:OK 
+B_proc_called_later_proc_del                 1:OK 2:FAIL 
+B_after_proc_del                             1:OK 2:FAIL 
+B_after_proc_ren                             1:OK 2:OK 3:FAIL 
+B_after_idle_proc_del                        1:OK 2:FAIL 
+B_eval_proc_del                              1:OK 2:FAIL 
+B_eval_proc_ren                              1:OK 2:OK 3:FAIL 
+B_eval_alias_aliasdel                        1:OK 2:FAIL 
+B_uplevel_proc_del                           1:OK 2:FAIL 
+B_nsevalabs_proc_del                         1:OK 2:FAIL 
+B_try_proc_del                               1:OK 2:FAIL 
+B_cmdsubst_proc_del                          1:OK 2:FAIL 
+B_ifcond_proc_del                            1:OK 2:FAIL 
+B_dollar_brace_proc_del                      1:OK 2:FAIL 
+B_method_called_proc_del                     1:OK 2:FAIL 
+B_namespace_proc_proc_del                    1:OK 2:FAIL 
+B_if1_class_del                              1:OK 2:FAIL 
+B_if0_class_del                              1:OK 2:OK 
+B_catch_class_del                            1:OK 2:FAIL 
+B_proc_called_class_del                      1:OK 2:FAIL 
+B_proc_never_class_del                       1:OK 2:OK 
+B_eval_class_del                             1:OK 2:FAIL 
+B_while_class_del                            1:OK 2:FAIL 
+B_if1_proc_recreate                          1:FAIL 2:OK 
+B_proc_called_proc_recreate                  1:FAIL 2:OK 
+B_catch_proc_recreate                        1:FAIL 2:OK 
+C_args                                       1:OK 2:FAIL 
+C_cmdsubst                                   1:OK 2:FAIL 
+C_puts_subst                                 1:OK 2:FAIL 
+C_catch_body                                 1:OK 2:FAIL 
+C_catch_nores                                1:OK 2:FAIL 
+C_catch_args                                 1:OK 2:FAIL 
+C_eval_bare                                  1:OK 2:FAIL 
+C_eval_brace                                 1:OK 2:FAIL 
+C_eval_list                                  1:OK 2:FAIL 
+C_eval_quoted                                1:OK 2:FAIL 
+C_uplevel0                                   1:OK 2:FAIL 
+C_uplevel_brace                              1:OK 2:FAIL 
+C_uplevel_list                               1:OK 2:FAIL 
+C_expand_list                                1:OK 2:FAIL 
+C_expand_lit                                 1:OK 2:FAIL 
+C_ns_eval_rel                                1:OK 2:FAIL 
+C_ns_eval_abs                                1:OK 2:FAIL 
+C_ns_inscope                                 1:OK 2:FAIL 
+C_foreach_body                               1:OK 2:FAIL 
+C_if_body                                    1:OK 2:FAIL 
+C_if_cond                                    1:OK 2:FAIL 
+C_expr_sub                                   1:OK 2:FAIL 
+C_list_cmd                                   1:OK 2:FAIL 
+C_var_cmd                                    1:OK 2:FAIL 
+C_after_call                                 1:OK 2:FAIL 
+C_after_brace                                1:OK 2:FAIL 
+C_interp_eval                                1:OK 2:FAIL 
+C_interp_eval_brace                          1:OK 2:FAIL 
+C_apply                                      1:OK 2:FAIL 
+C_time                                       1:OK 2:FAIL 
+C_string_cat                                 1:OK 2:FAIL 
+C_proc_called_after                          1:FAIL 
+C_proc_defined_before_retire                 1:FAIL 2:OK 
+C_method_body                                1:FAIL 
+C_switch_arm                                 1:OK 2:FAIL 
+C_subst_cmd                                  1:OK 2:FAIL 
+C_abs_head                                   1:OK 2:FAIL 
+C_abs_head_args                              1:OK 2:FAIL 
+C_tailcall_proc                              1:FAIL 
+C_return_sub                                 1:FAIL 
+D_ns_abs_qual_del                            1:OK 2:FAIL 
+D_ns_rel_qual_del                            1:OK 2:FAIL 
+D_ns_qual_head_after_abs_del                 1:FAIL 
+D_ns_eval_call_after_del                     1:FAIL 
+D_ns_eval_call_abs_after_del                 1:FAIL 
+D_ns_rename_inside_eval_abs                  1:FAIL 
+D_ns_rename_inside_eval_rel                  1:FAIL 
+D_ns_global_fallback_call                    1:OK 2:FAIL 
+D_ns_shadow_then_del_global                  1:OK 2:OK 3:FAIL 
+D_ns_shadow_then_del_local                   1:OK 2:OK 
+D_ns_path                                    1:OK 2:FAIL 
+D_ns_delete_ns                               1:OK 2:FAIL 
+D_ns_delete_ns_rel_call                      1:FAIL 
+D_ns_delete_then_recreate                    1:OK 
+D_ns_move_into_ns                            1:FAIL 2:OK 3:OK 
+D_ns_move_out_of_ns                          1:FAIL 2:OK 3:OK 
+D_abs_proc_rel_del                           1:OK 2:FAIL 3:FAIL 
+D_rel_proc_abs_del                           1:OK 2:FAIL 3:FAIL 
+D_abs_head_only_once                         1:FAIL 
+D_abs_head_never_defined                     1:FAIL 
+D_abs_after_rel_rename                       1:FAIL 2:OK 3:OK 
+D_abs_to_abs_rename                          1:FAIL 2:OK 3:FAIL 
+D_ns_inside_proc_call                        1:FAIL 
+D_ns_qualified_proc_in_eval                  1:OK 2:FAIL 
+D_ns_eval_defined_deleted_same_body          1:FAIL 
+D_ns_eval_nested                             1:FAIL 2:FAIL 
+D_ns_import_name_then_del                    1:OK 2:FAIL 
+D_ns_import_then_forget                      1:OK 2:FAIL 
+D_ns_import_orig_del                         1:OK 2:FAIL 3:FAIL 
+D_ns_import_renamed_import                   1:FAIL 2:OK 
+D_ns_ensemble_subcmd                         1:OK 2:OTHER   OTHERERR [2] unknown subcommand "f": namespace ::e does not export any commands
+D_ns_current_eval_deleted_name               1:FAIL 
+E_proc_same                                  1:OK 2:FAIL 3:OK 
+E_proc_abs                                   1:OK 2:FAIL 3:OK 
+E_proc_in_if1                                1:OK 2:FAIL 3:OK 
+E_proc_in_if0                                1:OK 2:FAIL 3:FAIL 
+E_proc_in_called_proc                        1:OK 2:FAIL 3:OK 
+E_proc_in_uncalled_proc                      1:OK 2:FAIL 3:FAIL 
+E_proc_eval                                  1:OK 2:FAIL 3:OK 
+E_proc_uplevel                               1:OK 2:FAIL 3:OK 
+E_proc_ns_eval                               1:OK 2:FAIL 3:OK 
+E_rename_in                                  1:OK 2:FAIL 3:OK 
+E_rename_in_abs                              1:OK 2:FAIL 3:OK 
+E_alias_in                                   1:OK 2:FAIL 3:OK 
+E_alias_in_if0                               1:OK 2:FAIL 3:FAIL 
+E_class_in                                   1:OK 2:FAIL 3:OK 
+E_import_in                                  1:OK 2:FAIL 3:OK 
+E_import_in_if0                              1:OK 2:FAIL 3:FAIL 
+E_defined_after_call_only                    1:OK 2:FAIL 3:FAIL 4:OK 
+E_rename_then_old_in                         1:OK 2:FAIL 3:OK 
+E_recreate_then_delete_again                 1:OK 2:FAIL 3:OK 4:FAIL 
+E_recreate_in_catch                          1:OK 2:FAIL 3:OK 
+E_recreate_in_while                          1:OK 2:FAIL 3:OK 
+E_recreate_in_foreach                        1:OK 2:FAIL 3:OK 
+F_ab                                         1:OK 2:OK 3:FAIL 
+F_abc                                        1:FAIL 2:FAIL 3:OK 
+F_abc_absolute                               1:FAIL 2:FAIL 3:OK 
+F_back                                       1:OK 2:FAIL 
+F_swap                                       1:OK 2:OK 3:FAIL 
+F_swap_delete_tmp                            1:FAIL 2:OK 3:FAIL 
+F_chain_then_delete_last                     1:FAIL 2:FAIL 3:FAIL 
+F_chain_recreate_first                       1:OK 2:OK 
+F_chain_recreate_middle                      1:FAIL 2:OK 3:OK 
+F_rename_onto_existing                       1:OK 2:OK 
+F_rename_to_self                             1:OK 
+F_rename_missing                             1:FAIL 2:FAIL 
+F_delete_missing                             1:FAIL 
+F_double_delete                              1:FAIL 
+F_alias_chain                                1:FAIL 2:OK 3:FAIL 
+F_alias_to_retired_target                    1:OK 2:OTHER 3:FAIL 
+F_alias_over_alias                           1:FAIL 2:OTHER 
+F_alias_chain_forwarded                      1:OK 2:OK 
+F_builtin_moved                              1:FAIL 2:OK 3:OK 
+F_builtin_deleted                            1:FAIL 
+F_builtin_moved_back                         1:OK 
+F_self_rename_in_body                        1:OK 2:FAIL 3:OTHER   OTHERERR [3] can't rename "a": command doesn't exist
+F_rename_in_proc_called                      1:FAIL 2:OK 
+F_rename_cmdsubst                            1:FAIL 2:OK 
+F_three_gen                                  1:OK 2:OK 3:OK 
+G_guard_info_commands                        1:NOTRUN 
+G_guard_info_commands_ne                     1:NOTRUN 
+G_guard_info_commands_live                   1:OK 
+G_guard_info_procs                           1:NOTRUN 
+G_guard_namespace_which                      1:NOTRUN 
+G_guard_ternary                              1:FAIL 
+G_recreate_if_missing                        1:OK 
+G_recreate_if_missing_unconditional_call     1:FAIL 2:OK 
+G_info_commands_after_rename                 1:NOTRUN 2:OK 
+G_catch_probe                                1:OK 
+G_exists_check                               1:NOTRUN 
+G_namespace_exists                           1:NOTRUN 
+G_info_commands_pattern_loop                 1:NOTRUN 
+H_call_only_before                           1:OK 2:OK 
+H_call_before_in_proc                        1:OK 
+H_call_before_in_proc_after_called           1:FAIL 
+H_never_deleted                              1:OK 2:OK 
+H_never_defined                              1:FAIL 
+H_defined_after_call                         1:OK 
+H_proc_inside_proc_deleted                   1:FAIL 
+H_define_delete_define_in_proc_body          1:FAIL 
+H_delete_before_define_same_doc              1:OK 
+H_multi_calls_after                          1:FAIL 2:FAIL 3:FAIL 
+H_delete_twice_recreate_between              1:OK 2:FAIL 3:OK 
+H_comment_between                            1:FAIL 
+H_semicolon_same_line                         
+H_call_in_same_command_list                   
+H_deleted_in_nested_ns_proc_called_before    1:OK 2:FAIL 
+H_uppercase_names                            1:FAIL 2:FAIL 
+H_dollar_name                                1:FAIL 
+H_quoted_names                               1:FAIL 
+H_braced_names                               1:FAIL 
+H_name_with_colons_odd                       1:FAIL 
+H_varsub_in_proc                             1:FAIL 
+H_unknown_handler_defined                    1:OK 
+H_unknown_handler_after                      1:FAIL 2:OK 
+H_auto_path_package                          1:FAIL 
+H_trace_rename                               1:FAIL 2:OK 
+H_trace_delete                               1:FAIL 
+H_defined_by_namespace_ensemble_map          1:OK 2:FAIL 
+H_oo_method_deleted                          1:OK 2:FAIL 3:OK 
+H_oo_class_destroy_then_new                  1:OK 2:FAIL 
+H_oo_class_destroy_recreate                  1:OK 
+H_oo_object_rename                           1:FAIL 2:OK 
+H_oo_create_name_reused                      1:OK 
+H_oo_self_delete_method                      1:OK 2:FAIL 
+H_oo_define_after_class_deleted_method       1:FAIL 
+H_oo_objectdefine                            1:OK 2:FAIL 
+H_oo_new_object_var                          1:OTHER 
+I_m1_def_a_call_b_del_c                      1:OK 2:FAIL 
+I_m2_del_c_then_call_b                       1:FAIL 
+I_m3_def_del_same_doc_call_other             1:FAIL 
+I_m4_def_rename_same_doc_call_other_old      1:FAIL 2:OK 
+I_m5_def_in_a_recreate_in_b                  1:FAIL 2:OK 
+I_m6_call_in_a_def_in_b                      1:OK 
+I_m7_alias_a_del_a_call_b                    1:FAIL 
+I_m8_class_del_a_call_b                      1:FAIL 
+I_m9_two_docs_same_name                      1:OK 2:FAIL 3:OK 
+I_m10_def_a_call_a_b_del_b_call_a_after      1:OK 2:FAIL 
+I_m11_chain_across_docs                      1:FAIL 2:FAIL 3:OK 
+I_m12_proc_a_del_in_a_ns_call_b              1:FAIL 2:FAIL 
+I_m13_def_a_del_then_recreate_a_call_b       1:OK 
+I_m14_ns_del_a_call_b                        1:FAIL 
+I_m15_subdir_docs                            1:FAIL 

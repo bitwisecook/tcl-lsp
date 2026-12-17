@@ -28,6 +28,9 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3104](https://github.com/bitwisecook/tcl-lsp/issues/3104) | C283 | (2.2.8) W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (new with #3066) |
 | [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) | C284 | (2.2.8) W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression) |
 | [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106) | C285 | W210 treats a user-defined or unimported `test` command as tcltest (older) |
+| [#3109](https://github.com/bitwisecook/tcl-lsp/issues/3109) | C286 | Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056) |
+| [#3110](https://github.com/bitwisecook/tcl-lsp/issues/3110) | C287 | A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056) |
+| [#3111](https://github.com/bitwisecook/tcl-lsp/issues/3111) | C288 | Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |

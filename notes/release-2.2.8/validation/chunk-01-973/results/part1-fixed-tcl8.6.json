@@ -1,0 +1,751 @@
+[
+ {
+  "case": "original-report",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W123",
+    5,
+    21
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    5,
+    21
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{ helper }",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "renamed-target",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    7,
+    10
+   ],
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    9,
+    5
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{builtin_format %d 7}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   },
+   {
+    "needle": "[builtin_format %b 5]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "qualified-command-move-control.tcl",
+       "line0": 4,
+       "col0": 9,
+       "end_line0": 4,
+       "end_col0": 28,
+       "text": "::n::builtin_format"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "plain-proc",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W123",
+    3,
+    17
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    10
+   ],
+   [
+    "W123",
+    3,
+    17
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{helper}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "revived-target",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    12,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    7,
+    17
+   ],
+   [
+    "W113",
+    12,
+    5
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{builtin_format %d 7}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "[builtin_format %b 9]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "rename-target-lifetime.tcl",
+       "line0": 9,
+       "col0": 9,
+       "end_line0": 9,
+       "end_col0": 28,
+       "text": "::n::builtin_format"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::n::builtin_format {args} {...}\n```",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "alias-retirement",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W123",
+    4,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    4,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "[forwarded live]",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   },
+   {
+    "needle": "{forwarded retired}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   },
+   {
+    "needle": "[forwarded revived]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "alias-retirement.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "target"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "**Alias** \u2192 `target`",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "class-retirement",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W123",
+    3,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    3,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{::Sample new}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\noo::class create ::Sample\n```",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "conditional-retirement",
+  "profile": "tcl8.6",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "[helper]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "conditional-retirement.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "helper"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::helper {} {...}\n```",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "rename-chain",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W123",
+    5,
+    13
+   ],
+   [
+    "W123",
+    8,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    5,
+    13
+   ],
+   [
+    "W123",
+    8,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "[::saved before]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "rename-chain-control.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "helper"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::saved {value} {...}\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "[::current moved]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "rename-chain-control.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "helper"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::current {value} {...}\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "{::saved gone}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   },
+   {
+    "needle": "{::current retired}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "bare-proc-gap",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W123",
+    3,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    3,
+    6
+   ],
+   [
+    "W123",
+    3,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{helper}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::helper {} {...}\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "[helper]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "bare-proc.tcl",
+       "line0": 4,
+       "col0": 5,
+       "end_line0": 4,
+       "end_col0": 11,
+       "text": "helper"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::helper {} {...}\n```",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "bare-alias-gap",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    4,
+    6
+   ],
+   [
+    "W123",
+    4,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    4,
+    6
+   ],
+   [
+    "W123",
+    4,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{forwarded retired}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   },
+   {
+    "needle": "[forwarded revived]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "bare-alias.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "target"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "**Alias** \u2192 `target`",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "bare-class-gap",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    2,
+    6
+   ],
+   [
+    "W123",
+    2,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    2,
+    6
+   ],
+   [
+    "W123",
+    2,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "{Sample new}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\noo::class create ::Sample\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "[Sample new]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "bare-class.tcl",
+       "line0": 3,
+       "col0": 17,
+       "end_line0": 3,
+       "end_col0": 23,
+       "text": "Sample"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\noo::class create ::Sample\n```",
+     "range": null
+    }
+   }
+  ]
+ },
+ {
+  "case": "bare-rename-chain",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W302",
+    5,
+    6
+   ],
+   [
+    "W123",
+    5,
+    13
+   ],
+   [
+    "W302",
+    7,
+    6
+   ],
+   [
+    "W123",
+    7,
+    13
+   ]
+  ],
+  "lsp": [
+   [
+    "W302",
+    5,
+    6
+   ],
+   [
+    "W123",
+    5,
+    13
+   ],
+   [
+    "W302",
+    7,
+    6
+   ],
+   [
+    "W123",
+    7,
+    13
+   ]
+  ],
+  "agree": true,
+  "navigation": [
+   {
+    "needle": "[saved before]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "bare-chain.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "helper"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::saved {value} {...}\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "[current moved]",
+    "definition": {
+     "count": 1,
+     "locations": [
+      {
+       "file": "bare-chain.tcl",
+       "line0": 0,
+       "col0": 5,
+       "end_line0": 0,
+       "end_col0": 11,
+       "text": "helper"
+      }
+     ]
+    },
+    "hover": {
+     "status": "OK",
+     "contents": "```tcl\nproc ::current {value} {...}\n```",
+     "range": null
+    }
+   },
+   {
+    "needle": "{saved gone}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   },
+   {
+    "needle": "{current retired}",
+    "definition": {
+     "count": 0,
+     "locations": []
+    },
+    "hover": {
+     "status": "NO_HOVER",
+     "contents": null,
+     "range": null
+    }
+   }
+  ]
+ }
+]
