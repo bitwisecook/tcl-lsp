@@ -1,0 +1,3 @@
+All 23 Tcltest compiler checks pass on `396a6cb2`. The declared-command correction is staged on #2954 at `05283b53`. The conflict resolution retains the ordered invocation projection and checks document declarations for the enclosing and embedded catalogue calls. #2658 is staged on that result at `a6056396`. The earlier `d97f399c` checkpoint passed two source observer checks and one CLI alias-read check.
+
+For recovery, apply `2954.patch.gz` after creating a checkout at `396a6cb2` and `2658.patch.gz` on the resulting tree. These patch files record tree changes only. The publication branches use ordinary merges and complete the exact gates separately.

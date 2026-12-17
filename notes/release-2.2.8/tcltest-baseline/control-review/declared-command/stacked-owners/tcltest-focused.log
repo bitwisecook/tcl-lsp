@@ -1,0 +1,38 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 57.91s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 23 tests
+test undescribed_script_word_bindings_no_false_w210::a_nested_set_a_loop_variable_and_a_catch_operand_are_not_read_before_set ... ok
+test undescribed_script_word_bindings_no_false_w210::a_name_the_word_never_binds_still_warns ... ok
+test undescribed_script_word_bindings_no_false_w210::a_tcltest_list_loop_retains_early_exit_and_empty_controls ... ok
+test undescribed_script_word_bindings_no_false_w210::a_tcltest_body_is_silent_in_either_spelling ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_dictionary_bindings_without_key_facts_stay_unknown ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_does_not_project_a_declared_replacement_as_a_builtin ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_body_reads_follow_positioned_existence_guards ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_does_not_treat_unresolved_aliases_as_unset ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_array_writes_invalidate_only_their_own_elements ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_guards_the_zero_iteration_route ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_from_a_trace_installed_by_an_earlier_test ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_returned_by_an_execution_trace ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_a_break_reached_on_a_later_iteration ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_checks_eager_reads_around_declared_writes ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_proven_reads_around_unplanned_caller_bodies ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_reads_dictionary_before_its_body ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_keeps_initial_loop_entry_and_opaque_caller_scripts ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_reads_after_a_loop_require_a_reachable_exit ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_loop_reads_follow_the_entry_guard ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_reports_reads_around_uncertain_dispatch ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_widens_computed_writes_after_eager_reads ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_uses_literal_condition_values ... ok
+test undescribed_script_word_bindings_no_false_w210::tcltest_scripts_keep_bindings_on_selected_control_paths ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 274 filtered out; finished in 0.68s
