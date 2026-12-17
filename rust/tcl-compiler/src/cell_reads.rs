@@ -779,15 +779,33 @@ fn cell_key(
     }
 }
 
-/// The key of `variable` in `namespace`: its qualified spelling when the
-/// namespace is absolute and the variable is a plain name.
+/// The key of `variable` resolved in `namespace`, as `variable` and
+/// `namespace upvar` resolve it: an absolute name stands alone, a relative
+/// one resolves under an absolute `namespace` only (no global fallback).
+/// Anything else, or a name whose parts hold a colon run, gets a cell no
+/// spelling of the frame names.
 fn namespace_cell_key(namespace: &str, variable: &str) -> String {
-    match namespace.strip_prefix("::") {
-        Some(_) if variable.contains("::") => format!("\0namespace {namespace} {variable}"),
-        Some("") => global_spelling(variable),
-        Some(_) => format!("{namespace}::{variable}"),
-        None => format!("\0namespace {namespace} {variable}"),
+    use tcl_cmd_core::namespace::{Qualifier, qualifier, tail};
+    let opaque = || format!("\0namespace {namespace} {variable}");
+    let simple = std::str::from_utf8(tail(variable.as_bytes())).unwrap_or_default();
+    let within = |outer: &str, inner: &str| match (outer, inner) {
+        ("::", inner) => format!("::{inner}"),
+        (outer, "") => outer.to_owned(),
+        (outer, inner) => format!("{outer}::{inner}"),
+    };
+    let prefix = match qualifier(variable.as_bytes()) {
+        Qualifier::Absolute(prefix) => std::str::from_utf8(prefix).unwrap_or_default().to_owned(),
+        Qualifier::Relative(prefix) if namespace.starts_with("::") => {
+            within(namespace, std::str::from_utf8(prefix).unwrap_or_default())
+        }
+        Qualifier::Unqualified if namespace.starts_with("::") => namespace.to_owned(),
+        _ => return opaque(),
+    };
+    let key = within(&prefix, simple);
+    if simple.is_empty() || key.contains(":::") || key[2..].split("::").any(str::is_empty) {
+        return opaque();
     }
+    key
 }
 
 fn global_spelling(variable: &str) -> String {
