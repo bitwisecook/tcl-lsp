@@ -2403,13 +2403,13 @@ const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] = &[
         name: "create",
         arity: Arity::at_least(1),
         detail: "Create an instance with the given command name.",
-        synopsis: "create objectName",
+        synopsis: "create objectName ?arg ...?",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "new",
         detail: "Create an instance with a generated command name.",
-        synopsis: "new",
+        synopsis: "new ?arg ...?",
         ..SubCommand::DEFAULT
     },
     SubCommand {
