@@ -1146,9 +1146,9 @@
     "owner": "2.2.8 chunk 03"
   },
   "2327": {
-    "status": "fixing",
-    "note": "Fixed by chunk 03's [PR #3053](https://github.com/bitwisecook/tcl-lsp/pull/3053), merged at `rust` `e48bf4fc`. O125 no longer sinks a store past a write to its variable. On a clean build of the merge, all 100 rewrites (4 witnesses × 5 Tcl releases × 5 profiles) match the original on stdout, stderr, exit status and the result through `source`. The regression has 11 cases. [Replay](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7781152202) [Receipts](notes/2327) 2026-12-16 steward validation on `rust` `c9321c73` FAILED: O125 still sinks past writes nested in while/foreach/catch/try bodies, a bare expr command and inner switch arms (147/825 cells). Reopened. [Reopen](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7785678871) [Validation](notes/release-2.2.8/validation/chunk-03/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16. Chunk 03 claimed the fix-forward at 22:27Z on `claude/vibrant-bell-rjvyhf-2327b` (new `statement_may_write_var`; regression red on rust, green with the fix).",
-    "owner": "2.2.8 chunk 03"
+    "status": "verified complete",
+    "note": "Fixed by chunk 03's [PR #3053](https://github.com/bitwisecook/tcl-lsp/pull/3053), merged at `rust` `e48bf4fc`. O125 no longer sinks a store past a write to its variable. On a clean build of the merge, all 100 rewrites (4 witnesses × 5 Tcl releases × 5 profiles) match the original on stdout, stderr, exit status and the result through `source`. The regression has 11 cases. [Replay](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7781152202) [Receipts](notes/2327) 2026-12-16 steward validation on `rust` `c9321c73` FAILED: O125 still sinks past writes nested in while/foreach/catch/try bodies, a bare expr command and inner switch arms (147/825 cells). Reopened. [Reopen](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7785678871) [Validation](notes/release-2.2.8/validation/chunk-03/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16. Chunk 03 claimed the fix-forward at 22:27Z on `claude/vibrant-bell-rjvyhf-2327b` (new `statement_may_write_var`; regression red on rust, green with the fix). 2026-12-17T02:52Z: verified complete. Fix-forward #3082 merged at rust c2241595; replay 825/825 and 100/100; closed. Independent validation pending.",
+    "owner": "chunk 03"
   },
   "2308": {
     "status": "verified complete",

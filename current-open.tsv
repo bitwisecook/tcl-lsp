@@ -4,7 +4,6 @@
 3080	O109/O126 delete a live store read by a switch arm: fall-through '-' arms (8.4-9.1) and 8.4 switch without --
 3077	array parity: names/get order, 8.4 bad-option wording, TclVM 9.x subcommand list, unset trace name via eval
 3076	A failed array element lookup must end active array searches (both runtimes)
-2327	O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)
 3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
 3073	interp cancel -unwind of an idle child is used up by the first eval; C keeps it in force
 3071	TclVM incr parity: 8.4 top-level 32-bit wrap, 8.6 errorCode, 8.4 error wording, literal array-element bytecode
