@@ -1,0 +1,72 @@
+==> Generating editor catalogs (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-editor-catalogs
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling x509-parser v0.18.1
+   Compiling tcl-runtime v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/runtime/rust)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 1m 24s
+     Running `target/debug/xtask gen-editor-catalogs`
+==> Generating Zed tree-sitter highlight queries (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-zed-queries
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-zed-queries`
+  tcl      165 commands (5 control, 42 keyword, 118 builtin)
+  expect   198 commands (5 control, 42 keyword, 151 builtin)
+  iapps    206 commands (5 control, 42 keyword, 159 builtin)
+  irules  1021 commands (1 control, 10 keyword, 1010 builtin)
+==> Generating iRule-test data (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-irule-test-data
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-irule-test-data`
+==> Generating the bundled-pack environment seed (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-bundled-environments
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+     Running `target/debug/xtask gen-bundled-environments`
+  6 bundled environment block(s) across 8 pack(s)
+==> Generating editor dialect projections (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-editor-dialects
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+     Running `target/debug/xtask gen-editor-dialects`
+  21 selectable environments
+==> Generating editor language and extension lists (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-editor-extensions
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask gen-editor-extensions`
+gen-editor-extensions: 21 languages, 26 extensions
+==> Generating editor configuration regions (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-editor-configs
+    Finished `dev` profile [unoptimized] target(s) in 0.42s
+     Running `target/debug/xtask gen-editor-configs`
+==> Generating environment documentation and the prompt manifest (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-environment-docs
+    Finished `dev` profile [unoptimized] target(s) in 0.17s
+     Running `target/debug/xtask gen-environment-docs`
+==> Generating TextMate keyword grammars (cargo xtask)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-tmlanguage-keywords
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+     Running `target/debug/xtask gen-tmlanguage-keywords`
+  tcl-family   177 commands (24 control, 32 other-keyword, 121 builtin)
+==> Generating editor settings + AI files (cargo xtask, from the Rust registries)
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-editor-settings
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+     Running `target/debug/xtask gen-editor-settings`
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-vscode-package
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+     Running `target/debug/xtask gen-vscode-package`
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-jetbrains-catalog
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+     Running `target/debug/xtask gen-jetbrains-catalog`
+cd /workspace/tcl-lsp-chunk02-candidate/ && cargo xtask gen-ai-diagnostics
+    Finished `dev` profile [unoptimized] target(s) in 0.28s
+     Running `target/debug/xtask gen-ai-diagnostics`

@@ -1,0 +1,22 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+   Compiling ring v0.17.14
+   Compiling x509-parser v0.18.1
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-irules)
+   Compiling bigip-conf-tree v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-sslictcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-core)
+   Compiling tcl-engine-tclvm v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-hooks)
+   Compiling tcl-bigip-query v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spectcl)
+   Compiling tcl-explorer v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-explorer)
+   Compiling tcl-lsp-db v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/f5-xc)
+   Compiling tcl-diagram v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-diagram)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-server)
+   Compiling tcl-spec-studio v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cli)
+    Finished `dev` profile [unoptimized] target(s) in 1m 55s

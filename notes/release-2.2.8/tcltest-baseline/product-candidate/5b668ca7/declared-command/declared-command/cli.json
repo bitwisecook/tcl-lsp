@@ -1,0 +1,345 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl",
+    "mtime": "2026-12-17T11:33:48Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T11:27:35Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.4",
+      "command": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test"
+      ]
+    },
+    {
+      "dialect": "tcl8.5",
+      "command": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl diag --json --dialect tcl8.5 --show-suppressed /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test"
+      ]
+    },
+    {
+      "dialect": "tcl8.6",
+      "command": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test"
+      ]
+    },
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test"
+      ]
+    },
+    {
+      "dialect": "tcl9.1",
+      "command": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test /tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+        "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl8.4",
+      "line1": 6,
+      "col1": 16,
+      "line0": 5,
+      "col0": 15,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl8.5",
+      "line1": 6,
+      "col1": 16,
+      "line0": 5,
+      "col0": 15,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl8.6",
+      "line1": 6,
+      "col1": 16,
+      "line0": 5,
+      "col0": 15,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl9.0",
+      "line1": 6,
+      "col1": 16,
+      "line0": 5,
+      "col0": 15,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl9.1",
+      "line1": 6,
+      "col1": 16,
+      "line0": 5,
+      "col0": 15,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl8.4",
+      "line1": 7,
+      "col1": 10,
+      "line0": 6,
+      "col0": 9,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl8.5",
+      "line1": 7,
+      "col1": 10,
+      "line0": 6,
+      "col0": 9,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl8.6",
+      "line1": 7,
+      "col1": 10,
+      "line0": 6,
+      "col0": 9,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl9.0",
+      "line1": 7,
+      "col1": 10,
+      "line0": 6,
+      "col0": 9,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl9.1",
+      "line1": 7,
+      "col1": 10,
+      "line0": 6,
+      "col0": 9,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'found' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl8.5",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-eager.test",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl8.5",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-early.test",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "dialect": "tcl8.5",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/chunk02-3066-5b668ca7-stub-product.PnzDJ8/declared-command/stub-write.test",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": []
+}

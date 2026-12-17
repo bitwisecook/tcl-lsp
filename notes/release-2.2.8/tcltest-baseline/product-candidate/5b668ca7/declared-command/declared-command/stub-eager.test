@@ -1,0 +1,8 @@
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub fill {out:var ?value?} -frame none
+# tcl-lsp: stubs-end
+package require tcltest
+::tcltest::test declared-write-eager-read {} -body {
+    fill found $found
+} -returnCodes error -match glob -result {can't read "found": no such variable}
+::tcltest::cleanupTests
