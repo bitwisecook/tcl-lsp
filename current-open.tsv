@@ -126,7 +126,6 @@
 3085	Optimiser forwards a global past a callee that writes it through a forwarded or computed link name
 3087	O125 sinks a store past a write in the condition or subject of a nested if/switch inside the target arm
 3089	O109 deletes a store before a write in a short-circuited operand of a plain expr command
-3090	Move the BIG-IP projects out of tcl-lsp
 3093	Extend source-mapped Tcltest analysis after 2.2.8
 3094	Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100)
 3095	T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823)
