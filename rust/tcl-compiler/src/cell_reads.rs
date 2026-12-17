@@ -410,35 +410,81 @@ fn link_sites(
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
-            let Some(facts) =
-                crate::var_escape::helpers::invocation_facts(&statement.statement, registry)
-            else {
-                continue;
-            };
-            let Some(transitions) = facts.state_transitions.declared() else {
-                continue;
-            };
-            unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
-            for alias in transitions.variable_aliases() {
-                let (Some(local), Some(key)) =
-                    (alias.local.literal(), cell_key(&alias.target, registry))
-                else {
-                    unresolved = true;
-                    continue;
-                };
-                union.join(local, &key);
-                sites.push((local.to_owned(), block, index, alias.writes_value));
+            for transitions in link_transitions(&statement.statement, registry) {
+                unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
+                for alias in transitions.variable_aliases() {
+                    let (Some(local), Some(key)) =
+                        (alias.local.literal(), cell_key(&alias.target, registry))
+                    else {
+                        unresolved = true;
+                        continue;
+                    };
+                    union.join(local, &key);
+                    sites.push((local.to_owned(), block, index, alias.writes_value));
+                }
             }
         }
     }
     (sites, unresolved)
 }
 
+/// The names of this frame that `statement` ties to a cell another spelling
+/// may write: each linked local, and its target where this frame spells it.
+/// `None` when a link it may make names no literal local or target.
+pub(crate) fn linked_names(
+    statement: &crate::ir::Statement,
+    registry: &CommandRegistry,
+) -> Option<Vec<String>> {
+    let mut names = Vec::new();
+    for transitions in link_transitions(statement, registry) {
+        if transitions.widens(StateTransitionDomain::VariableCells) {
+            return None;
+        }
+        for alias in transitions.variable_aliases() {
+            names.push(alias.local.literal()?.to_owned());
+            names.push(cell_key(&alias.target, registry)?);
+        }
+    }
+    Some(names)
+}
+
+/// The declared state transitions of `statement` and of each command it
+/// substitutes (`set ignored [upvar 0 y a]` links `a` too).
+fn link_transitions(
+    statement: &crate::ir::Statement,
+    registry: &CommandRegistry,
+) -> Vec<tcl_registry::StateTransitions> {
+    let mut out = Vec::new();
+    if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
+        && let Some(transitions) = facts.state_transitions.declared()
+    {
+        out.push(transitions.clone());
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+    for words in embedded.all_commands() {
+        let Some(head) = words.first() else {
+            continue;
+        };
+        let args: Vec<_> = words
+            .iter()
+            .skip(1)
+            .map(crate::ir_helpers::CommandWord::invocation_word)
+            .collect();
+        out.push(
+            registry.command_binding_transitions(tcl_registry::InvocationWords::structured(
+                head.invocation_word(),
+                &args,
+            )),
+        );
+    }
+    out
+}
+
 /// The cell a link's target names, as a spelling of this frame where it has
-/// one: the local itself for the current frame, and the `::` name for the
-/// global one. A cell of another frame or a namespace gets a key no variable
-/// spells, so the locals linked to it share a class without any local of the
-/// same name.
+/// one: the local itself for the current frame, and the qualified name for the
+/// global one or for a variable of an absolute namespace. A cell of another
+/// frame or of a relative namespace gets a key no variable spells, so the
+/// locals linked to it share a class without any local of the same name.
 fn cell_key(target: &VariableAliasTarget, registry: &CommandRegistry) -> Option<String> {
     match target {
         VariableAliasTarget::Global { variable } => Some(global_spelling(variable.literal()?)),
@@ -461,11 +507,15 @@ fn cell_key(target: &VariableAliasTarget, registry: &CommandRegistry) -> Option<
         VariableAliasTarget::Namespace {
             namespace,
             variable,
-        } => Some(format!(
-            "\0namespace {} {}",
-            namespace.literal()?,
-            variable.literal()?
-        )),
+        } => {
+            let (namespace, variable) = (namespace.literal()?, variable.literal()?);
+            Some(match namespace.strip_prefix("::") {
+                Some(_) if variable.contains("::") => format!("\0namespace {namespace} {variable}"),
+                Some("") => global_spelling(variable),
+                Some(_) => format!("{namespace}::{variable}"),
+                None => format!("\0namespace {namespace} {variable}"),
+            })
+        }
     }
 }
 

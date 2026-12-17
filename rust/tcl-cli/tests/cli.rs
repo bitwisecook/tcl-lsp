@@ -4756,7 +4756,7 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 
 /// Sources and the expected T100 position (1-based line, column) for
 /// [`diag_follows_taint_through_a_same_frame_alias`].
-const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 26] = [
+const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 32] = [
     (
         "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
         Some((5, 10)),
@@ -4827,6 +4827,30 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 26] = [
         None,
     ),
     (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {c} {\n    if {$c} {upvar 0 x y}\n    set x {puts clean}\n    set y [gets stdin]\n    eval $x\n}\np 1\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set ignored [upvar 0 x y]\n    set x {puts clean}\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    namespace upvar :: q x\n    set x {puts clean}\n    set ::q [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "namespace eval ns {}\nproc p {} {\n    namespace upvar ::ns q x\n    set x {puts clean}\n    set ::ns::q [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval ns {}\nproc p {} {\n    namespace upvar ::ns q x\n    set x {puts clean}\n    set ::ns::r [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
         "proc p {} {\n    set x [gets stdin]\n    set script {$x}\n    upvar 0 z a\n    set z clean\n    [eval $script] $a\n}\np\n",
         Some((6, 5)),
     ),
@@ -4872,7 +4896,8 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 26] = [
 fn diag_follows_taint_through_a_same_frame_alias() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (source, expected) in SAME_FRAME_ALIAS_CASES {
-            if dialect == "tcl8.4" && source.contains("{*}") {
+            if dialect == "tcl8.4" && (source.contains("{*}") || source.contains("namespace upvar"))
+            {
                 continue;
             }
             let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
