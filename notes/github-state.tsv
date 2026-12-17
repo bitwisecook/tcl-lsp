@@ -1,6 +1,6 @@
 issue	github_state	state_reason	labels	audit_status
 940	open	reopened	bug,compiler	open
-973	open	reopened	bug,compiler	reproduced
+973	closed	completed	bug,compiler	verified complete
 1655	open		enhancement,compiler	investigating
 1710	closed	completed	enhancement,compiler	verified complete
 1796	closed	completed	bug,compiler,tclvm	verified complete

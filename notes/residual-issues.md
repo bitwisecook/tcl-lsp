@@ -49,7 +49,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 | Issue | Tracker entries | Work |
 | --- | --- | --- |
-| [#973](https://github.com/bitwisecook/tcl-lsp/issues/973) | C245 | Retire deleted rename targets from settled editor diagnostics and navigation |
+| [#973](https://github.com/bitwisecook/tcl-lsp/issues/973) | C245 | Verified complete and closed: #3056 at `eb43eccf` (60/60). Follow-ups [#3100](https://github.com/bitwisecook/tcl-lsp/issues/3100), [#3097](https://github.com/bitwisecook/tcl-lsp/issues/3097) |
 | [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710) | C237, C238, C239 | Verified complete and closed: #3057 merged at `566b5b4cf` |
 | [#2952](https://github.com/bitwisecook/tcl-lsp/issues/2952) | C217 | Verified complete and closed: #3047 at `c700a85c` and #3063 at `8fd3a919` |
 | [#2953](https://github.com/bitwisecook/tcl-lsp/issues/2953) | C221 | Preserve preceding stores when sourced code changes a command binding |

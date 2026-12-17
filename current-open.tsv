@@ -1,5 +1,4 @@
 940	preview version: Considering {} as a list
-973	W123 doesn't fire for a call through a proc/class/alias/rename target deleted earlier in the file
 1655	analyser: lift the two remaining abstention limits in clay's factory-prefix walk
 1956	clay::define declares no class to the analyser, so nothing in a clay-based file navigates
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
