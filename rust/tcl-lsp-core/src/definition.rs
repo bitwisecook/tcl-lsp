@@ -1957,9 +1957,9 @@ fn namespaced_rename_hop(
     None
 }
 
-/// Whether a load-level deletion or procedure declaration of `key` after the
-/// rename onto it at `at` is in effect at `call_off`: the rename no longer
-/// decides what the name runs.
+/// Whether a load-level deletion, procedure declaration or forced import of
+/// `key` after the rename onto it at `at` is in effect at `call_off`: the
+/// rename no longer decides what the name runs.
 fn rename_destination_replaced(
     analysis: &AnalysisResult,
     key: &str,
@@ -1977,6 +1977,25 @@ fn rename_destination_replaced(
                 .map(|proc_def| proc_def.name_span.start()),
         )
         .any(|later| later > at && indirection::in_effect(analysis, later, call_off))
+        || forced_import_after(analysis, key, at, call_off)
+}
+
+/// Whether a `namespace import -force` that ran after the rename onto `key` at
+/// `at` still holds `key` at `call_off` ([`ImportQuery::ForcedShadow`]): the
+/// forced import deleted the renamed command and installed its own.
+fn forced_import_after(analysis: &AnalysisResult, key: &str, at: u32, call_off: u32) -> bool {
+    let Some((ns, tail)) = key.rsplit_once("::") else {
+        return false;
+    };
+    let ns = if ns.is_empty() { "::" } else { ns };
+    let ctx = CallResolution::document_only();
+    slot_events(analysis, ctx, ns, tail, ImportQuery::ForcedShadow)
+        .iter()
+        .any(|ev| {
+            matches!(*ev, SlotEvent::Import { at: imported, .. }
+                if imported > at && indirection::in_effect(analysis, imported, call_off))
+        })
+        && live_import_at(analysis, ctx, ns, tail, call_off, ImportQuery::ForcedShadow).is_some()
 }
 
 /// What a `namespace import` makes of a qualified command name at a call.

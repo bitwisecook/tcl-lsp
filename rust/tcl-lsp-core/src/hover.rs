@@ -4744,6 +4744,52 @@ moved 1 2
     }
 
     #[test]
+    fn a_forced_import_over_a_rename_destination_wins_issue_3070() {
+        // tclsh 8.4.20 to 9.1.0: `-force` replaces the renamed command and
+        // `moved 1 2` runs `::lib::moved`; without `-force` the import fails
+        // with `already exists` and the renamed `original` keeps the name.
+        let lib = "namespace eval lib {proc moved {new extra} {}; namespace export moved}\n";
+        let check = |source: &str, line: u32, col: u32| {
+            let mut analyser = tcl_compiler::analyser::Analyser::new();
+            let analysis = analyser.analyse(source, "tcl8.6");
+            let hover = hover(source, line, col, &analysis, None).expect("hover");
+            let targets = crate::definition::definition(source, line, col, &analysis);
+            (
+                hover.value,
+                targets.iter().map(|r| r.start_line).collect::<Vec<_>>(),
+            )
+        };
+        let forced = format!(
+            "{lib}proc original {{old}} {{}}\nrename original moved\n\
+             namespace import -force ::lib::moved\nmoved 1 2\n"
+        );
+        let (value, lines) = check(&forced, 4, 1);
+        assert!(
+            value.contains("{new extra}") && !value.contains("{old}"),
+            "{value}"
+        );
+        assert_eq!(lines, [0], "definition is the imported procedure");
+
+        let in_namespace = format!(
+            "{lib}namespace eval n {{\n    proc original {{old}} {{}}\n    rename original moved\n    \
+             namespace import -force ::lib::moved\n    moved 1 2\n}}\n"
+        );
+        let (value, lines) = check(&in_namespace, 5, 5);
+        assert!(!value.contains("{old}"), "{value}");
+        assert!(
+            !lines.contains(&2),
+            "definition is not the renamed original: {lines:?}"
+        );
+
+        let unforced = format!(
+            "{lib}proc original {{old}} {{}}\nrename original moved\n\
+             catch {{namespace import ::lib::moved}}\nmoved 1\n"
+        );
+        let (value, _) = check(&unforced, 4, 1);
+        assert!(value.contains("{old}"), "{value}");
+    }
+
+    #[test]
     fn hover_uses_effective_registry_identity_after_rename_and_alias() {
         let renamed = "rename format local_format\nlocal_format {%Y}\n";
         let mut a = tcl_compiler::analyser::Analyser::new();
