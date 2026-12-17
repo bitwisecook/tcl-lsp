@@ -4755,20 +4755,57 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 }
 
 /// A read inside an opaque `switch` arm's nested body that follows a write
-/// in that body is not a read of the value before the `switch` (#3080), so
-/// it draws no W210; a read before the nested write still does.
+/// in that body, a `for` initialiser's write, or the binding of a `foreach`
+/// loop variable or a `try` handler variable, is not a read of the value
+/// before the `switch` (#3080), so it draws no W210; a read before the nested
+/// write still does.
 #[test]
 fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
-    let after = "proc p {y c} {\n    switch -glob -- $y {a* {if {$c} {set r 1; puts $r} else {set r 2}} default {set r 3}}\n}\np ab 1\n";
-    let before = "proc p {y c} {\n    switch -glob -- $y {a* {if {$c} {puts $r; set r 1} else {set r 2}} default {set r 3}}\n}\np ab 1\n";
-    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        for (source, reported) in [(after, false), (before, true)] {
-            let messages =
-                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+    let arm = |body: &str| {
+        format!(
+            "proc p {{y c}} {{\n    switch -glob -- $y {{a* {{{body}}} default {{set r 3}}}}\n}}\np ab 1\n"
+        )
+    };
+    let cases = [
+        (
+            arm("if {$c} {set r 1; puts $r} else {set r 2}"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("if {$c} {puts $r; set r 1} else {set r 2}"),
+            true,
+            "8.4",
+        ),
+        (
+            arm("for {set r 1} {$r < 3} {incr r} {}; set r 5"),
+            false,
+            "8.4",
+        ),
+        (arm("foreach r {x y} {puts $r}; set r 5"), false, "8.4"),
+        (
+            arm("try {error boom} on error r {puts $r}; set r 5"),
+            false,
+            "8.6",
+        ),
+    ];
+    for dialect in ["8.4", "8.5", "8.6", "9.0", "9.1"] {
+        for (source, reported, first) in &cases {
+            if dialect < *first {
+                continue;
+            }
+            let messages = diag_messages(&[
+                "diag",
+                "--json",
+                "--dialect",
+                &format!("tcl{dialect}"),
+                "--source",
+                source,
+            ]);
             assert_eq!(
                 messages.iter().any(|m| m.starts_with("W210 ")),
-                reported,
-                "{dialect} {source:?}: {messages:?}"
+                *reported,
+                "tcl{dialect} {source:?}: {messages:?}"
             );
         }
     }

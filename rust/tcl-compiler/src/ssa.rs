@@ -2591,7 +2591,9 @@ fn free_reads_in_script(
 /// walked here because they are not lowered inside an opaque switch arm.
 /// Each nested body goes through [`free_reads_in_script`], so a read that
 /// follows a write of a `defined` name in its own body is not a read of the
-/// value before it.
+/// value before it; nor is a read after a `for` initialiser that surely
+/// writes the name, of a `foreach` loop variable in its body, or of a `try`
+/// handler's bound variables in that handler.
 ///
 /// Every context this walk adds by hand — an `if`/`while`/`for` condition, a
 /// loop's value word, a nested body — is one the enclosing frame really does
@@ -2640,11 +2642,20 @@ fn reads_in_stmt(
             ..
         } => {
             reads.merge(free_reads_in_script(init, defined, scanner, registry));
-            reads
+            let initialised: HashSet<String> = init
+                .statements
+                .iter()
+                .flat_map(|stmt| crate::cfg_builder::statement_must_defines(stmt, registry))
+                .filter(|name| defined.contains(name))
+                .collect();
+            let mut looped = ClassifiedUses::default();
+            looped
                 .substituted
                 .extend(scanner.scan_expression(condition, registry));
-            reads.merge(free_reads_in_script(next, defined, scanner, registry));
-            reads.merge(free_reads_in_script(body, defined, scanner, registry));
+            looped.merge(free_reads_in_script(next, defined, scanner, registry));
+            looped.merge(free_reads_in_script(body, defined, scanner, registry));
+            looped.remove_defs(&initialised);
+            reads.merge(looped);
         }
         Statement::Foreach {
             iterators, body, ..
@@ -2663,7 +2674,14 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
-            reads.merge(free_reads_in_script(body, defined, scanner, registry));
+            let mut looped = free_reads_in_script(body, defined, scanner, registry);
+            looped.remove_defs(
+                &iterators
+                    .iter()
+                    .flat_map(|it| it.vars.iter().cloned())
+                    .collect(),
+            );
+            reads.merge(looped);
         }
         Statement::Catch { body, .. } => {
             reads.merge(free_reads_in_script(body, defined, scanner, registry));
@@ -2676,12 +2694,16 @@ fn reads_in_stmt(
         } => {
             reads.merge(free_reads_in_script(body, defined, scanner, registry));
             for handler in handlers {
-                reads.merge(free_reads_in_script(
-                    &handler.body,
-                    defined,
-                    scanner,
-                    registry,
-                ));
+                let mut handled = free_reads_in_script(&handler.body, defined, scanner, registry);
+                handled.remove_defs(
+                    &handler
+                        .var_name
+                        .iter()
+                        .chain(&handler.options_var)
+                        .cloned()
+                        .collect(),
+                );
+                reads.merge(handled);
             }
             if let Some(fb) = finally_body {
                 reads.merge(free_reads_in_script(fb, defined, scanner, registry));
