@@ -15636,6 +15636,21 @@ proc caller {} { short }
 }
 
 #[test]
+fn w123_fp_issue_973_alias_recreated_after_the_body_resolves() {
+    // The body runs after the load recreated `a`, so the alias in effect is
+    // the later one, though the earlier one precedes the call in the text.
+    let src = "\
+proc target {} {}
+interp alias {} a {} target
+rename a {}
+proc caller {} {a}
+interp alias {} a {} target
+caller
+";
+    assert_eq!(w123_codes(src), Vec::<String>::new());
+}
+
+#[test]
 fn w123_tp_issue_973_rename_to_new_name_call_to_old_name_stays_unknown() {
     // A rename that *moves* the name (not a deletion) leaves the old name
     // permanently gone — must stay unknown.

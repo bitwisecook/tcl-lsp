@@ -539,12 +539,33 @@ impl Analyser {
             .push(at);
     }
 
-    /// The latest establishment of `qualified` before `call_off`, or
-    /// `latest` when none is recorded before it.
+    /// The establishment of `qualified` in effect at `call_off`, in
+    /// execution order as [`AnalysisResult::proc_def_in_effect_at`] reads a
+    /// declaration: at load level the latest one before the call; in a
+    /// procedure body the latest one that body already ran, else the last
+    /// one outside it, which the load installs before the body can run.
+    /// `latest` when none is recorded.
+    ///
+    /// [`AnalysisResult::proc_def_in_effect_at`]: crate::analyser::AnalysisResult::proc_def_in_effect_at
     fn establishment_in_effect_at(&self, qualified: &str, call_off: u32, latest: u32) -> u32 {
-        self.command_establishments
-            .get(qualified)
-            .and_then(|offsets| offsets.iter().copied().filter(|&at| at < call_off).max())
+        let Some(offsets) = self.command_establishments.get(qualified) else {
+            return latest;
+        };
+        let Some(body) = self.result.innermost_definition_body_span(call_off) else {
+            return offsets
+                .iter()
+                .copied()
+                .filter(|&at| at < call_off)
+                .max()
+                .unwrap_or(latest);
+        };
+        let in_body = |at: u32| body.start() <= at && at < body.end();
+        offsets
+            .iter()
+            .copied()
+            .filter(|&at| in_body(at) && at < call_off)
+            .max()
+            .or_else(|| offsets.iter().copied().filter(|&at| !in_body(at)).max())
             .unwrap_or(latest)
     }
 

@@ -1927,7 +1927,10 @@ impl DocumentRecords {
 /// The command `old` denoted when a `rename old …` at `at` ran: a load-level
 /// `rename` onto `old` before it hands over its own source, so `rename helper
 /// saved; rename saved current` leaves `current` running `helper` after the
-/// `saved` link retires (#973).
+/// `saved` link retires (#973). Tcl moves an alias command itself, so a
+/// load-level `interp alias` that established the source before the rename
+/// hands over its target: `interp alias {} a {} target; rename a b` leaves
+/// `b` running `target` once `a` is gone.
 fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> String {
     let mut source = old.to_owned();
     let mut horizon = at;
@@ -1941,7 +1944,23 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
         horizon = renamed_at;
         source.clone_from(previous);
     }
-    source
+    use tcl_syntax::naming::normalise_qualified_name;
+    let normalised = normalise_qualified_name(&source);
+    analysis
+        .command_aliases
+        .values()
+        .find(|alias| {
+            !alias.target.is_empty()
+                && normalise_qualified_name(&alias.qualified_name) == normalised
+                && analysis
+                    .alias_offsets
+                    .get(&alias.qualified_name)
+                    .is_some_and(|&established| {
+                        established < horizon
+                            && !analysis.offset_is_inside_any_definition_body(established)
+                    })
+        })
+        .map_or(source, |alias| alias.target.clone())
 }
 
 /// Cross-document aggregate of proc / class definitions,
@@ -8271,6 +8290,20 @@ mod tests {
             WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
         assert_eq!(index.resolve_command_target("::current"), "::helper");
         assert_eq!(index.resolve_command_target("::saved"), "::saved");
+    }
+
+    #[test]
+    fn a_renamed_alias_keeps_its_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `b` runs `target` after `rename a b` moves
+        // the alias command itself.
+        let lib = analyse("proc target {} {}\ninterp alias {} a {} target\nrename a b\n");
+        let app = analyse("b\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::b"), "::target");
+        assert_eq!(index.resolve_command_target("::a"), "::a");
+        let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
+        assert!(refs.iter().any(|r| r.name == "b"), "{refs:?}");
     }
 
     #[test]
