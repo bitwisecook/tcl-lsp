@@ -41,7 +41,7 @@ destroying read.
 A literal callee with an unenumerated global effect can supply an entry
 binding to a later read in the global frame. A retained procedure whose
 definer may have been computed can reach its caller's frame. The CFG
-records these effects at the invocation point, after the eager words.
+records these effects for direct invocations at the dispatch point, after the eager words.
 W210 consults the sites when the call precedes the read on every path.
 
 ## Caller-frame scripts

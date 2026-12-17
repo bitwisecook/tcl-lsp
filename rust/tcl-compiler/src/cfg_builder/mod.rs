@@ -937,7 +937,11 @@ impl<'a> CfgBuilder<'a> {
         let bindings = self.bindings_before_call(stmt.span());
         // Lowering can retain a readable procedure whose computed definer the
         // binding analysis cannot establish. Its call can reach this frame.
-        if self.proc_params.contains_key(command)
+        if let Some(namespace) = self.invocation_namespace.for_head(command)
+            && bindings.may_dispatch_unresolved(command, namespace)
+            && crate::naming::bareword_resolution_candidates(namespace, command)
+                .iter()
+                .any(|candidate| self.proc_params.contains_key(candidate))
             && matches!(
                 bindings.resolve_head(
                     HeadSpelling::Literal(command),

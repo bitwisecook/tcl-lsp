@@ -108,6 +108,12 @@ fn w210_accounts_for_opaque_procedure_effects_3098() {
         let unrelated = "interp alias {} [string trim { unrelated }] {} list\n\
                          proc run {} {puts hi; puts $absent}\nrun\n";
         assert_eq!(w210_positions(unrelated, &dialect), [(2, 28)], "{dialect}");
+        let quiet_proc = "proc Quiet {} {return 1}\n\
+                          interp alias {} [string trim { unrelated }] {} list\n\
+                          proc run {} {Quiet; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(quiet_proc, &dialect), [(3, 27)], "{dialect}");
+        let eager = "proc Make {body} {uplevel #0 $body}\nMake $absent\n";
+        assert_eq!(w210_positions(eager, &dialect), [(2, 6)], "{dialect}");
     }
 }
 
