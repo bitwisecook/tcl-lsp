@@ -1,0 +1,83 @@
+{
+ "head": "35468363",
+ "profile": "tcl9.0",
+ "binary": {
+  "path": "/tmp/claude-0/s/365664772203/scratchpad/bin/lsp-35468363",
+  "mtime": "2026-12-17T02:45:12Z",
+  "stale": false,
+  "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/input.html",
+  "newest_source_mtime": "2026-12-17T01:19:10Z"
+ },
+ "symbol_count": 483,
+ "class_count": 45,
+ "classes": [
+  "::clay::define/Ensemble/@dynclass@32460",
+  "::clay::define/Ensemble/@dynclass@32561",
+  "::clay::define/Ensemble/@dynclass@32783",
+  "::clay::define/Ensemble/@dynclass@32877",
+  "::clay::define/Method/@dynclass@29527",
+  "::clay::define/constructor/@dynclass@27539",
+  "::clay::define/destructor/@dynclass@28351",
+  "::clay::dialect/create/class",
+  "::dictargs/method/@dynclass@19215",
+  "MotherOfAllMetaClasses",
+  "class",
+  "distribution",
+  "distribution.fossil",
+  "distribution.git",
+  "distribution.snapshot",
+  "doctool",
+  "dynamic",
+  "library",
+  "make_obj",
+  "metaclass",
+  "module",
+  "object",
+  "product",
+  "product.cheader",
+  "product.clibrary",
+  "product.critcl",
+  "product.csource",
+  "product.dynamic",
+  "project",
+  "subproject",
+  "subproject.binary",
+  "subproject.core",
+  "subproject.critcl",
+  "subproject.external",
+  "subproject.kettle",
+  "subproject.library",
+  "subproject.practcl",
+  "subproject.sak",
+  "subproject.source",
+  "subproject.tea",
+  "subproject.teapot",
+  "tclkit",
+  "toolset",
+  "toolset.gcc",
+  "toolset.msvc"
+ ],
+ "rust_4adbb261_class_count": 13,
+ "_MorphPatterns": [
+  {
+   "line0": 3747,
+   "definitions": [
+    3747
+   ],
+   "references": [
+    3747,
+    3874
+   ]
+  },
+  {
+   "line0": 3874,
+   "definitions": [
+    3747
+   ],
+   "references": [
+    3747,
+    3874
+   ]
+  }
+ ]
+}
