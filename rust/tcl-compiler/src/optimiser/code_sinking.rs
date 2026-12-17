@@ -469,8 +469,8 @@ fn statement_may_write_var(
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
-    let base = var.split_once('(').map_or(var, |(array, _)| array);
-    let names = |name: &str| name.split_once('(').map_or(name, |(array, _)| array) == base;
+    let base = array_base(var);
+    let names = |name: &str| array_base(name) == base;
     let own = match stmt {
         Statement::Barrier { .. } | Statement::UpFrame { .. } => return true,
         Statement::Catch {
@@ -504,6 +504,12 @@ fn statement_may_write_var(
                 .iter()
                 .any(|s| statement_may_write_var(s, var, depth + 1, registry))
         })
+}
+
+/// The array a variable name selects an element of, or the name itself, by
+/// the shared resolved-name rule ([`crate::naming::split_element_ref`]).
+fn array_base(name: &str) -> &str {
+    crate::naming::split_element_ref(name).map_or(name, |(array, _)| array)
 }
 
 /// The variables a single statement writes at its own level (not recursing
