@@ -1,0 +1,11 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+sibling-write	tcl8.4	∅	∅	∅
+sibling-write	tcl8.5	∅	∅	∅
+sibling-write	tcl8.6	∅	∅	∅
+sibling-write	tcl9.0	∅	∅	∅
+sibling-write	tcl9.1	∅	∅	∅
+whole-unset	tcl8.4	a(k) 5:24	∅	a(k) 4:23
+whole-unset	tcl8.5	a(k) 5:24	∅	a(k) 4:23
+whole-unset	tcl8.6	a(k) 5:24	∅	a(k) 4:23
+whole-unset	tcl9.0	a(k) 5:24	∅	a(k) 4:23
+whole-unset	tcl9.1	a(k) 5:24	∅	a(k) 4:23
