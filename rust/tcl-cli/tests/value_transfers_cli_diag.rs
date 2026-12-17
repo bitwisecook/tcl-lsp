@@ -116,8 +116,23 @@ fn w210_tcltest_counts_script_output_variables_3104() {
         "test t1 {d} -setup {regexp {a} a m} -body {puts $m}",
         "test t1 {d} -setup {scan 12 %d m} -body {puts $m}",
         "test t1 {d} -body {binary scan a c m; puts $m}",
+        "test t1 {d} -body {regexp {a} a m} -cleanup {puts $m}",
     ] {
         check_tcltest_reads(body, &[]);
+    }
+    check_tcltest_reads("test t1 {d} -body {regexp {a} b m; puts $m}", &[(3, 41)]);
+    for release in &RELEASES[1..] {
+        let dialect = format!("tcl{release}");
+        for (dictionary, expected) in [("a 1", vec![]), ("", vec![(2, 58)])] {
+            let source = format!(
+                "package require tcltest\n::tcltest::test t1 {{d}} -body {{dict for {{k v}} {{{dictionary}}} {{}}; puts $v}}\n"
+            );
+            assert_eq!(
+                w210_positions(&source, &dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
     }
 }
 
