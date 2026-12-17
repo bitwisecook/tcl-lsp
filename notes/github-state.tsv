@@ -226,7 +226,7 @@ issue	github_state	state_reason	labels	audit_status
 2407	closed	completed	bug,compiler	verified complete
 2408	closed	completed	bug,compiler	verified complete
 2409	closed	not_planned	invalid,spectcl,registry	closed not planned
-2410	open	reopened	bug,compiler	deferred
+2410	closed	completed	bug,compiler	verified complete
 2411	closed	completed	bug,compiler	verified complete
 2412	closed	completed	bug,compiler	verified complete
 2413	closed	completed	bug,compiler,bigip,registry	verified complete
