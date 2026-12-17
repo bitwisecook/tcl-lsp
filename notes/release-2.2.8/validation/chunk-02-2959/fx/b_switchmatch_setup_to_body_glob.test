@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -setup {switch -regexp -matchvar b18m -- a {a {}}} -body {puts $b18m}

@@ -1,0 +1,3 @@
+package require tcltest
+set e02d desc
+::tcltest::test t1 $e02d -body {}

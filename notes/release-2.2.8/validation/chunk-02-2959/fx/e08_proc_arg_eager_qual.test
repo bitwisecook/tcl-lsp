@@ -1,0 +1,5 @@
+package require tcltest
+proc e08p {n} {
+    ::tcltest::test t$n {d} -body {}
+}
+e08p 1

@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+set e02d desc
+test t1 $e02d -body {}

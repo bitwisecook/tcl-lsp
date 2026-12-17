@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -setup {gets [open /dev/null r] b19v} -body {puts $b19v}

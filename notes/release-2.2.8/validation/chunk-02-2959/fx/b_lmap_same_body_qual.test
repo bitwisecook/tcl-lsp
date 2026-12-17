@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {lmap b20v {1} {}; puts $b20v}

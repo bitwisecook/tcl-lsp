@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {set b22v 1; unset b22v; set b22v 2; puts $b22v}

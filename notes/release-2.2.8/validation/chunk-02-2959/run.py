@@ -27,6 +27,7 @@ VERS = ["8.4", "8.5", "8.6", "9.0", "9.1"]
 LSP_VERS = ["8.6", "9.1"]
 WORKERS = 8
 NOLSP = "--no-lsp" in sys.argv
+ONLY = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")]  # fixture-name prefixes; merge into results.json
 
 
 def run(cmd, **kw):
@@ -149,6 +150,12 @@ def score(truth_E, warned, ind):
 
 def part2(res):
     man = json.load(open(os.path.join(FX, "manifest.json")))
+    allman = man
+    if ONLY:
+        pref = tuple(ONLY[0].split(","))
+        man = [m for m in man if m["name"].startswith(pref)]
+        names = {m["name"] for m in man}
+        res["part2"] = [x for x in res["part2"] if x["fixture"] not in names]
     for m in man:
         m["iso"], m["dir"] = iso(m["name"], os.path.join(FX, m["name"] + ".test"))
     with ThreadPoolExecutor(WORKERS) as ex:
@@ -204,10 +211,13 @@ def part2(res):
                 sp = out[(m["name"], v, w)]["suppressed_w210"]
                 if sp:
                     rows.append(dict(fixture=m["name"], version=v, suppressed_w210=sp, surface=w))
-    res["part2"] = rows
-    res["generator_vs_tclsh_mismatch"] = gen_mismatch
-    res["fixture_count"] = len(man)
-    res["target_count"] = sum(len(m["targets"]) for m in man)
+    if ONLY:
+        names = {m["name"] for m in man}
+        res["generator_vs_tclsh_mismatch"] = [x for x in res["generator_vs_tclsh_mismatch"] if x["fixture"] not in names]
+    res["part2"] = res.get("part2", []) + rows
+    res["generator_vs_tclsh_mismatch"] = res.get("generator_vs_tclsh_mismatch", []) + gen_mismatch
+    res["fixture_count"] = len(allman)
+    res["target_count"] = sum(len(m["targets"]) for m in allman)
 
 
 def main():
@@ -217,8 +227,12 @@ def main():
     res["rc_head"] = run(["git", "-C", "/home/user/rc", "rev-parse", "HEAD"]).stdout.strip()
     res["rc_status"] = run(["git", "-C", "/home/user/rc", "status", "--porcelain", "--untracked-files=no"]).stdout.strip()
     res["patchlevels"] = {v: subprocess.run([f"{BIN}/tclsh{v}"], input="puts [info patchlevel]", capture_output=True, text=True).stdout.strip() for v in VERS}
-    part1(res)
-    json.dump(res, open(os.path.join(HERE, "results.json"), "w"), indent=1, default=str)
+    if ONLY:
+        res = json.load(open(os.path.join(HERE, "results.json")))
+    else:
+        part1(res)
+        json.dump(res, open(os.path.join(HERE, "results.json"), "w"), indent=1, default=str)
+        res["part2"] = []
     part2(res)
     json.dump(res, open(os.path.join(HERE, "results.json"), "w"), indent=1, default=str)
     print("done", len(res["part1"]), "part1 rows;", len(res["part2"]), "part2 rows")

@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {set b16d {a 1}; dict with b16d {}; puts $a}

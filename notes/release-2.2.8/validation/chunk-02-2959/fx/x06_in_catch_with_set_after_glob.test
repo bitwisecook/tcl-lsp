@@ -1,0 +1,6 @@
+package require tcltest
+namespace import ::tcltest::*
+catch {
+    test t1 {d} -body {puts $x06v}
+}
+set x06v 1

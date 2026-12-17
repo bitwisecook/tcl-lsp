@@ -1,0 +1,3 @@
+package require tcltest
+set e03r 1
+::tcltest::test t1 {d} -body {set x 1} -result $e03r

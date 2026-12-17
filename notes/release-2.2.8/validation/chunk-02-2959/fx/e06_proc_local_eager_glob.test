@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::*
+proc e06p {} {
+    set e06n 5
+    test t1 {d} -body {} -result $e06n
+}
+e06p

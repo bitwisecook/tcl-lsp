@@ -133,3 +133,8 @@
 3099	W210 false positive: a computed command call inside a proc does not taint its locals
 3100	W123 and navigation: retirement, rename and import shapes deferred from #3056
 3101	Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081
+3102	W210 false positive on an eager word of an imported tcltest `test` that reads a set variable (new with #3066)
+3103	W210 false positive: a variable set in an earlier tcltest `test` script is unset in a later one (new with #3066)
+3104	W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (new with #3066)
+3105	W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression)
+3106	W210 treats a user-defined or unimported `test` command as tcltest (older)

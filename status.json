@@ -205,7 +205,7 @@
   },
   "2117": {
     "status": "verified complete",
-    "note": "2026-12-12 on rust cdf9d6e100: PR #2917 clears the false W210 in both screenshots. Both early-read controls still fail in Tcl and stay silent in CLI and LSP. Revisit with ordered test-body reads and bindings. GitHub remains closed from #2917. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
+    "note": "2026-12-12 on rust cdf9d6e100: PR #2917 clears the false W210 in both screenshots. Both early-read controls still fail in Tcl and stay silent in CLI and LSP. Revisit with ordered test-body reads and bindings. GitHub remains closed from #2917. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). 2026-12-17T16:45Z: independent validation of #3066 PARTIAL (notes/release-2.2.8/validation/chunk-02-2959/): part 1 100/100; part 2 found new W210 false positives (#3102, #3103, #3104) and a regression (#3105); older #3106."
   },
   "2118": {
     "status": "verified complete",
@@ -1962,7 +1962,7 @@
   },
   "2959": {
     "status": "verified complete",
-    "note": "Tracks C16, C9, C15. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
+    "note": "Tracks C16, C9, C15. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). 2026-12-17T16:45Z: independent validation of #3066 PARTIAL (notes/release-2.2.8/validation/chunk-02-2959/): part 1 100/100; part 2 found new W210 false positives (#3102, #3103, #3104) and a regression (#3105); older #3106."
   },
   "2960": {
     "status": "verified complete",
@@ -2350,5 +2350,30 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Follow-up to #3081 (#3070): three automated-review P2s on forced-import, active namespace-delete and TclOO-instance rename-hover shapes, deferred under the maintainer decision of 17 December. Thread links in the issue."
+  },
+  "3102": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3066. C281. New with #3066."
+  },
+  "3103": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3066. C282. New with #3066."
+  },
+  "3104": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3066. C283. New with #3066."
+  },
+  "3105": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3066. C284. New with #3066."
+  },
+  "3106": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3066. C285. Predates #3066."
   }
 }

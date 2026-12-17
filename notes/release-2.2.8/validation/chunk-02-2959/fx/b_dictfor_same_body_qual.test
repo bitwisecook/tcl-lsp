@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {dict for {b15k b15v} {a 1} {}; puts $b15v}

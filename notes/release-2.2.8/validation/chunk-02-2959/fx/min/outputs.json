@@ -1,0 +1,1318 @@
+{
+ "m01_cross_test_body_set.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:25 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:25 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:24 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:24 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m02_cross_test_setup_set.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:25 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:25 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:24 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:24 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m03_setup_regexp_setter.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:49 Variable 'm' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:49 Variable 'm' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:48 Variable 'm' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:48 Variable 'm' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m04_setup_scan_setter.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:46 Variable 'n' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:46 Variable 'n' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:45 Variable 'n' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:45 Variable 'n' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m05_set_after_test.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W220 3:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W220 3:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m06_user_proc_test_no_tcltest.tcl": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 1:0 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 1:0 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m07_foreach_loopvar.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:11 Variable 'i' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:11 Variable 'i' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:10 Variable 'i' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:10 Variable 'i' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m08_qualified_no_package_require.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W120 1:1 \"::tcltest::test\" requires `package require tcltest`",
+   "W210 1:36 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W120 1:1 \"::tcltest::test\" requires `package require tcltest`",
+   "W210 1:36 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W120 1:1 \"::tcltest::test\" requires `package require tcltest`"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W120 1:1 \"::tcltest::test\" requires `package require tcltest`"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W120 1:1 \"::tcltest::test\" requires `package require tcltest`"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W120 1:1 \"::tcltest::test\" requires `package require tcltest`"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W120 0:0 \"::tcltest::test\" requires `package require tcltest`",
+   "W210 0:35 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W120 0:0 \"::tcltest::test\" requires `package require tcltest`",
+   "W210 0:35 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "invalid command name \"::tcltest::test\""
+  ],
+  "tclsh9.1": [
+   "invalid command name \"::tcltest::test\""
+  ]
+ },
+ "m09_unimported_unqualified.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 2:1 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 1:0 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 1:0 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "invalid command name \"test\""
+  ],
+  "tclsh9.1": [
+   "invalid command name \"test\""
+  ]
+ },
+ "m10_array_elem_present.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:25 Variable 'a(k)' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:25 Variable 'a(k)' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'a(z)' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'a(z)' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'a(z)' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'a(z)' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:24 Variable 'a(k)' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:24 Variable 'a(k)' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "can't read \"a(z)\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"a(z)\"",
+   "FAILED x2"
+  ]
+ },
+ "m11_rc_error_set_before.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:25 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:25 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:24 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:24 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m12_user_proc_overrides_import.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:1 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:1 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 4:1 Variable 'x' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 4:1 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 4:1 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 4:1 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:0 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:0 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m13_namespace_eval.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m14_in_catch.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W302 3:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W302 3:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W302 3:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W302 3:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W302 3:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W302 3:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W302 2:0 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result",
+   "W210 2:0 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W302 2:0 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result",
+   "W210 2:0 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m15_escaped_dq_body.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W105 3:19 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W105 3:19 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W105 3:19 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W105 3:19 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W105 3:19 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W105 3:19 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W105 2:18 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W105 2:18 Code block argument to 'tcltest::test' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m16_variable_cmd.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m17_uplevel0.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m18_import_in_namespace.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m19_qualified_global_name.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [
+   "can't read \"::x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"::x\"",
+   "FAILED x2"
+  ]
+ },
+ "m20_qualified_testconstraint.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:52 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:52 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:51 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:51 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m21_ns_proc_shadows_inside_ns.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 5:9 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 5:9 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 5:9 Variable 'x' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 5:9 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 5:9 Variable 'x' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 5:9 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 4:8 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 4:8 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m22_proc_defined_after.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:25 Variable 'a' is read before it is set",
+   "W210 5:1 Variable 'b' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:25 Variable 'a' is read before it is set",
+   "W210 5:1 Variable 'b' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'a' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'a' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'a' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'a' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:24 Variable 'a' is read before it is set",
+   "W210 4:0 Variable 'b' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:24 Variable 'a' is read before it is set",
+   "W210 4:0 Variable 'b' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "can't read \"a\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"a\"",
+   "FAILED x2"
+  ]
+ },
+ "m23_foreach_name_eager.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:11 Variable 'i' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:11 Variable 'i' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:10 Variable 'i' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:10 Variable 'i' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m24_foreach_body_reads_loopvar.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m25_foreach_qual_name_eager.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m26_foreach_name_eager_other_option.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:44 Variable 'i' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:44 Variable 'i' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:43 Variable 'i' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:43 Variable 'i' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "FAILED x4"
+  ],
+  "tclsh9.1": [
+   "FAILED x4"
+  ]
+ },
+ "m27_set_then_eager_name.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:7 Variable 'n' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:7 Variable 'n' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:6 Variable 'n' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:6 Variable 'n' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m28_foreach_pairs_eager.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:12 Variable 'name' is read before it is set",
+   "W210 4:39 Variable 'val' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:12 Variable 'name' is read before it is set",
+   "W210 4:39 Variable 'val' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:11 Variable 'name' is read before it is set",
+   "W210 3:38 Variable 'val' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:11 Variable 'name' is read before it is set",
+   "W210 3:38 Variable 'val' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "FAILED x4"
+  ],
+  "tclsh9.1": [
+   "FAILED x4"
+  ]
+ },
+ "m29_for_loop_eager.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:11 Variable 'i' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:11 Variable 'i' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:10 Variable 'i' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:10 Variable 'i' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m30_proc_arg_eager.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m31_foreach_body_reads_loopvar_setup.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m32_foreach_one_one_arg_eager.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m33_set_then_eager_name_qualified.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m34_set_then_eager_in_result_inside_proc.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 5:34 Variable 'n' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 5:34 Variable 'n' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 4:33 Variable 'n' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 4:33 Variable 'n' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "FAILED x2"
+  ]
+ },
+ "m35_set_then_eager_desc.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 4:9 Variable 'd' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 4:9 Variable 'd' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 3:8 Variable 'd' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 3:8 Variable 'd' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m36_regexp_same_body.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:41 Variable 'm' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:41 Variable 'm' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:40 Variable 'm' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:40 Variable 'm' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m37_regexp_toplevel_before.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m38_lappend_setup.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m39_append_setup.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m40_incr_setup.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m41_array_set_setup.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'a(k)' is read before it is set"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'a(k)' is read before it is set"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'a(k)' is read before it is set"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'a(k)' is read before it is set"
+  ],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m42_foreach_setup.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m43_scan_toplevel_before.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m44_upvar_setup.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W211 3:5 Variable 'g' is set but never used"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W211 3:5 Variable 'g' is set but never used"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W211 2:4 Variable 'g' is set but never used"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W211 2:4 Variable 'g' is set but never used"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m45_set_after_test_qualified.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W220 2:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W220 2:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m46_set_after_test_single_import.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 3:1 Variable 'x' is read before it is set",
+   "W220 4:5 Assignment to 'x' is never read"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W220 3:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W220 3:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m47_eager_name_single_import.test": {
+  "fixed tcl8.6 (1-based)": [],
+  "fixed tcl9.1 (1-based)": [],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [],
+  "lsp tcl9.1 (0-based)": [],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m48_cross_test_qualified.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:36 Variable 'x' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:36 Variable 'x' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:35 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:35 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m49_binary_scan_body.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 2:55 Variable 'v' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 2:55 Variable 'v' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 1:54 Variable 'v' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 1:54 Variable 'v' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "FAILED x2"
+  ]
+ },
+ "m50_dict_for_body.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 2:61 Variable 'v' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 2:61 Variable 'v' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 1:60 Variable 'v' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 1:60 Variable 'v' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "FAILED x2"
+  ]
+ },
+ "m51_regexp_qualified.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 2:52 Variable 'm' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 2:52 Variable 'm' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 1:51 Variable 'm' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 1:51 Variable 'm' is read before it is set"
+  ],
+  "tclsh8.6": [
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "FAILED x2"
+  ]
+ },
+ "m52_cleanup_reads_regexp_body.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 3:51 Variable 'm' is read before it is set"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 3:51 Variable 'm' is read before it is set"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 2:50 Variable 'm' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 2:50 Variable 'm' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m53_set_after_test_in_if.test": {
+  "fixed tcl8.6 (1-based)": [
+   "I230 3:4 Condition '1' is always true; the alternate branch is unreachable",
+   "W220 6:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "I230 3:4 Condition '1' is always true; the alternate branch is unreachable",
+   "W220 6:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [
+   "I230 3:4 Condition '1' is always true; the alternate branch is unreachable",
+   "W210 4:5 Variable 'x' is read before it is set",
+   "W220 6:5 Assignment to 'x' is never read"
+  ],
+  "base tcl9.1 (1-based)": [
+   "I230 3:4 Condition '1' is always true; the alternate branch is unreachable",
+   "W210 4:5 Variable 'x' is read before it is set",
+   "W220 6:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "I230 3:4 Condition '1' is always true; the alternate branch is unreachable",
+   "W210 4:5 Variable 'x' is read before it is set",
+   "W220 6:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "I230 3:4 Condition '1' is always true; the alternate branch is unreachable",
+   "W210 4:5 Variable 'x' is read before it is set",
+   "W220 6:5 Assignment to 'x' is never read"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "I230 2:3 Condition '1' is always true; the alternate branch is unreachable",
+   "W220 5:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "I230 2:3 Condition '1' is always true; the alternate branch is unreachable",
+   "W220 5:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ],
+  "tclsh9.1": [
+   "can't read \"x\"",
+   "FAILED x2"
+  ]
+ },
+ "m54_plain_control_set_after.tcl": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 1:6 Variable 'x' is read before it is set",
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 1:6 Variable 'x' is read before it is set",
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 1:6 Variable 'x' is read before it is set",
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 1:6 Variable 'x' is read before it is set",
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 1:6 Variable 'x' is read before it is set",
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 1:6 Variable 'x' is read before it is set",
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W210 0:5 Variable 'x' is read before it is set",
+   "W220 1:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 0:5 Variable 'x' is read before it is set",
+   "W220 1:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [
+   "can't read \"x\""
+  ],
+  "tclsh9.1": [
+   "can't read \"x\""
+  ]
+ },
+ "m55_proc_local_set_then_test.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W220 4:9 Assignment to 's10v' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W220 4:9 Assignment to 's10v' is never read"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W210 4:28 Variable 's10v' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W210 4:28 Variable 's10v' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m56_toplevel_set_then_body_read_w220.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W220 3:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [],
+  "base tcl9.1 (1-based)": [],
+  "pre3072 tcl8.6 (1-based)": [],
+  "pre3072 tcl9.1 (1-based)": [],
+  "lsp tcl8.6 (0-based)": [
+   "W220 2:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W220 2:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m57_toplevel_set_then_body_read_qualified_control.test": {
+  "fixed tcl8.6 (1-based)": [
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W220 2:5 Assignment to 'x' is never read"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W220 1:4 Assignment to 'x' is never read"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W220 1:4 Assignment to 'x' is never read"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ },
+ "m58_plain_catch_anchor_control.tcl": {
+  "fixed tcl8.6 (1-based)": [
+   "W210 1:1 Variable 'x' is read before it is set",
+   "W302 1:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "fixed tcl9.1 (1-based)": [
+   "W210 1:1 Variable 'x' is read before it is set",
+   "W302 1:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "base tcl8.6 (1-based)": [
+   "W210 1:1 Variable 'x' is read before it is set",
+   "W302 1:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "base tcl9.1 (1-based)": [
+   "W210 1:1 Variable 'x' is read before it is set",
+   "W302 1:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "pre3072 tcl8.6 (1-based)": [
+   "W210 1:1 Variable 'x' is read before it is set",
+   "W302 1:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "pre3072 tcl9.1 (1-based)": [
+   "W210 1:1 Variable 'x' is read before it is set",
+   "W302 1:1 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+  ],
+  "lsp tcl8.6 (0-based)": [
+   "W302 0:0 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result",
+   "W210 0:0 Variable 'x' is read before it is set"
+  ],
+  "lsp tcl9.1 (0-based)": [
+   "W302 0:0 catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result",
+   "W210 0:0 Variable 'x' is read before it is set"
+  ],
+  "tclsh8.6": [],
+  "tclsh9.1": []
+ }
+}

@@ -1,4 +1,4 @@
 package require tcltest
 proc c49match {e a} {return 1}
-customMatch c49m c49match
+::tcltest::customMatch c49m c49match
 ::tcltest::test t1 {d} -match c49m -result x -body {puts $c49v}

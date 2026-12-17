@@ -1,0 +1,6 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {puts $x03v}
+puts hello
+set x03v 1
+puts $x03v

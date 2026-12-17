@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {scan 5 %d b03v; puts $b03v}

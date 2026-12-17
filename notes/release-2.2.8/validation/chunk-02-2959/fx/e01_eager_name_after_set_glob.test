@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+set e01n 5
+test t$e01n {d} -body {}

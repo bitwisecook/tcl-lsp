@@ -1,0 +1,3 @@
+package require tcltest
+tcltest::testConstraint c1 1
+::tcltest::test t1 {d} -constraints c1 -body {puts $x}

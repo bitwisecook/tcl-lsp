@@ -1,0 +1,3 @@
+package require tcltest
+::tcltest::test t1 {d} -body {puts $x02v}
+proc x02p {} {set x02v 1}

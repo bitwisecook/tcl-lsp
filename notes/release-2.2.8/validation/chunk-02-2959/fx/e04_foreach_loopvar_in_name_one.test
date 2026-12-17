@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::test
+foreach e04i {1 2} {
+    test t$e04i {d} -body {}
+}

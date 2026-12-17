@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+foreach {e05n e05v} {a 1 b 2} {
+    test t-$e05n {d} -body {} -result $e05v
+}

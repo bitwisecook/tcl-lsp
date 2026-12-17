@@ -1,0 +1,3 @@
+package require tcltest
+set e10c {}
+::tcltest::test t1 {d} -constraints $e10c -body {}

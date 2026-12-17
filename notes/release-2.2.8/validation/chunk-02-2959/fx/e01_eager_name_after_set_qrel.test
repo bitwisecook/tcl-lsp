@@ -1,0 +1,3 @@
+package require tcltest
+set e01n 5
+tcltest::test t$e01n {d} -body {}

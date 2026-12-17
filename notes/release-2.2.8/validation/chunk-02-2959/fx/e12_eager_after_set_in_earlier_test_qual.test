@@ -1,0 +1,3 @@
+package require tcltest
+::tcltest::test t1 {d} -body {set e12v 1} -result 1
+::tcltest::test t2 {d} -result $e12v -body {}

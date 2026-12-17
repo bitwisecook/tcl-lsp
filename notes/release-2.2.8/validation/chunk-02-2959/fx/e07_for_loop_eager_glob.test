@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+for {set e07i 0} {$e07i < 2} {incr e07i} {
+    test t$e07i {d} -body {}
+}

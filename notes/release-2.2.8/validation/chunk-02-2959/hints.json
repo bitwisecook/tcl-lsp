@@ -1,0 +1,87 @@
+{
+ "c13_toplevel_set_before_glob": {
+  "fixed": [
+   [
+    "W220",
+    3,
+    5
+   ]
+  ],
+  "base": []
+ },
+ "c13_toplevel_set_before_one": {
+  "fixed": [
+   [
+    "W220",
+    3,
+    5
+   ]
+  ],
+  "base": []
+ },
+ "c35_global_cmd_glob": {
+  "fixed": [
+   [
+    "W220",
+    3,
+    5
+   ]
+  ],
+  "base": []
+ },
+ "c37_upvar_to_set_global_glob": {
+  "fixed": [
+   [
+    "W211",
+    3,
+    5
+   ]
+  ],
+  "base": []
+ },
+ "s04_if_else_both_set_glob": {
+  "fixed": [
+   [
+    "W220",
+    4,
+    17
+   ],
+   [
+    "W220",
+    4,
+    35
+   ]
+  ],
+  "base": []
+ },
+ "s05_if_one_branch_set_glob": {
+  "fixed": [
+   [
+    "W220",
+    4,
+    17
+   ]
+  ],
+  "base": []
+ },
+ "s10_in_proc_local_set_glob": {
+  "fixed": [
+   [
+    "W220",
+    4,
+    9
+   ]
+  ],
+  "base": []
+ },
+ "s21_foreach_set_unrelated_read_glob": {
+  "fixed": [
+   [
+    "W220",
+    3,
+    25
+   ]
+  ],
+  "base": []
+ }
+}

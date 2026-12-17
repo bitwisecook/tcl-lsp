@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+regexp {a} a b23v
+test t1 {d} -body {puts $b23v}

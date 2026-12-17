@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {set b07v 0; incr b07v; puts $b07v}

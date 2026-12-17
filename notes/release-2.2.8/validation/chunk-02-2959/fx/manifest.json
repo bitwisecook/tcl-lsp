@@ -4537,11 +4537,11 @@
     "mode": "read",
     "ind": false,
     "line": 3,
-    "col": 31,
-    "col_bytes": 31
+    "col": 33,
+    "col_bytes": 33
    }
   ],
-  "note": "body from [list ...]"
+  "note": "body built with [concat puts {$m10x}]"
  },
  {
   "name": "m10c_body_from_list_qual",
@@ -4557,11 +4557,11 @@
     "mode": "read",
     "ind": false,
     "line": 2,
-    "col": 42,
-    "col_bytes": 42
+    "col": 44,
+    "col_bytes": 44
    }
   ],
-  "note": "body from [list ...]"
+  "note": "body built with [concat puts {$m10x}]"
  },
  {
   "name": "m15_braced_varname_glob",
@@ -5026,5 +5026,2432 @@
    }
   ],
   "note": "cleanupTests after the test (exits the script)"
+ },
+ {
+  "name": "e01_eager_name_after_set_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e01n",
+    "intent": "ok",
+    "token": "$e01n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 7,
+    "col_bytes": 7
+   }
+  ],
+  "note": "eager read of an already-set global in the test name"
+ },
+ {
+  "name": "e01_eager_name_after_set_one",
+  "group": "e",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "e01n",
+    "intent": "ok",
+    "token": "$e01n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 7,
+    "col_bytes": 7
+   }
+  ],
+  "note": "eager read of an already-set global in the test name"
+ },
+ {
+  "name": "e01_eager_name_after_set_rel",
+  "group": "e",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "e01n",
+    "intent": "ok",
+    "token": "$e01n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 7,
+    "col_bytes": 7
+   }
+  ],
+  "note": "eager read of an already-set global in the test name"
+ },
+ {
+  "name": "e01_eager_name_after_set_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e01n",
+    "intent": "ok",
+    "token": "$e01n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 18,
+    "col_bytes": 18
+   }
+  ],
+  "note": "eager read of an already-set global in the test name"
+ },
+ {
+  "name": "e01_eager_name_after_set_qrel",
+  "group": "e",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "e01n",
+    "intent": "ok",
+    "token": "$e01n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 16,
+    "col_bytes": 16
+   }
+  ],
+  "note": "eager read of an already-set global in the test name"
+ },
+ {
+  "name": "e02_eager_desc_after_set_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e02d",
+    "intent": "ok",
+    "token": "$e02d",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 9,
+    "col_bytes": 9
+   }
+  ],
+  "note": "eager read in the description"
+ },
+ {
+  "name": "e02_eager_desc_after_set_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e02d",
+    "intent": "ok",
+    "token": "$e02d",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 20,
+    "col_bytes": 20
+   }
+  ],
+  "note": "eager read in the description"
+ },
+ {
+  "name": "e03_eager_result_after_set_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e03r",
+    "intent": "ok",
+    "token": "$e03r",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "eager read in -result"
+ },
+ {
+  "name": "e03_eager_result_after_set_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e03r",
+    "intent": "ok",
+    "token": "$e03r",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 48,
+    "col_bytes": 48
+   }
+  ],
+  "note": "eager read in -result"
+ },
+ {
+  "name": "e04_foreach_loopvar_in_name_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e04i",
+    "intent": "ok",
+    "token": "$e04i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 11,
+    "col_bytes": 11
+   }
+  ],
+  "note": "loop variable in the test name"
+ },
+ {
+  "name": "e04_foreach_loopvar_in_name_one",
+  "group": "e",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "e04i",
+    "intent": "ok",
+    "token": "$e04i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 11,
+    "col_bytes": 11
+   }
+  ],
+  "note": "loop variable in the test name"
+ },
+ {
+  "name": "e04_foreach_loopvar_in_name_rel",
+  "group": "e",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "e04i",
+    "intent": "ok",
+    "token": "$e04i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 11,
+    "col_bytes": 11
+   }
+  ],
+  "note": "loop variable in the test name"
+ },
+ {
+  "name": "e04_foreach_loopvar_in_name_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e04i",
+    "intent": "ok",
+    "token": "$e04i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 22,
+    "col_bytes": 22
+   }
+  ],
+  "note": "loop variable in the test name"
+ },
+ {
+  "name": "e04_foreach_loopvar_in_name_qrel",
+  "group": "e",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "e04i",
+    "intent": "ok",
+    "token": "$e04i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 20,
+    "col_bytes": 20
+   }
+  ],
+  "note": "loop variable in the test name"
+ },
+ {
+  "name": "e05_foreach_pairs_eager_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e05n",
+    "intent": "ok",
+    "token": "$e05n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 12,
+    "col_bytes": 12
+   },
+   {
+    "var": "e05v",
+    "intent": "ok",
+    "token": "$e05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 39,
+    "col_bytes": 39
+   }
+  ],
+  "note": "foreach pairs in name and result"
+ },
+ {
+  "name": "e05_foreach_pairs_eager_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e05n",
+    "intent": "ok",
+    "token": "$e05n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 23,
+    "col_bytes": 23
+   },
+   {
+    "var": "e05v",
+    "intent": "ok",
+    "token": "$e05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 50,
+    "col_bytes": 50
+   }
+  ],
+  "note": "foreach pairs in name and result"
+ },
+ {
+  "name": "e06_proc_local_eager_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e06n",
+    "intent": "ok",
+    "token": "$e06n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": "proc local set then eager read"
+ },
+ {
+  "name": "e06_proc_local_eager_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e06n",
+    "intent": "ok",
+    "token": "$e06n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "proc local set then eager read"
+ },
+ {
+  "name": "e07_for_loop_eager_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e07i",
+    "intent": "ok",
+    "token": "$e07i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 19,
+    "col_bytes": 19
+   }
+  ],
+  "note": "for-loop counter in the name"
+ },
+ {
+  "name": "e07_for_loop_eager_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e07i",
+    "intent": "ok",
+    "token": "$e07i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 19,
+    "col_bytes": 19
+   }
+  ],
+  "note": "for-loop counter in the name"
+ },
+ {
+  "name": "e08_proc_arg_eager_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "n",
+    "intent": "ok",
+    "token": "$n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 11,
+    "col_bytes": 11
+   }
+  ],
+  "note": "proc argument in the name"
+ },
+ {
+  "name": "e08_proc_arg_eager_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "n",
+    "intent": "ok",
+    "token": "$n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 22,
+    "col_bytes": 22
+   }
+  ],
+  "note": "proc argument in the name"
+ },
+ {
+  "name": "e09_eager_list_value_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e09i",
+    "intent": "ok",
+    "token": "$e09i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 21,
+    "col_bytes": 21
+   }
+  ],
+  "note": "loop var in a [list] argument"
+ },
+ {
+  "name": "e09_eager_list_value_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e09i",
+    "intent": "ok",
+    "token": "$e09i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 32,
+    "col_bytes": 32
+   }
+  ],
+  "note": "loop var in a [list] argument"
+ },
+ {
+  "name": "e10_eager_in_constraints_after_set_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e10c",
+    "intent": "ok",
+    "token": "$e10c",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "eager read of a set constraints variable"
+ },
+ {
+  "name": "e10_eager_in_constraints_after_set_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e10c",
+    "intent": "ok",
+    "token": "$e10c",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "eager read of a set constraints variable"
+ },
+ {
+  "name": "e11_eager_dq_body_after_set_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e11v",
+    "intent": "ok",
+    "token": "$e11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "double-quoted body substitutes a set variable"
+ },
+ {
+  "name": "e11_eager_dq_body_after_set_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e11v",
+    "intent": "ok",
+    "token": "$e11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "double-quoted body substitutes a set variable"
+ },
+ {
+  "name": "e12_eager_after_set_in_earlier_test_glob",
+  "group": "e",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "e12v",
+    "intent": "ok",
+    "token": "$e12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 21,
+    "col_bytes": 21
+   }
+  ],
+  "note": "eager read of a var set by an earlier test body"
+ },
+ {
+  "name": "e12_eager_after_set_in_earlier_test_qual",
+  "group": "e",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "e12v",
+    "intent": "ok",
+    "token": "$e12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 32,
+    "col_bytes": 32
+   }
+  ],
+  "note": "eager read of a var set by an earlier test body"
+ },
+ {
+  "name": "b_regexp_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b01v",
+    "intent": "ok",
+    "token": "$b01v",
+    "tname": "b01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 44,
+    "col_bytes": 44
+   }
+  ],
+  "note": "regexp {a} a b01v then read in the same body"
+ },
+ {
+  "name": "b_regexp_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b01v",
+    "intent": "ok",
+    "token": "$b01v",
+    "tname": "b01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 55,
+    "col_bytes": 55
+   }
+  ],
+  "note": "regexp {a} a b01v then read in the same body"
+ },
+ {
+  "name": "b_regexp_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b01v",
+    "intent": "ok",
+    "token": "$b01v",
+    "tname": "b01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "regexp {a} a b01v in setup, read in body"
+ },
+ {
+  "name": "b_regsub_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b02v",
+    "intent": "ok",
+    "token": "$b02v",
+    "tname": "b02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 44,
+    "col_bytes": 44
+   }
+  ],
+  "note": "regsub a a b b02v then read in the same body"
+ },
+ {
+  "name": "b_regsub_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b02v",
+    "intent": "ok",
+    "token": "$b02v",
+    "tname": "b02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 55,
+    "col_bytes": 55
+   }
+  ],
+  "note": "regsub a a b b02v then read in the same body"
+ },
+ {
+  "name": "b_regsub_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b02v",
+    "intent": "ok",
+    "token": "$b02v",
+    "tname": "b02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "regsub a a b b02v in setup, read in body"
+ },
+ {
+  "name": "b_scan_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b03v",
+    "intent": "ok",
+    "token": "$b03v",
+    "tname": "b03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 41,
+    "col_bytes": 41
+   }
+  ],
+  "note": "scan 5 %d b03v then read in the same body"
+ },
+ {
+  "name": "b_scan_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b03v",
+    "intent": "ok",
+    "token": "$b03v",
+    "tname": "b03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "scan 5 %d b03v then read in the same body"
+ },
+ {
+  "name": "b_scan_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b03v",
+    "intent": "ok",
+    "token": "$b03v",
+    "tname": "b03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 49,
+    "col_bytes": 49
+   }
+  ],
+  "note": "scan 5 %d b03v in setup, read in body"
+ },
+ {
+  "name": "b_binscan_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b04v",
+    "intent": "ok",
+    "token": "$b04v",
+    "tname": "b04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "binary scan A a b04v then read in the same body"
+ },
+ {
+  "name": "b_binscan_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b04v",
+    "intent": "ok",
+    "token": "$b04v",
+    "tname": "b04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 58,
+    "col_bytes": 58
+   }
+  ],
+  "note": "binary scan A a b04v then read in the same body"
+ },
+ {
+  "name": "b_binscan_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b04v",
+    "intent": "ok",
+    "token": "$b04v",
+    "tname": "b04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 55,
+    "col_bytes": 55
+   }
+  ],
+  "note": "binary scan A a b04v in setup, read in body"
+ },
+ {
+  "name": "b_lappend_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b05v",
+    "intent": "ok",
+    "token": "$b05v",
+    "tname": "b05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 41,
+    "col_bytes": 41
+   }
+  ],
+  "note": "lappend b05v 1 then read in the same body"
+ },
+ {
+  "name": "b_lappend_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b05v",
+    "intent": "ok",
+    "token": "$b05v",
+    "tname": "b05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "lappend b05v 1 then read in the same body"
+ },
+ {
+  "name": "b_lappend_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b05v",
+    "intent": "ok",
+    "token": "$b05v",
+    "tname": "b05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 49,
+    "col_bytes": 49
+   }
+  ],
+  "note": "lappend b05v 1 in setup, read in body"
+ },
+ {
+  "name": "b_append_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b06v",
+    "intent": "ok",
+    "token": "$b06v",
+    "tname": "b06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "append b06v x then read in the same body"
+ },
+ {
+  "name": "b_append_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b06v",
+    "intent": "ok",
+    "token": "$b06v",
+    "tname": "b06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 51,
+    "col_bytes": 51
+   }
+  ],
+  "note": "append b06v x then read in the same body"
+ },
+ {
+  "name": "b_append_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b06v",
+    "intent": "ok",
+    "token": "$b06v",
+    "tname": "b06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 48,
+    "col_bytes": 48
+   }
+  ],
+  "note": "append b06v x in setup, read in body"
+ },
+ {
+  "name": "b_incr_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b07v",
+    "intent": "ok",
+    "token": "$b07v",
+    "tname": "b07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 48,
+    "col_bytes": 48
+   }
+  ],
+  "note": "set b07v 0; incr b07v then read in the same body"
+ },
+ {
+  "name": "b_incr_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b07v",
+    "intent": "ok",
+    "token": "$b07v",
+    "tname": "b07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 59,
+    "col_bytes": 59
+   }
+  ],
+  "note": "set b07v 0; incr b07v then read in the same body"
+ },
+ {
+  "name": "b_incr_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b07v",
+    "intent": "ok",
+    "token": "$b07v",
+    "tname": "b07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "set b07v 0; incr b07v in setup, read in body"
+ },
+ {
+  "name": "b_catch_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b08v",
+    "intent": "ok",
+    "token": "$b08v",
+    "tname": "b08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 46,
+    "col_bytes": 46
+   }
+  ],
+  "note": "catch {expr 1} b08v then read in the same body"
+ },
+ {
+  "name": "b_catch_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b08v",
+    "intent": "ok",
+    "token": "$b08v",
+    "tname": "b08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 57,
+    "col_bytes": 57
+   }
+  ],
+  "note": "catch {expr 1} b08v then read in the same body"
+ },
+ {
+  "name": "b_catch_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b08v",
+    "intent": "ok",
+    "token": "$b08v",
+    "tname": "b08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": "catch {expr 1} b08v in setup, read in body"
+ },
+ {
+  "name": "b_foreach_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b09v",
+    "intent": "ok",
+    "token": "$b09v",
+    "tname": "b09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 46,
+    "col_bytes": 46
+   }
+  ],
+  "note": "foreach b09v {1} {} then read in the same body"
+ },
+ {
+  "name": "b_foreach_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b09v",
+    "intent": "ok",
+    "token": "$b09v",
+    "tname": "b09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 57,
+    "col_bytes": 57
+   }
+  ],
+  "note": "foreach b09v {1} {} then read in the same body"
+ },
+ {
+  "name": "b_foreach_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b09v",
+    "intent": "ok",
+    "token": "$b09v",
+    "tname": "b09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": "foreach b09v {1} {} in setup, read in body"
+ },
+ {
+  "name": "b_arrayset_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b10v",
+    "intent": "ok",
+    "token": "$b10v(k)",
+    "tname": "b10v(k)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "array set b10v {k 1} then read in the same body"
+ },
+ {
+  "name": "b_arrayset_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b10v",
+    "intent": "ok",
+    "token": "$b10v(k)",
+    "tname": "b10v(k)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 58,
+    "col_bytes": 58
+   }
+  ],
+  "note": "array set b10v {k 1} then read in the same body"
+ },
+ {
+  "name": "b_arrayset_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b10v",
+    "intent": "ok",
+    "token": "$b10v(k)",
+    "tname": "b10v(k)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 55,
+    "col_bytes": 55
+   }
+  ],
+  "note": "array set b10v {k 1} in setup, read in body"
+ },
+ {
+  "name": "b_upvar0_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b11v",
+    "intent": "ok",
+    "token": "$b11v",
+    "tname": "b11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "set b11g 1; upvar 0 b11g b11v then read in the same body"
+ },
+ {
+  "name": "b_upvar0_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b11v",
+    "intent": "ok",
+    "token": "$b11v",
+    "tname": "b11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 67,
+    "col_bytes": 67
+   }
+  ],
+  "note": "set b11g 1; upvar 0 b11g b11v then read in the same body"
+ },
+ {
+  "name": "b_upvar0_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b11v",
+    "intent": "ok",
+    "token": "$b11v",
+    "tname": "b11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 64,
+    "col_bytes": 64
+   }
+  ],
+  "note": "set b11g 1; upvar 0 b11g b11v in setup, read in body"
+ },
+ {
+  "name": "b_lassign_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b13v",
+    "intent": "ok",
+    "token": "$b13v",
+    "tname": "b13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 50,
+    "col_bytes": 50
+   }
+  ],
+  "note": "lassign {1 2} b13v b13w then read in the same body"
+ },
+ {
+  "name": "b_lassign_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b13v",
+    "intent": "ok",
+    "token": "$b13v",
+    "tname": "b13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 61,
+    "col_bytes": 61
+   }
+  ],
+  "note": "lassign {1 2} b13v b13w then read in the same body"
+ },
+ {
+  "name": "b_lassign_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b13v",
+    "intent": "ok",
+    "token": "$b13v",
+    "tname": "b13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 58,
+    "col_bytes": 58
+   }
+  ],
+  "note": "lassign {1 2} b13v b13w in setup, read in body"
+ },
+ {
+  "name": "b_dictset_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b14v",
+    "intent": "ok",
+    "token": "$b14v",
+    "tname": "b14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 44,
+    "col_bytes": 44
+   }
+  ],
+  "note": "dict set b14v k 1 then read in the same body"
+ },
+ {
+  "name": "b_dictset_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b14v",
+    "intent": "ok",
+    "token": "$b14v",
+    "tname": "b14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 55,
+    "col_bytes": 55
+   }
+  ],
+  "note": "dict set b14v k 1 then read in the same body"
+ },
+ {
+  "name": "b_dictset_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b14v",
+    "intent": "ok",
+    "token": "$b14v",
+    "tname": "b14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "dict set b14v k 1 in setup, read in body"
+ },
+ {
+  "name": "b_dictfor_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b15v",
+    "intent": "ok",
+    "token": "$b15v",
+    "tname": "b15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "dict for {b15k b15v} {a 1} {} then read in the same body"
+ },
+ {
+  "name": "b_dictfor_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b15v",
+    "intent": "ok",
+    "token": "$b15v",
+    "tname": "b15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 67,
+    "col_bytes": 67
+   }
+  ],
+  "note": "dict for {b15k b15v} {a 1} {} then read in the same body"
+ },
+ {
+  "name": "b_dictfor_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b15v",
+    "intent": "ok",
+    "token": "$b15v",
+    "tname": "b15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 64,
+    "col_bytes": 64
+   }
+  ],
+  "note": "dict for {b15k b15v} {a 1} {} in setup, read in body"
+ },
+ {
+  "name": "b_dictwith_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "a",
+    "intent": "ok",
+    "token": "$a",
+    "tname": "a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 60,
+    "col_bytes": 60
+   }
+  ],
+  "note": "set b16d {a 1}; dict with b16d {} then read in the same body"
+ },
+ {
+  "name": "b_dictwith_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a",
+    "intent": "ok",
+    "token": "$a",
+    "tname": "a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 71,
+    "col_bytes": 71
+   }
+  ],
+  "note": "set b16d {a 1}; dict with b16d {} then read in the same body"
+ },
+ {
+  "name": "b_dictwith_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "a",
+    "intent": "ok",
+    "token": "$a",
+    "tname": "a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 68,
+    "col_bytes": 68
+   }
+  ],
+  "note": "set b16d {a 1}; dict with b16d {} in setup, read in body"
+ },
+ {
+  "name": "b_tryon_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b17v",
+    "intent": "ok",
+    "token": "$b17v",
+    "tname": "b17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 59,
+    "col_bytes": 59
+   }
+  ],
+  "note": "try {error x} on error {b17v} {} then read in the same body"
+ },
+ {
+  "name": "b_tryon_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b17v",
+    "intent": "ok",
+    "token": "$b17v",
+    "tname": "b17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 70,
+    "col_bytes": 70
+   }
+  ],
+  "note": "try {error x} on error {b17v} {} then read in the same body"
+ },
+ {
+  "name": "b_tryon_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b17v",
+    "intent": "ok",
+    "token": "$b17v",
+    "tname": "b17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 67,
+    "col_bytes": 67
+   }
+  ],
+  "note": "try {error x} on error {b17v} {} in setup, read in body"
+ },
+ {
+  "name": "b_switchmatch_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b18m",
+    "intent": "ok",
+    "token": "$b18m",
+    "tname": "b18m",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 68,
+    "col_bytes": 68
+   }
+  ],
+  "note": "switch -regexp -matchvar b18m -- a {a {}} then read in the same body"
+ },
+ {
+  "name": "b_switchmatch_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b18m",
+    "intent": "ok",
+    "token": "$b18m",
+    "tname": "b18m",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 79,
+    "col_bytes": 79
+   }
+  ],
+  "note": "switch -regexp -matchvar b18m -- a {a {}} then read in the same body"
+ },
+ {
+  "name": "b_switchmatch_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b18m",
+    "intent": "ok",
+    "token": "$b18m",
+    "tname": "b18m",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 76,
+    "col_bytes": 76
+   }
+  ],
+  "note": "switch -regexp -matchvar b18m -- a {a {}} in setup, read in body"
+ },
+ {
+  "name": "b_gets_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b19v",
+    "intent": "ok",
+    "token": "$b19v",
+    "tname": "b19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 55,
+    "col_bytes": 55
+   }
+  ],
+  "note": "gets [open /dev/null r] b19v then read in the same body"
+ },
+ {
+  "name": "b_gets_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b19v",
+    "intent": "ok",
+    "token": "$b19v",
+    "tname": "b19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 66,
+    "col_bytes": 66
+   }
+  ],
+  "note": "gets [open /dev/null r] b19v then read in the same body"
+ },
+ {
+  "name": "b_gets_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b19v",
+    "intent": "ok",
+    "token": "$b19v",
+    "tname": "b19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 63,
+    "col_bytes": 63
+   }
+  ],
+  "note": "gets [open /dev/null r] b19v in setup, read in body"
+ },
+ {
+  "name": "b_lmap_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b20v",
+    "intent": "ok",
+    "token": "$b20v",
+    "tname": "b20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 43,
+    "col_bytes": 43
+   }
+  ],
+  "note": "lmap b20v {1} {} then read in the same body"
+ },
+ {
+  "name": "b_lmap_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b20v",
+    "intent": "ok",
+    "token": "$b20v",
+    "tname": "b20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": "lmap b20v {1} {} then read in the same body"
+ },
+ {
+  "name": "b_lmap_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b20v",
+    "intent": "ok",
+    "token": "$b20v",
+    "tname": "b20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 51,
+    "col_bytes": 51
+   }
+  ],
+  "note": "lmap b20v {1} {} in setup, read in body"
+ },
+ {
+  "name": "b_set_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b21v",
+    "intent": "ok",
+    "token": "$b21v",
+    "tname": "b21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "set b21v 1 then read in the same body"
+ },
+ {
+  "name": "b_set_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b21v",
+    "intent": "ok",
+    "token": "$b21v",
+    "tname": "b21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 48,
+    "col_bytes": 48
+   }
+  ],
+  "note": "set b21v 1 then read in the same body"
+ },
+ {
+  "name": "b_set_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b21v",
+    "intent": "ok",
+    "token": "$b21v",
+    "tname": "b21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "set b21v 1 in setup, read in body"
+ },
+ {
+  "name": "b_unsetset_same_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b22v",
+    "intent": "ok",
+    "token": "$b22v",
+    "tname": "b22v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 61,
+    "col_bytes": 61
+   }
+  ],
+  "note": "set b22v 1; unset b22v; set b22v 2 then read in the same body"
+ },
+ {
+  "name": "b_unsetset_same_body_qual",
+  "group": "b",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "b22v",
+    "intent": "ok",
+    "token": "$b22v",
+    "tname": "b22v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 72,
+    "col_bytes": 72
+   }
+  ],
+  "note": "set b22v 1; unset b22v; set b22v 2 then read in the same body"
+ },
+ {
+  "name": "b_unsetset_setup_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b22v",
+    "intent": "ok",
+    "token": "$b22v",
+    "tname": "b22v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 69,
+    "col_bytes": 69
+   }
+  ],
+  "note": "set b22v 1; unset b22v; set b22v 2 in setup, read in body"
+ },
+ {
+  "name": "b_regexp_toplevel_to_body_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b23v",
+    "intent": "ok",
+    "token": "$b23v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "top-level setter then body read (works)"
+ },
+ {
+  "name": "b_regexp_body_to_cleanup_glob",
+  "group": "b",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "b24v",
+    "intent": "ok",
+    "token": "$b24v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": "setter in body, read in cleanup"
+ },
+ {
+  "name": "x01_set_after_test_early_read_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x01v",
+    "intent": "E",
+    "token": "$x01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "a later top-level set must not hide the earlier read"
+ },
+ {
+  "name": "x01_set_after_test_early_read_one",
+  "group": "x",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "x01v",
+    "intent": "E",
+    "token": "$x01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "a later top-level set must not hide the earlier read"
+ },
+ {
+  "name": "x01_set_after_test_early_read_rel",
+  "group": "x",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "x01v",
+    "intent": "E",
+    "token": "$x01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "a later top-level set must not hide the earlier read"
+ },
+ {
+  "name": "x01_set_after_test_early_read_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x01v",
+    "intent": "E",
+    "token": "$x01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "a later top-level set must not hide the earlier read"
+ },
+ {
+  "name": "x01_set_after_test_early_read_qrel",
+  "group": "x",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "x01v",
+    "intent": "E",
+    "token": "$x01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": "a later top-level set must not hide the earlier read"
+ },
+ {
+  "name": "x02_set_after_in_proc_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x02v",
+    "intent": "E",
+    "token": "$x02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "set in a proc is a different scope"
+ },
+ {
+  "name": "x02_set_after_in_proc_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x02v",
+    "intent": "E",
+    "token": "$x02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "set in a proc is a different scope"
+ },
+ {
+  "name": "x03_set_after_unrelated_between_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x03v",
+    "intent": "E",
+    "token": "$x03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "later set and read of the same variable"
+ },
+ {
+  "name": "x03_set_after_unrelated_between_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x03v",
+    "intent": "E",
+    "token": "$x03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "later set and read of the same variable"
+ },
+ {
+  "name": "x04_two_tests_then_set_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x04v",
+    "intent": "E",
+    "token": "$x04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "both tests read before the set"
+ },
+ {
+  "name": "x04_two_tests_then_set_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x04v",
+    "intent": "E",
+    "token": "$x04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "both tests read before the set"
+ },
+ {
+  "name": "x05_in_catch_anchor_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x05v",
+    "intent": "E",
+    "token": "$x05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "test in catch script: anchor must be the read, on line 2"
+ },
+ {
+  "name": "x05_in_catch_anchor_one",
+  "group": "x",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "x05v",
+    "intent": "E",
+    "token": "$x05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "test in catch script: anchor must be the read, on line 2"
+ },
+ {
+  "name": "x05_in_catch_anchor_rel",
+  "group": "x",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "x05v",
+    "intent": "E",
+    "token": "$x05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "test in catch script: anchor must be the read, on line 2"
+ },
+ {
+  "name": "x05_in_catch_anchor_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x05v",
+    "intent": "E",
+    "token": "$x05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "test in catch script: anchor must be the read, on line 2"
+ },
+ {
+  "name": "x05_in_catch_anchor_qrel",
+  "group": "x",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "x05v",
+    "intent": "E",
+    "token": "$x05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 38,
+    "col_bytes": 38
+   }
+  ],
+  "note": "test in catch script: anchor must be the read, on line 2"
+ },
+ {
+  "name": "x06_in_catch_with_set_after_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x06v",
+    "intent": "E",
+    "token": "$x06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "in catch plus later set"
+ },
+ {
+  "name": "x06_in_catch_with_set_after_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x06v",
+    "intent": "E",
+    "token": "$x06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "in catch plus later set"
+ },
+ {
+  "name": "x07_in_if_with_set_after_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x07v",
+    "intent": "E",
+    "token": "$x07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "in if plus later set"
+ },
+ {
+  "name": "x07_in_if_with_set_after_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x07v",
+    "intent": "E",
+    "token": "$x07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "in if plus later set"
+ },
+ {
+  "name": "x08_in_proc_with_later_set_global_glob",
+  "group": "x",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "x08v",
+    "intent": "E",
+    "token": "$x08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "proc local read, global set later"
+ },
+ {
+  "name": "x08_in_proc_with_later_set_global_qual",
+  "group": "x",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "x08v",
+    "intent": "E",
+    "token": "$x08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "proc local read, global set later"
  }
 ]

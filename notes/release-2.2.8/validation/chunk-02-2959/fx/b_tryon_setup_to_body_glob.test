@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -setup {try {error x} on error {b17v} {}} -body {puts $b17v}

@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {set b11g 1; upvar 0 b11g b11v; puts $b11v}

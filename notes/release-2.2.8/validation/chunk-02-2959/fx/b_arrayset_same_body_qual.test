@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {array set b10v {k 1}; puts $b10v(k)}

@@ -23,6 +23,11 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3099](https://github.com/bitwisecook/tcl-lsp/issues/3099) | C280 | W210 false positive: a computed command call inside a proc does not taint its locals |
 | [#3100](https://github.com/bitwisecook/tcl-lsp/issues/3100) | — | W123 and navigation: retirement, rename and import shapes deferred from #3056 |
 | [#3101](https://github.com/bitwisecook/tcl-lsp/issues/3101) | — | Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081 |
+| [#3102](https://github.com/bitwisecook/tcl-lsp/issues/3102) | C281 | W210 false positive on an eager word of an imported tcltest `test` that reads a set variable (new with #3066) |
+| [#3103](https://github.com/bitwisecook/tcl-lsp/issues/3103) | C282 | W210 false positive: a variable set in an earlier tcltest `test` script is unset in a later one (new with #3066) |
+| [#3104](https://github.com/bitwisecook/tcl-lsp/issues/3104) | C283 | W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (new with #3066) |
+| [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) | C284 | W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression) |
+| [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106) | C285 | W210 treats a user-defined or unimported `test` command as tcltest (older) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |

@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+set e11v 1
+test t1 {d} -body "set e11w $e11v"

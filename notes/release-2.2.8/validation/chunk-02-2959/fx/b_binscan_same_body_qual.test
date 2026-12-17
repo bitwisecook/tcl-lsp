@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {binary scan A a b04v; puts $b04v}

@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::*
+proc x08p {} {
+    test t1 {d} -body {puts $x08v}
+}
+x08p
+set x08v 1

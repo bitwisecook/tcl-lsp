@@ -1,0 +1,5 @@
+package require tcltest
+namespace import tcltest::test
+catch {
+    test t1 {d} -body {puts $x05v}
+}

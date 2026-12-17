@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {append b06v x; puts $b06v}

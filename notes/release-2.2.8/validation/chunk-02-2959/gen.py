@@ -34,7 +34,8 @@ def add(name, spells, body, targets, header=None, **kw):
         hdr, cmd = SPELL[sp]
         if header is not None:
             hdr = header
-        src = hdr + body.replace("@T@", cmd)
+        pre = "::tcltest::" if sp in ("qual", "qrel") else ""
+        src = hdr + body.replace("@T@", cmd).replace("@TC@", pre + "testConstraint").replace("@CM@", pre + "customMatch")
         if not src.endswith("\n"):
             src += "\n"
         tg = []
@@ -117,13 +118,13 @@ add("c44_rc_error_set_before", S2,
     "@T@ t1 {d} -body {set c44v 1; error boom} -returnCodes error -result boom\n@T@ t2 {d} -body {puts $c44v}\n", [OK("c44v")], note="set before error survives")
 add("c45_rc_error_read_unset", S2,
     "@T@ t1 {d} -body {puts $c45v} -returnCodes error -result {can't read \"c45v\": no such variable}\n", [E("c45v", mode="nofail")], note="expected error masks the failure; tclsh stays silent")
-add("c46_constraint_true", S2, "testConstraint c46 1\n@T@ t1 {d} -constraints c46 -body {puts $c46v}\n", [E("c46v")], note="constraint satisfied")
-add("c47_constraint_false", S2, "testConstraint c47 0\n@T@ t1 {d} -constraints c47 -body {puts $c47v}\n", [OK("c47v", ind=True)], note="body skipped at run time")
-add("c48_constraint_dynamic", S2, "testConstraint c48 [info exists ::env(NOPE_C48_XYZ)]\n@T@ t1 {d} -constraints c48 -body {puts $c48v}\n", [OK("c48v", ind=True)], note="constraint depends on environment")
+add("c46_constraint_true", S2, "@TC@ c46 1\n@T@ t1 {d} -constraints c46 -body {puts $c46v}\n", [E("c46v")], note="constraint satisfied")
+add("c47_constraint_false", S2, "@TC@ c47 0\n@T@ t1 {d} -constraints c47 -body {puts $c47v}\n", [OK("c47v", ind=True)], note="body skipped at run time")
+add("c48_constraint_dynamic", S2, "@TC@ c48 [info exists ::env(NOPE_C48_XYZ)]\n@T@ t1 {d} -constraints c48 -body {puts $c48v}\n", [OK("c48v", ind=True)], note="constraint depends on environment")
 add("c49_custommatch_read", S2,
-    "proc c49match {e a} {return 1}\ncustomMatch c49m c49match\n@T@ t1 {d} -match c49m -result x -body {puts $c49v}\n", [E("c49v")], note="customMatch test with early read")
+    "proc c49match {e a} {return 1}\n@CM@ c49m c49match\n@T@ t1 {d} -match c49m -result x -body {puts $c49v}\n", [E("c49v")], note="customMatch test with early read")
 add("c50_custommatch_set", S2,
-    "proc c50match {e a} {return 1}\ncustomMatch c50m c50match\n@T@ t1 {d} -match c50m -result x -body {set c50v 1; list $c50v}\n", [OK("c50v")], note="customMatch, set then read")
+    "proc c50match {e a} {return 1}\n@CM@ c50m c50match\n@T@ t1 {d} -match c50m -result x -body {set c50v 1; list $c50v}\n", [OK("c50v")], note="customMatch, set then read")
 
 # ---------------------------------------------------------------- structural wrappers (group s)
 add("s01_in_if_true", S2, "if {1} {\n    @T@ t1 {d} -body {puts $s01v}\n}\n", [E("s01v")], note="")
@@ -203,7 +204,7 @@ add("m08_cleanup_unset_then_setup", ["glob", "qual"],
 add("m09_dollar_in_description", ["glob", "qual"], "@T@ t1 {desc with $m09v} -body {}\n", [OK("m09v")], note="braced description")
 add("m10_body_from_variable", ["glob", "qual"], "set m10b {puts $m10v}\n@T@ t1 {d} -body $m10b\n", [E("m10v", scope="out")], note="computed body string (-body $body)")
 add("m10b_body_positional_variable", ["glob", "qual"], "set m10c {puts $m10w}\n@T@ t1 {d} $m10c {}\n", [E("m10w", scope="out")], note="computed body string (positional)")
-add("m10c_body_from_list", ["glob", "qual"], "@T@ t1 {d} -body [list puts \\$m10x]\n", [E("m10x", scope="out")], note="body from [list ...]")
+add("m10c_body_from_list", ["glob", "qual"], "@T@ t1 {d} -body [concat puts {$m10x}]\n", [E("m10x", scope="out")], note="body built with [concat puts {$m10x}]")
 add("m15_braced_varname", ["glob", "qual"], "@T@ t1 {d} -body {puts ${m15v}}\n", [E("m15v", token="${m15v}")], note="${name} form")
 add("m16_qualified_global", ["glob", "qual"], "@T@ t1 {d} -body {puts $::m16v}\n", [E("::m16v", token="$::m16v")], note="$::name read")
 add("m18_one_arg_set", ["glob", "qual"], "@T@ t1 {d} -body {puts [set m18v]}\n", [E("m18v", token="set m18v", off=4)], note="[set x] reads x")
@@ -216,6 +217,62 @@ add("m24_tab_indent", ["glob", "qual"], "@T@ t1 {d} -body {\n\t\tputs $m24v\n}\n
 add("m25_setup_multiline_set", ["glob", "qual"], "@T@ t1 {d} -setup {\n    set m25a 1\n    set m25b 2\n} -body {\n    puts $m25a\n    puts $m25c\n}\n", [OK("m25a"), E("m25c")], note="two reads, one defined in setup")
 add("m26_body_dict_free_array", ["glob", "qual"], "@T@ t1 {d} -setup {array set m26a {x 1}} -body {puts [array size m26a]; puts $m26b}\n", [E("m26b")], note="array in setup, unrelated scalar read")
 add("m27_test_then_cleanuptests", ["glob"], "@T@ t1 {d} -body {puts $m27v}\ncleanupTests\n", [E("m27v")], note="cleanupTests after the test (exits the script)", header="package require tcltest\nnamespace import ::tcltest::*\n")
+
+# ---------------------------------------------------------------- eager substitutions of SET variables (group e)
+add("e01_eager_name_after_set", S5, "set e01n 5\n@T@ t$e01n {d} -body {}\n", [OK("e01n")], note="eager read of an already-set global in the test name")
+add("e02_eager_desc_after_set", S2, "set e02d desc\n@T@ t1 $e02d -body {}\n", [OK("e02d")], note="eager read in the description")
+add("e03_eager_result_after_set", S2, "set e03r 1\n@T@ t1 {d} -body {set x 1} -result $e03r\n", [OK("e03r")], note="eager read in -result")
+add("e04_foreach_loopvar_in_name", S5, "foreach e04i {1 2} {\n    @T@ t$e04i {d} -body {}\n}\n", [OK("e04i")], note="loop variable in the test name")
+add("e05_foreach_pairs_eager", S2, "foreach {e05n e05v} {a 1 b 2} {\n    @T@ t-$e05n {d} -body {} -result $e05v\n}\n", [OK("e05n", token="$e05n"), OK("e05v", token="$e05v")], note="foreach pairs in name and result")
+add("e06_proc_local_eager", S2, "proc e06p {} {\n    set e06n 5\n    @T@ t1 {d} -body {} -result $e06n\n}\ne06p\n", [OK("e06n")], note="proc local set then eager read")
+add("e07_for_loop_eager", S2, "for {set e07i 0} {$e07i < 2} {incr e07i} {\n    @T@ t$e07i {d} -body {}\n}\n", [OK("e07i")], note="for-loop counter in the name")
+add("e08_proc_arg_eager", S2, "proc e08p {n} {\n    @T@ t$n {d} -body {}\n}\ne08p 1\n", [OK("n")], note="proc argument in the name")
+add("e09_eager_list_value", S2, "foreach e09i {1 2} {\n    @T@ t1 [list x $e09i] -body {}\n}\n", [OK("e09i")], note="loop var in a [list] argument")
+add("e10_eager_in_constraints_after_set", S2, "set e10c {}\n@T@ t1 {d} -constraints $e10c -body {}\n", [OK("e10c")], note="eager read of a set constraints variable")
+add("e11_eager_dq_body_after_set", S2, "set e11v 1\n@T@ t1 {d} -body \"set e11w $e11v\"\n", [OK("e11v")], note="double-quoted body substitutes a set variable")
+add("e12_eager_after_set_in_earlier_test", S2, "@T@ t1 {d} -body {set e12v 1} -result 1\n@T@ t2 {d} -result $e12v -body {}\n", [OK("e12v")], note="eager read of a var set by an earlier test body")
+
+# ---------------------------------------------------------------- setters inside selected scripts (group b)
+SETTERS = [
+    ("regexp", "regexp {a} a b01v", "b01v"),
+    ("regsub", "regsub a a b b02v", "b02v"),
+    ("scan", "scan 5 %d b03v", "b03v"),
+    ("binscan", "binary scan A a b04v", "b04v"),
+    ("lappend", "lappend b05v 1", "b05v"),
+    ("append", "append b06v x", "b06v"),
+    ("incr", "set b07v 0; incr b07v", "b07v"),
+    ("catch", "catch {expr 1} b08v", "b08v"),
+    ("foreach", "foreach b09v {1} {}", "b09v"),
+    ("arrayset", "array set b10v {k 1}", "b10v(k)"),
+    ("upvar0", "set b11g 1; upvar 0 b11g b11v", "b11v"),
+    ("lassign", "lassign {1 2} b13v b13w", "b13v"),
+    ("dictset", "dict set b14v k 1", "b14v"),
+    ("dictfor", "dict for {b15k b15v} {a 1} {}", "b15v"),
+    ("dictwith", "set b16d {a 1}; dict with b16d {}", "a"),
+    ("tryon", "try {error x} on error {b17v} {}", "b17v"),
+    ("switchmatch", "switch -regexp -matchvar b18m -- a {a {}}", "b18m"),
+    ("gets", "gets [open /dev/null r] b19v", "b19v"),
+    ("lmap", "lmap b20v {1} {}", "b20v"),
+    ("set", "set b21v 1", "b21v"),
+    ("unsetset", "set b22v 1; unset b22v; set b22v 2", "b22v"),
+]
+for nm, setter, var in SETTERS:
+    tok = "$" + var
+    base = var.split("(")[0]
+    add(f"b_{nm}_same_body", S2, "@T@ t1 {d} -body {" + setter + "; puts $" + var + "}\n", [OK(base, token=tok, tname=var)], note=f"{setter} then read in the same body")
+    add(f"b_{nm}_setup_to_body", ["glob"], "@T@ t1 {d} -setup {" + setter + "} -body {puts $" + var + "}\n", [OK(base, token=tok, tname=var)], note=f"{setter} in setup, read in body")
+add("b_regexp_toplevel_to_body", ["glob"], "regexp {a} a b23v\n@T@ t1 {d} -body {puts $b23v}\n", [OK("b23v")], note="top-level setter then body read (works)")
+add("b_regexp_body_to_cleanup", ["glob"], "@T@ t1 {d} -body {regexp {a} a b24v} -cleanup {puts $b24v} -result 1\n", [OK("b24v")], note="setter in body, read in cleanup")
+
+# ---------------------------------------------------------------- later set / catch anchoring (group x)
+add("x01_set_after_test_early_read", S5, "@T@ t1 {d} -body {puts $x01v}\nset x01v 1\n", [E("x01v")], note="a later top-level set must not hide the earlier read")
+add("x02_set_after_in_proc", S2, "@T@ t1 {d} -body {puts $x02v}\nproc x02p {} {set x02v 1}\n", [E("x02v")], note="set in a proc is a different scope")
+add("x03_set_after_unrelated_between", S2, "@T@ t1 {d} -body {puts $x03v}\nputs hello\nset x03v 1\nputs $x03v\n", [E("x03v")], note="later set and read of the same variable")
+add("x04_two_tests_then_set", S2, "@T@ t1 {d} -body {puts $x04v}\n@T@ t2 {d} -body {puts $x04v}\nset x04v 1\n", [E("x04v")], note="both tests read before the set")
+add("x05_in_catch_anchor", S5, "catch {\n    @T@ t1 {d} -body {puts $x05v}\n}\n", [E("x05v")], note="test in catch script: anchor must be the read, on line 2")
+add("x06_in_catch_with_set_after", S2, "catch {\n    @T@ t1 {d} -body {puts $x06v}\n}\nset x06v 1\n", [E("x06v")], note="in catch plus later set")
+add("x07_in_if_with_set_after", S2, "if {1} {\n    @T@ t1 {d} -body {puts $x07v}\n}\nset x07v 1\n", [E("x07v")], note="in if plus later set")
+add("x08_in_proc_with_later_set_global", S2, "proc x08p {} {\n    @T@ t1 {d} -body {puts $x08v}\n}\nx08p\nset x08v 1\n", [E("x08v")], note="proc local read, global set later")
 
 
 def main():

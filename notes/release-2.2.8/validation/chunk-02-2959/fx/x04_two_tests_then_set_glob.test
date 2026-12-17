@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {puts $x04v}
+test t2 {d} -body {puts $x04v}
+set x04v 1

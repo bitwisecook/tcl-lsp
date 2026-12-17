@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {lappend b05v 1; puts $b05v}

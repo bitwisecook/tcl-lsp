@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {catch {expr 1} b08v; puts $b08v}

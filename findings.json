@@ -2395,5 +2395,40 @@
     "status": "reproduced",
     "title": "W210 false positive: a computed command call inside a proc does not taint its locals",
     "evidence": "Found by the independent validation of #3088 (#2914). `proc run {} {set cmd set; $cmd absent 1; puts $absent}; run` prints 1 on tclsh 8.4-9.1; rc `e8bf0787` and `d457b2d0` report W210 on tcl8.6 and tcl9.1. Older than #3088; 86 identical false-positive rows before and after. Verified by hand by the steward."
+  },
+  {
+    "key": "C281",
+    "github_issue": 3102,
+    "status": "reproduced",
+    "title": "W210 false positive on an eager word of an imported tcltest `test` that reads a set variable (new with #3066)",
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `set n 5; test t$n {d} -body {}` and `foreach i {1 2} {test t$i ...}` after `namespace import ::tcltest::*`: W210 at the eager read on rust 67b9a2b7 and e8bf0787; silent on ec039233; tclsh 8.4-9.1 clean. Verified by hand by the steward on tcl8.6 and tcl9.1."
+  },
+  {
+    "key": "C282",
+    "github_issue": 3103,
+    "status": "reproduced",
+    "title": "W210 false positive: a variable set in an earlier tcltest `test` script is unset in a later one (new with #3066)",
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {set x 1}; test t2 {d} -body {puts $x}`: W210 at 4:25 on 67b9a2b7 and e8bf0787; silent on ec039233; tclsh prints 1. Verified by hand by the steward on tcl8.6 and tcl9.1."
+  },
+  {
+    "key": "C283",
+    "github_issue": 3104,
+    "status": "reproduced",
+    "title": "W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (new with #3066)",
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {regexp {a} a m; puts $m}`: W210 at 3:41 on 67b9a2b7 and e8bf0787; silent on ec039233; tclsh prints a. Verified by hand by the steward on tcl8.6 and tcl9.1."
+  },
+  {
+    "key": "C284",
+    "github_issue": 3105,
+    "status": "reproduced",
+    "title": "W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression)",
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {puts $x}; set x 1`: ec039233 reports W210 at 3:1; 67b9a2b7 and e8bf0787 are silent; tclsh fails the test with can't read \"x\". Verified by hand by the steward on tcl8.6 and tcl9.1."
+  },
+  {
+    "key": "C285",
+    "github_issue": 3106,
+    "status": "reproduced",
+    "title": "W210 treats a user-defined or unimported `test` command as tcltest (older)",
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `proc test {args} {puts hi}; test t1 {d} -body {puts $x}`: W210 at 2:1 on every build back to d457b2d0; tclsh prints hi. Verified by hand by the steward on tcl8.6 and tcl9.1."
   }
 ]
