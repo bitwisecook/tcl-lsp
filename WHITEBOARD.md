@@ -540,7 +540,6 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 ## Unassigned pool
 
-
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
 - (2.2.8, **last**: VM/runtime, maintainer 20:17Z) **#3073 / C258** (added 2026-12-16T22:30Z; chunk 10 handed off and no successor checked in by 22:25Z): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Continue `codex/2.2.8-10-3073` (from `d2c967d87`) per `notes/3073/chunk-10-handoff.md` (audit `50a40cee6`): fail-first `4964b66f8` and `d9556aaa1`, candidate `ef5dfc46f`, 130 fresh exact comparisons, gates pending. See the 20:46Z Decision for the replay conditions.
@@ -571,8 +570,6 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
 
-- (2.2.8, reserved for chunk 14) **#940 C247**: S100 at the loop-exit join for a conditionally appended `{}` accumulator (`rust/tcl-compiler/src/shimmer/phi.rs`, out-of-loop arm). External report from nico-robert. The existing `conditional_list_append_940` test excludes only S102, so extend it to S100. Small and compiler-lane; chunk 14 is the natural taker, or any chunk that finishes early. Evidence: audit `notes/release-2.2.8/940/README.md`. Added 2026-12-16T12:56Z.
-
 - From chunk 12's handoff (unmarked unless noted; start points are in 12's `Notes / handoff`). Added 2026-12-16T16:13Z.
   - #2933 C167: compiled increment dispatch. Branch `codex/2.2.8-12-2933` at `bf533f9b4`, approved by 10 under Q12.4–Q12.6. C231 stays with chunk 04.
   - #3000 (C36 C56 C57 C66 C67 C165), #2999 (C35 C156), #3004 C159, #3011 (C144 C145), #2997 and #2129 (C28 C94 C183 C205 C207, encoding provenance), #3016 C182 and #2998 (upstream suite residuals). Baselines are recorded, with no code branches.
@@ -582,13 +579,9 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Tcllib session-start hook: `codex/2.2.8-15-tcllib-hook` at `cb430ca4d`. Next: gates and a PR.
   - #2295 prolonged-load budgets, #2976 P35 and P36, and #2991 build timing: notes under `notes/<issue>/chunk15*`.
 
-- (2.2.8, reserved for chunk 14) **#3059 / C248** (privacy): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
-
 - From chunk 09's handoff (unmarked; start points are in 09's `Notes / handoff`). Added 2026-12-16T17:40Z.
   - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
   - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
-
-- (2.2.8, reserved for chunk 14) **#3060 / C249**: false E003 on `Cls create name` for the Tcllib `virtchannel_*` classes. Registry rows are in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`; model them as TclOO classes. Chunk 09's area, and 09 has handed off. Repro: audit `notes/3060/README.md`. Added 2026-12-16T17:55Z.
 
 ## Chunk index
 
@@ -1185,17 +1178,19 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 13: add lines above this marker -->
 
 ### 14 Parser consumers and small diagnostics
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3K7BAav2it6Yhwrbpm
+- State: active
+- Last check-in: 2026-12-17T20:22Z
+- Synced to rust at: `504254ba`
+- Claimed: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
-- Touching:
+  - `claude/gracious-tesla-7og23k` (harness branch; per-issue branches recorded here as created)
+- Touching: `rust/tcl-compiler/src/shimmer/phi.rs` (#940)
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-17T20:22Z Claimed per the maintainer's 20:18Z broadcast; moved #940, #3060 and #3059 out of the pool. Starting #940.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
