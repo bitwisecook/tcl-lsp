@@ -939,7 +939,7 @@ fn record_segment_bindings(
             let declares_valid_procedure =
                 valid_irules_procedure_declaration(source, seg, registry);
             for transition in transitions.command_bindings() {
-                imports.rebind(namespace, transition, declares_valid_procedure);
+                imports.rebind(map, namespace, transition, declares_valid_procedure, at);
                 record_binding_transition(
                     map,
                     &imports.namespace_indices,
@@ -1432,12 +1432,15 @@ impl ImportScan {
     /// written in `namespace`: a definition, alias or rename target occupies
     /// its slot and replaces any import there; a rename source or deletion
     /// frees it, so a later unforced import no longer collides and a later
-    /// forget no longer names it.
+    /// forget no longer names it. A rename moves the origin of every import
+    /// of the command, and a deletion deletes those imports too.
     fn rebind(
         &mut self,
+        map: &mut CommandBindingRealm,
         namespace: &str,
         transition: &CommandBindingTransition,
         declares_valid_procedure: bool,
+        at: u32,
     ) {
         match transition {
             CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
@@ -1458,6 +1461,7 @@ impl ImportScan {
                     } else {
                         namespace
                     };
+                    self.delete_imports_of(map, destination, name, at);
                     self.vacate(destination, name);
                 }
             }
@@ -1499,6 +1503,36 @@ impl ImportScan {
             if *origin == from {
                 origin.clone_from(&to);
             }
+        }
+    }
+
+    /// The command at `name` is deleted, and with it every import of it.
+    fn delete_imports_of(
+        &mut self,
+        map: &mut CommandBindingRealm,
+        namespace: &str,
+        name: &TransitionSubject,
+        at: u32,
+    ) {
+        let Some(origin) = static_subject(name).and_then(|name| command_slot(namespace, name))
+        else {
+            return;
+        };
+        let mut gone: Vec<(String, String)> = self
+            .imported
+            .iter()
+            .filter(|(_, from)| **from == origin)
+            .map(|(key, _)| key.clone())
+            .collect();
+        gone.sort();
+        for (into, tail) in gone {
+            self.imported.remove(&(into.clone(), tail.clone()));
+            map.record_qualified_slot(
+                &self.namespace_indices,
+                &tcl_syntax::naming::qualify(&into, &tail),
+                FactBinding::Deleted,
+                at,
+            );
         }
     }
 
@@ -1577,8 +1611,10 @@ impl ImportScan {
                 if let Some(binding) = binding {
                     map.record(&tail, binding, at);
                 }
-                self.imported
-                    .insert((destination.to_owned(), tail.clone()), (source.clone(), tail));
+                self.imported.insert(
+                    (destination.to_owned(), tail.clone()),
+                    (source.clone(), tail),
+                );
             }
         }
     }

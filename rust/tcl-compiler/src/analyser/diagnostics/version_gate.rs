@@ -2425,6 +2425,11 @@ mod tests {
                 "namespace eval n {namespace import ::lib::format}\nnamespace delete lib\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
                 vec![7],
             ),
+            // Deleting the source command deletes its imports as well.
+            (
+                "namespace eval n {namespace import ::lib::format}\nrename ::lib::format {}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![7],
+            ),
             // An import runs its command where a rename moved it: deleting or
             // forgetting the old source leaves it, forgetting the new one does not.
             (

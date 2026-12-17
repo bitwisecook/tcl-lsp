@@ -285,7 +285,8 @@ deletes every command in the deleted tree, and every import of one of them
 into another namespace. An import runs the command it was made from wherever a
 later `rename` moves that command, so deleting or forgetting the old source
 namespace leaves the import, and `namespace forget` of the new location
-removes it. A later `namespace eval` of the same name starts with
+removes it. Deleting that command (`rename SOURCE {}`) deletes every import
+of it. A later `namespace eval` of the same name starts with
 an empty table, so bare heads fall back to the global table (#3070).
 
 Hover and go-to-definition follow a `rename` whose destination a call reaches
