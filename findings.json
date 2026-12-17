@@ -2160,9 +2160,9 @@
   {
     "key": "C247",
     "github_issue": "940",
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "S100 at the loop-exit join for a conditionally appended empty braced list",
-    "evidence": "Fresh `7bd3ca663` CLI on Tcl 8.4–9.1 and settled LSP on 8.6 and 9.0 report S100 `merges string and list at control-flow join` at `set ys {}` and `set pts {}` in the reporter's conditional accumulator. The unconditional form and a loop-free conditional `lappend` stay clear, and all five Tcl releases print `{4 6} {{3 4} {5 6}}`. The existing `conditional_list_append_940` regression excludes only S102. [Recheck and controls](notes/release-2.2.8/940/README.md)"
+    "evidence": "Fresh `7bd3ca663` CLI on Tcl 8.4–9.1 and settled LSP on 8.6 and 9.0 report S100 `merges string and list at control-flow join` at `set ys {}` and `set pts {}` in the reporter's conditional accumulator. The unconditional form and a loop-free conditional `lappend` stay clear, and all five Tcl releases print `{4 6} {{3 4} {5 6}}`. The existing `conditional_list_append_940` regression excludes only S102. [Recheck and controls](notes/release-2.2.8/940/README.md) 2026-12-17 chunk 14: PR #3119 merged at `rust` `1d668a11` after green CI and a clean exact-head review. A clean merged build clears the conditional accumulator in CLI on Tcl 8.4–9.1 and in settled LSP on 8.6 and 9.0; all S100/S101/S102 controls are unchanged, with 25/25 clean cells agreeing with tclsh. [Merged replay](notes/release-2.2.8/940/merged-1d668a11/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/940#issuecomment-7821641140). Closed."
   },
   {
     "key": "C248",

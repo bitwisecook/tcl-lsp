@@ -2205,8 +2205,8 @@
     "note": "Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "940": {
-    "status": "reproduced",
-    "note": "Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md)",
+    "status": "verified complete",
+    "note": "Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md) 2026-12-17 chunk 14: PR #3119 merged at `rust` `1d668a11` after green CI and a clean exact-head review. A clean merged build clears the conditional accumulator in CLI on Tcl 8.4–9.1 and in settled LSP on 8.6 and 9.0; all S100/S101/S102 controls are unchanged, with 25/25 clean cells agreeing with tclsh. [Merged replay](notes/release-2.2.8/940/merged-1d668a11/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/940#issuecomment-7821641140). Closed.",
     "owner": "2.2.8 chunk 14"
   },
   "1655": {

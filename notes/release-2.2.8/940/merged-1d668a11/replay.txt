@@ -1,0 +1,241 @@
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-17T21:29:58Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-17T20:54:33Z)
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['S100', 'S101', 'S102'] severities=any
+
+FILE                                                                 DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+e-s102-positive.tcl      tcl8.4   1:44        0:43        warning   S101  variable 'x' has int intrep but 'lindex' expects list (argument 1)
+f-s100-positive.tcl      tcl8.4   2:14        1:13        info      S100  variable 'n' has numeric intrep but 'lindex' expects list (argument 1)
+g-s102-positive.tcl      tcl8.4   1:63        0:62        warning   S102  'acc' oscillates between list and string across loop iterations (thunking)
+i-genuine-loop-exit.tcl  tcl8.4   1:1         0:0         info      S100  'x' merges int and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.4   1:1         0:0         info      S100  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.4   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.4   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.4   5:9         4:8         warning   S102  'ys' oscillates between string and list across loop iterations (thunking)
+k.tcl                    tcl8.4   2:5         1:4         info      S100  'x' merges int and list at control-flow join
+l.tcl                    tcl8.4   2:5         1:4         info      S100  'x' merges string and list at control-flow join
+l.tcl                    tcl8.4   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl8.4   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl8.4   4:18        3:17        warning   S102  'x' oscillates between string and list across loop iterations (thunking)
+
+FILE                                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+a-font-braced.tcl        tcl8.4   1         0            0           0
+c-accum-uncond.tcl       tcl8.4   1         0            0           0
+d-accum-cond.tcl         tcl8.4   1         0            0           0
+e-s102-positive.tcl      tcl8.4   1         1            0           1
+f-s100-positive.tcl      tcl8.4   1         2            0           1
+g-s102-positive.tcl      tcl8.4   1         1            0           1
+h-cond-no-loop.tcl       tcl8.4   1         0            0           0
+i-genuine-loop-exit.tcl  tcl8.4   1         1            0           1
+j-genuine-oscillate.tcl  tcl8.4   1         6            0           4
+k.tcl                    tcl8.4   1         1            0           1
+l.tcl                    tcl8.4   1         4            0           4
+m.tcl                    tcl8.4   1         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                                 DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+a-font-braced.tcl        tcl8.4   tclsh8.4  ok      -          AGREE_CLEAN                      -
+c-accum-uncond.tcl       tcl8.4   tclsh8.4  ok      -          AGREE_CLEAN                      -
+d-accum-cond.tcl         tcl8.4   tclsh8.4  ok      -          AGREE_CLEAN                      -
+e-s102-positive.tcl      tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+f-s100-positive.tcl      tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+g-s102-positive.tcl      tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+h-cond-no-loop.tcl       tcl8.4   tclsh8.4  ok      -          AGREE_CLEAN                      -
+i-genuine-loop-exit.tcl  tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+j-genuine-oscillate.tcl  tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+k.tcl                    tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+l.tcl                    tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+m.tcl                    tcl8.4   tclsh8.4  ok      -          AGREE_CLEAN                      -
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-17T21:29:58Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-17T20:54:33Z)
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['S100', 'S101', 'S102'] severities=any
+
+FILE                                                                 DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+e-s102-positive.tcl      tcl8.5   1:44        0:43        warning   S101  variable 'x' has int intrep but 'lindex' expects list (argument 1)
+f-s100-positive.tcl      tcl8.5   2:14        1:13        info      S100  variable 'n' has numeric intrep but 'lindex' expects list (argument 1)
+g-s102-positive.tcl      tcl8.5   1:63        0:62        warning   S102  'acc' oscillates between list and string across loop iterations (thunking)
+i-genuine-loop-exit.tcl  tcl8.5   1:1         0:0         info      S100  'x' merges int and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.5   1:1         0:0         info      S100  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.5   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.5   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.5   5:9         4:8         warning   S102  'ys' oscillates between string and list across loop iterations (thunking)
+k.tcl                    tcl8.5   2:5         1:4         info      S100  'x' merges int and list at control-flow join
+l.tcl                    tcl8.5   2:5         1:4         info      S100  'x' merges string and list at control-flow join
+l.tcl                    tcl8.5   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl8.5   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl8.5   4:18        3:17        warning   S102  'x' oscillates between string and list across loop iterations (thunking)
+
+FILE                                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+a-font-braced.tcl        tcl8.5   1         0            0           0
+c-accum-uncond.tcl       tcl8.5   1         0            0           0
+d-accum-cond.tcl         tcl8.5   1         0            0           0
+e-s102-positive.tcl      tcl8.5   1         1            0           1
+f-s100-positive.tcl      tcl8.5   1         2            0           1
+g-s102-positive.tcl      tcl8.5   1         1            0           1
+h-cond-no-loop.tcl       tcl8.5   1         0            0           0
+i-genuine-loop-exit.tcl  tcl8.5   1         1            0           1
+j-genuine-oscillate.tcl  tcl8.5   1         6            0           4
+k.tcl                    tcl8.5   1         1            0           1
+l.tcl                    tcl8.5   1         4            0           4
+m.tcl                    tcl8.5   1         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                                 DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+a-font-braced.tcl        tcl8.5   tclsh8.5  ok      -          AGREE_CLEAN                      -
+c-accum-uncond.tcl       tcl8.5   tclsh8.5  ok      -          AGREE_CLEAN                      -
+d-accum-cond.tcl         tcl8.5   tclsh8.5  ok      -          AGREE_CLEAN                      -
+e-s102-positive.tcl      tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+f-s100-positive.tcl      tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+g-s102-positive.tcl      tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+h-cond-no-loop.tcl       tcl8.5   tclsh8.5  ok      -          AGREE_CLEAN                      -
+i-genuine-loop-exit.tcl  tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+j-genuine-oscillate.tcl  tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+k.tcl                    tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+l.tcl                    tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+m.tcl                    tcl8.5   tclsh8.5  ok      -          AGREE_CLEAN                      -
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-17T21:29:58Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-17T20:54:33Z)
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['S100', 'S101', 'S102'] severities=any
+
+FILE                                                                 DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+e-s102-positive.tcl      tcl8.6   1:44        0:43        warning   S101  variable 'x' has int intrep but 'lindex' expects list (argument 1)
+f-s100-positive.tcl      tcl8.6   2:14        1:13        info      S100  variable 'n' has numeric intrep but 'lindex' expects list (argument 1)
+g-s102-positive.tcl      tcl8.6   1:63        0:62        warning   S102  'acc' oscillates between list and string across loop iterations (thunking)
+i-genuine-loop-exit.tcl  tcl8.6   1:1         0:0         info      S100  'x' merges int and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.6   1:1         0:0         info      S100  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.6   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.6   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl8.6   5:9         4:8         warning   S102  'ys' oscillates between string and list across loop iterations (thunking)
+k.tcl                    tcl8.6   2:5         1:4         info      S100  'x' merges int and list at control-flow join
+l.tcl                    tcl8.6   2:5         1:4         info      S100  'x' merges string and list at control-flow join
+l.tcl                    tcl8.6   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl8.6   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl8.6   4:18        3:17        warning   S102  'x' oscillates between string and list across loop iterations (thunking)
+
+FILE                                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+a-font-braced.tcl        tcl8.6   1         0            0           0
+c-accum-uncond.tcl       tcl8.6   1         0            0           0
+d-accum-cond.tcl         tcl8.6   1         0            0           0
+e-s102-positive.tcl      tcl8.6   1         1            0           1
+f-s100-positive.tcl      tcl8.6   1         2            0           1
+g-s102-positive.tcl      tcl8.6   1         1            0           1
+h-cond-no-loop.tcl       tcl8.6   1         0            0           0
+i-genuine-loop-exit.tcl  tcl8.6   1         1            0           1
+j-genuine-oscillate.tcl  tcl8.6   1         6            0           4
+k.tcl                    tcl8.6   1         1            0           1
+l.tcl                    tcl8.6   1         4            0           4
+m.tcl                    tcl8.6   1         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                                 DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+a-font-braced.tcl        tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN                      -
+c-accum-uncond.tcl       tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN                      -
+d-accum-cond.tcl         tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN                      -
+e-s102-positive.tcl      tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+f-s100-positive.tcl      tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+g-s102-positive.tcl      tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+h-cond-no-loop.tcl       tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN                      -
+i-genuine-loop-exit.tcl  tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+j-genuine-oscillate.tcl  tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+k.tcl                    tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+l.tcl                    tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+m.tcl                    tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN                      -
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-17T21:29:58Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-17T20:54:33Z)
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['S100', 'S101', 'S102'] severities=any
+
+FILE                                                                 DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+e-s102-positive.tcl      tcl9.0   1:44        0:43        warning   S101  variable 'x' has int intrep but 'lindex' expects list (argument 1)
+f-s100-positive.tcl      tcl9.0   2:14        1:13        info      S100  variable 'n' has numeric intrep but 'lindex' expects list (argument 1)
+g-s102-positive.tcl      tcl9.0   1:63        0:62        warning   S102  'acc' oscillates between list and string across loop iterations (thunking)
+i-genuine-loop-exit.tcl  tcl9.0   1:1         0:0         info      S100  'x' merges int and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.0   1:1         0:0         info      S100  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.0   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.0   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.0   5:9         4:8         warning   S102  'ys' oscillates between string and list across loop iterations (thunking)
+k.tcl                    tcl9.0   2:5         1:4         info      S100  'x' merges int and list at control-flow join
+l.tcl                    tcl9.0   2:5         1:4         info      S100  'x' merges string and list at control-flow join
+l.tcl                    tcl9.0   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl9.0   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl9.0   4:18        3:17        warning   S102  'x' oscillates between string and list across loop iterations (thunking)
+
+FILE                                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+a-font-braced.tcl        tcl9.0   1         0            0           0
+c-accum-uncond.tcl       tcl9.0   1         0            0           0
+d-accum-cond.tcl         tcl9.0   1         0            0           0
+e-s102-positive.tcl      tcl9.0   1         1            0           1
+f-s100-positive.tcl      tcl9.0   1         2            0           1
+g-s102-positive.tcl      tcl9.0   1         1            0           1
+h-cond-no-loop.tcl       tcl9.0   1         0            0           0
+i-genuine-loop-exit.tcl  tcl9.0   1         1            0           1
+j-genuine-oscillate.tcl  tcl9.0   1         6            0           4
+k.tcl                    tcl9.0   1         1            0           1
+l.tcl                    tcl9.0   1         4            0           4
+m.tcl                    tcl9.0   1         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                                 DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+a-font-braced.tcl        tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN                      -
+c-accum-uncond.tcl       tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN                      -
+d-accum-cond.tcl         tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN                      -
+e-s102-positive.tcl      tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+f-s100-positive.tcl      tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+g-s102-positive.tcl      tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+h-cond-no-loop.tcl       tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN                      -
+i-genuine-loop-exit.tcl  tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+j-genuine-oscillate.tcl  tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+k.tcl                    tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+l.tcl                    tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+m.tcl                    tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN                      -
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-17T21:29:58Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-17T20:54:33Z)
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['S100', 'S101', 'S102'] severities=any
+
+FILE                                                                 DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+e-s102-positive.tcl      tcl9.1   1:44        0:43        warning   S101  variable 'x' has int intrep but 'lindex' expects list (argument 1)
+f-s100-positive.tcl      tcl9.1   2:14        1:13        info      S100  variable 'n' has numeric intrep but 'lindex' expects list (argument 1)
+g-s102-positive.tcl      tcl9.1   1:63        0:62        warning   S102  'acc' oscillates between list and string across loop iterations (thunking)
+i-genuine-loop-exit.tcl  tcl9.1   1:1         0:0         info      S100  'x' merges int and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.1   1:1         0:0         info      S100  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.1   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.1   5:9         4:8         warning   S101  'ys' merges string and list at control-flow join
+j-genuine-oscillate.tcl  tcl9.1   5:9         4:8         warning   S102  'ys' oscillates between string and list across loop iterations (thunking)
+k.tcl                    tcl9.1   2:5         1:4         info      S100  'x' merges int and list at control-flow join
+l.tcl                    tcl9.1   2:5         1:4         info      S100  'x' merges string and list at control-flow join
+l.tcl                    tcl9.1   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl9.1   4:18        3:17        warning   S101  'x' merges string and list at control-flow join
+l.tcl                    tcl9.1   4:18        3:17        warning   S102  'x' oscillates between string and list across loop iterations (thunking)
+
+FILE                                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+a-font-braced.tcl        tcl9.1   1         0            0           0
+c-accum-uncond.tcl       tcl9.1   1         0            0           0
+d-accum-cond.tcl         tcl9.1   1         0            0           0
+e-s102-positive.tcl      tcl9.1   1         1            0           1
+f-s100-positive.tcl      tcl9.1   1         2            0           1
+g-s102-positive.tcl      tcl9.1   1         1            0           1
+h-cond-no-loop.tcl       tcl9.1   1         0            0           0
+i-genuine-loop-exit.tcl  tcl9.1   1         1            0           1
+j-genuine-oscillate.tcl  tcl9.1   1         6            0           4
+k.tcl                    tcl9.1   1         1            0           1
+l.tcl                    tcl9.1   1         4            0           4
+m.tcl                    tcl9.1   1         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                                 DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+a-font-braced.tcl        tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN                      -
+c-accum-uncond.tcl       tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN                      -
+d-accum-cond.tcl         tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN                      -
+e-s102-positive.tcl      tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+f-s100-positive.tcl      tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+g-s102-positive.tcl      tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+h-cond-no-loop.tcl       tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN                      -
+i-genuine-loop-exit.tcl  tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+j-genuine-oscillate.tcl  tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+k.tcl                    tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+l.tcl                    tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+m.tcl                    tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN                      -
+LSP d-accum-cond tcl8.6: 0 diagnostic(s) (settled publishDiagnostics) 
+LSP d-accum-cond tcl9.0: 0 diagnostic(s) (settled publishDiagnostics) 
+LSP m tcl8.6: 0 diagnostic(s) (settled publishDiagnostics) 
+LSP m tcl9.0: 0 diagnostic(s) (settled publishDiagnostics) 
+LSP i-genuine-loop-exit tcl8.6: 1 diagnostic(s) (settled publishDiagnostics) i-genuine-loop-exit.tcl  1:1         0:0         info      S100  'x' merges int and list at control-flow join 
+LSP i-genuine-loop-exit tcl9.0: 1 diagnostic(s) (settled publishDiagnostics) i-genuine-loop-exit.tcl  1:1         0:0         info      S100  'x' merges int and list at control-flow join 
