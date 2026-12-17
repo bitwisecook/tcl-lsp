@@ -411,7 +411,32 @@ pub(crate) fn oo_definer_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     roles
 }
 
+/// Tcllib definers run definition scripts in their own scope and store member bodies.
+pub(crate) fn dialect_definition_script_timing(args: &[&str]) -> Vec<(u8, ScriptTiming)> {
+    definition_body_slots(args)
+        .into_iter()
+        .filter_map(|(index, timing)| timing.map(|timing| (index, timing)))
+        .collect()
+}
+
+pub(super) fn inline_definition_script_timing(args: &[&str]) -> Vec<(u8, ScriptTiming)> {
+    definition_body_slots(args)
+        .into_iter()
+        .filter_map(|(index, timing)| {
+            (timing == Some(ScriptTiming::Deferred)).then_some((index, ScriptTiming::Deferred))
+        })
+        .collect()
+}
+
 /// Resolve body argument indices for `oo::define` / `oo::objdefine`.
+pub(crate) fn oo_define_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    definition_body_slots(args)
+        .into_iter()
+        .map(|(index, _)| (index, ArgRole::Body))
+        .collect()
+}
+
+/// Definition-body positions and their timing when explicitly described.
 ///
 /// * `oo::define Target body` (script form, when `args[1]` is not a
 ///   recognised subcommand) → body at index 1.
@@ -426,10 +451,12 @@ pub(crate) fn oo_definer_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
 ///   index.
 /// * `oo::define Target property -set BODY ?-get BODY?` →
 ///   bodies after each `-set` / `-get` flag.
-pub(crate) fn oo_define_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+fn definition_body_slots(args: &[&str]) -> Vec<(u8, Option<ScriptTiming>)> {
     let n = args.len();
-    if n == 2 && !OO_DEFINE_SUBCOMMANDS.contains(&args[1]) {
-        return vec![(1, ArgRole::Body)];
+    if let [_, script] = args
+        && !OO_DEFINE_SUBCOMMANDS.contains(script)
+    {
+        return vec![(1, Some(ScriptTiming::SameInvocation))];
     }
     if n < 2 {
         return Vec::new();
@@ -437,21 +464,22 @@ pub(crate) fn oo_define_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     let Ok(last) = u8::try_from(n - 1) else {
         return Vec::new();
     };
+    let deferred = Some(ScriptTiming::Deferred);
     match args[1] {
-        "constructor" if n >= 4 => vec![(3, ArgRole::Body)],
-        "method" | "classmethod" if n >= 5 => vec![(last, ArgRole::Body)],
-        // `destructor`/`initialise`/`initialize`/`private` all take a
-        // body at index 2.
-        "destructor" | "initialise" | "initialize" | "private" if n >= 3 => {
-            vec![(2, ArgRole::Body)]
-        }
+        "constructor" if n >= 4 => vec![(3, deferred)],
+        "method" | "classmethod" if n >= 5 => vec![(last, deferred)],
+        "destructor" if n >= 3 => vec![(2, deferred)],
+        "initialise" | "initialize" | "private" if n >= 3 => vec![(2, None)],
         "self" if n >= 3 => match args[2] {
-            "constructor" if n >= 5 => vec![(4, ArgRole::Body)],
-            "destructor" if n >= 4 => vec![(3, ArgRole::Body)],
-            "method" | "classmethod" if n >= 6 => vec![(last, ArgRole::Body)],
+            "constructor" if n >= 5 => vec![(4, deferred)],
+            "destructor" if n >= 4 => vec![(3, deferred)],
+            "method" | "classmethod" if n >= 6 => vec![(last, deferred)],
             _ => Vec::new(),
         },
-        "property" => collect_property_body_roles(args, 2),
+        "property" => collect_property_body_roles(args, 2)
+            .into_iter()
+            .map(|(index, _)| (index, None))
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -492,6 +520,7 @@ pub fn spec() -> CommandSpec {
         arg_roles: &[(0, ArgRole::Name)],
         arg_role_resolver: Some(oo_definer_arg_roles),
         arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
+        script_timing_resolver: Some(inline_definition_script_timing),
         return_type: Some(TclType::String),
         // Every body argument that `oo_define_arg_roles`
         // surfaces is a TclOO definition / dispatch body, never a

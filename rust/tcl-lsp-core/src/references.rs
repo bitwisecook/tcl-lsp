@@ -7476,6 +7476,54 @@ mod tests {
         }
     }
 
+    #[test]
+    fn clay_define_connect_resolves_both_httpd_callback_references() {
+        let corpus = std::env::var_os("TCLLIB_2_0_DIR").map_or_else(
+            || std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tmp/tcllib-2.0"),
+            std::path::PathBuf::from,
+        );
+        let path = corpus.join("modules/httpd/httpd.tcl");
+        let Ok(src) = std::fs::read_to_string(&path) else {
+            eprintln!(
+                "skip: {} not present (fetch tcllib 2.0 under tmp/, or set TCLLIB_2_0_DIR)",
+                path.display()
+            );
+            return;
+        };
+        let analysis = analyse(&src);
+        for class in ["::httpd::mime", "::httpd::reply", "::httpd::server"] {
+            assert!(
+                analysis.all_classes.contains_key(class),
+                "expected the Clay corpus class {class}"
+            );
+        }
+        let lines = LineIndex::new(&src);
+        let declaration = src.find("method connect {sock ip port}").unwrap() + "method ".len();
+        let declaration = lines.position_at_utf16(u32::try_from(declaration).unwrap(), &src);
+        let refs = references(
+            &src,
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            declaration.line,
+            declaration.character.get(),
+            &analysis,
+            true,
+        );
+        let mut expected = vec![(declaration.line, declaration.character.get())];
+        let prefix = "socket -server [namespace code [list my ";
+        for (offset, _) in src.match_indices(&format!("{prefix}connect]")) {
+            let position =
+                lines.position_at_utf16(u32::try_from(offset + prefix.len()).unwrap(), &src);
+            expected.push((position.line, position.character.get()));
+        }
+        assert_eq!(expected.len(), 3, "expected both corpus callback sites");
+        let mut actual: Vec<_> = refs
+            .iter()
+            .map(|r| (r.start_line, r.start_character))
+            .collect();
+        actual.sort_unstable();
+        assert_eq!(actual, expected, "expected both Clay callback references");
+    }
+
     /// A `{*}`-expanded callback word must abstain.
     ///
     /// `{*}` splices the word's value into the argument list, so the registry's
