@@ -1,0 +1,33 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 2.26s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 1 test
+test undescribed_script_word_bindings_no_false_w210::tcltest_resolves_declared_writes_in_the_callers_namespace ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::tcltest_resolves_declared_writes_in_the_callers_namespace stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::tcltest_resolves_declared_writes_in_the_callers_namespace' (1400128) panicked at rust/tcl-compiler/tests/checks.rs:2826:13:
+assertion `left == right` failed: # tcl-lsp: stubs-begin
+# tcl-lsp: stub ::n::fill {out:var} -frame none
+# tcl-lsp: stubs-end
+package require tcltest
+namespace eval ::n {}
+proc ::n::run {} {
+::tcltest::test declared {} -body {fill found; list $found}
+}
+::n::run
+: [("Variable 'found' is read before it is set", Warning, [])]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::tcltest_resolves_declared_writes_in_the_callers_namespace
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 297 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`

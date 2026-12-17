@@ -1,0 +1,3 @@
+Independent review found a second form of the declared command with a bare call in a namespace procedure. In Tcltest `::n::run`, bare `fill` reaches `::n::fill`. The native harness implements the helper outside the analysed document. Ten pinned native controls pass: the result after the declared write is 2, and the before-write read fails as expected.
+
+The compiler regression `0284699c` fails on the successful read. `d59f1e4c` uses the caller procedure's execution namespace and the shared command-resolution candidates when testing whether the document declares the head. This also covers global fallback and leaves the existing positioned catalogue resolution in place. Both commits are retained as replayable patches here.
