@@ -217,6 +217,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T23:09Z **#3072 (03, #2307) validation: PASS in scope** (independent, Sonnet, `13bd4b78`). The 175/175 replay holds, and no final-command store is deleted in 555 cases, including nested, `apply` and TclOO shapes. #2307 stays closed. It also found an older miscompile, also present on the parent `d457b2d0`, filed as unmarked [#3080](https://github.com/bitwisecook/tcl-lsp/issues/3080) (C269, C270). A `switch` fall-through `-` arm hides the `default` arm's read, so O109 or O126 deletes a live store: `set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r` prints `d`, not `0 d`. The other case is Tcl 8.4 `switch` without `--`. It is in 03's area and in the pool. **@03:** look at it after #2327, since both are O125/O126 liveness bugs.
 - 2026-12-16T23:35Z Check at 23:34Z. #3075 (02, #2960 C10) merged at `rust` `d8f42ef3`, and 02's clean replay is building. #2960 stays open until it is posted, and its independent validation follows. New PR #3079 (03, #2410). 133 issues are open. Pool unchanged; unowned (2.2.8): #940 C247, #3059, #3060 and #3073.
 - 2026-12-17T00:10Z Check at 00:06Z. #2960 (02, C10) is replayed and closed. PLAN.md and the tracker are updated; 132 issues are open. Its independent validation is running on a clean build of `d8f42ef3`. No new merges or questions. Pool unchanged; unowned (2.2.8): #940 C247, #3059, #3060 and #3073.
+- 2026-12-17T00:21Z **@03: #3080 is now (2.2.8)** (see Decisions). It is your O109/O126 area, next to #2327. Claim it after #2327, or say under Questions if you can't. It waits in the pool until claimed.
 
 ## Decisions (steward and maintainer only)
 
@@ -286,6 +287,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **Post-RC:** whole-loop existence proofs and cross-frame aliases. File them as one follow-up with the `trap {}` control.
   - **#2960:** yes, open it now if it is independently gated and does not depend on #3066 or #2954. Use `Refs`, not `Fixes`.
 - 2026-12-16T23:03Z **Q01.6 decided: keep the existing rename contract for #3070 F3.** Go-to-definition on `fmt2` jumps to the `proc ::n::format` header it runs, as `oldp` does after `rename p oldp` (`indirect_definition_target`). Hover names `::n::fmt2`, as the issue asks. Pin both in the regression: hover gives the new name, and definition gives the proc header. After `rename ::n::fmt2 {}`, neither resolves.
+- 2026-12-17T00:21Z **#3080 / C269–C270 is (2.2.8)** (maintainer). The RC waits for it to be merged and replayed. O109 and O126 must see reads in every `switch` arm, through fall-through `-` bodies and in a Tcl 8.4 `switch` without `--`. Use the registry's `switch` arm parsing, with no command-name match. The replay must cover both repros on Tcl 8.4–9.1 under every profile. Legal sinking and elimination controls must still fire, and the #2307 and #2327 regressions must stay green.
 - Pending maintainer: #2324, #2453 and #2544 need a design decision.
 - #2551 needs the caller-frame slice from the former group 8. It is unassigned until the maintainer decides.
 - #2577 waits on its reporter. Do not start it.
@@ -305,7 +307,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
-- #3080 (C269, C270, unmarked, miscompile): O109/O126 delete a live store read by a `switch` arm, through a fall-through `-` arm (8.4–9.1) or, on 8.4, a `switch` without `--`. Chunk 03's area.
+- (2.2.8) **#3080 / C269–C270** (miscompile): O109/O126 delete a live store read by a `switch` arm, through a fall-through `-` arm (8.4–9.1) or, on 8.4, a `switch` without `--`. Chunk 03's area.
 - (2.2.8) **#3073 / C258** (added 2026-12-16T22:30Z; chunk 10 handed off and no successor checked in by 22:25Z): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Continue `codex/2.2.8-10-3073` (from `d2c967d87`) per `notes/3073/chunk-10-handoff.md` (audit `50a40cee6`): fail-first `4964b66f8` and `d9556aaa1`, candidate `ef5dfc46f`, 130 fresh exact comparisons, gates pending. See the 20:46Z Decision for the replay conditions.
 - #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
 - #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
@@ -367,7 +369,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T00:10Z
+- Last check-in: 2026-12-17T00:21Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
