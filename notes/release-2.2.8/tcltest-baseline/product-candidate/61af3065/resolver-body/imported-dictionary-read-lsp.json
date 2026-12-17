@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T00:16:17Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T00:06:06Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-61af3065-resolver-preflight.V6so2V/product/fixtures/imported-dictionary-read",
+  "file": "imported-dictionary-read.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "imported-dictionary-read.test",
+        "line0": 3,
+        "col0": 14,
+        "end_line0": 3,
+        "end_col0": 25,
+        "text": "missingDict",
+        "line1": 4,
+        "col1": 15,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missingDict' is read before it is set"
+      }
+    ]
+  }
+}

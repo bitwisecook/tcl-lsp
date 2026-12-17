@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::test
+test body-write {} -body {
+    set d {}
+    dict with d {set found 1}
+    list $found
+} -result 1

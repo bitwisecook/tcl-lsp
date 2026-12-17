@@ -1,0 +1,4 @@
+package require tcltest
+::tcltest::test dictionary-read {} -body {
+    dict with missingDict {list ok}
+} -returnCodes error -match glob -result {can't read "missingDict": no such variable}

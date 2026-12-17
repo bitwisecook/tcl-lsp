@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T00:16:17Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T00:06:06Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-61af3065-resolver-preflight.V6so2V/product/fixtures/qualified-before-body",
+  "file": "qualified-before-body.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "qualified-before-body.test",
+        "line0": 3,
+        "col0": 9,
+        "end_line0": 3,
+        "end_col0": 16,
+        "text": "$absent",
+        "line1": 4,
+        "col1": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'absent' is read before it is set"
+      }
+    ]
+  }
+}

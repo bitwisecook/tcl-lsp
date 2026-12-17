@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::test
+test before-body {} -body {
+    set d {}
+    list $absent
+    dict with d {set found 1}
+} -returnCodes error -match glob -result {can't read "absent": no such variable}
