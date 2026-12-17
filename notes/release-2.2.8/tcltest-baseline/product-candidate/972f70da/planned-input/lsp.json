@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T09:43:21Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/report.html.j2",
+    "newest_source_mtime": "2026-12-17T09:36:56Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-planned-input-product.vDPgfc",
+  "file": "planned-input.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "planned-input.test",
+        "line0": 8,
+        "col0": 16,
+        "end_line0": 8,
+        "end_col0": 17,
+        "text": "d",
+        "line1": 9,
+        "col1": 17,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'd' is read before it is set"
+      }
+    ]
+  }
+}
