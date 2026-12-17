@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T11:44:58Z",
+    "stale": false,
+    "newest_source": "rust/rust_probe.txt",
+    "newest_source_mtime": "2026-12-17T11:13:31Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-2954-unbind-review.6IPM8r/cases/alternate-qualified-unbind",
+  "file": "alternate-qualified-unbind.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}

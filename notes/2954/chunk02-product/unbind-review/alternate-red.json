@@ -1,0 +1,40 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl",
+    "mtime": "2026-12-17T11:44:55Z",
+    "stale": false,
+    "newest_source": "rust/rust_probe.txt",
+    "newest_source_mtime": "2026-12-17T11:13:31Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/chunk02-2954-unbind-review.6IPM8r/alternate-qualified-unbind.tcl",
+      "exit_code": 0,
+      "files": [
+        "/tmp/chunk02-2954-unbind-review.6IPM8r/alternate-qualified-unbind.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [],
+  "summary": [
+    {
+      "file": "/tmp/chunk02-2954-unbind-review.6IPM8r/alternate-qualified-unbind.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": []
+}

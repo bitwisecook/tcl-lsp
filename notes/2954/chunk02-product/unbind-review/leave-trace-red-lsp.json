@@ -1,0 +1,87 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T11:44:58Z",
+    "stale": false,
+    "newest_source": "rust/rust_probe.txt",
+    "newest_source_mtime": "2026-12-17T11:13:31Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-2954-unbind-review.6IPM8r/cases/leave-trace",
+  "file": "leave-trace.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 5,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 14,
+        "end_line0": 0,
+        "end_col0": 17,
+        "text": "cmd",
+        "line1": 1,
+        "col1": 15,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'cmd' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 18,
+        "end_line0": 0,
+        "end_col0": 22,
+        "text": "code",
+        "line1": 1,
+        "col1": 19,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'code' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 23,
+        "end_line0": 0,
+        "end_col0": 29,
+        "text": "result",
+        "line1": 1,
+        "col1": 24,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'result' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 30,
+        "end_line0": 0,
+        "end_col0": 32,
+        "text": "op",
+        "line1": 1,
+        "col1": 31,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 4,
+        "col0": 41,
+        "end_line0": 4,
+        "end_col0": 43,
+        "text": "$x",
+        "line1": 5,
+        "col1": 42,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'x' is read before it is set"
+      }
+    ]
+  }
+}

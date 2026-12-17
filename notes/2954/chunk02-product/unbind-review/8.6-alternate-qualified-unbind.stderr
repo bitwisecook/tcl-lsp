@@ -1,0 +1,7 @@
+can't read "missing": no such variable
+    while executing
+"list [unset -nocomplain ::x] [set ::::x 1] [unset ::x] $missing"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "/tmp/chunk02-2954-unbind-review.6IPM8r/alternate-qualified-unbind.tcl" line 2)

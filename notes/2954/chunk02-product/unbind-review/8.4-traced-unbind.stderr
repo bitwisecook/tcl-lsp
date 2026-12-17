@@ -1,0 +1,7 @@
+can't read "unrelated": no such variable
+    while executing
+"list [info exists missing] [unset -nocomplain missing] [unset missing] $unrelated $missing"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "/tmp/chunk02-2954-unbind-review.6IPM8r/replay-fixtures/traced-unbind.tcl" line 4)
