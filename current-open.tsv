@@ -110,7 +110,6 @@
 3018	[audit C196] Require whole-unit call evidence for native integer parameter proofs
 3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
 3040	TclVM cannot configure the built-in dict ensemble
-3059	Issue reports keep the absolute path of a definition outside the workspace and home
 3071	TclVM incr parity: 8.4 top-level 32-bit wrap, 8.6 errorCode, 8.4 error wording, literal array-element bytecode
 3073	interp cancel -unwind of an idle child is used up by the first eval; C keeps it in force
 3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
@@ -138,11 +137,9 @@
 3116	Hover and definition ignore the realm after import deletion and qualified renames (older)
 3117	W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it (older)
 3118	W210 false positive when a previous tcltest script binds a variable in a different CFG block
-3121	W210 false positive: array-element index variable in a nested by-name writer (new with #3092)
-3122	W210 false positive: foreach/scan/regexp-bound variable next to a nested writer (new with #3092)
-3123	W210 false positive: channel variable after chan event with a substituted script (new with #3092)
 3124	W210: the #3096 same-command alias recovery covers only the exact proc-first shape (older)
 3125	W210: rebound builtin setters are not resolved inside procs (older)
 3126	W210 false negative: read-before-write missed for some writers and inside expressions (older)
 3131	Miscompile: O126 deletes a caller store read through upvar 1 inside apply
 3132	Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script
+3134	Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc

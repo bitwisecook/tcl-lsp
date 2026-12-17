@@ -2463,5 +2463,10 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from chunk 14's #2996 side findings. C300. Pre-existing O126 miscompile; chunk 03 area."
+  },
+  "3134": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from chunk 14's #2996 side findings. C301. Pre-existing O126 miscompile; chunk 03 area."
   }
 }

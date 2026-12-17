@@ -2535,5 +2535,12 @@
     "status": "reproduced",
     "title": "Miscompile: O126 deletes a store read by an escaped \\[set x\\] in a quoted script (older)",
     "evidence": "Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; if 1 \"puts \\[set x\\]\"}; p`: tclsh 3; after tcl opt, can't read \"x\" (8.5, 8.6, 9.1)."
+  },
+  {
+    "key": "C301",
+    "github_issue": 3134,
+    "status": "reproduced",
+    "title": "Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older)",
+    "evidence": "Reported by chunk 14 (#2996 review), reproduced by the steward on 504254ba. `namespace eval a {}; proc p {} {set a::b 3; return}; p; puts $a::b`: tclsh 3; after tcl opt, can't read \"a::b\" (8.4, 8.6, 9.1)."
   }
 ]

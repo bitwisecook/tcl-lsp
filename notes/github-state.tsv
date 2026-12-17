@@ -548,7 +548,7 @@ issue	github_state	state_reason	labels	audit_status
 3029	closed	completed		verified complete
 3039	closed	completed	bug	verified complete
 3040	open		bug	reproduced
-3059	open		bug,cli,lsp	reproduced
+3059	closed	completed	bug,cli,lsp	verified complete
 3060	closed	completed	bug,registry	verified complete
 3070	closed	completed	bug,compiler	verified complete
 3071	open		bug,runtime,tclvm	reproduced
@@ -584,11 +584,12 @@ issue	github_state	state_reason	labels	audit_status
 3116	open		bug,compiler	reproduced
 3117	open		bug,compiler	reproduced
 3118	open			reproduced
-3121	open		bug	reproduced
-3122	open		bug	reproduced
-3123	open		bug	reproduced
+3121	closed	completed	bug	verified complete
+3122	closed	completed	bug	verified complete
+3123	closed	completed	bug	verified complete
 3124	open		bug	reproduced
 3125	open		bug	reproduced
 3126	open		bug	reproduced
 3131	open		bug	reproduced
 3132	open		bug	reproduced
+3134	open		bug	reproduced
