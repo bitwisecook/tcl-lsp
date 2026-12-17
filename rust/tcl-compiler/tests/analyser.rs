@@ -7023,6 +7023,50 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_forgets_a_formal_a_substitution_writes() {
+        let prefix = "proc ::T::prefix {{ninja {}}} {%s; eval $ninja}\n\
+                          ::T::prefix\n\
+                          ::T::mkdialect ::T::D\n";
+        for (statement, reaches_factory) in [
+            ("set x [set other 1]", true),
+            ("set x [set ninja {error stop}]", false),
+            ("if {[set ninja {error stop}] ne {}} {set z 1}", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", statement));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{statement}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_a_substituted_procedure_call_s_own_words() {
+        let prefix = "proc ::T::identity {x} {return $x}\n\
+                      proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("return [::T::identity [set q 1]]", true),
+            ("return [::T::identity [error stop]]", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(

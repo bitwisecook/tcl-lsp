@@ -7406,7 +7406,71 @@ impl Analyser {
     /// cannot be named, a frame-reaching command (`upvar`, `uplevel`) runs, or
     /// a procedure is called, and any formal the words name literally.
     fn forget_written_formals(&self, seg: &SegmentedCommand, formals: &mut FormalValues) {
+        self.forget_formals_written_at(seg, formals, 0);
+    }
+
+    /// Forget the formals written by each command `seg`'s words substitute.
+    fn forget_formals_written_in_substitutions(
+        &self,
+        seg: &SegmentedCommand,
+        formals: &mut FormalValues,
+        depth: u32,
+    ) {
+        let sm = Self::source_map(
+            &self.source,
+            &self.cached_line_index,
+            self.cached_line_index_source_len,
+        );
+        for group in seg
+            .all_tokens
+            .iter()
+            .filter(|tok| tok.kind == TokenType::Cmd)
+        {
+            let descended = descend_token(&sm, *group, self.lexer_config());
+            for inner in segments_from_tree(descended.tree(), &sm) {
+                self.forget_formals_written_at(&inner, formals, depth + 1);
+            }
+        }
+    }
+
+    /// [`Self::forget_written_formals`] for `seg` and every command its words
+    /// substitute, the substitutions in its braced expression words included:
+    /// `set x [set ninja {error stop}]` writes `ninja`.
+    fn forget_formals_written_at(
+        &self,
+        seg: &SegmentedCommand,
+        formals: &mut FormalValues,
+        depth: u32,
+    ) {
         let forget_all = |formals: &mut FormalValues| formals.values_mut().for_each(|v| *v = None);
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            forget_all(formals);
+            return;
+        }
+        self.forget_formals_written_in_substitutions(seg, formals, depth);
+        if let Some(registry) = self.registry.as_ref() {
+            let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+            for index in
+                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr)
+            {
+                let (Some(tok), Some(text)) = (seg.arg_tokens().get(index), seg.args().get(index))
+                else {
+                    continue;
+                };
+                if tok.kind != TokenType::Str || !text.contains('[') {
+                    continue;
+                }
+                let words = crate::segmenter::segment_commands_with_offset_and_config(
+                    text,
+                    tok.span.start().saturating_add(1),
+                    self.lexer_config(),
+                );
+                // An expression is not a script: only its `[…]` groups run.
+                for words in words {
+                    self.forget_formals_written_in_substitutions(&words, formals, depth);
+                }
+            }
+        }
         let Some(registry) = self.registry.as_ref() else {
             forget_all(formals);
             return;
@@ -7598,6 +7662,8 @@ impl Analyser {
                         self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
                     }
                     InvocationCompletion::Unknown if registry.get(inner_seg.name()).is_none() => {
+                        // Its own words are substituted before it is called.
+                        self.substitutions_complete_normally(qname, &inner_seg, depth + 1, stack)?;
                         self.static_user_proc_completes_normally(
                             qname,
                             &inner_seg,
