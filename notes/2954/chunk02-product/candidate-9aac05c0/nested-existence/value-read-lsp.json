@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T11:44:58Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T11:32:21Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-2954-9aac05c0-product.9mvvv7/nested-existence/fixtures",
+  "file": "value-read.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "value-read.tcl",
+        "line0": 1,
+        "col0": 15,
+        "end_line0": 1,
+        "end_col0": 23,
+        "text": "$missing",
+        "line1": 2,
+        "col1": 16,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}

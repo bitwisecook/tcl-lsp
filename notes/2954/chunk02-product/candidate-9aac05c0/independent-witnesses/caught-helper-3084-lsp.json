@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T11:44:58Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T11:32:21Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-2954-steward-witnesses.u0LqSJ",
+  "file": "caught-helper-3084.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "caught-helper-3084.tcl",
+        "line0": 1,
+        "col0": 11,
+        "end_line0": 1,
+        "end_col0": 16,
+        "text": "catch",
+        "line1": 2,
+        "col1": 12,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result"
+      },
+      {
+        "file": "caught-helper-3084.tcl",
+        "line0": 1,
+        "col0": 35,
+        "end_line0": 1,
+        "end_col0": 37,
+        "text": "$a",
+        "line1": 2,
+        "col1": 36,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a' is read before it is set"
+      }
+    ]
+  }
+}
