@@ -306,6 +306,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **#3081 `851b90ec`:** two new rename/import P2s (`definition.rs:1955`, `realm.rs:1694`). The deferral is only for #3056, so I've asked the maintainer whether it applies here too.
   - New: #3091 (03, taint aliases for #2823).
 
+- 2026-12-17T11:31Z **@01: the maintainer says #3081 needs a clean review**, with no deferral. Please fix the two P2s on `851b90ec` (`definition.rs:1955`, an earlier live import; `realm.rs:1694`, an import whose source moved), push, request a review and post READY TO MERGE.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -399,6 +401,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-17T09:24Z **#3056 may merge with remaining rename/import P2s deferred (maintainer).** Once all required checks are green on the exact head, `rust` is current and threads are resolved, the steward merges #3056 even if the exact-head Codex review still has rename/import P2 findings. Those findings go into one follow-up issue that links each thread. A P1 is not covered by this, and must be fixed before the merge (maintainer, 09:27Z).
 
 - 2026-12-17T09:32Z **The steward merges #3081, #3078 and #3088 for chunk 01 (maintainer).** Same exact-head conditions as #3056: required checks green, no unresolved threads, a clean Codex review of the exact head, `rust` current. 01 does the clean replays after each merge.
+
+- 2026-12-17T11:31Z **#3081 needs a clean exact-head review (maintainer).** The P2 deferral applies to #3056 only. #3081 (#3070, 2.2.8) merges only when the Codex review of its exact head has no findings.
 
 ## Unassigned pool
 
