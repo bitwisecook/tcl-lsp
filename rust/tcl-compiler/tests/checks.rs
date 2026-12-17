@@ -3018,11 +3018,11 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
-    fn ordered_reads_keep_a_read_after_a_traced_unbind() {
+    fn ordered_reads_keep_an_unrelated_read_after_a_traced_unbind() {
         let source = "proc fill {command operation} {upvar 1 missing target; set target 1}\n\
                       trace add execution unset enter fill\n\
                       proc p {} {puts [list [info exists missing] [unset -nocomplain missing] \
-                          [unset missing] $missing]}\np";
+                          [unset missing] $unrelated $missing]}\np";
         let result = Analyser::new().analyse(source, D);
         let reads: Vec<_> = result
             .diagnostics
@@ -3030,7 +3030,7 @@ mod undescribed_script_word_bindings_no_false_w210 {
             .filter(|d| d.code.as_str() == "W210")
             .map(|d| d.span.start() as usize)
             .collect();
-        assert_eq!(reads, [source.find("$missing").expect("reachable read")]);
+        assert_eq!(reads, [source.find("$unrelated").expect("reachable read")]);
     }
 
     #[test]
