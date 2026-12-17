@@ -1961,7 +1961,26 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
                             && !analysis.offset_is_inside_any_definition_body(established)
                     })
         })
-        .map_or(source, |alias| alias.target.clone())
+        .map(|alias| alias.target.clone())
+        .or_else(|| {
+            analysis
+                .namespace_imports
+                .iter()
+                .filter(|imp| !imp.pattern.contains(['*', '?', '[']))
+                .filter(|imp| {
+                    let at = imp.range.start();
+                    at < horizon && !analysis.offset_is_inside_any_definition_body(at)
+                })
+                .filter(|imp| {
+                    import_pattern_parts(&imp.pattern).is_some_and(|(_, tail)| {
+                        normalise_qualified_name(&tcl_syntax::naming::qualify(&imp.ns, &tail))
+                            == normalised
+                    })
+                })
+                .max_by_key(|imp| imp.range.start())
+                .map(|imp| imp.pattern.clone())
+        })
+        .unwrap_or(source)
 }
 
 /// Cross-document aggregate of proc / class definitions,
@@ -8305,6 +8324,23 @@ mod tests {
         assert_eq!(index.resolve_command_target("::a"), "::a");
         let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
         assert!(refs.iter().any(|r| r.name == "b"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_renamed_import_keeps_its_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `::src::helper` after the
+        // imported command is renamed.
+        let lib = analyse(
+            "namespace eval src {proc helper {} {}; namespace export helper}\n\
+             namespace eval dst {namespace import ::src::helper}\n\
+             rename ::dst::helper ::saved\n",
+        );
+        let app = analyse("saved\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::saved"), "::src::helper");
+        let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
+        assert!(refs.iter().any(|r| r.name == "saved"), "{refs:?}");
     }
 
     #[test]
