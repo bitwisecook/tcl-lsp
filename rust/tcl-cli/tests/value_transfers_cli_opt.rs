@@ -456,7 +456,7 @@ fn sinking_never_moves_a_store_past_a_write() {
 }
 
 /// `(name, program, whether `set r 0` stays)`; `None` checks behaviour only.
-const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 11] = [
+const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 13] = [
     (
         "fall-through arm hides the default arm's read",
         "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\n\
@@ -520,6 +520,18 @@ const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 11] = [
         "proc p {y} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {foreach r {x y} {puts $r}; \
          set r 5} default {set r 3}}; puts $r}\np ab\np b\n",
         Some(false),
+    ),
+    (
+        "for body writes before the next script reads",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {for {} {$c} {puts $r; set c 0} \
+         {set r 1}; set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(false),
+    ),
+    (
+        "for body may continue to the next script before it writes",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {for {} {$c} {puts $r; set c 0} \
+         {if {$c} continue; set r 1}; set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(true),
     ),
 ];
 

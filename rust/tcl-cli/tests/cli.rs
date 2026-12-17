@@ -4755,7 +4755,8 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 }
 
 /// A read inside an opaque `switch` arm's nested body that follows a write
-/// in that body, a `for` initialiser's write, or the binding of a `foreach`
+/// in that body, a `for` initialiser's write, a `for` body's write before
+/// its next script (unless the body may `continue`), or the binding of a `foreach`
 /// loop variable or a `try` handler variable, is not a read of the value
 /// before the `switch` (#3080), so it draws no W210; a read before the nested
 /// write still does.
@@ -4783,6 +4784,16 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
             "8.4",
         ),
         (arm("foreach r {x y} {puts $r}; set r 5"), false, "8.4"),
+        (
+            arm("for {} {$c} {puts $r; set c 0} {set r 1}; set r 2"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("for {} {$c} {puts $r; set c 0} {if {$c} continue; set r 1}; set r 2"),
+            true,
+            "8.4",
+        ),
         (
             arm("try {error boom} on error r {puts $r}; set r 5"),
             false,

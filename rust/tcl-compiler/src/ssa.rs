@@ -2640,23 +2640,13 @@ fn reads_in_stmt(
             next,
             body,
             ..
-        } => {
-            reads.merge(free_reads_in_script(init, defined, scanner, registry));
-            let initialised: HashSet<String> = init
-                .statements
-                .iter()
-                .flat_map(|stmt| crate::cfg_builder::statement_must_defines(stmt, registry))
-                .filter(|name| defined.contains(name))
-                .collect();
-            let mut looped = ClassifiedUses::default();
-            looped
-                .substituted
-                .extend(scanner.scan_expression(condition, registry));
-            looped.merge(free_reads_in_script(next, defined, scanner, registry));
-            looped.merge(free_reads_in_script(body, defined, scanner, registry));
-            looped.remove_defs(&initialised);
-            reads.merge(looped);
-        }
+        } => reads.merge(for_reads(
+            [init, next, body],
+            condition,
+            defined,
+            scanner,
+            registry,
+        )),
         Statement::Foreach {
             iterators, body, ..
         } => {
@@ -2711,6 +2701,41 @@ fn reads_in_stmt(
         }
         _ => {}
     }
+    reads
+}
+
+/// [`reads_in_stmt`] for a `for` loop. What the initialiser surely writes
+/// shields the condition, next script and body; what the body surely writes
+/// also shields the next script, unless the body may `continue` past it.
+fn for_reads(
+    [init, next, body]: [&crate::ir::Script; 3],
+    condition: &crate::expr_ast::ExprNode,
+    defined: &HashSet<String>,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> ClassifiedUses {
+    let surely_written = |script: &crate::ir::Script| -> HashSet<String> {
+        script
+            .statements
+            .iter()
+            .flat_map(|stmt| crate::cfg_builder::statement_must_defines(stmt, registry))
+            .filter(|name| defined.contains(name))
+            .collect()
+    };
+    let initialised = surely_written(init);
+    let mut reads = free_reads_in_script(init, defined, scanner, registry);
+    let mut looped = ClassifiedUses::default();
+    looped
+        .substituted
+        .extend(scanner.scan_expression(condition, registry));
+    looped.merge(free_reads_in_script(body, defined, scanner, registry));
+    let mut stepped = free_reads_in_script(next, defined, scanner, registry);
+    if !crate::cfg_builder::script_may_jump_loop(body, registry) {
+        stepped.remove_defs(&surely_written(body));
+    }
+    looped.merge(stepped);
+    looped.remove_defs(&initialised);
+    reads.merge(looped);
     reads
 }
 

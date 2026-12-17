@@ -4797,6 +4797,18 @@ pub(crate) fn statement_must_defines(
     flow_facts_stmt_with_classes(stmt, &CfgCommandClasses::from_registry(registry)).0
 }
 
+/// Whether a statement of `script`, at any depth, may `break` or `continue`
+/// a loop, or is a barrier whose code may.
+pub(crate) fn script_may_jump_loop(script: &Script, registry: &CommandRegistry) -> bool {
+    let classes = CfgCommandClasses::from_registry(registry);
+    let mut jumps = false;
+    crate::ir::for_each_statement(script, &mut |stmt| {
+        jumps |= matches!(stmt, Statement::Barrier { .. })
+            || flow_facts_stmt_with_classes(stmt, &classes).1 == Completion::LoopJump;
+    });
+    jumps
+}
+
 /// `(can_break, can_continue)` for `break`/`continue` that escape *script* to an
 /// enclosing loop.
 ///
