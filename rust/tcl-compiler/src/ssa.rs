@@ -2546,14 +2546,15 @@ fn switch_reads(
         if entry.is_empty() {
             continue;
         }
-        let all = reads_in_script(body, scanner, registry);
+        // A `$r` the arm reads first raises on an unset `r`. Any other entry
+        // read (`incr`, `lappend`) keeps the store live as a quoted use, so no
+        // read-before-set is invented.
+        let substituted = reads_in_script(body, scanner, registry).substituted;
         for name in entry {
-            let sink = if all.substituted.contains(&name) {
+            let sink = if substituted.contains(&name) {
                 &mut reads.substituted
-            } else if all.quoted.contains(&name) {
-                &mut reads.quoted
             } else {
-                &mut reads.by_name
+                &mut reads.quoted
             };
             sink.insert(name.clone());
             reads_own_def.insert(name);
