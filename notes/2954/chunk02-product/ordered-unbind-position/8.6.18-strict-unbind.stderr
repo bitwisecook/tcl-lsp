@@ -1,0 +1,7 @@
+can't unset "missing": no such variable
+    while executing
+"unset missing"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "/tmp/chunk02-2954-position-unbind.j735ai/strict-unbind.tcl" line 2)

@@ -1,0 +1,7 @@
+can't read "missing": no such variable
+    while executing
+"list [info exists missing] [unset -nocomplain missing] $missing"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "/tmp/chunk02-2954-position-unbind.j735ai/quiet-unbind.tcl" line 2)

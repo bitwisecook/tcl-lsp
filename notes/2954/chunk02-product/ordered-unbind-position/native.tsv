@@ -1,0 +1,16 @@
+Tcl patchlevel	fixture	status	first error
+8.4.20	strict-unbind	1	can't unset "missing": no such variable
+8.4.20	quiet-unbind	1	can't read "missing": no such variable
+8.4.20	duplicate-spelling	1	invalid command name "dict"
+8.5.19	strict-unbind	1	can't unset "missing": no such variable
+8.5.19	quiet-unbind	1	can't read "missing": no such variable
+8.5.19	duplicate-spelling	1	can't read "with": no such variable
+8.6.18	strict-unbind	1	can't unset "missing": no such variable
+8.6.18	quiet-unbind	1	can't read "missing": no such variable
+8.6.18	duplicate-spelling	1	can't read "with": no such variable
+9.0.5	strict-unbind	1	can't unset "missing": no such variable
+9.0.5	quiet-unbind	1	can't read "missing": no such variable
+9.0.5	duplicate-spelling	1	can't read "with": no such variable
+9.1.0	strict-unbind	1	can't unset "missing": no such variable
+9.1.0	quiet-unbind	1	can't read "missing": no such variable
+9.1.0	duplicate-spelling	1	can't read "with": no such variable

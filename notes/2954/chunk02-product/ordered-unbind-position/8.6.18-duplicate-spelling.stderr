@@ -1,0 +1,7 @@
+can't read "with": no such variable
+    while executing
+"dict with with {}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "/tmp/chunk02-2954-position-unbind.j735ai/duplicate-spelling.tcl" line 2)

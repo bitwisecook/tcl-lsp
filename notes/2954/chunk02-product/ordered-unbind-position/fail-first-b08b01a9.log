@@ -1,0 +1,31 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 1.94s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 2 tests
+test undescribed_script_word_bindings_no_false_w210::ordered_reads_stop_after_a_strict_unbind_error ... FAILED
+test undescribed_script_word_bindings_no_false_w210::ordered_reads_anchor_on_the_resolved_variable_operand ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::ordered_reads_stop_after_a_strict_unbind_error stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::ordered_reads_stop_after_a_strict_unbind_error' (1066526) panicked at rust/tcl-compiler/tests/checks.rs:2859:9:
+assertion failed: of_code(source, D, "W210").is_empty()
+
+---- undescribed_script_word_bindings_no_false_w210::ordered_reads_anchor_on_the_resolved_variable_operand stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::ordered_reads_anchor_on_the_resolved_variable_operand' (1066525) panicked at rust/tcl-compiler/tests/checks.rs:2853:9:
+assertion `left == right` failed
+  left: [38]
+ right: [43]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::ordered_reads_anchor_on_the_resolved_variable_operand
+    undescribed_script_word_bindings_no_false_w210::ordered_reads_stop_after_a_strict_unbind_error
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 293 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`
