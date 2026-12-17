@@ -37,6 +37,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
+use crate::naming::normalise_qualified_name;
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -95,6 +96,7 @@ struct Condition {
 struct Reads<'a> {
     analyser: &'a Analyser,
     registry: &'a CommandRegistry,
+    declared_heads: &'a FxHashSet<String>,
     map: &'a SourceMap<'a>,
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
@@ -491,6 +493,11 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
+        if is_declared_head(self.declared_heads, &lookup) {
+            // A declaration can write caller places or run a body that this walk cannot model.
+            self.unknown_script(flow);
+            return;
+        }
         let values = arguments(args);
         let invocation_words =
             InvocationWords::structured(InvocationWord::Literal(&lookup), &values);
@@ -948,6 +955,7 @@ impl Reads<'_> {
             return false;
         };
         resolved_head(self.analyser, head, 0)
+            .filter(|target| !is_declared_head(self.declared_heads, target))
             .and_then(|target| self.registry.get(&target))
             .is_some_and(|spec| spec.traits.contains(Traits::CONTINUES_LOOP))
     }
@@ -1329,6 +1337,10 @@ fn resolved_head(analyser: &Analyser, word: &WordExpr, base: u32) -> Option<Stri
     Some(target)
 }
 
+fn is_declared_head(declared: &FxHashSet<String>, name: &str) -> bool {
+    !declared.is_empty() && declared.contains(&normalise_qualified_name(name))
+}
+
 fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
     words
         .iter()
@@ -1377,6 +1389,11 @@ pub(super) fn collect(
     let Ok(base) = u32::try_from(fu.base_offset) else {
         return projected;
     };
+    let declared_heads = analyser
+        .command_surface(registry)
+        .declared_names()
+        .map(normalise_qualified_name)
+        .collect();
     let mut calls = Vec::new();
     let mut host_count = 0;
     for &block in frame.considered {
@@ -1401,6 +1418,9 @@ pub(super) fn collect(
             let Some(lookup) = resolved_head(analyser, head, base) else {
                 continue;
             };
+            if is_declared_head(&declared_heads, &lookup) {
+                continue;
+            }
             let Some(select) = registry
                 .get(&lookup)
                 .and_then(|spec| spec.ordered_caller_scripts)
@@ -1440,6 +1460,7 @@ pub(super) fn collect(
         let mut reads = Reads {
             analyser,
             registry,
+            declared_heads: &declared_heads,
             map: &map,
             entry: &entry,
             first: &mut ordered,
