@@ -26,13 +26,14 @@
 //! through another spelling may reach, the writes that may supply the value
 //! (#2823).
 //!
-//! A write replaces the cell only when every link of its class dominates
-//! every block that spells the class, no statement before the link spells its
-//! local (that name is another cell until the link runs), and no local of the class is linked at
-//! two sites (a second link may retarget it, leaving the first target a cell
-//! of its own); otherwise the write joins the earlier ones. A kill only drops
-//! writes through other spellings: the read's own SSA version always joins
-//! the view, so the answer never drops a value SSA's own chain carries.
+//! A forward dataflow tracks, at each point, the cells each spelling may name
+//! and the writes each cell may hold. A spelling starts on its own cell (the
+//! root frame's `x` and `::x` share one); a link points its local at the cells
+//! its target names then; a write goes to the cells its spelling names, and
+//! replaces a cell's writes only when the spelling names that cell alone and
+//! no link of the function is unresolved. A kill only drops writes through
+//! other spellings: the read's own SSA version always joins the view, so the
+//! answer never drops a value SSA's own chain carries.
 //!
 //! A link that only binds a name writes no value, but one that also
 //! initialises the cell (`variable x v`, `VariableCellAliasTransition::writes_value`)
@@ -66,45 +67,48 @@ pub struct CellRead {
 /// [`CellRead`]s by block and statement index.
 pub type CellReads = HashMap<BlockId, HashMap<usize, Vec<CellRead>>>;
 
+type Cell = usize;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Source {
-    /// A link of the class may have run: until then a spelling reads only its
-    /// own cell. A link local instead waits for a link of itself or of a name
-    /// sharing its own cell ([`Source::Linked`]).
-    Active,
-    /// A link of this local may have run: before it, a write through the
-    /// local reaches only the local's own cell.
-    Linked(Symbol),
     Entry,
     Write(Symbol, Version),
-    /// A write through a link local before its own link: it stays in the
-    /// local's own cell, which that link discards (a link may not replace a
-    /// variable that holds a value).
-    Own(Symbol, Version),
 }
 
-/// Per class, each source that may supply the cell, with the spellings it is
-/// hidden from: a later write through a spelling supplies every read of that
-/// spelling, linked or not, until the name is linked again.
-type State = Vec<BTreeMap<Source, BTreeSet<Symbol>>>;
+/// At one point, the cells each spelling may name and the writes each cell
+/// may hold, each with the spellings it is hidden from: a write through a
+/// spelling supplies its later reads, whichever cell it names, until the
+/// spelling is linked again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct State {
+    names: Vec<BTreeSet<Cell>>,
+    cells: Vec<BTreeMap<Source, BTreeSet<usize>>>,
+}
 
-struct Classes {
-    of: HashMap<Symbol, usize>,
-    definite: Vec<bool>,
-    /// Classes whose spellings share a cell from entry (root-frame `x` and
-    /// `::x`), with no link to run first.
-    linked_at_entry: Vec<bool>,
+/// What a link points its local at: the cells a spelling of this frame names
+/// when the link runs, or a cell no spelling of this frame names.
+#[derive(Clone, Copy)]
+enum Target {
+    Spelling(usize),
+    Cell(Cell),
+}
+
+struct Model {
+    /// Each spelling a link or the root frame ties to another cell.
+    index: HashMap<Symbol, usize>,
+    /// The cell each spelling names at entry.
+    home: Vec<Cell>,
+    cell_count: usize,
+    /// The links each statement makes, in order: local and target.
+    links_at: HashMap<(BlockId, usize), Vec<(usize, Target)>>,
     /// Link statements that write no value: their defs bind names, not values.
-    links: HashSet<(BlockId, usize)>,
+    binding_only: HashSet<(BlockId, usize)>,
     /// The locals a link statement that also writes a value (`variable x v`)
     /// only binds.
     bound: HashSet<(BlockId, usize, Symbol)>,
-    /// The locals each link statement binds.
-    relinked: HashMap<(BlockId, usize), Vec<Symbol>>,
-    /// Each link local of a class that shares no cell from entry, with the
-    /// spellings that do not alias its own cell: until [`Source::Linked`], a
-    /// write through it is hidden from them.
-    own_cell: HashMap<Symbol, BTreeSet<Symbol>>,
+    /// Some link's local or target is not literal, so any name may be
+    /// retargeted: no write replaces a cell.
+    weak: bool,
 }
 
 /// Compute the per-cell reads of `ssa`, built from `func`.
@@ -138,7 +142,7 @@ fn compute_on(
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> CellReads {
-    let Some(classes) = classes(func, ssa, registry, executable) else {
+    let Some(model) = model(func, ssa, registry, executable) else {
         return CellReads::new();
     };
     let preds = func.predecessors_fx();
@@ -148,15 +152,8 @@ fn compute_on(
     while changed {
         changed = false;
         for &block in &blocks {
-            let mut state = block_entry(
-                block,
-                func.entry,
-                &preds,
-                &out,
-                &classes.linked_at_entry,
-                executable,
-            );
-            transfer_block(ssa, &classes, block, &mut state, None);
+            let mut state = block_entry(&model, block, func.entry, &preds, &out, executable);
+            transfer_block(ssa, &model, block, &mut state, None);
             if out.get(&block) != Some(&state) {
                 out.insert(block, state);
                 changed = true;
@@ -166,16 +163,9 @@ fn compute_on(
     let mut next_view = max_version(ssa);
     let mut reads = CellReads::new();
     for &block in &blocks {
-        let mut state = block_entry(
-            block,
-            func.entry,
-            &preds,
-            &out,
-            &classes.linked_at_entry,
-            executable,
-        );
+        let mut state = block_entry(&model, block, func.entry, &preds, &out, executable);
         let mut found = Vec::new();
-        transfer_block(ssa, &classes, block, &mut state, Some(&mut found));
+        transfer_block(ssa, &model, block, &mut state, Some(&mut found));
         found.sort_by_key(|(index, read)| (*index, read.symbol.0));
         for (index, mut read) in found {
             next_view += 1;
@@ -240,20 +230,23 @@ impl SsaFunction {
 }
 
 fn block_entry(
+    model: &Model,
     block: BlockId,
     entry: BlockId,
     preds: &FxHashMap<BlockId, rustc_hash::FxHashSet<BlockId>>,
     out: &FxHashMap<BlockId, State>,
-    linked_at_entry: &[bool],
     executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> State {
-    let mut state: State = vec![BTreeMap::new(); linked_at_entry.len()];
+    let mut state = State {
+        names: vec![BTreeSet::new(); model.home.len()],
+        cells: vec![BTreeMap::new(); model.cell_count],
+    };
     if block == entry {
-        for (sources, &linked) in state.iter_mut().zip(linked_at_entry) {
-            sources.insert(Source::Entry, BTreeSet::new());
-            if linked {
-                sources.insert(Source::Active, BTreeSet::new());
-            }
+        for (names, &home) in state.names.iter_mut().zip(&model.home) {
+            names.insert(home);
+        }
+        for cell in &mut state.cells {
+            cell.insert(Source::Entry, BTreeSet::new());
         }
     }
     for pred in preds.get(&block).into_iter().flatten() {
@@ -261,12 +254,15 @@ fn block_entry(
             continue;
         }
         if let Some(pred_out) = out.get(pred) {
-            for (sources, from) in state.iter_mut().zip(pred_out) {
+            for (names, from) in state.names.iter_mut().zip(&pred_out.names) {
+                names.extend(from);
+            }
+            for (cell, from) in state.cells.iter_mut().zip(&pred_out.cells) {
                 for (source, hidden) in from {
-                    match sources.get_mut(source) {
-                        Some(joined) => joined.retain(|symbol| hidden.contains(symbol)),
+                    match cell.get_mut(source) {
+                        Some(joined) => joined.retain(|spelling| hidden.contains(spelling)),
                         None => {
-                            sources.insert(*source, hidden.clone());
+                            cell.insert(*source, hidden.clone());
                         }
                     }
                 }
@@ -278,7 +274,7 @@ fn block_entry(
 
 fn transfer_block(
     ssa: &SsaFunction,
-    classes: &Classes,
+    model: &Model,
     block: BlockId,
     state: &mut State,
     mut found: Option<&mut Vec<(usize, CellRead)>>,
@@ -289,46 +285,29 @@ fn transfer_block(
     for (index, statement) in ssa_block.statements.iter().enumerate() {
         if let Some(found) = found.as_deref_mut() {
             for (&symbol, &version) in &statement.uses {
-                if let Some(read) = read_of(classes, state, symbol, version) {
+                if let Some(read) = read_of(model, state, symbol, version) {
                     found.push((index, read));
                 }
             }
         }
-        for symbol in classes.relinked.get(&(block, index)).into_iter().flatten() {
-            if let Some(&class) = classes.of.get(symbol) {
-                for hidden in state[class].values_mut() {
-                    hidden.remove(symbol);
+        for &(local, target) in model.links_at.get(&(block, index)).into_iter().flatten() {
+            for cell in &mut state.cells {
+                for hidden in cell.values_mut() {
+                    hidden.remove(&local);
                 }
-                state[class].insert(Source::Active, BTreeSet::new());
-                state[class].insert(Source::Linked(*symbol), BTreeSet::new());
-                state[class]
-                    .retain(|source, _| !matches!(source, Source::Own(own, _) if own == symbol));
             }
+            state.names[local] = match target {
+                Target::Spelling(spelling) => state.names[spelling].clone(),
+                Target::Cell(cell) => BTreeSet::from([cell]),
+            };
         }
-        if !classes.links.contains(&(block, index)) {
-            let writes: Vec<(usize, Symbol, Version)> = statement
-                .defs
-                .iter()
-                .filter(|&(&symbol, _)| !classes.bound.contains(&(block, index, symbol)))
-                .filter_map(|(&symbol, &version)| {
-                    Some((*classes.of.get(&symbol)?, symbol, version))
-                })
-                .collect();
-            for &(class, symbol, _) in &writes {
-                if statement.may_defs.contains(&symbol) {
+        if !model.binding_only.contains(&(block, index)) {
+            for (&symbol, &version) in &statement.defs {
+                if model.bound.contains(&(block, index, symbol)) {
                     continue;
                 }
-                if classes.definite[class] {
-                    state[class]
-                        .retain(|source, _| matches!(source, Source::Active | Source::Linked(_)));
-                }
-                for hidden in state[class].values_mut() {
-                    hidden.insert(symbol);
-                }
-            }
-            for (class, symbol, version) in writes {
-                let (source, hidden) = write_source(classes, &state[class], symbol, version);
-                state[class].insert(source, hidden);
+                let strong = !statement.may_defs.contains(&symbol);
+                write(model, state, symbol, version, strong);
             }
         }
         if let Some(versions) = ssa
@@ -337,54 +316,43 @@ fn transfer_block(
             .and_then(|markers| markers.get(&index))
         {
             for (&symbol, &(_, fresh)) in versions {
-                if let Some(&class) = classes.of.get(&symbol) {
-                    let (source, hidden) = write_source(classes, &state[class], symbol, fresh);
-                    state[class].insert(source, hidden);
-                }
+                write(model, state, symbol, fresh, false);
             }
         }
     }
 }
 
-/// The source a write through `symbol` adds, with the spellings it is hidden
-/// from: before the local's own link, an [`Source::Own`] write hidden from the
-/// spellings that do not alias its own cell.
-fn write_source(
-    classes: &Classes,
-    sources: &BTreeMap<Source, BTreeSet<Symbol>>,
-    symbol: Symbol,
-    version: Version,
-) -> (Source, BTreeSet<Symbol>) {
-    match classes.own_cell.get(&symbol) {
-        Some(others) if !sources.contains_key(&Source::Linked(symbol)) => {
-            (Source::Own(symbol, version), others.clone())
+/// A write of `version` through `symbol` reaches every cell the spelling may
+/// name; it replaces the cell's writes when the spelling names that cell alone,
+/// and otherwise hides them from the spelling's own later reads.
+fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, strong: bool) {
+    let Some(&spelling) = model.index.get(&symbol) else {
+        return;
+    };
+    let cells = &state.names[spelling];
+    let replace = strong && !model.weak && cells.len() == 1;
+    for &cell in cells {
+        if replace {
+            state.cells[cell].clear();
+        } else if strong {
+            for hidden in state.cells[cell].values_mut() {
+                hidden.insert(spelling);
+            }
         }
-        _ => (Source::Write(symbol, version), BTreeSet::new()),
+        state.cells[cell].insert(Source::Write(symbol, version), BTreeSet::new());
     }
 }
 
-fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
-    let class = *classes.of.get(&symbol)?;
-    let connected = match classes.own_cell.get(&symbol) {
-        Some(hidden) => state[class]
-            .keys()
-            .any(|source| matches!(source, Source::Linked(linked) if !hidden.contains(linked))),
-        None => state[class].contains_key(&Source::Active),
-    };
-    if !connected {
-        return None;
-    }
-    let sources: Vec<Source> = state[class]
+fn read_of(model: &Model, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
+    let spelling = *model.index.get(&symbol)?;
+    let sources: BTreeSet<Source> = state.names[spelling]
         .iter()
-        .filter(|(source, hidden)| {
-            matches!(source, Source::Entry | Source::Write(..) | Source::Own(..))
-                && !hidden.contains(&symbol)
-        })
+        .flat_map(|&cell| &state.cells[cell])
+        .filter(|(_, hidden)| !hidden.contains(&spelling))
         .map(|(&source, _)| source)
         .collect();
     if sources.iter().all(|source| {
-        matches!(source, Source::Entry)
-            || matches!(source, Source::Write(s, _) | Source::Own(s, _) if *s == symbol)
+        matches!(source, Source::Entry) || matches!(source, Source::Write(s, _) if *s == symbol)
     }) {
         return None;
     }
@@ -395,24 +363,21 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
         sources: sources
             .into_iter()
             .filter_map(|source| match source {
-                Source::Write(symbol, version) | Source::Own(symbol, version) => {
-                    Some((symbol, version))
-                }
-                Source::Active | Source::Linked(_) | Source::Entry => None,
+                Source::Write(symbol, version) => Some((symbol, version)),
+                Source::Entry => None,
             })
             .collect(),
     })
 }
 
-/// The classes of scalar names `ssa` spells that share a cell, with the
-/// statements that link them, or `None` when no two names share one.
-fn classes(
+/// The spellings `ssa` ties to other cells, with the links each statement
+/// makes, or `None` when no link or root-frame pair ties any.
+fn model(
     func: &CfgFunction,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
-) -> Option<Classes> {
-    let mut union = Union::default();
+) -> Option<Model> {
     let reached: Option<HashSet<BlockId>> = executable.map(|edges| {
         edges
             .iter()
@@ -420,200 +385,92 @@ fn classes(
             .chain(std::iter::once(func.entry))
             .collect()
     });
-    let (link_sites, unresolved) = link_sites(ssa, registry, reached.as_ref(), &mut union);
-    let entry_linked = if func.root_frame {
-        root_frame_pairs(ssa, &mut union)
+    let (sites, weak) = link_sites(ssa, registry, reached.as_ref());
+    let pairs = if func.root_frame {
+        root_frame_pairs(ssa)
     } else {
         Vec::new()
     };
-    let mut members: HashMap<String, Vec<Symbol>> = HashMap::new();
-    for name in union.names() {
-        if is_scalar(&name)
-            && let Some(symbol) = ssa.var_symbol(&name)
+    let spelled = |name: &str| is_scalar(name).then(|| ssa.var_symbol(name)).flatten();
+    let mut index: HashMap<Symbol, usize> = HashMap::new();
+    let mut names: Vec<&str> = Vec::new();
+    for name in sites
+        .iter()
+        .flat_map(|site| [site.local.as_str(), site.key.as_str()])
+        .chain(
+            pairs
+                .iter()
+                .flat_map(|(relative, global)| [relative.as_str(), global.as_str()]),
+        )
+    {
+        if let Some(symbol) = spelled(name)
+            && !index.contains_key(&symbol)
         {
-            members.entry(union.find(&name)).or_default().push(symbol);
+            index.insert(symbol, names.len());
+            names.push(name);
         }
     }
-    let mut roots: Vec<String> = members
-        .iter()
-        .filter(|(_, symbols)| symbols.len() > 1)
-        .map(|(root, _)| root.clone())
-        .collect();
-    if roots.is_empty() {
+    if index.is_empty() {
         return None;
     }
-    roots.sort_unstable();
-    let mut of = HashMap::new();
-    for (class, root) in roots.iter().enumerate() {
-        for &symbol in &members[root] {
-            of.insert(symbol, class);
+    let mut home: Vec<Cell> = (0..names.len()).collect();
+    for (relative, global) in &pairs {
+        if let (Some(relative), Some(global)) = (spelled(relative), spelled(global)) {
+            home[index[&global]] = home[index[&relative]];
         }
     }
-    let spelled = spellings(ssa, &of, roots.len());
-    let repeats = repeated_links(ssa, &link_sites);
-    let mut sites_of: HashMap<String, usize> = HashMap::new();
+    let mut cell_count = names.len();
+    let mut key_cells: HashMap<&str, Cell> = HashMap::new();
     let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
-    for (site, &repeated) in link_sites.iter().zip(&repeats) {
-        if !repeated {
-            *sites_of.entry(site.local.clone()).or_default() += 1;
-        }
+    for site in &sites {
         if site.writes_value {
             writing.insert((site.block, site.index));
         }
     }
-    let mut definite = vec![!unresolved; roots.len()];
-    let mut linked_at_entry = vec![false; roots.len()];
-    for name in &entry_linked {
-        if let Some(&class) = ssa.var_symbol(name).and_then(|symbol| of.get(&symbol)) {
-            linked_at_entry[class] = true;
-        }
-    }
-    let mut links = HashSet::new();
-    let mut bound = HashSet::new();
-    let mut relinked: HashMap<(BlockId, usize), Vec<Symbol>> = HashMap::new();
-    for (site, repeated) in link_sites.iter().zip(repeats) {
-        let (block, index) = (site.block, site.index);
-        let Some(symbol) = ssa.var_symbol(&site.local) else {
+    let mut model = Model {
+        index,
+        home,
+        cell_count: 0,
+        links_at: HashMap::new(),
+        binding_only: HashSet::new(),
+        bound: HashSet::new(),
+        weak,
+    };
+    for site in &sites {
+        let Some(local_symbol) = spelled(&site.local) else {
             continue;
         };
-        let Some(&class) = of.get(&symbol) else {
-            continue;
+        let local = model.index[&local_symbol];
+        let target = match spelled(&site.key) {
+            Some(symbol) => Target::Spelling(model.index[&symbol]),
+            None => Target::Cell(*key_cells.entry(site.key.as_str()).or_insert_with(|| {
+                cell_count += 1;
+                cell_count - 1
+            })),
         };
-        relinked.entry((block, index)).or_default().push(symbol);
+        let at = (site.block, site.index);
+        model.links_at.entry(at).or_default().push((local, target));
         if !site.embedded {
-            if !writing.contains(&(block, index)) {
-                links.insert((block, index));
+            if !writing.contains(&at) {
+                model.binding_only.insert(at);
             } else if !site.writes_value {
-                bound.insert((block, index, symbol));
-            }
-        }
-        if !repeated && (sites_of[&site.local] > 1 || !precedes(ssa, &spelled[class], site, symbol))
-        {
-            definite[class] = false;
-        }
-    }
-    let own_cell = own_cell_locals(ssa, &link_sites, &of, &linked_at_entry);
-    Some(Classes {
-        of,
-        definite,
-        linked_at_entry,
-        links,
-        bound,
-        relinked,
-        own_cell,
-    })
-}
-
-/// Each `::x` of the root frame that also spells `x`, joined with it in `union`:
-/// both name one cell from entry.
-fn root_frame_pairs(ssa: &SsaFunction, union: &mut Union) -> Vec<String> {
-    let mut paired = Vec::new();
-    for name in ssa.var_names() {
-        if let Some(relative) = name.strip_prefix("::")
-            && is_scalar(relative)
-            && !relative.contains("::")
-            && ssa.var_symbol(relative).is_some()
-        {
-            union.join(relative, name);
-            paired.push(name.to_owned());
-        }
-    }
-    paired
-}
-
-/// Each statement of each class, with the member it spells there.
-fn spellings(
-    ssa: &SsaFunction,
-    of: &HashMap<Symbol, usize>,
-    count: usize,
-) -> Vec<BTreeSet<(BlockId, usize, Symbol)>> {
-    let mut spelled = vec![BTreeSet::new(); count];
-    for (&block, ssa_block) in &ssa.blocks {
-        for (index, statement) in ssa_block.statements.iter().enumerate() {
-            for symbol in statement.uses.keys().chain(statement.defs.keys()) {
-                if let Some(&class) = of.get(symbol) {
-                    spelled[class].insert((block, index, *symbol));
-                }
+                model.bound.insert((site.block, site.index, local_symbol));
             }
         }
     }
-    spelled
+    model.cell_count = cell_count;
+    Some(model)
 }
 
-/// Whether the link `site` makes for `symbol` comes before every spelling of
-/// its class: it dominates them, and no earlier statement of its block spells
-/// the local.
-fn precedes(
-    ssa: &SsaFunction,
-    spelled: &BTreeSet<(BlockId, usize, Symbol)>,
-    site: &LinkSite,
-    symbol: Symbol,
-) -> bool {
-    spelled.iter().all(|&(block, at, spelling)| {
-        if spelling == symbol && block == site.block {
-            at >= site.index
-        } else {
-            dominates(ssa, site.block, block)
-        }
-    })
-}
-
-/// Each link local of a class that shares no cell from entry, with the
-/// members of its class that alias neither it nor, through a chain of links,
-/// a name that does (`upvar 0 a b` shares `a`'s own cell with `b`).
-fn own_cell_locals(
-    ssa: &SsaFunction,
-    sites: &[LinkSite],
-    of: &HashMap<Symbol, usize>,
-    linked_at_entry: &[bool],
-) -> HashMap<Symbol, BTreeSet<Symbol>> {
-    let mut own_cell = HashMap::new();
-    for site in sites {
-        let Some(symbol) = ssa.var_symbol(&site.local) else {
-            continue;
-        };
-        let Some(&class) = of.get(&symbol) else {
-            continue;
-        };
-        if linked_at_entry[class] || own_cell.contains_key(&symbol) {
-            continue;
-        }
-        let mut sharing: HashSet<&str> = HashSet::from([site.local.as_str()]);
-        while let Some(next) = sites.iter().find(|other| {
-            sharing.contains(other.key.as_str()) && !sharing.contains(other.local.as_str())
-        }) {
-            sharing.insert(next.local.as_str());
-        }
-        let hidden = of
-            .iter()
-            .filter(|&(_, &other)| other == class)
-            .map(|(&member, _)| member)
-            .filter(|&member| {
-                !sharing
-                    .iter()
-                    .any(|name| ssa.var_symbol(name) == Some(member))
-            })
-            .collect();
-        own_cell.insert(symbol, hidden);
-    }
-    own_cell
-}
-
-/// For each site, whether an earlier link of its local to the same cell
-/// dominates it: linking a name again to its own cell changes nothing.
-fn repeated_links(ssa: &SsaFunction, sites: &[LinkSite]) -> Vec<bool> {
-    sites
+/// Each `::x` of the root frame whose `x` this frame also spells: both name
+/// one cell from entry.
+fn root_frame_pairs(ssa: &SsaFunction) -> Vec<(String, String)> {
+    ssa.var_names()
         .iter()
-        .map(|site| {
-            sites.iter().any(|earlier| {
-                earlier.local == site.local
-                    && earlier.key == site.key
-                    && if earlier.block == site.block {
-                        earlier.index < site.index
-                    } else {
-                        dominates(ssa, earlier.block, site.block)
-                    }
-            })
+        .filter_map(|name| {
+            let relative = name.strip_prefix("::")?;
+            (is_scalar(relative) && !relative.contains("::") && ssa.var_symbol(relative).is_some())
+                .then(|| (relative.to_owned(), name.clone()))
         })
         .collect()
 }
@@ -631,15 +488,14 @@ struct LinkSite {
     embedded: bool,
 }
 
-/// Each literal local a statement in a `reached` block links; every local
-/// joins its target's class in `union`. The flag is set when some link's local or target
-/// is not literal, or the registry widens the variable cells (an expanded
-/// word): such a link may retarget any name, so no class may strongly kill.
+/// Each literal local a statement in a `reached` block links, in statement
+/// order. The flag is set when some link's local or target is not literal, or
+/// the registry widens the variable cells (an expanded word): such a link may
+/// retarget any name, so no write may replace a cell.
 fn link_sites(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
     reached: Option<&HashSet<BlockId>>,
-    union: &mut Union,
 ) -> (Vec<LinkSite>, bool) {
     let mut sites = Vec::new();
     let mut unresolved = false;
@@ -657,7 +513,6 @@ fn link_sites(
                         unresolved = true;
                         continue;
                     };
-                    union.join(local, &key);
                     sites.push(LinkSite {
                         local: local.to_owned(),
                         key,
@@ -766,17 +621,6 @@ fn is_scalar(name: &str) -> bool {
     !name.contains('(')
 }
 
-fn dominates(ssa: &SsaFunction, dominator: BlockId, block: BlockId) -> bool {
-    let mut current = Some(block);
-    while let Some(id) = current {
-        if id == dominator {
-            return true;
-        }
-        current = ssa.idom.get(&id).copied().flatten();
-    }
-    false
-}
-
 fn rpo(func: &CfgFunction) -> Vec<BlockId> {
     let mut order = Vec::new();
     let mut seen = HashSet::new();
@@ -821,37 +665,4 @@ fn max_version(ssa: &SsaFunction) -> Version {
         }
     }
     max
-}
-
-#[derive(Default)]
-struct Union {
-    parent: HashMap<String, String>,
-}
-
-impl Union {
-    fn find(&mut self, name: &str) -> String {
-        let parent = self
-            .parent
-            .entry(name.to_owned())
-            .or_insert_with(|| name.to_owned())
-            .clone();
-        if parent == name {
-            return parent;
-        }
-        let root = self.find(&parent);
-        self.parent.insert(name.to_owned(), root.clone());
-        root
-    }
-
-    fn join(&mut self, a: &str, b: &str) {
-        let (a, b) = (self.find(a), self.find(b));
-        if a != b {
-            let (low, high) = if a < b { (a, b) } else { (b, a) };
-            self.parent.insert(high, low);
-        }
-    }
-
-    fn names(&self) -> Vec<String> {
-        self.parent.keys().cloned().collect()
-    }
 }
