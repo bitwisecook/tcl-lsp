@@ -64,7 +64,6 @@ impl Facts {
             if matches!(fact, Existence::Bound(_)) {
                 self.places
                     .insert(array.to_owned(), Existence::Bound(BindingKind::Array));
-                self.written.insert(array.to_owned());
             }
         } else {
             self.places.retain(|element, _| {
@@ -2053,7 +2052,11 @@ fn completed_script_writes(
     facts: Facts,
     phases: OrderedCallerScripts,
 ) -> FxHashSet<String> {
-    earlier.retain(|name| !facts.written.contains(name));
+    earlier.retain(|name| {
+        !facts.written.contains(name)
+            && crate::naming::split_element_ref(name)
+                .is_none_or(|(array, _)| !facts.written.contains(array))
+    });
     if !phases.guarded {
         earlier.extend(
             facts
