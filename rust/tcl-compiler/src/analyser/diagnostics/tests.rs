@@ -3528,17 +3528,31 @@ fn e003_proc_body_call_not_order_gated() {
 
 #[test]
 fn e003_static_rename_onto_builtin_name_suppresses_arity() {
-    // `rename OLD NEW` moves OLD's identity onto NEW — `rename myimpl
-    // close` makes `close` a real command backed by `myimpl`'s own
-    // 3-parameter signature, not the registry `close` builtin (max 2), so
-    // a 3-argument call must not fire E003.  Order-gated the same way as a
-    // proc: the rename statement must lexically precede a top-level call.
-    let src = "proc myimpl {a b c} { return $a }\nrename myimpl close\nclose 1 2 3\n";
+    // Once `close` is deleted, `rename myimpl close` makes `close` a real
+    // command backed by `myimpl`'s own 3-parameter signature, not the
+    // registry `close` builtin (max 2), so a 3-argument call must not fire
+    // E003.  Order-gated the same way as a proc: the rename statement must
+    // lexically precede a top-level call.
+    let src = "proc myimpl {a b c} { return $a }\nrename close {}\nrename myimpl close\nclose 1 2 3\n";
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::E003),
         "no E003 expected — close was renamed onto myimpl's 3-arg signature, got {:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
+fn e003_fires_after_a_failed_rename_onto_a_live_builtin_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: `can't rename to "close": command already
+    // exists`, so `close 1 2 3` still reaches the builtin: wrong # args.
+    let src = "proc myimpl {a b c} { return $a }\ncatch {rename myimpl close}\nclose 1 2 3\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl8.6");
+    assert!(
+        r.diagnostics.iter().any(|d| d.code == DiagCode::E003),
+        "E003 expected — the rename fails and close stays the builtin, got {:?}",
         r.diagnostics
     );
 }
