@@ -144,3 +144,5 @@
 3124	W210: the #3096 same-command alias recovery covers only the exact proc-first shape (older)
 3125	W210: rebound builtin setters are not resolved inside procs (older)
 3126	W210 false negative: read-before-write missed for some writers and inside expressions (older)
+3131	Miscompile: O126 deletes a caller store read through upvar 1 inside apply
+3132	Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script

@@ -2521,5 +2521,19 @@
     "status": "reproduced",
     "title": "W210 false negative: read-before-write missed for some writers and inside expressions (older)",
     "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `proc p {} {expr {$x + [set x 1]}}; p`: no W210 on 899dcbed or e8bf0787; tclsh fails cannot read x."
+  },
+  {
+    "key": "C299",
+    "github_issue": 3131,
+    "status": "reproduced",
+    "title": "Miscompile: O126 deletes a caller store read through upvar 1 inside apply (older)",
+    "evidence": "Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; apply {{} {upvar 1 x v; puts $v}}}; p`: tclsh 3; after tcl opt, can't read \"v\" (8.5, 8.6, 9.1)."
+  },
+  {
+    "key": "C300",
+    "github_issue": 3132,
+    "status": "reproduced",
+    "title": "Miscompile: O126 deletes a store read by an escaped \\[set x\\] in a quoted script (older)",
+    "evidence": "Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; if 1 \"puts \\[set x\\]\"}; p`: tclsh 3; after tcl opt, can't read \"x\" (8.5, 8.6, 9.1)."
   }
 ]
