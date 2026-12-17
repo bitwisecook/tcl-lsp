@@ -1,0 +1,7 @@
+can't read "target": no such variable
+    while executing
+"list [[list set] alias 7] [puts "setter returned"] $target"
+    (procedure "p" line 4)
+    invoked from within
+"p"
+    (file "/workspace/tcl-lsp-chunk02-audit/notes/2658/chunk02-native/fixtures/execution-trace-dispatched-set.tcl" line 12)

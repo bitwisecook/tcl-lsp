@@ -1,0 +1,3 @@
+cd /tmp/chunk02-2658-5327196f-merged.ITd0wu/native/8.4.20
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.4 /workspace/tcl-lsp-chunk02-audit/notes/2658/chunk02-native/fixtures/getter-rhs.tcl
+exit_status=1

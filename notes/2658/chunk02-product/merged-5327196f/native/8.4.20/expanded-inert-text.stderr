@@ -1,0 +1,8 @@
+extra characters after close-brace
+    while compiling
+"puts [list {*}{[set alias 7]} $target]
+"
+    (compiling body of proc "p", line 3)
+    invoked from within
+"p"
+    (file "/workspace/tcl-lsp-chunk02-audit/notes/2658/chunk02-native/fixtures/expanded-inert-text.tcl" line 5)
