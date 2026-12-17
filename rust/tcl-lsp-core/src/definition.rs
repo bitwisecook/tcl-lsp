@@ -3873,16 +3873,27 @@ fn wildcard_import_source_namespace(
     // only its first hop reads the qualifier, and `namespace path` never
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
-    // …and a load-level `rename dst::p …` before the call has taken the
-    // imported command out of that slot.
-    if word.contains("::")
-        && tcl_syntax::naming::command_resolution_candidates::<&str>(namespace, &[], word)
+    if word.contains("::") {
+        let slots = tcl_syntax::naming::command_resolution_candidates::<&str>(namespace, &[], word);
+        // …a load-level `rename dst::p …` before the call has taken the
+        // imported command out of that slot…
+        if slots
             .iter()
             .filter_map(|slot| analysis.retired_commands.get(slot))
             .flatten()
             .any(|&at| indirection::in_effect(analysis, at, call_off))
-    {
-        return None;
+        {
+            return None;
+        }
+        // …and the first slot holding a command decides: in `n`, a real
+        // `::n::dst::p` runs ahead of the imported `::dst::p`.
+        if slots
+            .iter()
+            .find(|slot| holds_command(analysis, slot, call_off))
+            .is_some_and(|slot| imported_command_at(analysis, slot, call_off).is_none())
+        {
+            return None;
+        }
     }
     let mut lookup = word;
     let mut current = namespace.to_owned();

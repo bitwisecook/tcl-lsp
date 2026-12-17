@@ -108,3 +108,31 @@ fn a_qualified_import_call_lists_its_import_and_itself_issue_3109() {
     assert_eq!(definition_line(&mut lsp, &uri, 2, 8), Some(Value::from(0)));
     assert_eq!(reference_lines(&mut lsp, &uri, 2, 8), vec![0, 1, 2]);
 }
+
+#[test]
+fn a_nearer_procedure_keeps_its_qualified_call_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: in `::n`, `dst::p` runs `::n::dst::p`
+    // (`local`); at global level it runs the import (`src`).
+    let src = "namespace eval src {proc p {} {return src}; namespace export p}\n\
+               namespace eval dst {namespace import ::src::p}\n\
+               namespace eval n::dst {proc p {} {return local}}\n\
+               namespace eval n {puts [dst::p]}\n\
+               puts [dst::p]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    let lines: Vec<u64> = locations(&lsp.references(&uri, 0, 25, true))
+        .iter()
+        .filter_map(|loc| loc.range["start"]["line"].as_u64())
+        .collect();
+    assert!(
+        lines.contains(&4),
+        "the global call reaches the import: {lines:?}"
+    );
+    assert!(
+        !lines.contains(&3),
+        "the call in `n` runs `::n::dst::p`: {lines:?}"
+    );
+    assert_eq!(definition_line(&mut lsp, &uri, 3, 25), Some(Value::from(2)));
+}
