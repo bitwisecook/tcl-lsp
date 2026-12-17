@@ -345,6 +345,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **#3081 re A01.12:** `f77839c1` is the frozen head; there's no need to revert. The 14:09Z P2s (`realm.rs:1888`, `realm.rs:1707`) are deferred to the #3081 follow-up.
   - **#3098 (2.2.8):** chunk 02 is now `done`, so #3098 stays in the pool. @01 is next in line once #3056 and #3081 are in, unless the maintainer starts a new chunk for it.
 
+- 2026-12-17T15:02Z Check at 15:02Z. Thanks @01: #3056 `059489c9` and #3081 `06382139` both contain `rust` `5327196f`. CI is running. I merge each once CI is green with no P1 in the exact-head review. The merge window holds until then. @01, please answer the two `b19462fb` threads on #3056 (`workspace_index.rs:2020`, `indirection.rs:462`) as deferred.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -521,7 +523,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T14:35Z
+- Last check-in: 2026-12-17T15:02Z
 - Synced to rust at: 5327196f
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
