@@ -150,7 +150,13 @@ pub(super) fn autoload_index_path(index: &Path, root: &Path, home: Option<&Path>
 /// names keep their relationship, and two directories stay distinct.
 fn external_path(path: &Path) -> String {
     let directory = path.parent().unwrap_or(path);
-    let digest = crate::sha256_hex(directory.as_os_str().as_encoded_bytes());
+    // The canonical URI spelling, so an index path and a definition URI
+    // reach one key whatever their separators or drive-letter case.
+    let key = crate::canonical_file_uri(directory).map_or_else(
+        || directory.to_string_lossy().into_owned(),
+        |uri| uri.as_str().trim_end_matches('/').to_owned(),
+    );
+    let digest = crate::sha256_hex(key.as_bytes());
     let name = path
         .file_name()
         .map_or_else(Default::default, |name| name.to_string_lossy());

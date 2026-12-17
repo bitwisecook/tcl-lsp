@@ -207,8 +207,16 @@ fn the_editor_report_keeps_no_outside_definition_path() {
     let outside = outside.0.to_str().expect("UTF-8 fixture path");
     let mut strings = Vec::new();
     rewritten_strings(&answer["bundle"], "", &mut strings);
-    let leaked: Vec<_> = strings.iter().filter(|s| s.contains(outside)).collect();
+    let leaked: Vec<_> = strings
+        .iter()
+        .filter(|s| s.contains(outside) || s.contains("file://"))
+        .collect();
     assert!(leaked.is_empty(), "{leaked:?}");
+    let definition = &answer["bundle"]["outputs"]["definition"];
+    assert!(
+        definition.to_string().contains("[external]/"),
+        "{definition:#}"
+    );
     let markdown = answer["markdown"].as_str().expect("markdown");
     assert!(
         !markdown.contains(&format!("file://{outside}")),

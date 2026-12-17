@@ -340,7 +340,10 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
 
     let mut strings = Vec::new();
     rewritten_strings(&bundle, "", &mut strings);
-    let leaked: Vec<_> = strings.iter().filter(|s| s.contains(outside)).collect();
+    let leaked: Vec<_> = strings
+        .iter()
+        .filter(|s| s.contains(outside) || s.contains("file://"))
+        .collect();
     assert!(leaked.is_empty(), "{leaked:?}");
     assert!(!text.contains(&format!("file://{outside}")), "{text}");
 
