@@ -99,6 +99,15 @@ fn w210_accounts_for_opaque_procedure_effects_3098() {
         let control = "package require tcltest\nproc Make {args} {return 1}\n\
                        Make new\nputs $absent\n";
         assert_eq!(w210_positions(control, &dialect), [(4, 6)], "{dialect}");
+        let later_call = "proc Make {body} {uplevel #0 $body}\n\
+                          puts $absent\nMake {set absent 1}\n";
+        assert_eq!(w210_positions(later_call, &dialect), [(2, 6)], "{dialect}");
+        let local = "proc Make {body} {uplevel #0 $body}\n\
+                     proc run {} {Make {set ::absent 1}; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(local, &dialect), [(2, 42)], "{dialect}");
+        let unrelated = "interp alias {} [string trim { unrelated }] {} list\n\
+                         proc run {} {puts hi; puts $absent}\nrun\n";
+        assert_eq!(w210_positions(unrelated, &dialect), [(2, 28)], "{dialect}");
     }
 }
 
