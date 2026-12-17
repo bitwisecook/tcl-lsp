@@ -453,7 +453,13 @@ fn emit_foreach_body(
         // An opaque caller-frame marker widens analysis after its call. Its
         // command boundary would hide the call's result POP from the collector.
         if collects
-            && stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
+            && matches!(
+                stmt.synthetic_marker(),
+                Some(
+                    crate::ir::SyntheticMarker::CallerFrameOpaque
+                        | crate::ir::SyntheticMarker::GlobalFrameScript
+                )
+            )
         {
             continue;
         }

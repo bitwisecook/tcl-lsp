@@ -80,6 +80,8 @@ pub enum UnseenKind {
     /// The statement's own head is spelled at run time
     /// ([`crate::realm::HeadSpelling::Computed`]).
     Head,
+    /// A known callee whose script can access arbitrary global names.
+    GlobalFrameScript,
     /// Any other command the CFG builder marks: a literal head the command
     /// bindings cannot name, one a `rename` or an alias may have moved, or a
     /// command a `[…]` substitution runs.
@@ -93,6 +95,7 @@ impl UnseenKind {
         match self {
             Self::SourcedFile => "sourced-file",
             Self::Head => "head",
+            Self::GlobalFrameScript => "global-frame-script",
             Self::Command => "command",
         }
     }
@@ -159,8 +162,16 @@ impl UnseenEffects {
         for id in ids {
             let block = &cfg.blocks[&id];
             for (index, stmt) in block.statements.iter().enumerate() {
-                if crate::ssa::is_unseen_call_marker(stmt) {
-                    let kind = site_kind(block, stmt.span(), registry);
+                let kind = if crate::ssa::is_unseen_call_marker(stmt) {
+                    Some(site_kind(block, stmt.span(), registry))
+                } else if stmt.synthetic_marker()
+                    == Some(crate::ir::SyntheticMarker::GlobalFrameScript)
+                {
+                    Some(UnseenKind::GlobalFrameScript)
+                } else {
+                    None
+                };
+                if let Some(kind) = kind {
                     sites.push(UnseenSite {
                         block: id,
                         index,

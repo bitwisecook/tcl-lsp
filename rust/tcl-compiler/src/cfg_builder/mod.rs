@@ -1588,7 +1588,19 @@ impl<'a> CfgBuilder<'a> {
         // $body }; setter {set q 1}` failed with `wrong # args` from the
         // re-invoke. The typed `SyntheticMarker` on the tokens is what stops
         // codegen dispatching it, and `reason` keeps the callee's name.
-        Some(Self::caller_frame_opaque(*span, reason))
+        let mut barrier = Self::caller_frame_opaque(*span, reason);
+        if opaque_global
+            && !unresolvable_upvar
+            && !source_opaque_upvar
+            && !opaque_variable_write
+            && let Statement::Barrier {
+                tokens: Some(tokens),
+                ..
+            } = &mut barrier
+        {
+            tokens.synthetic = Some(crate::ir::SyntheticMarker::GlobalFrameScript);
+        }
+        Some(barrier)
     }
 
     /// The direct-call half of [`Self::upvar_invalidated`]: the caller-side
