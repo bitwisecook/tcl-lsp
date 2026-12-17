@@ -456,6 +456,11 @@ impl LoopTerminationCandidate {
         }
     }
 
+    /// The literal condition is true and the script scan finds no exit.
+    pub(crate) fn is_lexically_infinite(&self) -> bool {
+        matches!(self.lexical, LexicalVerdict::Infinite(None))
+    }
+
     /// What the loop's text alone says.
     pub(crate) fn lexical_diagnostic(&self) -> Option<Diagnostic> {
         match &self.lexical {
