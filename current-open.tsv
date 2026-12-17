@@ -133,3 +133,4 @@
 3098	W210 false positive after a proc that sets the variable through a computed command, once a package is opaque (#3088 exposure)
 3099	W210 false positive: a computed command call inside a proc does not taint its locals
 3100	W123 and navigation: retirement, rename and import shapes deferred from #3056
+3101	Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081
