@@ -332,7 +332,7 @@ fn transfer_block(
             .filter_map(|(&symbol, &version)| read_of(model, state, symbol, version))
             .collect();
         for link in links {
-            apply_link(state, link);
+            apply_link(model, state, link);
         }
         if let Some(found) = found.as_deref_mut() {
             let reads = if links.iter().any(|link| link.embedded) {
@@ -387,13 +387,15 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
 
 /// Point `link`'s local at its target's cells. A definite link to a spelling
 /// also hides from the local whatever that spelling's own writes hide, and
-/// joins the local to the spellings that surely name its variable.
-fn apply_link(state: &mut State, link: &Link) {
+/// joins the local to the spellings that surely name its variable. In the
+/// root frame `x` and `::x` are one variable, so a link of either moves both.
+fn apply_link(model: &Model, state: &mut State, link: &Link) {
     let definite = match link.target {
         Target::Spelling(spelling) if !link.may_not_run => Some(spelling),
         _ => None,
     };
-    if definite == Some(link.local) {
+    let home = model.home[link.local];
+    if definite.is_some_and(|spelling| model.home[spelling] == home) {
         return;
     }
     for cell in &mut state.cells {
@@ -424,6 +426,29 @@ fn apply_link(state: &mut State, link: &Link) {
         state.names[link.local].extend(cells);
     } else {
         state.names[link.local] = cells;
+    }
+    for twin in (0..model.home.len()).filter(|&twin| twin != link.local && model.home[twin] == home)
+    {
+        let names = state.names[link.local].clone();
+        state.names[twin] = names;
+        for cell in &mut state.cells {
+            for hidden in cell.values_mut() {
+                if hidden.contains(&link.local) {
+                    hidden.insert(twin);
+                } else {
+                    hidden.remove(&twin);
+                }
+            }
+        }
+        for partner in std::mem::take(&mut state.same[twin]) {
+            state.same[partner].remove(&twin);
+        }
+        let mut group = state.same[link.local].clone();
+        group.insert(link.local);
+        for &member in &group {
+            state.same[member].insert(twin);
+        }
+        state.same[twin] = group;
     }
 }
 

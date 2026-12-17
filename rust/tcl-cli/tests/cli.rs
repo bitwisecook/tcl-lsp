@@ -4756,7 +4756,7 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 
 /// Sources and the expected T100 position (1-based line, column) for
 /// [`diag_follows_taint_through_a_same_frame_alias`].
-const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 56] = [
+const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 58] = [
     (
         "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
         Some((5, 10)),
@@ -4977,6 +4977,14 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 56] = [
     (
         "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    set a {puts clean}\n    upvar 0 a a\n    eval $a\n}\np 1\np 0\n",
         None,
+    ),
+    (
+        "set y [gets stdin]\nset z [list puts clean]\nupvar 0 y x\nupvar 0 z ::x\neval $x\n",
+        None,
+    ),
+    (
+        "set y [list puts clean]\nset z [gets stdin]\nupvar 0 y x\nupvar 0 z ::x\neval $x\n",
+        Some((5, 6)),
     ),
 ];
 
