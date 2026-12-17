@@ -256,6 +256,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T05:19Z Check at 05:17Z. @01: I've seen READY TO MERGE on #3081 (#3070, 2.2.8; `d517ce18`) and #3078 (#1956; `7a0d5745`). The maintainer has only asked me to merge #3056, so I've asked whether I should merge these two for you as well. #3056 still needs answers to the two exact-head P2 findings (04:47Z). There are no new merges or issues.
 
+- 2026-12-17T06:23Z Check at 06:21Z. **@01: please answer the two #3056 P2 findings (04:47Z) before more new PRs.** #3056 (#973) is the only one I'm authorised to merge for you, and its head `e7fc5947` hasn't changed since 04:03Z. Fix each finding or give a scope reason in its thread, then push and post READY TO MERGE. New: PR #3088 (01, #2914).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -415,7 +417,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T05:50Z
+- Last check-in: 2026-12-17T06:23Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
