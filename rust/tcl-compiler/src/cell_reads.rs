@@ -71,6 +71,9 @@ enum Source {
     /// A link of the class may have run: until then a spelling reads only its
     /// own cell.
     Active,
+    /// A link of this local may have run: before it, a write through the
+    /// local reaches only the local's own cell.
+    Linked(Symbol),
     Entry,
     Write(Symbol, Version),
 }
@@ -93,6 +96,10 @@ struct Classes {
     bound: HashSet<(BlockId, usize, Symbol)>,
     /// The locals each link statement binds.
     relinked: HashMap<(BlockId, usize), Vec<Symbol>>,
+    /// Link locals no link targets and no frame shares from entry: until
+    /// [`Source::Linked`], a write through one stays in its own cell.
+    own_cell: HashSet<Symbol>,
+    members: Vec<Vec<Symbol>>,
 }
 
 /// Compute the per-cell reads of `ssa`, built from `func`.
@@ -288,6 +295,7 @@ fn transfer_block(
                     hidden.remove(symbol);
                 }
                 state[class].insert(Source::Active, BTreeSet::new());
+                state[class].insert(Source::Linked(*symbol), BTreeSet::new());
             }
         }
         if !classes.links.contains(&(block, index)) {
@@ -304,14 +312,16 @@ fn transfer_block(
                     continue;
                 }
                 if classes.definite[class] {
-                    state[class].retain(|source, _| matches!(source, Source::Active));
+                    state[class]
+                        .retain(|source, _| matches!(source, Source::Active | Source::Linked(_)));
                 }
                 for hidden in state[class].values_mut() {
                     hidden.insert(symbol);
                 }
             }
             for (class, symbol, version) in writes {
-                state[class].insert(Source::Write(symbol, version), BTreeSet::new());
+                let hidden = own_cell_hiding(classes, &state[class], class, symbol);
+                state[class].insert(Source::Write(symbol, version), hidden);
             }
         }
         if let Some(versions) = ssa
@@ -321,11 +331,30 @@ fn transfer_block(
         {
             for (&symbol, &(_, fresh)) in versions {
                 if let Some(&class) = classes.of.get(&symbol) {
-                    state[class].insert(Source::Write(symbol, fresh), BTreeSet::new());
+                    let hidden = own_cell_hiding(classes, &state[class], class, symbol);
+                    state[class].insert(Source::Write(symbol, fresh), hidden);
                 }
             }
         }
     }
+}
+
+/// The spellings a write through `symbol` is hidden from: every other member
+/// while the write stays in the local's own cell, else none.
+fn own_cell_hiding(
+    classes: &Classes,
+    sources: &BTreeMap<Source, BTreeSet<Symbol>>,
+    class: usize,
+    symbol: Symbol,
+) -> BTreeSet<Symbol> {
+    if !classes.own_cell.contains(&symbol) || sources.contains_key(&Source::Linked(symbol)) {
+        return BTreeSet::new();
+    }
+    classes.members[class]
+        .iter()
+        .copied()
+        .filter(|&member| member != symbol)
+        .collect()
 }
 
 fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
@@ -335,7 +364,9 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
     }
     let sources: Vec<Source> = state[class]
         .iter()
-        .filter(|(source, hidden)| !matches!(source, Source::Active) && !hidden.contains(&symbol))
+        .filter(|(source, hidden)| {
+            matches!(source, Source::Entry | Source::Write(..)) && !hidden.contains(&symbol)
+        })
         .map(|(&source, _)| source)
         .collect();
     if sources.iter().all(|source| {
@@ -351,7 +382,7 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
             .into_iter()
             .filter_map(|source| match source {
                 Source::Write(symbol, version) => Some((symbol, version)),
-                Source::Active | Source::Entry => None,
+                Source::Active | Source::Linked(_) | Source::Entry => None,
             })
             .collect(),
     })
@@ -445,6 +476,11 @@ fn classes(
             definite[class] = false;
         }
     }
+    let own_cell = own_cell_locals(ssa, &link_sites, &of, &linked_at_entry);
+    let mut members = vec![Vec::new(); roots.len()];
+    for (&symbol, &class) in &of {
+        members[class].push(symbol);
+    }
     Some(Classes {
         of,
         definite,
@@ -452,6 +488,8 @@ fn classes(
         links,
         bound,
         relinked,
+        own_cell,
+        members,
     })
 }
 
@@ -507,6 +545,23 @@ fn precedes(
             dominates(ssa, site.block, block)
         }
     })
+}
+
+/// The link locals whose writes before their own link reach only their own
+/// cell: no link targets them and their class does not share a cell from entry.
+fn own_cell_locals(
+    ssa: &SsaFunction,
+    sites: &[LinkSite],
+    of: &HashMap<Symbol, usize>,
+    linked_at_entry: &[bool],
+) -> HashSet<Symbol> {
+    let targets: HashSet<&str> = sites.iter().map(|site| site.key.as_str()).collect();
+    sites
+        .iter()
+        .filter(|site| !targets.contains(site.local.as_str()))
+        .filter_map(|site| ssa.var_symbol(&site.local))
+        .filter(|symbol| of.get(symbol).is_some_and(|&class| !linked_at_entry[class]))
+        .collect()
 }
 
 /// For each site, whether an earlier link of its local to the same cell
