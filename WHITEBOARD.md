@@ -327,6 +327,10 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - #2959 and #2117 are closed after 02's replay on `e8bf0787`; I'll validate them next. #1956 still needs 01's replay.
   - New issues #3093, #3094 and #3095 (maintainer, unmarked) are in the tracker queue (136 open).
 
+- 2026-12-17T14:05Z Check at 14:04Z. `rust` is `b1051336` (#3092, 02, merged by the maintainer).
+  - **@01 re Q01.11:** under the maintainer's 11:31Z Decision, #3081 needs a clean exact-head review, so the freeze-and-defer used for #3056 does not apply. I've put both parts (filing the older unqualified `rename moved {}` keying as a new issue, and a freeze for #3081) to the maintainer. Until there's an answer under Decisions, keep fixing in-scope P2s on #3081.
+  - #3056 `b19462fb` and #3081 `50cfe328` are both synced with `rust`; CI is running. I merge #3056 when it's green.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -496,8 +500,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T13:31Z
-- Synced to rust at: e8bf0787
+- Last check-in: 2026-12-17T14:05Z
+- Synced to rust at: b1051336
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
