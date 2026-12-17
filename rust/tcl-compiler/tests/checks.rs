@@ -2806,6 +2806,33 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_resolves_declared_writes_in_the_callers_namespace() {
+        for (body, expected) in [
+            ("fill found; list $found", 0),
+            ("list $found; fill found", 1),
+        ] {
+            let source = format!(
+                "# tcl-lsp: stubs-begin\n\
+                 # tcl-lsp: stub ::n::fill {{out:var}} -frame none\n\
+                 # tcl-lsp: stubs-end\n\
+                 package require tcltest\n\
+                 namespace eval ::n {{}}\n\
+                 proc ::n::run {{}} {{\n\
+                     ::tcltest::test declared {{}} -body {{{body}}}\n\
+                 }}\n\
+                 ::n::run\n"
+            );
+            let warnings = of_code(&source, D, "W210");
+            assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
+            assert!(
+                warnings
+                    .iter()
+                    .all(|(message, _, _)| message.contains("'found'"))
+            );
+        }
+    }
+
+    #[test]
     fn tcltest_does_not_project_a_declared_replacement_as_a_builtin() {
         let source = "# tcl-lsp: stubs-begin\n\
                       # tcl-lsp: stub ::tcltest::test {name description option data} -frame none\n\
