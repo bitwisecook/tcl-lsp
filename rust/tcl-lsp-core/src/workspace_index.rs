@@ -1994,36 +1994,61 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
         .unwrap_or(source)
 }
 
-/// Whether `imp` provably installed `target` as `into`: this document exports
-/// the target's tail from its namespace before the import, and no load-level
-/// `proc` already held `into` unless the import is `-force`. Without `-force`
-/// an import over an existing command fails, and an unexported command is
-/// silently skipped; either way the local command keeps the name.
+/// Whether `imp` provably installed `target` as `into`: a load-level `proc`
+/// defined `target` before the import and nothing retired it since, the
+/// document surely exports its tail at the import
+/// ([`namespace_exports::surely_exported_at`]), and no load-level `proc`
+/// already held `into` unless the import is `-force`. Tcl silently skips a
+/// pattern naming no exported command, and an import without `-force` over an
+/// existing command fails; either way the local command keeps the name.
+///
+/// [`namespace_exports::surely_exported_at`]: tcl_compiler::analyser::namespace_exports::surely_exported_at
 fn import_installed(
     analysis: &AnalysisResult,
     imp: &tcl_compiler::signature_scan::types::SignatureNamespaceImport,
     target: &str,
     into: &str,
 ) -> bool {
+    use tcl_compiler::analyser::namespace_exports::surely_exported_at;
     use tcl_syntax::naming::normalise_qualified_name;
 
     let at = imp.range.start();
-    let Some((source_ns, tail)) = import_pattern_parts(target) else {
+    let target = normalise_qualified_name(target);
+    let Some((source_ns, tail)) = import_pattern_parts(&target) else {
         return false;
     };
-    let source_ns = normalise_qualified_name(&source_ns);
-    let exported = analysis
-        .namespace_exports
-        .iter()
-        .filter(|ex| ex.range.start() < at && normalise_qualified_name(&ex.ns) == source_ns)
-        .fold(false, |exported, ex| {
-            if ex.clears {
-                false
-            } else {
-                exported || tcl_syntax::glob::string_match(&ex.pattern, &tail)
-            }
-        });
-    exported && (imp.forced || !defined_between(analysis, into, 0, at))
+    surely_exported_at(analysis, &normalise_qualified_name(&source_ns), &tail, at)
+        && existed_at(analysis, &target, at)
+        && (imp.forced || !defined_between(analysis, into, 0, at))
+}
+
+/// Whether a load-level `proc` defined the `::`-rooted `qualified` before
+/// `at` with no later retirement of the name before `at`.
+fn existed_at(analysis: &AnalysisResult, qualified: &str, at: u32) -> bool {
+    let load_level = |off: u32| off < at && !analysis.offset_is_inside_any_definition_body(off);
+    let Some(defined) = analysis
+        .all_procs
+        .get(qualified)
+        .into_iter()
+        .chain(
+            analysis
+                .superseded_procs
+                .get(qualified)
+                .into_iter()
+                .flatten(),
+        )
+        .map(|def| def.name_span.start())
+        .filter(|&off| load_level(off))
+        .max()
+    else {
+        return false;
+    };
+    !analysis
+        .retired_commands
+        .get(qualified)
+        .into_iter()
+        .flatten()
+        .any(|&off| defined < off && load_level(off))
 }
 
 /// Whether a load-level `proc` defines the `::`-rooted `qualified` between `from` and `to`,
@@ -8460,6 +8485,28 @@ mod tests {
              namespace eval dst {{proc helper {{}} {{return local}}; namespace import -force ::src::helper}}\n{tail}"
         );
         assert_eq!(target(&forced), "::src::helper");
+    }
+
+    #[test]
+    fn a_renamed_name_keeps_the_local_proc_when_the_import_cannot_have_installed_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `local` when the only export
+        // sits in a proc nothing calls, and when the source proc is defined
+        // only after the import.
+        let target = |lib_src: &str| {
+            let lib = analyse(lib_src);
+            let app = analyse("saved\n");
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)])
+                .resolve_command_target("::saved")
+        };
+        let uncalled_export = "namespace eval src {proc helper {} {return source}; proc publish {} {namespace export helper}}\n\
+             namespace eval dst {proc helper {} {return local}; namespace import -force ::src::helper}\n\
+             rename ::dst::helper ::saved\n";
+        assert_ne!(target(uncalled_export), "::src::helper");
+        let defined_later = "namespace eval src {namespace export helper}\n\
+             namespace eval dst {proc helper {} {return local}; namespace import -force ::src::helper}\n\
+             namespace eval src {proc helper {} {return source}}\n\
+             rename ::dst::helper ::saved\n";
+        assert_ne!(target(defined_later), "::src::helper");
     }
 
     #[test]
