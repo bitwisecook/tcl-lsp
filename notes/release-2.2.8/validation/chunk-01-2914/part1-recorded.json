@@ -1,0 +1,1942 @@
+[
+ {
+  "fixture": "import-only",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "import-only",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "import-only",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "import-only",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "import-only",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "local-only",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "local-only",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "local-only",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "local-only",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "local-only",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "original",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "original",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "original",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "original",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "original",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "package-only",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "package-only",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "package-only",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "package-only",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "package-only",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "builtin-substitution",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "builtin-substitution",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "builtin-substitution",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "builtin-substitution",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "builtin-substitution",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "literal-registered-package",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "literal-registered-package",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "literal-registered-package",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "literal-registered-package",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "literal-registered-package",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "computed-definer",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "computed-definer",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "computed-definer",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "computed-definer",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "computed-definer",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "namespace-fallback",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "namespace-fallback",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "namespace-fallback",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "namespace-fallback",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "namespace-fallback",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "before-package",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "before-package",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "before-package",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "before-package",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "before-package",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W211"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": null,
+  "group": null,
+  "cli_lsp_agree": true
+ }
+]

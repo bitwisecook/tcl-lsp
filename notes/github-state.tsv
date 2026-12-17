@@ -482,7 +482,7 @@ issue	github_state	state_reason	labels	audit_status
 2956	open			reproduced
 2957	open			open
 2958	open			reproduced
-2959	open			reproduced
+2959	closed	completed		verified complete
 2960	closed	completed		verified complete
 2961	open			performance test
 2962	open			performance test
@@ -563,3 +563,6 @@ issue	github_state	state_reason	labels	audit_status
 3087	open		bug,compiler	reproduced
 3089	open		bug,compiler	reproduced
 3090	open			maintainer
+3093	open			untriaged
+3094	open			untriaged
+3095	open			untriaged
