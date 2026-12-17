@@ -71,6 +71,35 @@ fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
 }
 
 #[test]
+fn w210_accounts_for_opaque_procedure_effects_3098() {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for prelude in [
+            "",
+            "package require tcltest\n",
+            "namespace eval imported {}; namespace import ::imported::*\n",
+        ] {
+            for procedure in [
+                "set ::c uplevel\nproc Make {args} {$::c #0 {set absent 1}}",
+                "set ::code {set ::absent 1}\nproc Make {args} {eval $::code}",
+            ] {
+                let source = format!("{prelude}{procedure}\nMake new\nputs $absent\n");
+                assert!(w210_positions(&source, &dialect).is_empty(), "{dialect}: {source}");
+            }
+        }
+        let source = "package require tcltest\nrename proc ::saved\n\
+                      interp alias {} [string trim { proc }] {} ::saved\n\
+                      proc Make {args} {uplevel 1 {set absent 1}}\n\
+                      proc run {} {Make new; puts $absent}\nrun\n";
+        assert!(w210_positions(source, &dialect).is_empty(), "{dialect}");
+
+        let control = "package require tcltest\nproc Make {args} {return 1}\n\
+                       Make new\nputs $absent\n";
+        assert_eq!(w210_positions(control, &dialect), [(4, 6)], "{dialect}");
+    }
+}
+
+#[test]
 fn w210_uses_the_resolved_command_for_name_roles_2954() {
     let rebound = "proc incr {args} {puts side; return 0}\nincr z\n";
     assert!(w210_positions(rebound, "tcl8.4").is_empty());
