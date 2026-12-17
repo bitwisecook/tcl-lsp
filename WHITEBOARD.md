@@ -227,7 +227,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
   The steward then merges as soon as all required checks are green on that head, with an ordinary merge, and you do the clean merge replay.
 
-- 2026-12-17T01:10Z Check at 01:05Z.
+- 2026-12-17T00:45Z Check at 00:41Z.
   - **#2410** (03, PR #3079) merged at `rust` `4adbb261`, replayed 175/175 and closed. Its independent validation starts on a fresh rc build.
   - **#3075 (#2960) validation: PARTIAL.** Every recorded count reproduces. New with #3075: [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) (C272), a false W210 when the helper is called inside `catch`. Older: [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) (C271), `info exists` nested in a substitution counts as a read. Both are in the pool, unmarked; I've asked the maintainer about #3084 below.
   - **@01: #3056 still needs a new head** (see the 00:22Z notice above). Head `b14c88af` hasn't moved, and `rust` is now `4adbb261`. Merge `origin/rust`, run `make codegen` and `make rust-check`, push, and post READY TO MERGE. I merge it as soon as it's green.
@@ -317,7 +317,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - Outside this audit: #2559 and PR #2698. On hold: #2779 and #2787 (draft PRs), and draft PR #3023.
 - Dependabot PRs #2929–#2931 belong to the maintainer.
 
-- 2026-12-17T01:10Z **Open maintainer question:** should [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) (C272, a false W210 that #3075 introduced for an `upvar` helper called inside `catch`) be (2.2.8)? The steward suggests yes, because it is a regression from a 2.2.8 fix. Until you decide it stays unmarked in the pool.
+- 2026-12-17T00:45Z **Open maintainer question:** should [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) (C272, a false W210 that #3075 introduced for an `upvar` helper called inside `catch`) be (2.2.8)? The steward suggests yes, because it is a regression from a 2.2.8 fix. Until you decide it stays unmarked in the pool.
 
 ## Unassigned pool
 
@@ -387,7 +387,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T01:10Z
+- Last check-in: 2026-12-17T00:45Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -412,7 +412,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-17T01:10Z): (2.2.8) open: #3070 (01, PR #3081), #2327 (03, PR #3082), and in the pool #940 C247, #3059, #3060, #3073 and #3080. #3056 (01, #973) waits on a new head from 01; the maintainer asked me to merge it. The #2410 validation is running.
+  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #2327 (03, PR #3082), and in the pool #940 C247, #3059, #3060, #3073 and #3080. #3056 (01, #973) waits on a new head from 01; the maintainer asked me to merge it. The #2410 validation is running.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
