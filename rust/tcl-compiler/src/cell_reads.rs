@@ -422,7 +422,7 @@ fn classes(
     }
     let mut sites_of: HashMap<String, usize> = HashMap::new();
     let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
-    for (local, block, index, writes_value) in &link_sites {
+    for (local, block, index, writes_value, _) in &link_sites {
         *sites_of.entry(local.clone()).or_default() += 1;
         if *writes_value {
             writing.insert((*block, *index));
@@ -438,7 +438,7 @@ fn classes(
     let mut links = HashSet::new();
     let mut bound = HashSet::new();
     let mut relinked: HashMap<(BlockId, usize), Vec<Symbol>> = HashMap::new();
-    for (local, block, index, writes_value) in link_sites {
+    for (local, block, index, writes_value, embedded) in link_sites {
         let Some(symbol) = ssa.var_symbol(&local) else {
             continue;
         };
@@ -446,7 +446,7 @@ fn classes(
             continue;
         };
         relinked.entry((block, index)).or_default().push(symbol);
-        if !writing.contains(&(block, index)) {
+        if !embedded && !writing.contains(&(block, index)) {
             links.insert((block, index));
         } else if !writes_value {
             bound.insert((block, index, symbol));
@@ -474,7 +474,8 @@ fn classes(
 }
 
 /// Each literal local a statement in a `reached` block links, with the
-/// statement and whether the link also writes a value; every local joins its
+/// statement, whether the link also writes a value and whether a command the
+/// statement substitutes makes it rather than its own; every local joins its
 /// target's class in `union`. The flag is set when some link's local or target
 /// is not literal, or the registry widens the variable cells (an expanded
 /// word): such a link may retarget any name, so no class may strongly kill.
@@ -483,7 +484,7 @@ fn link_sites(
     registry: &CommandRegistry,
     reached: Option<&HashSet<BlockId>>,
     union: &mut Union,
-) -> (Vec<(String, BlockId, usize, bool)>, bool) {
+) -> (Vec<(String, BlockId, usize, bool, bool)>, bool) {
     let mut sites = Vec::new();
     let mut unresolved = false;
     for (&block, ssa_block) in &ssa.blocks {
@@ -491,7 +492,7 @@ fn link_sites(
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
-            for transitions in link_transitions(&statement.statement, registry) {
+            for (transitions, embedded) in link_transitions(&statement.statement, registry) {
                 unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
                 for alias in transitions.variable_aliases() {
                     let (Some(local), Some(key)) =
@@ -501,7 +502,7 @@ fn link_sites(
                         continue;
                     };
                     union.join(local, &key);
-                    sites.push((local.to_owned(), block, index, alias.writes_value));
+                    sites.push((local.to_owned(), block, index, alias.writes_value, embedded));
                 }
             }
         }
@@ -517,7 +518,7 @@ pub(crate) fn linked_names(
     registry: &CommandRegistry,
 ) -> Option<Vec<String>> {
     let mut names = Vec::new();
-    for transitions in link_transitions(statement, registry) {
+    for (transitions, _) in link_transitions(statement, registry) {
         if transitions.widens(StateTransitionDomain::VariableCells) {
             return None;
         }
@@ -530,16 +531,16 @@ pub(crate) fn linked_names(
 }
 
 /// The declared state transitions of `statement` and of each command it
-/// substitutes (`set ignored [upvar 0 y a]` links `a` too).
+/// substitutes (`set ignored [upvar 0 y a]` links `a` too), the latter flagged.
 fn link_transitions(
     statement: &crate::ir::Statement,
     registry: &CommandRegistry,
-) -> Vec<tcl_registry::StateTransitions> {
+) -> Vec<(tcl_registry::StateTransitions, bool)> {
     let mut out = Vec::new();
     if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
-        out.push(transitions.clone());
+        out.push((transitions.clone(), false));
     }
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
     for words in embedded.all_commands() {
@@ -547,8 +548,9 @@ fn link_transitions(
             continue;
         };
         let args: Vec<String> = words.iter().skip(1).map(|word| word.text.clone()).collect();
-        out.push(crate::alias::command_table_transitions(
-            registry, &head.text, &args,
+        out.push((
+            crate::alias::command_table_transitions(registry, &head.text, &args),
+            true,
         ));
     }
     out
