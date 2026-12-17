@@ -4753,3 +4753,75 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     let on_85 = run_on_source_without_panic(&["opt", "--profile", "full"], Some("tcl8.5"), program);
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
 }
+
+/// A read of a cell another spelling of the same frame wrote carries that
+/// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
+/// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
+/// cell. A write through either spelling replaces the cell's value, so a
+/// clean overwrite clears the taint, a read before the write stays clean, and
+/// an unrelated cell stays clean. tclsh 8.4.20 to 9.1.0 run the input in each
+/// warned case and print `clean` in each quiet one.
+#[test]
+fn diag_follows_taint_through_a_same_frame_alias() {
+    let cases: [(&str, Option<(u64, u64)>); 10] = [
+        (
+            "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+            Some((5, 10)),
+        ),
+        (
+            "proc p {} {\n    global g\n    set g clean\n    set ::g [gets stdin]\n    eval $g\n}\np\n",
+            Some((5, 10)),
+        ),
+        (
+            "proc p {} {\n    global g\n    set ::g clean\n    set g [gets stdin]\n    eval $::g\n}\np\n",
+            Some((5, 10)),
+        ),
+        ("set x clean\nset ::x [gets stdin]\neval $x\n", Some((3, 6))),
+        (
+            "set x clean\nset ::x [gets stdin]\neval $::x\n",
+            Some((3, 6)),
+        ),
+        (
+            "proc p {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a [gets stdin]\n    eval $b\n}\np\n",
+            Some((5, 10)),
+        ),
+        (
+            "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
+            None,
+        ),
+        (
+            "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
+            None,
+        ),
+        (
+            "proc p {} {\n    set x {puts clean}\n    upvar 0 z y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+            None,
+        ),
+        (
+            "proc p {} {\n    upvar 1 c a\n    set a [gets stdin]\n    set c {puts clean}\n    eval $c\n}\np\n",
+            None,
+        ),
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, expected) in cases {
+            let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+                "diag",
+                "--json",
+                "--dialect",
+                dialect,
+                "--source",
+                source,
+            ]));
+            let taints: Vec<_> = rows
+                .iter()
+                .filter(|(_, code, _, _)| code == "T100")
+                .map(|(_, _, line, column)| (*line, *column))
+                .collect();
+            assert_eq!(
+                taints,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{dialect} {source:?}: {rows:?}"
+            );
+        }
+    }
+}
