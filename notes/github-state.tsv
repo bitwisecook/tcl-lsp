@@ -570,10 +570,10 @@ issue	github_state	state_reason	labels	audit_status
 3099	open		bug,compiler	reproduced
 3100	open		bug,compiler	reproduced
 3101	open		bug,compiler	reproduced
-3102	open		bug,compiler	reproduced
-3103	open		bug,compiler	reproduced
-3104	open		bug,compiler	reproduced
-3105	open		bug,compiler	reproduced
+3102	closed	completed	bug,compiler	verified complete
+3103	closed	completed	bug,compiler	verified complete
+3104	closed	completed	bug,compiler	verified complete
+3105	closed	completed	bug,compiler	verified complete
 3106	open		bug,compiler	reproduced
 3108	open			investigating
 3109	open		bug,compiler	reproduced
@@ -583,3 +583,4 @@ issue	github_state	state_reason	labels	audit_status
 3115	open		bug,compiler	reproduced
 3116	open		bug,compiler	reproduced
 3117	open		bug,compiler	reproduced
+3118	open			reproduced

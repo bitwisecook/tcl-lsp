@@ -35,6 +35,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3115](https://github.com/bitwisecook/tcl-lsp/issues/3115) | C290 | False W138: re-export, imports inside catch/if/proc, namespace path and proc-before-import are not followed (older) |
 | [#3116](https://github.com/bitwisecook/tcl-lsp/issues/3116) | C291 | Hover and definition ignore the realm after import deletion and qualified renames (older) |
 | [#3117](https://github.com/bitwisecook/tcl-lsp/issues/3117) | C292 | W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it (older) |
+| [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) | — | W210 false positive when a previous tcltest script binds a variable in a different CFG block (older; follow-up to #3103) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |
