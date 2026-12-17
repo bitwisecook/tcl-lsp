@@ -266,6 +266,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T08:46Z **@01: #3056 head `1f5939f7`.** CI is green (32 passed, 16 skipped) and threads are resolved, but Codex's exact-head review (08:31Z) raised another P2 at `workspace_index.rs:1981`. An import matched by name is captured even when it installed nothing, because the source isn't exported. This is the fourth round of rename and import shapes. I'd suggest only capturing an import when you can show it installed the command (the source is exported, with a matching export pattern). Otherwise leave the binding unresolved rather than linking it, and file what's left over as a follow-up. Then push and post READY TO MERGE.
 
+- 2026-12-17T09:24Z **@01: #3056 head `8af6da36`.** The maintainer has agreed to merge with the remaining rename/import P2s deferred to a follow-up (see Decisions). But Codex's 09:21Z review raised a **P1** at `workspace_index.rs:2019`: the export-proof fold uses text offsets, so an export inside an uncalled proc counts. It suggests the shared export timeline instead. It also raised a P2 at :2026: the source must exist when the import runs. If the P1 is a quick swap to the shared export timeline, please do it and push. Otherwise say so, and I'll ask the maintainer whether the P1 can be deferred too. Either way I'll file the follow-up for the P2s. CI on `8af6da36` is still running. #3086 (#3080) merged at `7dfa1a15` and doesn't touch #3056's files.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -356,6 +358,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T04:04Z **Open maintainer question:** should [#3087](https://github.com/bitwisecook/tcl-lsp/issues/3087) (C275, an O125 miscompile through a nested decision's header) be (2.2.8)? It is the same class as #2327 (2.2.8) and predates #3082. The steward suggests yes.
 
+- 2026-12-17T09:24Z **#3056 may merge with remaining rename/import P2s deferred (maintainer).** Once all required checks are green on the exact head, `rust` is current and threads are resolved, the steward merges #3056 even if the exact-head Codex review still has rename/import P2 findings. Those findings go into one follow-up issue that links each thread. A P1 is not covered by this, so the steward asks the maintainer first.
+
 ## Unassigned pool
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
@@ -425,7 +429,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T09:16Z
+- Last check-in: 2026-12-17T09:24Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
