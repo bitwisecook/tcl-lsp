@@ -4176,9 +4176,9 @@ impl CommandRegistry {
     ///
     /// The positions [`Self::script_timing`] calls
     /// [`Deferred`](crate::hover::ScriptTiming::Deferred), less those of a
-    /// command that stores a definition
-    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]): a `proc` body is dormant too, but
-    /// runs in a frame of its own. A command that runs the script now
+    /// command that stores a definition. A `proc` body
+    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]) and a structural member body both
+    /// run in frames of their own. A command that runs the script now
     /// ([`SameInvocation`](crate::hover::ScriptTiming::SameInvocation)) or
     /// only names a registration (`trace remove`,
     /// [`ReferenceOnly`](crate::hover::ScriptTiming::ReferenceOnly)) has none.
@@ -4192,9 +4192,15 @@ impl CommandRegistry {
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Vec<usize> {
         // Find executable positions once. Timing resolution is only needed
-        // for positions that have a script role.
+        // for positions that have a script role. A definer's structural
+        // bodies describe the definition and its members.
+        let structural_definition = self.get(name).is_some_and(|spec| {
+            spec.definition_body.is_some() && spec.body_kind == BodyKind::Structural
+        });
         let mut indices: Vec<_> = self
-            .arg_role_assignments(name, args, ArgRole::has_script_timing)
+            .arg_role_assignments(name, args, |role| {
+                role.has_script_timing() && !(structural_definition && role == ArgRole::Body)
+            })
             .into_iter()
             .map(|(index, _)| index)
             .chain(
@@ -4421,9 +4427,8 @@ impl CommandRegistry {
         option_variable_scope_at(options, args, scan_start, index)
     }
 
-    /// Classify one body argument of a typed control-flow invocation.
-    /// Dynamic clause grammar stays here beside the registry hook, so a
-    /// consumer never recognises a command or structural keyword by name.
+    /// Classify one body argument from its invocation's timing and control
+    /// descriptors. Dynamic clause grammar stays beside the registry hook.
     #[must_use]
     pub fn control_arm_semantics(
         &self,
@@ -4433,6 +4438,17 @@ impl CommandRegistry {
     ) -> Option<ControlArmSemantics> {
         use crate::hooks::LoweringHookId;
         let resolved = self.resolve_call(name, args, None)?;
+        if resolved.sub.is_none()
+            && resolved.spec.definition_body.is_some()
+            && resolved.spec.body_kind == crate::BodyKind::Structural
+            && let Some(timing) = resolved.spec.script_timing_resolver
+            && timing(args).into_iter().any(|(index, phase)| {
+                usize::from(index) == body_index
+                    && phase == crate::hover::ScriptTiming::SameInvocation
+            })
+        {
+            return Some(ControlArmSemantics::FrameBoundary);
+        }
         match resolved.lowering_hook? {
             LoweringHookId::If => {
                 if !control_chain_is_well_formed(resolved.spec, args, None)? {
@@ -10031,6 +10047,28 @@ mod tests {
     }
 
     #[test]
+    fn stored_inline_members_are_not_callbacks() {
+        let reg = CommandRegistry::build_default();
+        assert_eq!(
+            reg.callback_script_indices("after", &["idle", "set shared 1"], None),
+            [1]
+        );
+        for definer in [
+            "oo::define",
+            "oo::objdefine",
+            "clay::define",
+            "tool::define",
+        ] {
+            let args = ["Class", "method", "m", "", "set local 1"];
+            let callbacks = reg.callback_script_indices(definer, &args, None);
+            assert!(
+                callbacks.is_empty(),
+                "{definer} registered its stored method at {callbacks:?}"
+            );
+        }
+    }
+
+    #[test]
     fn argument_sensitive_timing_distinguishes_registration_and_send_forms() {
         use crate::hover::ScriptTiming;
 
@@ -12121,6 +12159,40 @@ mod tests {
              them to BODY_RUNS_NOW, with an oracle row). Leaving them out \
              makes the analyser's fall-through walk treat their body as one \
              that can stop control — see issue #1672. Unclassified: {unclassified:?}"
+        );
+    }
+
+    #[test]
+    fn inline_definition_member_bodies_are_stored() {
+        use crate::hover::ScriptTiming::{Deferred, SameInvocation};
+
+        let registry = CommandRegistry::build_default();
+        for definer in ["oo::define", "clay::define", "tool::define"] {
+            assert_eq!(
+                registry.script_timing(definer, &["Class", "error stop"], 1, None),
+                Some(SameInvocation)
+            );
+            for (words, body) in [
+                (&["Class", "constructor", "", "error stop"][..], 3),
+                (&["Class", "destructor", "error stop"][..], 2),
+                (&["Class", "method", "m", "", "error stop"][..], 4),
+                (&["Class", "self", "method", "m", "", "error stop"][..], 5),
+            ] {
+                assert_eq!(
+                    registry.script_timing(definer, words, body, None),
+                    Some(Deferred),
+                    "{definer} {words:?}"
+                );
+            }
+        }
+        assert_eq!(
+            registry.script_timing(
+                "oo::objdefine",
+                &["object", "method", "m", "", "error stop"],
+                4,
+                None,
+            ),
+            Some(Deferred)
         );
     }
 

@@ -1161,24 +1161,24 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2626 |
+| bpf | 2628 |
 | cadence-eda-tcl | 1126 |
-| expect | 2445 |
+| expect | 2447 |
 | f5-iapps | 952 |
 | f5-irules | 1047 |
 | f5-tmsh | 933 |
 | intel-quartus-eda-tcl | 2497 |
-| mentor-eda-tcl | 2742 |
+| mentor-eda-tcl | 2744 |
 | microchip-libero-eda-tcl | 2678 |
-| spectcl | 2719 |
-| sslictcl | 2664 |
-| synopsys-eda-tcl | 2647 |
+| spectcl | 2721 |
+| sslictcl | 2666 |
+| synopsys-eda-tcl | 2649 |
 | tcl8.4 | 903 |
 | tcl8.5 | 2272 |
-| tcl8.6 | 2431 |
-| tcl9.0 | 2602 |
-| tcl9.1 | 2616 |
-| tk | 2646 |
+| tcl8.6 | 2433 |
+| tcl9.0 | 2604 |
+| tcl9.1 | 2618 |
+| tk | 2648 |
 | xilinx-eda-tcl | 3210 |
 
 ## Hand-written command knowledge outside the registry

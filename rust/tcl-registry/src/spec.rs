@@ -2613,6 +2613,16 @@ fn declares_variable_write(
 }
 
 impl CommandSpec {
+    /// Whether argument zero names a `TclOO` class the definition script can
+    /// create or extend, as in the Tcllib class definers.
+    #[must_use]
+    pub fn defines_positional_tcloo_class(&self) -> bool {
+        self.defines_command_at == Some(0)
+            && self
+                .definition_body
+                .is_some_and(|grammar| grammar.family == crate::definer::DefinerFamily::TclOo)
+    }
+
     /// This command's, and each subcommand's, `VarWrite` positions that
     /// declare none of [`VARIABLE_WRITE_CLASSES`], as a trait or through a
     /// pack's `stores` outcome, named `name` or `name sub`. A consumer
