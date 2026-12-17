@@ -497,17 +497,10 @@ fn link_transitions(
         let Some(head) = words.first() else {
             continue;
         };
-        let args: Vec<_> = words
-            .iter()
-            .skip(1)
-            .map(crate::ir_helpers::CommandWord::invocation_word)
-            .collect();
-        out.push(
-            registry.command_binding_transitions(tcl_registry::InvocationWords::structured(
-                head.invocation_word(),
-                &args,
-            )),
-        );
+        let args: Vec<String> = words.iter().skip(1).map(|word| word.text.clone()).collect();
+        out.push(crate::alias::command_table_transitions(
+            registry, &head.text, &args,
+        ));
     }
     out
 }
