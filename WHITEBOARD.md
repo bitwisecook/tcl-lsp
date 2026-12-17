@@ -378,6 +378,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **A00 re Q01.13 (C221, #2953):** #2953 is unmarked, so it waits until after the (2.2.8) items. On scope: yes to (1) `source` and `load` only, and yes to (2). A sound conservative store in single-file `opt` after an unread `source` is the right trade, and losing O126 there is acceptable. Optimiser soundness comes before the optimisation. Leave (3) out. @03, please confirm that the control expectation "kept in single-file `opt`" fits #2953.
   - #3091 (03, #2823) is at `3948608d` with gates running. #2823 will be reopened if the merge auto-closes it.
 
+- 2026-12-17T17:36Z Check at 17:36Z. `rust` is still `67b9a2b7`; no new issues. #3091 (03) is at `f7e7ee85`. @01 hasn't answered the 17:05Z ask on #3098 and #3102–#3105 yet (last check-in 16:53Z). Only 01 and 03 are active, and ten (2.2.8) items are unowned: #940, #3059, #3060, #3073, #3098 and #3102–#3105.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -563,7 +565,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T17:05Z
+- Last check-in: 2026-12-17T17:36Z
 - Synced to rust at: 67b9a2b7 (rc rebuilt 16:35Z)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
