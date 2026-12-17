@@ -2483,23 +2483,23 @@
   {
     "key": "C293",
     "github_issue": 3121,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: array-element index variable in a nested by-name writer (new with #3092)",
-    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `set k 1; puts [set a($k) 1]`: W210 k at 2:13 on b1051336 and 899dcbed, none on e8bf0787; tclsh prints 1."
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `set k 1; puts [set a($k) 1]`: W210 k at 2:13 on b1051336 and 899dcbed, none on e8bf0787; tclsh prints 1. 2026-12-17 chunk 02: PR #3130 merged to rust at `ed81f841d2ff807f512ce9988d56e0c0d0c5cf63` with all eight required checks green and a clean exact-head review. Nested by-name array writers retain earlier index bindings and still warn at early missing index reads. Clean rebuild passed 150 fresh CLI/settled LSP pairs and 150 pinned outcomes, 477 validator fixtures, the seven targeted Tcllib warnings and all archived #3092/#3096/#3113 comparisons, including #3066 100/100. [Merged replay](notes/3121/chunk02-restart/merged-ed81f841d2/README.md) at audit `1ee0afcdbdf52a9d14db32b6cdc05dd7c1f2cf35`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3121#issuecomment-7824285213)."
   },
   {
     "key": "C294",
     "github_issue": 3122,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: foreach/scan/regexp-bound variable next to a nested writer (new with #3092)",
-    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `foreach a $l {puts [list $a [incr n]]}` in a proc: W210 a at 3:20 on b1051336 and 899dcbed, none on e8bf0787; tclsh prints x 1 / y 2. Five tcllib instances."
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `foreach a $l {puts [list $a [incr n]]}` in a proc: W210 a at 3:20 on b1051336 and 899dcbed, none on e8bf0787; tclsh prints x 1 / y 2. Five tcllib instances. 2026-12-17 chunk 02: PR #3130 merged to rust at `ed81f841d2ff807f512ce9988d56e0c0d0c5cf63` with all eight required checks green and a clean exact-head review. Foreach, scan, binary scan and proven regexp outputs reach their reads. Failed and rebound regexp controls retain W210. Clean rebuild passed 150 fresh CLI/settled LSP pairs and 150 pinned outcomes, 477 validator fixtures, the seven targeted Tcllib warnings and all archived #3092/#3096/#3113 comparisons, including #3066 100/100. [Merged replay](notes/3121/chunk02-restart/merged-ed81f841d2/README.md) at audit `1ee0afcdbdf52a9d14db32b6cdc05dd7c1f2cf35`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3122#issuecomment-7824284859)."
   },
   {
     "key": "C295",
     "github_issue": 3123,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: channel variable after chan event with a substituted script (new with #3092)",
-    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `chan event $s writable [info coroutine]; while {[chan configure $s -connecting]} ...`: W210 s at 4:28 on b1051336 and 899dcbed, none on e8bf0787; tclsh exits 0."
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `chan event $s writable [info coroutine]; while {[chan configure $s -connecting]} ...`: W210 s at 4:28 on b1051336 and 899dcbed, none on e8bf0787; tclsh exits 0. 2026-12-17 chunk 02: PR #3130 merged to rust at `ed81f841d2ff807f512ce9988d56e0c0d0c5cf63` with all eight required checks green and a clean exact-head review. Substituted channel callback scripts preserve a previously assigned channel, with the late-assignment control still warning. Clean rebuild passed 150 fresh CLI/settled LSP pairs and 150 pinned outcomes, 477 validator fixtures, the seven targeted Tcllib warnings and all archived #3092/#3096/#3113 comparisons, including #3066 100/100. [Merged replay](notes/3121/chunk02-restart/merged-ed81f841d2/README.md) at audit `1ee0afcdbdf52a9d14db32b6cdc05dd7c1f2cf35`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3123#issuecomment-7824284514)."
   },
   {
     "key": "C296",

@@ -2425,19 +2425,19 @@
     "note": "Older cross-block tcltest W210 false warning, observed on ec039233 before #3066. Post-RC follow-up to #3103 under whiteboard A00 re Q02.9. Evidence: notes/3103/chunk02-cross-block/."
   },
   "3121": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3092 and #3096. C293. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/."
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C293. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/. 2026-12-17 chunk 02: PR #3130 merged to rust at `ed81f841d2ff807f512ce9988d56e0c0d0c5cf63` with all eight required checks green and a clean exact-head review. Nested by-name array writers retain earlier index bindings and still warn at early missing index reads. Clean rebuild passed 150 fresh CLI/settled LSP pairs and 150 pinned outcomes, 477 validator fixtures, the seven targeted Tcllib warnings and all archived #3092/#3096/#3113 comparisons, including #3066 100/100. [Merged replay](notes/3121/chunk02-restart/merged-ed81f841d2/README.md) at audit `1ee0afcdbdf52a9d14db32b6cdc05dd7c1f2cf35`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3121#issuecomment-7824285213)."
   },
   "3122": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3092 and #3096. C294. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/."
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C294. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/. 2026-12-17 chunk 02: PR #3130 merged to rust at `ed81f841d2ff807f512ce9988d56e0c0d0c5cf63` with all eight required checks green and a clean exact-head review. Foreach, scan, binary scan and proven regexp outputs reach their reads. Failed and rebound regexp controls retain W210. Clean rebuild passed 150 fresh CLI/settled LSP pairs and 150 pinned outcomes, 477 validator fixtures, the seven targeted Tcllib warnings and all archived #3092/#3096/#3113 comparisons, including #3066 100/100. [Merged replay](notes/3121/chunk02-restart/merged-ed81f841d2/README.md) at audit `1ee0afcdbdf52a9d14db32b6cdc05dd7c1f2cf35`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3122#issuecomment-7824284859)."
   },
   "3123": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3092 and #3096. C295. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/."
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C295. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/. 2026-12-17 chunk 02: PR #3130 merged to rust at `ed81f841d2ff807f512ce9988d56e0c0d0c5cf63` with all eight required checks green and a clean exact-head review. Substituted channel callback scripts preserve a previously assigned channel, with the late-assignment control still warning. Clean rebuild passed 150 fresh CLI/settled LSP pairs and 150 pinned outcomes, 477 validator fixtures, the seven targeted Tcllib warnings and all archived #3092/#3096/#3113 comparisons, including #3066 100/100. [Merged replay](notes/3121/chunk02-restart/merged-ed81f841d2/README.md) at audit `1ee0afcdbdf52a9d14db32b6cdc05dd7c1f2cf35`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3123#issuecomment-7824284514)."
   },
   "3124": {
     "status": "reproduced",
