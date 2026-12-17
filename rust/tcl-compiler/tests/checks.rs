@@ -2841,6 +2841,34 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn ordered_reads_anchor_on_the_resolved_variable_operand() {
+        let source = "proc p {} {puts [list [set x 1] [dict with with {}]]}\np";
+        let result = Analyser::new().analyse(source, D);
+        let reads: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "W210")
+            .map(|d| d.span.start() as usize)
+            .collect();
+        assert_eq!(reads, [source.find("with {}").expect("variable operand")]);
+    }
+
+    #[test]
+    fn ordered_reads_stop_after_a_strict_unbind_error() {
+        let source = "proc p {} {puts [list [info exists missing] [unset missing] $missing]}\np";
+        assert!(of_code(source, D, "W210").is_empty());
+        let quiet = source.replace("[unset missing]", "[unset -nocomplain missing]");
+        let result = Analyser::new().analyse(&quiet, D);
+        let reads: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "W210")
+            .map(|d| d.span.start() as usize)
+            .collect();
+        assert_eq!(reads, [quiet.find("$missing").expect("reachable read")]);
+    }
+
+    #[test]
     fn tcltest_does_not_treat_unresolved_aliases_as_unset() {
         for (body, expected) in [
             ("set ::known 1; upvar #0 ::known linked; list $linked", 0),
