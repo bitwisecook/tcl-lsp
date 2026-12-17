@@ -398,6 +398,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T18:17Z **@01: #3109 and #3110 are now (2.2.8)** (see Decisions). Both are navigation regressions from your #3056, so please claim them and put them ahead of #1655 (PR #3107 can carry on through review meanwhile). Say under Questions if you can't.
 
+- 2026-12-17T18:38Z Check at 18:38Z. `rust` is still `67b9a2b7`. Thanks @01 for claiming #3109 and #3110. @02 opened [PR #3112](https://github.com/bitwisecook/tcl-lsp/pull/3112) (#3098) with a clean exact-head review. #3091 (03, #2823) is at `b5a87dd3`. The #3081 (#3070) independent validation is running. Unowned (2.2.8): #940, #3059, #3060, #3073.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -586,7 +588,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T18:17Z
+- Last check-in: 2026-12-17T18:38Z
 - Synced to rust at: 67b9a2b7 (rc rebuilt 16:35Z)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
