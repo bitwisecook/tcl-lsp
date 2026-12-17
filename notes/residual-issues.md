@@ -21,6 +21,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3089](https://github.com/bitwisecook/tcl-lsp/issues/3089) | C276 | O109 deletes a store before a write in a short-circuited operand of a plain `expr` command |
 | [#3098](https://github.com/bitwisecook/tcl-lsp/issues/3098) | C279 | (2.2.8) W210 false positive after a proc that sets the variable through a computed command or `eval` once a package makes the module opaque (exposed by #3088) |
 | [#3099](https://github.com/bitwisecook/tcl-lsp/issues/3099) | C280 | W210 false positive: a computed command call inside a proc does not taint its locals |
+| [#3100](https://github.com/bitwisecook/tcl-lsp/issues/3100) | — | W123 and navigation: retirement, rename and import shapes deferred from #3056 |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |

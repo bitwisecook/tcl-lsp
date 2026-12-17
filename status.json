@@ -2255,7 +2255,7 @@
   },
   "973": {
     "status": "PR open",
-    "note": "Reopened for C245. Chunk 01 PR #3056 at `873ab2ff` (based on `rust` `80e36c3f`). On fresh binaries, CLI and settled LSP agree on all 60 comparisons, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. Seven regressions fail first; the suites and both local gates pass. [Evidence](notes/973/README.md#chunk-01-candidate-pr-3056) [PR #3056](https://github.com/bitwisecook/tcl-lsp/pull/3056)",
+    "note": "Reopened for C245. Chunk 01 PR #3056 at `873ab2ff` (based on `rust` `80e36c3f`). On fresh binaries, CLI and settled LSP agree on all 60 comparisons, W123 appears at every deleted call (bare and absolute), and no deleted call navigates. Seven regressions fail first; the suites and both local gates pass. [Evidence](notes/973/README.md#chunk-01-candidate-pr-3056) [PR #3056](https://github.com/bitwisecook/tcl-lsp/pull/3056) 2026-12-17T15:24Z: #3056 merged at rust `eb43eccf` by the steward (maintainer instruction); deferred automated-review P2s filed as #3100. Issue open pending chunk 01's clean post-merge replay.",
     "owner": "2.2.8 chunk 01, claude/2.2.8-01-973"
   },
   "3059": {
@@ -2340,5 +2340,10 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 01",
     "note": "Split from #3081 (#3070) under the 14:03Z Decision: an unqualified `rename moved {}` inside `namespace eval n` is keyed as `::moved`. Predates #3070."
+  },
+  "3100": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Follow-up to #3056 (#973): four automated-review P2s on retirement, rename and import shapes, deferred under the maintainer decision of 17 December. Thread links in the issue."
   }
 }
