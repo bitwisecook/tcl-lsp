@@ -26,6 +26,7 @@
     "native_stderr": [],
     "cli_w210_line1_col1": [],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [],
     "lsp_w210_line0_col0": [],
     "lsp_publish": "settled",
     "cli_lsp_agree": true
@@ -37,6 +38,7 @@
     "native_stderr": [],
     "cli_w210_line1_col1": [],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [],
     "lsp_w210_line0_col0": [],
     "lsp_publish": "settled",
     "cli_lsp_agree": true
@@ -48,6 +50,7 @@
     "native_stderr": [],
     "cli_w210_line1_col1": [],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [],
     "lsp_w210_line0_col0": [],
     "lsp_publish": "settled",
     "cli_lsp_agree": true
@@ -59,6 +62,7 @@
     "native_stderr": [],
     "cli_w210_line1_col1": [],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [],
     "lsp_w210_line0_col0": [],
     "lsp_publish": "settled",
     "cli_lsp_agree": true
@@ -70,6 +74,7 @@
     "native_stderr": [],
     "cli_w210_line1_col1": [],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [],
     "lsp_w210_line0_col0": [],
     "lsp_publish": "settled",
     "cli_lsp_agree": true
@@ -88,6 +93,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      18,
+      12
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       17,
@@ -111,6 +122,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      18,
+      12
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       17,
@@ -134,6 +151,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      18,
+      12
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       17,
@@ -157,6 +180,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      18,
+      12
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       17,
@@ -180,6 +209,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      18,
+      12
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       17,
@@ -201,6 +236,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -222,6 +263,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -243,6 +290,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -264,6 +317,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -285,6 +344,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -308,6 +373,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -331,6 +402,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -354,6 +431,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -377,6 +460,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -400,6 +489,12 @@
      ]
     ],
     "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      6,
+      5
+     ]
+    ],
     "lsp_w210_line0_col0": [
      [
       5,
@@ -415,7 +510,8 @@
     "native_status": 0,
     "native_stderr": [],
     "cli_w210_line1_col1": [],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": []
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a0.tcl",
@@ -423,7 +519,8 @@
     "native_status": 0,
     "native_stderr": [],
     "cli_w210_line1_col1": [],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": []
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a0.tcl",
@@ -431,7 +528,8 @@
     "native_status": 0,
     "native_stderr": [],
     "cli_w210_line1_col1": [],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": []
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a0.tcl",
@@ -439,7 +537,8 @@
     "native_status": 0,
     "native_stderr": [],
     "cli_w210_line1_col1": [],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": []
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a0.tcl",
@@ -447,7 +546,8 @@
     "native_status": 0,
     "native_stderr": [],
     "cli_w210_line1_col1": [],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": []
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a3.tcl",
@@ -462,7 +562,13 @@
       12
      ]
     ],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      12,
+      12
+     ]
+    ]
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a3.tcl",
@@ -477,7 +583,13 @@
       12
      ]
     ],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      12,
+      12
+     ]
+    ]
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a3.tcl",
@@ -492,7 +604,13 @@
       12
      ]
     ],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      12,
+      12
+     ]
+    ]
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a3.tcl",
@@ -507,7 +625,13 @@
       12
      ]
     ],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      12,
+      12
+     ]
+    ]
    },
    {
     "file": "2960/chunk02-product/legacy-ci-control/legacy-a3.tcl",
@@ -522,7 +646,13 @@
       12
      ]
     ],
-    "w210_suppressed_rows": 0
+    "w210_suppressed_rows": 0,
+    "cli_inplace_w210_line1_col1": [
+     [
+      12,
+      12
+     ]
+    ]
    }
   ]
  },
@@ -924,8 +1054,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a",
@@ -937,7 +1073,7 @@
     ]
    ],
    "lsp_class": "n/a",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f05_lmap_body_listed",
@@ -952,8 +1088,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a"
@@ -1025,8 +1167,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a",
@@ -1038,7 +1186,7 @@
     ]
    ],
    "lsp_class": "n/a",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f06_lmap_body_unlisted",
@@ -1053,8 +1201,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a"
@@ -1607,11 +1761,17 @@
    "tclsh_stderr": [
     "can't read \"g1\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'g1' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -1620,7 +1780,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f12_upvar0_global_local_read",
@@ -1635,11 +1795,17 @@
    "tclsh_stderr": [
     "can't read \"g1\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'g1' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f12_upvar0_global_local_read",
@@ -1654,11 +1820,17 @@
    "tclsh_stderr": [
     "can't read \"g1\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'g1' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f12_upvar0_global_local_read",
@@ -1673,11 +1845,17 @@
    "tclsh_stderr": [
     "can't read \"g1\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'g1' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f12_upvar0_global_local_read",
@@ -1692,11 +1870,17 @@
    "tclsh_stderr": [
     "can't read \"g1\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'g1' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -1705,7 +1889,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f13_varlist_listed",
@@ -3743,11 +3927,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -3756,7 +3946,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f34_upvar0_local_alias",
@@ -3771,11 +3961,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f34_upvar0_local_alias",
@@ -3790,11 +3986,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f34_upvar0_local_alias",
@@ -3809,11 +4011,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f34_upvar0_local_alias",
@@ -3828,11 +4036,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -3841,7 +4055,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f35_two_levels_up",
@@ -3856,11 +4070,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -3869,7 +4089,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f35_two_levels_up",
@@ -3884,11 +4104,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f35_two_levels_up",
@@ -3903,11 +4129,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f35_two_levels_up",
@@ -3922,11 +4154,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "f35_two_levels_up",
@@ -3941,11 +4179,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -3954,7 +4198,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f36_two_levels_inner_read",
@@ -4525,8 +4769,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a",
@@ -4538,7 +4788,7 @@
     ]
    ],
    "lsp_class": "n/a",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f42_lmap_arg_listed",
@@ -4553,8 +4803,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a"
@@ -4626,8 +4882,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a",
@@ -4639,7 +4901,7 @@
     ]
    ],
    "lsp_class": "n/a",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "f43_lmap_arg_unlisted",
@@ -4654,8 +4916,14 @@
    "tclsh_stderr": [
     "invalid command name \"lmap\""
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
    "cli_class": "n/a"
@@ -5974,11 +6242,17 @@
    "tclsh_truth": "ok",
    "tclsh_stdout": "1",
    "tclsh_stderr": [],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "TN",
+   "cli_class": "FP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -5987,7 +6261,7 @@
     ]
    ],
    "lsp_class": "FP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x25_in_catch",
@@ -6000,11 +6274,17 @@
    "tclsh_truth": "ok",
    "tclsh_stdout": "1",
    "tclsh_stderr": [],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "TN"
+   "cli_class": "FP"
   },
   {
    "fixture": "x25_in_catch",
@@ -6017,11 +6297,17 @@
    "tclsh_truth": "ok",
    "tclsh_stdout": "1",
    "tclsh_stderr": [],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "TN"
+   "cli_class": "FP"
   },
   {
    "fixture": "x25_in_catch",
@@ -6034,11 +6320,17 @@
    "tclsh_truth": "ok",
    "tclsh_stdout": "1",
    "tclsh_stderr": [],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "TN"
+   "cli_class": "FP"
   },
   {
    "fixture": "x25_in_catch",
@@ -6051,11 +6343,17 @@
    "tclsh_truth": "ok",
    "tclsh_stdout": "1",
    "tclsh_stderr": [],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "TN",
+   "cli_class": "FP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -6064,7 +6362,7 @@
     ]
    ],
    "lsp_class": "FP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x26_in_if_false",
@@ -6079,11 +6377,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -6092,7 +6396,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x26_in_if_false",
@@ -6107,11 +6411,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x26_in_if_false",
@@ -6126,11 +6436,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x26_in_if_false",
@@ -6145,11 +6461,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x26_in_if_false",
@@ -6164,11 +6486,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -6177,7 +6505,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x27_in_if_true",
@@ -6283,11 +6611,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -6296,7 +6630,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x28_unlisted_c",
@@ -6311,11 +6645,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x28_unlisted_c",
@@ -6330,11 +6670,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x28_unlisted_c",
@@ -6349,11 +6695,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x28_unlisted_c",
@@ -6368,11 +6720,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -6381,7 +6739,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x32_defined_after_listed",
@@ -6487,11 +6845,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     3,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      2,
@@ -6500,7 +6864,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x33_defined_after_unlisted",
@@ -6515,11 +6879,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     3,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x33_defined_after_unlisted",
@@ -6534,11 +6904,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     3,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x33_defined_after_unlisted",
@@ -6553,11 +6929,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     3,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x33_defined_after_unlisted",
@@ -6572,11 +6954,17 @@
    "tclsh_stderr": [
     "can't read \"c\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     3,
+     10,
+     "Variable 'c' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      2,
@@ -6585,7 +6973,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x35_two_levels_up",
@@ -6600,11 +6988,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -6613,7 +7007,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x35_two_levels_up",
@@ -6628,11 +7022,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x35_two_levels_up",
@@ -6647,11 +7047,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x35_two_levels_up",
@@ -6666,11 +7072,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x35_two_levels_up",
@@ -6685,11 +7097,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -6698,7 +7116,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x36_two_levels_inner_read",
@@ -6804,11 +7222,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -6817,7 +7241,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x37_empty_list",
@@ -6832,11 +7256,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x37_empty_list",
@@ -6851,11 +7281,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x37_empty_list",
@@ -6870,11 +7306,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "x37_empty_list",
@@ -6889,11 +7331,17 @@
    "tclsh_stderr": [
     "can't read \"a\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     4,
+     10,
+     "Variable 'a' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      3,
@@ -6902,7 +7350,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "x38_bare_word",
@@ -7372,11 +7820,17 @@
    "tclsh_stderr": [
     "can't read \"b\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -7385,7 +7839,7 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
   },
   {
    "fixture": "g03_info_exists_then_read_unlisted",
@@ -7400,11 +7854,17 @@
    "tclsh_stderr": [
     "can't read \"b\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "g03_info_exists_then_read_unlisted",
@@ -7419,11 +7879,17 @@
    "tclsh_stderr": [
     "can't read \"b\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "g03_info_exists_then_read_unlisted",
@@ -7438,11 +7904,17 @@
    "tclsh_stderr": [
     "can't read \"b\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN"
+   "cli_class": "TP"
   },
   {
    "fixture": "g03_info_exists_then_read_unlisted",
@@ -7457,11 +7929,17 @@
    "tclsh_stderr": [
     "can't read \"b\": no such variable"
    ],
-   "cli_w210": [],
-   "cli_w210_at_target": false,
+   "cli_w210": [
+    [
+     5,
+     10,
+     "Variable 'b' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
    "cli_w210_elsewhere": 0,
    "cli_suppressed_w210": 0,
-   "cli_class": "FN",
+   "cli_class": "TP",
    "lsp_w210_line0_col0": [
     [
      4,
@@ -7470,44 +7948,554 @@
     ]
    ],
    "lsp_class": "TP",
-   "cli_lsp_disagree": true
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g04_list_info_exists_no_helper",
+   "version": "8.4",
+   "scope": "out",
+   "ambiguous": false,
+   "note": "no helper at all: info exists nested in [list] inside puts (tclsh ok)",
+   "target_var": "zz",
+   "target_line1": 2,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     2,
+     5,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP",
+   "lsp_w210_line0_col0": [
+    [
+     1,
+     4,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "lsp_class": "FP",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g04_list_info_exists_no_helper",
+   "version": "8.5",
+   "scope": "out",
+   "ambiguous": false,
+   "note": "no helper at all: info exists nested in [list] inside puts (tclsh ok)",
+   "target_var": "zz",
+   "target_line1": 2,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     2,
+     5,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP"
+  },
+  {
+   "fixture": "g04_list_info_exists_no_helper",
+   "version": "8.6",
+   "scope": "out",
+   "ambiguous": false,
+   "note": "no helper at all: info exists nested in [list] inside puts (tclsh ok)",
+   "target_var": "zz",
+   "target_line1": 2,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     2,
+     5,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP"
+  },
+  {
+   "fixture": "g04_list_info_exists_no_helper",
+   "version": "9.0",
+   "scope": "out",
+   "ambiguous": false,
+   "note": "no helper at all: info exists nested in [list] inside puts (tclsh ok)",
+   "target_var": "zz",
+   "target_line1": 2,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     2,
+     5,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP"
+  },
+  {
+   "fixture": "g04_list_info_exists_no_helper",
+   "version": "9.1",
+   "scope": "out",
+   "ambiguous": false,
+   "note": "no helper at all: info exists nested in [list] inside puts (tclsh ok)",
+   "target_var": "zz",
+   "target_line1": 2,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     2,
+     5,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP",
+   "lsp_w210_line0_col0": [
+    [
+     1,
+     4,
+     "Variable 'zz' is read before it is set"
+    ]
+   ],
+   "lsp_class": "FP",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g05_dup_formal_info_exists_list",
+   "version": "8.4",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "chunk's bound-first control, minimal: tclsh prints 1 0, exit 0",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "1 0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     4,
+     5,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP",
+   "lsp_w210_line0_col0": [
+    [
+     3,
+     4,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "lsp_class": "FP",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g05_dup_formal_info_exists_list",
+   "version": "8.5",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "chunk's bound-first control, minimal: tclsh prints 1 0, exit 0",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "1 0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     4,
+     5,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP"
+  },
+  {
+   "fixture": "g05_dup_formal_info_exists_list",
+   "version": "8.6",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "chunk's bound-first control, minimal: tclsh prints 1 0, exit 0",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "1 0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     4,
+     5,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP"
+  },
+  {
+   "fixture": "g05_dup_formal_info_exists_list",
+   "version": "9.0",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "chunk's bound-first control, minimal: tclsh prints 1 0, exit 0",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "1 0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     4,
+     5,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP"
+  },
+  {
+   "fixture": "g05_dup_formal_info_exists_list",
+   "version": "9.1",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "chunk's bound-first control, minimal: tclsh prints 1 0, exit 0",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "1 0",
+   "tclsh_stderr": [],
+   "cli_w210": [
+    [
+     4,
+     5,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "FP",
+   "lsp_w210_line0_col0": [
+    [
+     3,
+     4,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "lsp_class": "FP",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g06_dup_formal_read_second",
+   "version": "8.4",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; real read of unwritten second (tclsh errors)",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "error",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [
+    "can't read \"second\": no such variable"
+   ],
+   "cli_w210": [
+    [
+     4,
+     12,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TP",
+   "lsp_w210_line0_col0": [
+    [
+     3,
+     11,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "lsp_class": "TP",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g06_dup_formal_read_second",
+   "version": "8.5",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; real read of unwritten second (tclsh errors)",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "error",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [
+    "can't read \"second\": no such variable"
+   ],
+   "cli_w210": [
+    [
+     4,
+     12,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TP"
+  },
+  {
+   "fixture": "g06_dup_formal_read_second",
+   "version": "8.6",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; real read of unwritten second (tclsh errors)",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "error",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [
+    "can't read \"second\": no such variable"
+   ],
+   "cli_w210": [
+    [
+     4,
+     12,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TP"
+  },
+  {
+   "fixture": "g06_dup_formal_read_second",
+   "version": "9.0",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; real read of unwritten second (tclsh errors)",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "error",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [
+    "can't read \"second\": no such variable"
+   ],
+   "cli_w210": [
+    [
+     4,
+     12,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TP"
+  },
+  {
+   "fixture": "g06_dup_formal_read_second",
+   "version": "9.1",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; real read of unwritten second (tclsh errors)",
+   "target_var": "second",
+   "target_line1": 4,
+   "tclsh_truth": "error",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [
+    "can't read \"second\": no such variable"
+   ],
+   "cli_w210": [
+    [
+     4,
+     12,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "cli_w210_at_target": true,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TP",
+   "lsp_w210_line0_col0": [
+    [
+     3,
+     11,
+     "Variable 'second' is read before it is set"
+    ]
+   ],
+   "lsp_class": "TP",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g07_dup_formal_read_first",
+   "version": "8.4",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; read of first (tclsh ok)",
+   "target_var": "first",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [],
+   "cli_w210": [],
+   "cli_w210_at_target": false,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TN",
+   "lsp_w210_line0_col0": [],
+   "lsp_class": "TN",
+   "cli_lsp_disagree": false
+  },
+  {
+   "fixture": "g07_dup_formal_read_first",
+   "version": "8.5",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; read of first (tclsh ok)",
+   "target_var": "first",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [],
+   "cli_w210": [],
+   "cli_w210_at_target": false,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TN"
+  },
+  {
+   "fixture": "g07_dup_formal_read_first",
+   "version": "8.6",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; read of first (tclsh ok)",
+   "target_var": "first",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [],
+   "cli_w210": [],
+   "cli_w210_at_target": false,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TN"
+  },
+  {
+   "fixture": "g07_dup_formal_read_first",
+   "version": "9.0",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; read of first (tclsh ok)",
+   "target_var": "first",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [],
+   "cli_w210": [],
+   "cli_w210_at_target": false,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TN"
+  },
+  {
+   "fixture": "g07_dup_formal_read_first",
+   "version": "9.1",
+   "scope": "in",
+   "ambiguous": false,
+   "note": "duplicate formal; read of first (tclsh ok)",
+   "target_var": "first",
+   "target_line1": 4,
+   "tclsh_truth": "ok",
+   "tclsh_stdout": "",
+   "tclsh_stderr": [],
+   "cli_w210": [],
+   "cli_w210_at_target": false,
+   "cli_w210_elsewhere": 0,
+   "cli_suppressed_w210": 0,
+   "cli_class": "TN",
+   "lsp_w210_line0_col0": [],
+   "lsp_class": "TN",
+   "cli_lsp_disagree": false
   }
  ],
  "part2_counts": {
   "cli/8.4/determinate": {
    "TN": 32,
-   "FN": 31,
-   "n/a": 4
-  },
-  "lsp/8.4/determinate": {
-   "TN": 31,
    "FN": 22,
    "n/a": 4,
-   "TP": 9,
-   "FP": 1
+   "TP": 10,
+   "FP": 3
+  },
+  "lsp/8.4/determinate": {
+   "TN": 32,
+   "FN": 22,
+   "n/a": 4,
+   "TP": 10,
+   "FP": 3
   },
   "cli/8.5/determinate": {
    "TN": 33,
-   "FN": 30,
-   "n/a": 4
+   "FN": 21,
+   "n/a": 4,
+   "TP": 10,
+   "FP": 3
   },
   "cli/8.6/determinate": {
    "TN": 35,
-   "FN": 32
+   "FN": 23,
+   "TP": 10,
+   "FP": 3
   },
   "cli/9.0/determinate": {
    "TN": 35,
-   "FN": 32
+   "FN": 23,
+   "TP": 10,
+   "FP": 3
   },
   "cli/9.1/determinate": {
    "TN": 35,
-   "FN": 32
+   "FN": 23,
+   "TP": 10,
+   "FP": 3
   },
   "lsp/9.1/determinate": {
-   "TN": 34,
+   "TN": 35,
    "FN": 23,
-   "TP": 9,
-   "FP": 1
+   "TP": 10,
+   "FP": 3
   },
   "cli/8.4/ambiguous": {
    "FN": 1,

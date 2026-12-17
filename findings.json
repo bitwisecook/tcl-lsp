@@ -2324,5 +2324,19 @@
     "status": "reproduced",
     "title": "Tcl 8.4: O126 deletes a store read by an `incr` in a `switch` arm without `--`",
     "evidence": "`proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}; puts [p b]`: tclsh8.4 `3`, optimised `can't read \"r\"`. 8.5+ hide it through O125. Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)"
+  },
+  {
+    "key": "C271",
+    "github_issue": 3083,
+    "status": "reproduced",
+    "title": "W210 counts `info exists` as a read when nested inside another command substitution",
+    "evidence": "`proc p {} {puts [list [info exists zz]]}; p`: tclsh 8.4-9.1 print `0`; `tcl diag` gives W210 at 1:12 on tcl8.4/9.0/9.1 at `rust` `d8f42ef3`, and also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
+  },
+  {
+    "key": "C272",
+    "github_issue": 3084,
+    "status": "reproduced",
+    "title": "False W210 after a caller-binding `upvar` helper called inside `catch`",
+    "evidence": "`proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}; proc q {} {catch {h {a b} 1}; puts $a}; q`: tclsh 9.1 prints `1`; `tcl diag --dialect tcl9.1` W210 at 2:36 at `rust` `d8f42ef3`; silent at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
   }
 ]

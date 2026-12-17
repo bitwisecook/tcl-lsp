@@ -2299,5 +2299,15 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent #3072 validation; predates #3072. Miscompile. C269, C270. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-17."
+  },
+  "3083": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent #3075 (#2960) validation; predates #3075 (`d457b2d0`). C271. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
+  },
+  "3084": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent #3075 (#2960) validation; new with #3075. C272. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
   }
 }

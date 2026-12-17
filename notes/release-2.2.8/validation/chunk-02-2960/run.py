@@ -111,6 +111,12 @@ add("g01_info_exists_unlisted", P("    h {a} 1\n    puts [info exists b] ;# TARG
 add("g02_info_exists_listed", P("    h {a} 1\n    puts [info exists a] ;# TARGET", HX), "a", "info exists on a listed name (tclsh ok)")
 add("g03_info_exists_then_read_unlisted", P("    h {a} 1\n    puts [info exists b]\n" + read("b"), HX), "b", "info exists b then read b")
 
+add("g04_list_info_exists_no_helper", P("    puts [list [info exists zz]] ;# TARGET"), "zz", "no helper at all: info exists nested in [list] inside puts (tclsh ok)", scope="out")
+DUPH = "proc init {names names value} {foreach name $names {upvar $name cell; set cell $value}}\n"
+add("g05_dup_formal_info_exists_list", P("    init {first} {second} 1\n    puts [list [info exists first] [info exists second]] ;# TARGET\n    return $first", DUPH), "second", "chunk's bound-first control, minimal: tclsh prints 1 0, exit 0")
+add("g06_dup_formal_read_second", P("    init {first} {second} 1\n    return $second ;# TARGET", DUPH), "second", "duplicate formal; real read of unwritten second (tclsh errors)")
+add("g07_dup_formal_read_first", P("    init {first} {second} 1\n    return $first ;# TARGET", DUPH), "first", "duplicate formal; read of first (tclsh ok)")
+
 
 def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=300, **kw)
@@ -126,9 +132,26 @@ def patchlevel(ver):
     r = subprocess.run([f"{BIN}/tclsh{ver}"], input="puts [info patchlevel]", capture_output=True, text=True)
     return r.stdout.strip()
 
-def cli(ver, files):
-    r = run(["python3", PROBE, "diag", "--json", "--tcl-bin", TCL, "--dialect", f"tcl{ver}", "--show-suppressed", *files])
+def cli(ver, files, isolate=True):
+    """One `tcl diag` per file. isolate=True copies the file alone into a fresh directory first: the CLI
+    otherwise sees sibling files of the same directory and same-named helpers in them change the result
+    (observed: x28 W210 silent when run next to the other 70 fixtures, W210 when alone)."""
+    with ThreadPoolExecutor(6) as ex:
+        parts = list(ex.map(lambda f: cli1(ver, f, isolate), files))
+    out = parts[0]; out["diagnostics"] = [x for p in parts for x in p["diagnostics"]]
+    return out
+
+def cli1(ver, f, isolate):
+    if isolate:
+        wd = os.path.join(SCR, "cli", os.path.basename(f)[:-4] + "_" + ver)
+        shutil.rmtree(wd, ignore_errors=True); os.makedirs(wd)
+        src = f; f = os.path.join(wd, os.path.basename(f)); shutil.copy(src, f)
+    else:
+        src = f; wd = os.path.dirname(f)
+    r = run(["python3", PROBE, "diag", "--json", "--tcl-bin", TCL, "--dialect", f"tcl{ver}", "--show-suppressed", f], cwd=wd)
     d = json.loads(r.stdout)
+    for x in d["diagnostics"]:
+        x["file"] = src
     return d
 
 def lsp(ver, path, tag):
@@ -166,6 +189,7 @@ def main():
         for v in VERS:
             nat[(f, v)] = tclsh(v, f)
     cl = {v: cli(v, files) for v in VERS}
+    cl_in = {v: cli(v, files, isolate=False) for v in VERS}
     with ThreadPoolExecutor(6) as ex:
         futs = {(f, v): ex.submit(lsp, v, f, os.path.basename(f)[:-4] + "_p1") for f in ORIG + DUP for v in VERS}
         ls = {k: fu.result() for k, fu in futs.items()}
@@ -175,6 +199,7 @@ def main():
             sup = [x for x in cl[v]["diagnostics"] if x["file"] == f and x["code"] == "W210" and x["suppressed"]]
             row = dict(file=f.replace(AUDIT + "/", ""), version=v, native_status=nat[(f, v)]["status"],
                        native_stderr=nat[(f, v)]["stderr"], cli_w210_line1_col1=c, w210_suppressed_rows=len(sup))
+            row['cli_inplace_w210_line1_col1'] = [(x['line1'], x['col1']) for x in cl_in[v]['diagnostics'] if x['file'] == f and x['code'] == 'W210' and not x['suppressed']]
             if (f, v) in ls:
                 l = [(x["line0"], x["col0"]) for x in w210(ls[(f, v)][0])]
                 row["lsp_w210_line0_col0"] = l
