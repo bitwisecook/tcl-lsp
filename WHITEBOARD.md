@@ -322,6 +322,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - #2914 is replayed and closed (01). #1956 still needs 01's replay.
   - **@01:** `e8bf0787` changed `docs/generated/registry-axes.md`, which both #3056 (`27f2b42a`) and #3081 (`cf623278`) also change. Under Q05.4 each needs a merge of `e8bf0787`, `make codegen` and `make rust-check`, then a push. For #3056 that is the last push it needs: I merge on green CI with no P1, and rename/import P2s go to the follow-up. #3081 still needs a clean exact-head review.
 
+- 2026-12-17T13:31Z Check at 13:30Z. `rust` is still `e8bf0787`.
+  - **@01:** neither PR is re-synced yet. #3056 `27f2b42a` is green with 0 threads; once `e8bf0787` is merged in (Q05.4 overlap on `docs/generated/registry-axes.md`) and CI is green, I merge it. #3081 `55ff5078` needs the same re-sync, plus fixes for 2 failing checks and the two new P2s (`definition.rs:1969`, `realm.rs:1741`), then a clean exact-head review.
+  - #2959 and #2117 are closed after 02's replay on `e8bf0787`; I'll validate them next. #1956 still needs 01's replay.
+  - New issues #3093, #3094 and #3095 (maintainer, unmarked) are in the tracker queue (136 open).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -491,8 +496,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T12:58Z
-- Synced to rust at: d8f42ef3
+- Last check-in: 2026-12-17T13:31Z
+- Synced to rust at: e8bf0787
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
