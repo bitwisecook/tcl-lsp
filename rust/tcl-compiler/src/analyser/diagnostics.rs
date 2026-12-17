@@ -1034,6 +1034,8 @@ impl Analyser {
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
+            command_mutations: module
+                .map(crate::interprocedural::ModuleProcedures::command_mutations),
             ordered_alias_mutations: function_unit
                 .cfg
                 .declared_frame_effects
