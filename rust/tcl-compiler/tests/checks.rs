@@ -2847,7 +2847,7 @@ mod undescribed_script_word_bindings_no_false_w210 {
         let reads: Vec<_> = result
             .diagnostics
             .iter()
-            .filter(|d| d.code == "W210")
+            .filter(|d| d.code.as_str() == "W210")
             .map(|d| d.span.start() as usize)
             .collect();
         assert_eq!(reads, [source.find("with {}").expect("variable operand")]);
@@ -2862,7 +2862,7 @@ mod undescribed_script_word_bindings_no_false_w210 {
         let reads: Vec<_> = result
             .diagnostics
             .iter()
-            .filter(|d| d.code == "W210")
+            .filter(|d| d.code.as_str() == "W210")
             .map(|d| d.span.start() as usize)
             .collect();
         assert_eq!(reads, [quiet.find("$missing").expect("reachable read")]);
