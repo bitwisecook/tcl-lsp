@@ -162,6 +162,63 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
     );
 }
 
+/// Every string the redactor rewrites; verbatim source (`text`, `written`)
+/// is skipped.
+fn rewritten_strings<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
+    match value {
+        Value::String(text) if !matches!(key, "text" | "written") => out.push(text),
+        Value::Array(items) => items.iter().for_each(|item| rewritten_strings(item, key, out)),
+        Value::Object(map) => map
+            .iter()
+            .for_each(|(key, item)| rewritten_strings(item, key, out)),
+        _ => {}
+    }
+}
+
+/// The editor's "Generate Issue Report" names a definition outside the
+/// workspace and home without its absolute path, as `tcl report` does
+/// (#3059).
+#[cfg(unix)]
+#[test]
+fn the_editor_report_keeps_no_outside_definition_path() {
+    let workspace = Workspace::new("outside-definition");
+    let outside = Workspace::new("outside-library");
+    outside.write(
+        "tclIndex",
+        "# Tcl autoload index file, version 2.0\n\
+         set auto_index(external_probe) [list source [file join $dir external.tcl]]\n",
+    );
+    outside.write("external.tcl", "proc external_probe {} {}\n");
+    let text = format!(
+        "lappend auto_path {{{}}}\nexternal_probe\n",
+        outside.0.display()
+    );
+    let main = workspace.write("main.tcl", &text);
+
+    let mut lsp = editor_server(&workspace);
+    let uri = file_uri(&main);
+    lsp.open_ready(&uri, &text);
+    let answer = lsp.execute_command(
+        "tcl-lsp.generateIssueReport",
+        json!([{ "uri": uri, "position": { "line": 1, "character": 0 } }]),
+    );
+    let outside = outside.0.to_str().expect("UTF-8 fixture path");
+    let mut strings = Vec::new();
+    rewritten_strings(&answer["bundle"], "", &mut strings);
+    let leaked: Vec<_> = strings.iter().filter(|s| s.contains(outside)).collect();
+    assert!(leaked.is_empty(), "{leaked:?}");
+    let markdown = answer["markdown"].as_str().expect("markdown");
+    assert!(!markdown.contains(&format!("file://{outside}")), "{markdown}");
+    assert!(
+        answer["bundle"]["outputs"]["references"]
+            .as_array()
+            .is_some_and(|refs| refs
+                .iter()
+                .any(|r| r["uri"].as_str().is_some_and(|u| u.starts_with("[external]/")))),
+        "{answer:#}"
+    );
+}
+
 #[test]
 fn a_document_the_server_cannot_read_answers_null() {
     let workspace = Workspace::new("missing");
