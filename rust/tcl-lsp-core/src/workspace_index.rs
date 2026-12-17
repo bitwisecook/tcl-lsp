@@ -1930,7 +1930,9 @@ impl DocumentRecords {
 /// `saved` link retires (#973). Tcl moves an alias command itself, so a
 /// load-level `interp alias` that established the source before the rename
 /// hands over its target: `interp alias {} a {} target; rename a b` leaves
-/// `b` running `target` once `a` is gone.
+/// `b` running `target` once `a` is gone. A load-level `namespace import`,
+/// exact or glob, that installed the source likewise hands over the imported
+/// command, unless a load-level `proc` replaced it before the rename.
 fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> String {
     use tcl_syntax::naming::normalise_qualified_name;
 
@@ -1966,21 +1968,43 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
             analysis
                 .namespace_imports
                 .iter()
-                .filter(|imp| !imp.pattern.contains(['*', '?', '[']))
                 .filter(|imp| {
                     let at = imp.range.start();
                     at < horizon && !analysis.offset_is_inside_any_definition_body(at)
                 })
-                .filter(|imp| {
-                    import_pattern_parts(&imp.pattern).is_some_and(|(_, tail)| {
-                        normalise_qualified_name(&tcl_syntax::naming::qualify(&imp.ns, &tail))
-                            == normalised
-                    })
+                .filter_map(|imp| {
+                    let (source_ns, tail) = import_pattern_parts(&imp.pattern)?;
+                    let own_tail = normalised.rsplit("::").next()?;
+                    let into =
+                        normalise_qualified_name(&tcl_syntax::naming::qualify(&imp.ns, own_tail));
+                    (into == normalised && tcl_syntax::glob::string_match(&tail, own_tail))
+                        .then(|| (imp, tcl_syntax::naming::qualify(&source_ns, own_tail)))
                 })
-                .max_by_key(|imp| imp.range.start())
-                .map(|imp| imp.pattern.clone())
+                .max_by_key(|(imp, _)| imp.range.start())
+                .filter(|(imp, _)| {
+                    !defined_between(analysis, &normalised, imp.range.start(), horizon)
+                })
+                .map(|(_, target)| target)
         })
         .unwrap_or(source)
+}
+
+/// Whether a load-level `proc` defines the `::`-rooted `qualified` between `from` and `to`,
+/// replacing whatever an earlier import installed under that name.
+fn defined_between(analysis: &AnalysisResult, qualified: &str, from: u32, to: u32) -> bool {
+    analysis
+        .all_procs
+        .get(qualified)
+        .into_iter()
+        .chain(
+            analysis
+                .superseded_procs
+                .get(qualified)
+                .into_iter()
+                .flatten(),
+        )
+        .map(|def| def.name_span.start())
+        .any(|at| from < at && at < to && !analysis.offset_is_inside_any_definition_body(at))
 }
 
 /// Cross-document aggregate of proc / class definitions,
@@ -8341,6 +8365,35 @@ mod tests {
         assert_eq!(index.resolve_command_target("::saved"), "::src::helper");
         let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
         assert!(refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_renamed_glob_import_keeps_its_target_unless_a_proc_replaced_it_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `::src::helper` after the
+        // glob-imported command is renamed; a proc defined over the import
+        // before the rename is what `saved` runs instead.
+        let target = |lib_src: &str| {
+            let lib = analyse(lib_src);
+            let app = analyse("saved\n");
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)])
+                .resolve_command_target("::saved")
+        };
+        assert_eq!(
+            target(
+                "namespace eval src {proc helper {} {}; namespace export *}\n\
+                 namespace eval dst {namespace import ::src::h*}\n\
+                 rename ::dst::helper ::saved\n",
+            ),
+            "::src::helper"
+        );
+        assert_ne!(
+            target(
+                "namespace eval src {proc helper {} {}; namespace export *}\n\
+                 namespace eval dst {namespace import ::src::h*; proc helper {} {}}\n\
+                 rename ::dst::helper ::saved\n",
+            ),
+            "::src::helper"
+        );
     }
 
     #[test]
