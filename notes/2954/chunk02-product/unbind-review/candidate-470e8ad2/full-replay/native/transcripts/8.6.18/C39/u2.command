@@ -1,0 +1,3 @@
+cd /tmp/chunk02-2954-470e8ad2-full.C1bFpx/native/fixtures/C39
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.6 oracle.tcl u2.tcl < /tmp/chunk02-2954-470e8ad2-full.C1bFpx/native/transcripts/8.6.18/C39/u2.stdin
+exit_status=0

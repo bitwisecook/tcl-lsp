@@ -1,0 +1,112 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl",
+    "mtime": "2026-12-17T12:55:01Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T12:46:12Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.1",
+      "command": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C222/local-binding-explicit-read/local-binding-explicit-read.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C222/local-binding-explicit-read/local-binding-explicit-read.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C222/local-binding-explicit-read/local-binding-explicit-read.tcl",
+      "dialect": "tcl9.1",
+      "line1": 4,
+      "col1": 18,
+      "line0": 3,
+      "col0": 17,
+      "severity": "hint",
+      "code": "W214",
+      "message": "Parameter 'name' of proc '::box::parray' is unused",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C222/local-binding-explicit-read/local-binding-explicit-read.tcl",
+      "dialect": "tcl9.1",
+      "line1": 5,
+      "col1": 32,
+      "line0": 4,
+      "col0": 31,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'a' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C222/local-binding-explicit-read/local-binding-explicit-read.tcl",
+      "dialect": "tcl9.1",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C222/local-binding-explicit-read/local-binding-explicit-read.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 3
+    }
+  ],
+  "oracle": []
+}

@@ -1,0 +1,7 @@
+can't read "x": no such variable
+    while executing
+"puts "[uplevel #0 {set x 1}] $x""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "different-frame.tcl" line 2)

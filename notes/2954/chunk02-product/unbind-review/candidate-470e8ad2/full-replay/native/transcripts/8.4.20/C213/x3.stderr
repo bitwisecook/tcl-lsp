@@ -1,0 +1,8 @@
+can't read "a(j)": no such element in array
+    (reading value of variable to increment)
+    invoked from within
+"incr a(j)"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+    (file "x3.tcl" line 5)

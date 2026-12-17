@@ -1,0 +1,7 @@
+can't read "x": no such variable
+    while executing
+"puts "[eval {set y 1}] $x""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "unrelated-scalar.tcl" line 2)

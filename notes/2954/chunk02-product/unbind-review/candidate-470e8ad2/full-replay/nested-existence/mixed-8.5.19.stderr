@@ -1,0 +1,7 @@
+can't read "missing": no such variable
+    while executing
+"list [info exists missing] $missing"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    (file "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/nested-existence/fixtures/mixed.tcl" line 5)

@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T12:55:01Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T12:46:12Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/product/fixtures/C213/x8",
+  "file": "x8.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "x8.tcl",
+        "line0": 1,
+        "col0": 8,
+        "end_line0": 1,
+        "end_col0": 12,
+        "text": "a(k)",
+        "line1": 2,
+        "col1": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'a(k)' is set but never used"
+      }
+    ]
+  }
+}

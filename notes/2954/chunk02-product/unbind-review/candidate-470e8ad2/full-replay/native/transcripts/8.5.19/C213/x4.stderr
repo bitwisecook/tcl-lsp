@@ -1,0 +1,7 @@
+can't read "a(j)": no such element in array
+    while executing
+"puts "$a(j) [set a(j) 1]""
+    (procedure "p" line 3)
+    invoked from within
+"p"
+    (file "x4.tcl" line 5)

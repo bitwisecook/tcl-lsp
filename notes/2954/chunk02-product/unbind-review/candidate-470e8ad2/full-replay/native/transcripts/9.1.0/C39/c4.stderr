@@ -1,0 +1,10 @@
+can't read "g": no such variable
+    while executing
+"puts $g"
+    (procedure "p" line 4)
+    invoked from within
+"p"
+    (file "c4.tcl" line 9)
+    invoked from within
+"source $script"
+    (file "oracle.tcl" line 4)

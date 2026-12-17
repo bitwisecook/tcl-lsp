@@ -1,0 +1,10 @@
+"a" isn't an array
+    while executing
+"error "\"$a\" isn't an array""
+    (procedure "parray" line 4)
+    invoked from within
+"parray a "
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "library-missing.tcl" line 2)

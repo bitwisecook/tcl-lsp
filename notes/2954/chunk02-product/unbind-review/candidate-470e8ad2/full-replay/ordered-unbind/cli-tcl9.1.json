@@ -1,0 +1,170 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl",
+    "mtime": "2026-12-17T12:55:01Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/logo-tcl-lsp-dark.svg",
+    "newest_source_mtime": "2026-12-17T12:46:12Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.1",
+      "command": "/workspace/tcl-lsp-chunk02-2954/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/strict-unbind/strict-unbind.tcl /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/quiet-unbind/quiet-unbind.tcl /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/traced-unbind/traced-unbind.tcl /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/leave-trace/leave-trace.tcl /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/alternate-qualified-unbind/alternate-qualified-unbind.tcl /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/qualified-unbind/qualified-unbind.tcl /tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/duplicate-spelling/duplicate-spelling.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/strict-unbind/strict-unbind.tcl",
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/quiet-unbind/quiet-unbind.tcl",
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/traced-unbind/traced-unbind.tcl",
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/leave-trace/leave-trace.tcl",
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/alternate-qualified-unbind/alternate-qualified-unbind.tcl",
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/qualified-unbind/qualified-unbind.tcl",
+        "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/duplicate-spelling/duplicate-spelling.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/alternate-qualified-unbind/alternate-qualified-unbind.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 73,
+      "line0": 0,
+      "col0": 72,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'missing' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/duplicate-spelling/duplicate-spelling.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 44,
+      "line0": 0,
+      "col0": 43,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'with' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/qualified-unbind/qualified-unbind.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 34,
+      "line0": 0,
+      "col0": 33,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'missing' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/quiet-unbind/quiet-unbind.tcl",
+      "dialect": "tcl9.1",
+      "line1": 1,
+      "col1": 73,
+      "line0": 0,
+      "col0": 72,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'missing' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/traced-unbind/traced-unbind.tcl",
+      "dialect": "tcl9.1",
+      "line1": 3,
+      "col1": 89,
+      "line0": 2,
+      "col0": 88,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'unrelated' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/alternate-qualified-unbind/alternate-qualified-unbind.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/duplicate-spelling/duplicate-spelling.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/leave-trace/leave-trace.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 4,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/qualified-unbind/qualified-unbind.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/quiet-unbind/quiet-unbind.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/strict-unbind/strict-unbind.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/chunk02-2954-470e8ad2-full.C1bFpx/ordered-unbind/fixtures/traced-unbind/traced-unbind.tcl",
+      "dialect": "tcl9.1",
+      "exit_code": 1,
+      "diagnostics": 3,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

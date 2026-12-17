@@ -1,0 +1,3 @@
+cd /tmp/chunk02-2954-470e8ad2-full.C1bFpx/native/fixtures/C198
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /workspace/tcl-lsp-chunk02-native/tmp/native-bin/tclsh8.5 invoke.tcl w6.tcl m < /tmp/chunk02-2954-470e8ad2-full.C1bFpx/native/transcripts/8.5.19/C198/w6-opt-m.stdin
+exit_status=0
