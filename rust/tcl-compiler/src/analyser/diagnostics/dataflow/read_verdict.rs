@@ -88,8 +88,6 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
-    /// The module changes a command binding whose name it computes.
-    pub unnameable_rebinding: bool,
     /// Whole-module dispatch and trace facts for the exact alias replay.
     pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
@@ -196,6 +194,7 @@ impl Analyser {
             || frame.scope_aliases.contains(name)
             || frame.supp.suppresses(name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
+            || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
             return Existence::Pending;
         }
@@ -550,28 +549,9 @@ fn read_path_writes(
             && (frame
                 .unseen
                 .ran_before_must(&fu.ssa, read.block, read.index)
-                || follows_unnameable_rebinding(fu, frame, read)))
-}
-
-/// An explicitly computed binding can install a procedure that reaches the caller.
-/// Use the command marker after dispatch, so eager reads still see the old frame.
-fn follows_unnameable_rebinding(fu: &FunctionUnit, frame: &ReadFrame<'_>, read: &Read<'_>) -> bool {
-    use crate::unseen_effects::{Policy, UnseenKind};
-
-    frame.unnameable_rebinding
-        && fu
-            .unseen_effects
-            .view(Policy::Sound)
-            .within(frame.considered)
-            .sites()
-            .any(|site| {
-                site.kind == UnseenKind::Command
-                    && if site.block == read.block {
-                        usize::try_from(read.index).map_or(true, |index| site.index < index)
-                    } else {
-                        crate::loops::dominates(&fu.ssa, site.block, read.block)
-                    }
-            })
+                || frame
+                    .unseen
+                    .callee_may_write_before(&fu.ssa, read.block, read.index)))
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A

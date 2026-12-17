@@ -472,6 +472,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// flattened IR script in this function.
     command_binding_sites: Vec<CommandBindingSite>,
     rebound_command_bindings: FxHashSet<Span>,
+    diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -634,6 +635,7 @@ impl<'a> CfgBuilder<'a> {
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
+            diagnostic_call_frames: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -915,6 +917,46 @@ impl<'a> CfgBuilder<'a> {
             effects.alias_observations.has_opaque_scope_alias;
     }
 
+    fn diagnostic_call_frame(&self, stmt: &Statement) -> Option<crate::cfg::DiagnosticCallFrame> {
+        use crate::cfg::DiagnosticCallFrame;
+        use crate::realm::{HeadSpelling, HeadVerdict};
+
+        let Statement::Call {
+            command, tokens, ..
+        } = stmt
+        else {
+            return None;
+        };
+        if !statement_has_literal_head(stmt)
+            || tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.synthetic.is_some())
+        {
+            return None;
+        }
+        let bindings = self.bindings_before_call(stmt.span());
+        // Lowering can retain a readable procedure whose computed definer the
+        // binding analysis cannot establish. Its call can reach this frame.
+        if self.proc_params.contains_key(command)
+            && matches!(
+                bindings.resolve_head(
+                    HeadSpelling::Literal(command),
+                    &self.invocation_namespace,
+                    self.registry
+                ),
+                HeadVerdict::Rebound {
+                    resolvable: false,
+                    ..
+                }
+            )
+        {
+            return Some(DiagnosticCallFrame::Caller);
+        }
+        self.direct_global_effects(stmt)
+            .is_some_and(|summary| summary.opaque_global_frame)
+            .then_some(DiagnosticCallFrame::Global)
+    }
+
     /// Augment a statement's effective `defs` with caller-side
     /// variable names that any callee proc will modify via `upvar`.
     /// Returns a list of statements — the original (possibly with
@@ -941,6 +983,9 @@ impl<'a> CfgBuilder<'a> {
     /// depend on call-site arguments, so no params-based mapping is
     /// needed, just the literal name list.
     fn apply_upvar_invalidation(&mut self, stmt: Statement) -> Vec<Statement> {
+        if let Some(frame) = self.diagnostic_call_frame(&stmt) {
+            self.diagnostic_call_frames.insert(stmt.span(), frame);
+        }
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
@@ -1588,19 +1633,7 @@ impl<'a> CfgBuilder<'a> {
         // $body }; setter {set q 1}` failed with `wrong # args` from the
         // re-invoke. The typed `SyntheticMarker` on the tokens is what stops
         // codegen dispatching it, and `reason` keeps the callee's name.
-        let mut barrier = Self::caller_frame_opaque(*span, reason);
-        if opaque_global
-            && !unresolvable_upvar
-            && !source_opaque_upvar
-            && !opaque_variable_write
-            && let Statement::Barrier {
-                tokens: Some(tokens),
-                ..
-            } = &mut barrier
-        {
-            tokens.synthetic = Some(crate::ir::SyntheticMarker::GlobalFrameScript);
-        }
-        Some(barrier)
+        Some(Self::caller_frame_opaque(*span, reason))
     }
 
     /// The direct-call half of [`Self::upvar_invalidated`]: the caller-side
@@ -2365,6 +2398,7 @@ impl<'a> CfgBuilder<'a> {
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
+        func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);

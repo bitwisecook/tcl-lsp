@@ -1034,9 +1034,6 @@ impl Analyser {
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
-            unnameable_rebinding: module.is_some_and(
-                crate::interprocedural::ModuleProcedures::has_unnameable_rebinding_subject,
-            ),
             ordered_alias_mutations: function_unit
                 .cfg
                 .declared_frame_effects
