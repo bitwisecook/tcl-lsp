@@ -3533,7 +3533,8 @@ fn e003_static_rename_onto_builtin_name_suppresses_arity() {
     // registry `close` builtin (max 2), so a 3-argument call must not fire
     // E003.  Order-gated the same way as a proc: the rename statement must
     // lexically precede a top-level call.
-    let src = "proc myimpl {a b c} { return $a }\nrename close {}\nrename myimpl close\nclose 1 2 3\n";
+    let src =
+        "proc myimpl {a b c} { return $a }\nrename close {}\nrename myimpl close\nclose 1 2 3\n";
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl8.6");
     assert!(
