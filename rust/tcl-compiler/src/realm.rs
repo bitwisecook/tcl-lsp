@@ -1449,8 +1449,16 @@ impl ImportScan {
             CommandBindingTransition::Define { .. } => {}
             CommandBindingTransition::Move { from, to } => {
                 self.retarget(namespace, from, to);
+                let slot =
+                    |name| static_subject(name).and_then(|name| command_slot(namespace, name));
+                let moved_import = slot(from).and_then(|key| self.imported.get(&key).cloned());
                 self.vacate(namespace, from);
                 self.occupy(namespace, to);
+                // A renamed import is still an import of its origin.
+                if let (Some(origin), Some(key)) = (moved_import, slot(to)) {
+                    self.defined.remove(&key);
+                    self.imported.insert(key, origin);
+                }
             }
             CommandBindingTransition::Delete { interpreter, name } => {
                 if interpreter.as_ref().is_none_or(is_current_interpreter)
