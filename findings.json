@@ -2153,9 +2153,9 @@
   {
     "key": "C246",
     "github_issue": "1655",
-    "status": "reproduced",
+    "status": "fixing",
     "title": "The factory prefix walk assumes return operands complete normally",
-    "evidence": "Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix)."
+    "evidence": "Fresh dedicated b8534832a settled LSP exposes the computed class after return [error stop] on all three TclOO profiles. All nine diagnostic pairs agree. The literal and successful substitution controls still navigate to the class. The focused regression failed at the aborting operand, and all six TclOO pins stop with the expected error. [Repros and interpreter results](notes/1655/README.md#c246-completion-of-a-return-operand-in-a-factory-prefix). Fix in [PR #3107](https://github.com/bitwisecook/tcl-lsp/pull/3107): at bbbfbf91, `return-error` has no class and 0 definitions on all three TclOO profiles, matching tclsh; the controls keep theirs."
   },
   {
     "key": "C247",

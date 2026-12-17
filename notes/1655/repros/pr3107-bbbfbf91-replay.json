@@ -1,0 +1,1307 @@
+[
+ {
+  "case": "bound-eval-error",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W101",
+    13,
+    9
+   ],
+   [
+    "W307",
+    18,
+    43
+   ],
+   [
+    "W308",
+    18,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    13,
+    9
+   ],
+   [
+    "W307",
+    18,
+    43
+   ],
+   [
+    "W308",
+    18,
+    51
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "bound-eval-error",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W101",
+    13,
+    9
+   ],
+   [
+    "W307",
+    18,
+    43
+   ],
+   [
+    "W308",
+    18,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    13,
+    9
+   ],
+   [
+    "W307",
+    18,
+    43
+   ],
+   [
+    "W308",
+    18,
+    51
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "bound-eval-error",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W101",
+    13,
+    9
+   ],
+   [
+    "W307",
+    18,
+    43
+   ],
+   [
+    "W308",
+    18,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    13,
+    9
+   ],
+   [
+    "W307",
+    18,
+    43
+   ],
+   [
+    "W308",
+    18,
+    51
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "bound-eval-error",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/bound-eval-error.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/bound-eval-error.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval $ninja\"\n    (procedure \"::T::prefix\" line 2)\n    invoked from within\n\"::T::prefix {error stop}\"\n    (file \"/home/user/audit/notes/1655/repros/bound-eval-error.tcl\" line 16)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval $ninja\"\n    (procedure \"::T::prefix\" line 2)\n    invoked from within\n\"::T::prefix {error stop}\"\n    (file \"/home/user/audit/notes/1655/repros/bound-eval-error.tcl\" line 16)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval $ninja\"\n    (procedure \"::T::prefix\" line 2)\n    invoked from within\n\"::T::prefix {error stop}\"\n    (file \"/home/user/audit/notes/1655/repros/bound-eval-error.tcl\" line 16)\n"
+   }
+  }
+ },
+ {
+  "case": "conditional-error",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    15,
+    8
+   ],
+   [
+    "W307",
+    20,
+    43
+   ],
+   [
+    "W308",
+    20,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    15,
+    8
+   ],
+   [
+    "W307",
+    20,
+    43
+   ],
+   [
+    "W308",
+    20,
+    51
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "conditional-error",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    15,
+    8
+   ],
+   [
+    "W307",
+    20,
+    43
+   ],
+   [
+    "W308",
+    20,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    15,
+    8
+   ],
+   [
+    "W307",
+    20,
+    43
+   ],
+   [
+    "W308",
+    20,
+    51
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "conditional-error",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    15,
+    8
+   ],
+   [
+    "W307",
+    20,
+    43
+   ],
+   [
+    "W308",
+    20,
+    51
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    15,
+    8
+   ],
+   [
+    "W307",
+    20,
+    43
+   ],
+   [
+    "W308",
+    20,
+    51
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "conditional-error",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-error.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-error.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"::T::prefix ::T::known\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-error.tcl\" line 18)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"::T::prefix ::T::known\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-error.tcl\" line 18)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"::T::prefix ::T::known\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-error.tcl\" line 18)\n"
+   }
+  }
+ },
+ {
+  "case": "conditional-return",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    15,
+    8
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    15,
+    8
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "conditional-return.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "conditional-return",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    15,
+    8
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    15,
+    8
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "conditional-return.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "conditional-return",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    15,
+    8
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    15,
+    8
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "conditional-return.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "conditional-return",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-return.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/conditional-return.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "control",
+  "profile": "tcl8.6",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "control.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "control",
+  "profile": "tcl9.0",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "control.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "control",
+  "profile": "tcl9.1",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "control.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "control",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/control.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/control.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "defaulted-eval",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W101",
+    13,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    13,
+    9
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "defaulted-eval.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "defaulted-eval",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W101",
+    13,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    13,
+    9
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "defaulted-eval.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "defaulted-eval",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W101",
+    13,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    13,
+    9
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "defaulted-eval.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "defaulted-eval",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/defaulted-eval.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/defaulted-eval.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "1 went\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "return-done",
+  "profile": "tcl8.6",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "return-done.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "return-done",
+  "profile": "tcl9.0",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "return-done.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "return-done",
+  "profile": "tcl9.1",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "return-done.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "return-done",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/return-done.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/return-done.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "return-error",
+  "profile": "tcl8.6",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "return-error",
+  "profile": "tcl9.0",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "return-error",
+  "profile": "tcl9.1",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother"
+  ],
+  "definition": {
+   "count": 0,
+   "locations": []
+  }
+ },
+ {
+  "case": "return-error",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/return-error.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/return-error.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"/home/user/audit/notes/1655/repros/return-error.tcl\" line 14)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"/home/user/audit/notes/1655/repros/return-error.tcl\" line 14)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "stop\n    while executing\n\"error stop\"\n    (procedure \"::T::prefix\" line 1)\n    invoked from within\n\"::T::prefix\"\n    (file \"/home/user/audit/notes/1655/repros/return-error.tcl\" line 14)\n"
+   }
+  }
+ },
+ {
+  "case": "return-list-control",
+  "profile": "tcl8.6",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "return-list-control.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "return-list-control",
+  "profile": "tcl9.0",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "return-list-control.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "return-list-control",
+  "profile": "tcl9.1",
+  "cli": [],
+  "lsp": [],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "return-list-control.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "return-list-control",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/return-list-control.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/return-list-control.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "supplied-eval",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W001",
+    22,
+    66
+   ],
+   [
+    "W101",
+    14,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W001",
+    22,
+    66
+   ],
+   [
+    "W101",
+    14,
+    9
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "supplied-eval.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "supplied-eval",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W001",
+    22,
+    66
+   ],
+   [
+    "W101",
+    14,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W001",
+    22,
+    66
+   ],
+   [
+    "W101",
+    14,
+    9
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "supplied-eval.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "supplied-eval",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W001",
+    22,
+    66
+   ],
+   [
+    "W101",
+    14,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W001",
+    22,
+    66
+   ],
+   [
+    "W101",
+    14,
+    9
+   ]
+  ],
+  "agree": true,
+  "classes": [
+   "::T/mkdialect/class",
+   "Mother",
+   "W",
+   "class"
+  ],
+  "definition": {
+   "count": 1,
+   "locations": [
+    {
+     "file": "supplied-eval.tcl",
+     "line0": 10,
+     "col0": 23,
+     "end_line0": 10,
+     "end_col0": 39,
+     "text": "${NSPACE}::class"
+    }
+   ]
+  }
+ },
+ {
+  "case": "supplied-eval",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/supplied-eval.tcl\" line 2)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create ::T::Mother { superclass oo::class }\"\n    (file \"/home/user/audit/notes/1655/repros/supplied-eval.tcl\" line 2)\n"
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "1 went value\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "1 went value\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "1 went value\n",
+    "stderr": ""
+   }
+  }
+ },
+ {
+  "case": "proc-eval-completion",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "O100",
+    0,
+    0
+   ],
+   [
+    "W101",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    1,
+    9
+   ]
+  ],
+  "agree": false,
+  "classes": [],
+  "definition": null
+ },
+ {
+  "case": "proc-eval-completion",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "O100",
+    0,
+    0
+   ],
+   [
+    "W101",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    1,
+    9
+   ]
+  ],
+  "agree": false,
+  "classes": [],
+  "definition": null
+ },
+ {
+  "case": "proc-eval-completion",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "O100",
+    0,
+    0
+   ],
+   [
+    "W101",
+    1,
+    9
+   ]
+  ],
+  "lsp": [
+   [
+    "W101",
+    1,
+    9
+   ]
+  ],
+  "agree": false,
+  "classes": [],
+  "definition": null
+ },
+ {
+  "case": "proc-eval-completion",
+  "native": {
+   "8.4.20": {
+    "rc": 0,
+    "stdout": "empty 0 fallthrough\nordinary 0 value\nlevel0 1 {bad option \"-level\": must be -code, -errorcode, or -errorinfo}\nerror 1 stop\nerror_code 1 stop\nbreak 1 {invoked \"break\" outside of a loop}\ncontinue 1 {invoked \"continue\" outside of a loop}\n",
+    "stderr": ""
+   },
+   "8.5.19": {
+    "rc": 0,
+    "stdout": "empty 0 fallthrough\nordinary 0 value\nlevel0 0 fallthrough\nerror 1 stop\nerror_code 1 stop\nbreak 1 {invoked \"break\" outside of a loop}\ncontinue 1 {invoked \"continue\" outside of a loop}\n",
+    "stderr": ""
+   },
+   "8.6.18": {
+    "rc": 0,
+    "stdout": "empty 0 fallthrough\nordinary 0 value\nlevel0 0 fallthrough\nerror 1 stop\nerror_code 1 stop\nbreak 1 {invoked \"break\" outside of a loop}\ncontinue 1 {invoked \"continue\" outside of a loop}\n",
+    "stderr": ""
+   },
+   "9.0.5": {
+    "rc": 0,
+    "stdout": "empty 0 fallthrough\nordinary 0 value\nlevel0 0 fallthrough\nerror 1 stop\nerror_code 1 stop\nbreak 1 {invoked \"break\" outside of a loop}\ncontinue 1 {invoked \"continue\" outside of a loop}\n",
+    "stderr": ""
+   },
+   "9.1.0": {
+    "rc": 0,
+    "stdout": "empty 0 fallthrough\nordinary 0 value\nlevel0 0 fallthrough\nerror 1 stop\nerror_code 1 stop\nbreak 1 {invoked \"break\" outside of a loop}\ncontinue 1 {invoked \"continue\" outside of a loop}\n",
+    "stderr": ""
+   }
+  }
+ }
+]

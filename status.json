@@ -2209,8 +2209,8 @@
     "note": "Fresh `7bd3ca663` CLI and settled LSP clear the original braced `foreach` list and agree with the explicit `list` control on Tcl 8.4–9.1. C247: the reopened conditional accumulator no longer draws S102 but now draws S100 at the loop-exit join for both accumulators. The unconditional and loop-free controls stay clear, and genuine S100 and S102 controls still fire. [Recheck](notes/release-2.2.8/940/README.md)"
   },
   "1655": {
-    "status": "investigating",
-    "note": "Fresh `f95c03d89` reproduces the missing factory in the full Clay corpus and its through-create slice. All 48 diagnostic pairs agree. The conditional-return test passes with `bb6fa81e8`. A separate corpus reduction isolates the two `apply` calls in the unselected parent branch. All 16 native branch controls agree with their TclOO release floor. At `fbd0d6870`, one regression passed and six failed for the expected limits. The focused default-parent regression and its supplied-parent control passed on `7b85ad2ad`. C246 covers a prefix that presents a class even when a return operand aborts the caller. Its test-only commit is `b8534832a`. [Corpus evidence](notes/1655/README.md). Fresh dedicated `b8534832a` reproduces C246 on all three TclOO profiles. Both normal controls pass and the new regression fails at the aborting return operand. Commit `b587326c1` extracts control-arm evaluation to address the Clippy length finding. Its branch publication gates are running.",
+    "status": "fixing",
+    "note": "[PR #3107](https://github.com/bitwisecook/tcl-lsp/pull/3107) is open at 809aff8f (contains rust 67b9a2b7). 8 `clay_prefix_*` regressions fail on 67b9a2b7 and pass on the branch. rust-check, prep-pr, and the compiler, lsp-core and server suites pass. Fresh CLI and settled LSP on the 9 repros, tcl8.6/9.0/9.1: a class and its definition exist exactly where tclsh 8.6–9.1 exits 0. The error cases (bound eval, conditional, return operand) have none. [Replay](notes/1655/repros/pr3107-bbbfbf91-replay.json), taken at bbbfbf91; 809aff8f adds only the regenerated ledger.",
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
