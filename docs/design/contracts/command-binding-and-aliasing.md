@@ -272,6 +272,13 @@ nobody can see?).
 | `Unknown` | a relative head in a runtime-selected frame, or a spelling nothing binds (the unknown handler runs) | no | yes |
 | `Computed` | a substituted head that may name any command, `rename` included | no | yes |
 
+A command that transitions bindings (`proc`, `rename`, `interp alias`) takes
+effect unless its own head could be something else: an unnameable rebinding
+ran, or this spelling's own binding is unknown. Module-wide opacity alone, as
+after a package load or a glob import, withdraws trust but not the transition,
+so a literal `proc Make` after `package require tcltest` defines `::Make`, and
+a later `Make new` is `Rebound { resolvable: true }`, a seen call (#2914).
+
 The realm keeps one command table per namespace, keyed by the namespace's
 fully-qualified name. A `proc`, `rename` target or alias is recorded in the
 table its name selects: a qualified `proc ::n::format` writes `::n`'s table
