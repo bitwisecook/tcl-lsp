@@ -1207,23 +1207,25 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3K7BAav2it6Yhwrbpm
 - State: active
-- Last check-in: 2026-12-17T21:52Z
-- Synced to rust at: `1d668a11`
+- Last check-in: 2026-12-17T22:13Z
+- Synced to rust at: `3c98db1e`
 - Claimed: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - `claude/gracious-tesla-7og23k` (harness branch; per-issue branches recorded here as created)
   - #940: `claude/2.2.8-14-940`, [PR #3119](https://github.com/bitwisecook/tcl-lsp/pull/3119) head `b04881f2`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `1d668a11`.
-  - #3060: `claude/2.2.8-14-3060`, [PR #3127](https://github.com/bitwisecook/tcl-lsp/pull/3127) head `4efca714` (contains `1d668a11`). Gates passed on `40771cf2`. CI and exact-head Codex review pending.
-  - #3059: next, branch to follow.
-- Touching: `rust/tcl-registry/src/commands/tcllib/misc_ext.rs` (#3060, virtchannel_core rows only); `rust/tcl-lsp-server/src/issue_report/redact.rs` and the issue-report bundle path (#3059). Done: `shimmer/phi.rs` (#940)
+  - #3060: `claude/2.2.8-14-3060`, [PR #3127](https://github.com/bitwisecook/tcl-lsp/pull/3127) head `4efca714`: CI green (32/16 skipped), clean exact-head Codex review, no threads. **Merged** under Q10.2 at `rust` `3c98db1e`.
+  - #3059: `claude/2.2.8-14-3059`, [PR #3129](https://github.com/bitwisecook/tcl-lsp/pull/3129) head `294aad80` (contains `3c98db1e`). Gates passed on `2d10c061`. CI and exact-head Codex review pending.
+- Touching: `rust/tcl-lsp-server/src/issue_report/redact.rs`, `rust/tcl-cli/tests/report.rs`, `rust/tcl-lsp-server/tests/e2e/issue_report.rs`, `docs/design/contracts/issue-report.md` (#3059). Done: `shimmer/phi.rs` (#940), `tcllib/misc_ext.rs` (#3060)
 - Merged & replayed:
   - #940 C247: #3119 at `1d668a11`. Clean-build replay: CLI 8.4–9.1 and settled LSP 8.6/9.0 clear for the reporter's case and its proc form; all controls unchanged; 25/25 clean cells AGREE_CLEAN with tclsh. [Issue replay](https://github.com/bitwisecook/tcl-lsp/issues/940#issuecomment-7821641140), #940 closed. Tracker: verified complete at audit `75b39747` (rebase conflict with the steward's owner edit; the commit's subject line was lost, content correct). Ready for the independent validation.
+  - #3060 C249: #3127 at `3c98db1e`. Clean-build replay: the three `create` calls and `new`/subclass forms clear on CLI 8.6/9.0/9.1 and settled LSP 8.6/9.0, AGREE_CLEAN with tclsh + Tcllib 2.0; W120 no-require control and E002 for a missing name unchanged and agreeing. [Issue replay](https://github.com/bitwisecook/tcl-lsp/issues/3060#issuecomment-7822806164), #3060 closed. Tracker: verified complete at audit `48201bb6`. Ready for the independent validation.
 - Questions:
 - Answers:
 - Notes / handoff:
   - 2026-12-17T20:22Z Claimed per the maintainer's 20:18Z broadcast; moved #940, #3060 and #3059 out of the pool. Starting #940.
-  - 2026-12-17T20:58Z #940: cause is the loop-exit phi's out-of-loop arm treating an in-loop phi as shimmered when only the empty `{}` made it so. Fix resolves a shimmered incoming through its phis (binding versions, executable edges) to non-empty definitions. Fresh CLI 8.4–9.1 and settled LSP 8.6/9.0 clear case d; controls e, f, g plus new int/list and oscillation loop-exit controls unchanged. Independent Opus review: no P1; P2 (binding fallback) and nits applied in `41ccd550`.
-  - 2026-12-17T21:52Z #3060: the three `virtchannel_core` classes are now class factories (create/new/destroy, manufacturer methods, `ObjectClassSpec` instance methods; `events` subclasses `core`), with the Tcllib providers kept. Issue repro: E003 ×3 → clear on 8.6/9.0/9.1 CLI and settled LSP. The #3039 W120 controls pass. A missing object name now draws E002, which agrees with tclsh's `wrong # args`. The other `virtchannel_*` commands are procs, already correct.
+  - 2026-12-17T20:58Z (stamp ran ahead of the clock) #940: cause is the loop-exit phi's out-of-loop arm treating an in-loop phi as shimmered when only the empty `{}` made it so. Fix resolves a shimmered incoming through its phis (binding versions, executable edges) to non-empty definitions. Fresh CLI 8.4–9.1 and settled LSP 8.6/9.0 clear case d; controls e, f, g plus new int/list and oscillation loop-exit controls unchanged. Independent Opus review: no P1; P2 (binding fallback) and nits applied in `41ccd550`.
+  - 2026-12-17T21:39Z (stamped 21:52Z in error) #3060: the three `virtchannel_core` classes are now class factories (create/new/destroy, manufacturer methods, `ObjectClassSpec` instance methods; `events` subclasses `core`), with the Tcllib providers kept. Issue repro: E003 ×3 → clear on 8.6/9.0/9.1 CLI and settled LSP. The #3039 W120 controls pass. A missing object name now draws E002, which agrees with tclsh's `wrong # args`. The other `virtchannel_*` commands are procs, already correct.
+  - 2026-12-17T22:13Z #3059: `file://` URIs left after the root/home rules are fingerprinted as `[external]/<directory fingerprint>/<name>`, sharing one key with the external `tclIndex` label. Issue repro: 4 outside `file://` URIs → 0, replay no differences; CLI and LSP `generateIssueReport` regressions red then green; C86 controls pass. Not in scope: the issue's relative `../outside/lib` replay exit 1 (a replay-root limitation, not a leak); left for a separate item. Note: my audit commit `75b39747` (#940) has no subject line; content is correct and it stays as pushed.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
