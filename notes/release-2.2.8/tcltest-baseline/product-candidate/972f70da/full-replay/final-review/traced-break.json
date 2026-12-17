@@ -1,0 +1,74 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T09:44:07Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/report.html.j2",
+    "newest_source_mtime": "2026-12-17T09:36:56Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-972f70da-full.6ozgbN/final-review",
+  "file": "traced-break.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 4,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "traced-break.test",
+        "line0": 1,
+        "col0": 17,
+        "end_line0": 1,
+        "end_col0": 20,
+        "text": "cmd",
+        "line1": 2,
+        "col1": 18,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'cmd' of proc '::stop_after' is unused"
+      },
+      {
+        "file": "traced-break.test",
+        "line0": 1,
+        "col0": 21,
+        "end_line0": 1,
+        "end_col0": 23,
+        "text": "op",
+        "line1": 2,
+        "col1": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::stop_after' is unused"
+      },
+      {
+        "file": "traced-break.test",
+        "line0": 8,
+        "col0": 10,
+        "end_line0": 8,
+        "end_col0": 12,
+        "text": "{1",
+        "line1": 9,
+        "col1": 11,
+        "severity": "warning",
+        "code": "W241",
+        "message": "while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+      },
+      {
+        "file": "traced-break.test",
+        "line0": 9,
+        "col0": 9,
+        "end_line0": 9,
+        "end_col0": 17,
+        "text": "$missing",
+        "line1": 10,
+        "col1": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T09:44:07Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/templates/report.html.j2",
+    "newest_source_mtime": "2026-12-17T09:36:56Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-972f70da-full.6ozgbN/final-review",
+  "file": "loop-and-concat-lsp.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}

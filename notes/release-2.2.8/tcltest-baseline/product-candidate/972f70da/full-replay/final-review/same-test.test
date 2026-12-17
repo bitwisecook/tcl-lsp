@@ -1,0 +1,10 @@
+package require tcltest
+::tcltest::test traced-break-1.0 {an execution trace can leave the loop} -setup {
+    set ::n 0
+    trace add execution continue enter {apply {{cmd op} {if {[incr ::n] == 2} {return -code break}}}}
+} -body {
+    while {1} {continue}
+    list $missing
+} -returnCodes error -result {can't read "missing": no such variable}
+trace remove execution continue enter {apply {{cmd op} {if {[incr ::n] == 2} {return -code break}}}}
+::tcltest::cleanupTests

@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::test
+test guarded-imported {} -body {while {[info exists importedValue]} {list $importedValue; break}} -result {}
+::tcltest::test guarded-qualified {} -body {while {[info exists qualifiedValue]} {list $qualifiedValue; break}} -result {}
+test guarded-negative {} -body {while {![info exists missingValue]} {list $missingValue; break}} -returnCodes error -match glob -result {can't read "missingValue": no such variable}
+::tcltest::test guarded-unset {} -body {set unsetValue 1; while {[info exists unsetValue]} {unset unsetValue; list $unsetValue; break}} -returnCodes error -match glob -result {can't read "unsetValue": no such variable}
+::tcltest::cleanupTests
