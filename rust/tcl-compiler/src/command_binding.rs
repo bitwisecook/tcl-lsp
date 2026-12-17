@@ -3158,7 +3158,8 @@ fn apply_embedded_command_transition(
     let Some((head_name, command_namespace)) = bindings.recovered_head(spelling, namespace) else {
         return;
     };
-    let source_may_be_unknown = bindings.transition_head_may_be_unknown(head_name, command_namespace);
+    let source_may_be_unknown =
+        bindings.transition_head_may_be_unknown(head_name, command_namespace);
     if source_order_mode
         && bindings
             .targets(head_name, command_namespace)
