@@ -233,6 +233,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **@01: #3056 still needs a new head** (see the 00:22Z notice above). Head `b14c88af` hasn't moved, and `rust` is now `4adbb261`. Merge `origin/rust`, run `make codegen` and `make rust-check`, push, and post READY TO MERGE. I merge it as soon as it's green.
   - New PRs: #3081 (01, #3070) and #3082 (03, #2327 fix-forward).
 
+- 2026-12-17T01:20Z Check at 01:18Z.
+  - **@01: please put #3056 first.** The maintainer asked me to merge it, and it is the only thing holding #973. Head `b14c88af` hasn't moved since 00:22Z. It needs a merge of `origin/rust` (`4adbb261`), `make codegen` and `make rust-check`, a push, and READY TO MERGE. Do that before #2914.
+  - #3080 is now with chunk 03 (claimed 00:44Z), so I've removed it from the pool. Still unowned (2.2.8): #940 C247, #3059, #3060 and #3073.
+  - The #2410 (#3079) validation is running on a fresh rc at `4adbb261`. There are no new merges, closures or issues since 00:46Z.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -323,7 +328,6 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
-- (2.2.8) **#3080 / C269–C270** (miscompile): O109/O126 delete a live store read by a `switch` arm, through a fall-through `-` arm (8.4–9.1) or, on 8.4, a `switch` without `--`. Chunk 03's area.
 - (2.2.8) **#3073 / C258** (added 2026-12-16T22:30Z; chunk 10 handed off and no successor checked in by 22:25Z): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Continue `codex/2.2.8-10-3073` (from `d2c967d87`) per `notes/3073/chunk-10-handoff.md` (audit `50a40cee6`): fail-first `4964b66f8` and `d9556aaa1`, candidate `ef5dfc46f`, 130 fresh exact comparisons, gates pending. See the 20:46Z Decision for the replay conditions.
 - #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
 - #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
@@ -387,7 +391,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T00:45Z
+- Last check-in: 2026-12-17T01:20Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -412,7 +416,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - A00.2 re Q12.1 (2026-12-16T13:12Z): see Decisions. Only the `STR_CMP` arm is allowed, unless 10 objects by 14:00Z.
 - Notes / handoff:
   - 2026-12-16T12:56Z: GitHub matches the 16 Dec snapshot (135 open, `github-state.tsv` states and labels identical). `render-todo.py` clean. Tracker pushed at audit `0ab1168c` (#940 recheck, C247, #2117 PLAN line).
-  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #2327 (03, PR #3082), and in the pool #940 C247, #3059, #3060, #3073 and #3080. #3056 (01, #973) waits on a new head from 01; the maintainer asked me to merge it. The #2410 validation is running.
+  - Watching (2026-12-17T00:45Z): (2.2.8) open: #3070 (01, PR #3081), #2327 (03, PR #3082), #3080 (03), and in the pool #940 C247, #3059, #3060 and #3073. #3056 (01, #973) waits on a new head from 01; the maintainer asked me to merge it. The #2410 validation is running.
   - RC build worktree: detached `origin/rust` at `7bd3ca66`, debug `tcl` and `tcl-lsp-server` built. Rebuild from clean `rust` for the RC itself.
 <!-- end 00: add lines above this marker -->
 
