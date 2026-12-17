@@ -9,9 +9,9 @@ Use the saved evidence to establish a current baseline for older observations an
 | Issue | Tracker entries | Work |
 | --- | --- | --- |
 | [#1655](https://github.com/bitwisecook/tcl-lsp/issues/1655) | C246 | Prove bound scripts and return completion before recording Clay factories |
-| [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956) | [Tcllib class navigation](1956/README.md) | Resolve Tcllib class definition commands through the shared binding |
+| [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956) | [Tcllib class navigation](1956/README.md) | Verified complete and closed: #3078 at `c3039519` (46/46 replay on `eb43eccf`) |
 | [#2065](https://github.com/bitwisecook/tcl-lsp/issues/2065) | C243, C244 | Verified complete and closed: #3048 at `2ae59130`. Follow-up [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) (C250–C252) |
-| [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) | C250, C251, C252 | Realm ignores `namespace import` and `namespace delete`; hover keeps the old name after a qualified `rename` |
+| [#3070](https://github.com/bitwisecook/tcl-lsp/issues/3070) | C250, C251, C252 | Verified complete and closed: #3081 at `67b9a2b7` (50/50). Follow-ups [#3101](https://github.com/bitwisecook/tcl-lsp/issues/3101), [#3097](https://github.com/bitwisecook/tcl-lsp/issues/3097) |
 | [#3071](https://github.com/bitwisecook/tcl-lsp/issues/3071) | C253–C257 | TclVM `incr` parity: 8.4 32-bit wrap, 8.6 errorCode, 8.4 wording, literal array-element bytecode |
 | [#3073](https://github.com/bitwisecook/tcl-lsp/issues/3073) | C258 | `interp cancel -unwind` of an idle child is not kept in force |
 | [#3074](https://github.com/bitwisecook/tcl-lsp/issues/3074) | C259–C263 | Background error report parity in TclVM and the standalone runtime |
