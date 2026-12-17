@@ -57,9 +57,12 @@ It follows eager words before the scripts, the body after normal setup
 completion, and cleanup from the states that reach it. Each reported read
 carries its source span. The emitter includes these reads in the same W210
 selection as CFG reads, replacing the collapsed uses at the projected call.
-The host can skip a test, so writes inside the scripts do not become
-definite writes in the surrounding CFG. Dynamic script text widens the
-script's existence state. The clause grammar supplies handler-local bindings.
+The host can skip a test, so its writes are possible bindings for a later
+selected call in the same block. An intervening write or clobber can
+invalidate that evidence. An explicitly constrained test supplies no
+bindings to later calls. The walk uses the registry's ordered output stores
+for literal invocations and its clause grammar for local bindings. Dynamic
+script text widens the script's existence state.
 Conditional bindings and unresolved aliases widen the affected place.
 An opaque write widens the frame after its eager words have been read.
 An immediate caller-frame body without an execution plan also widens the
