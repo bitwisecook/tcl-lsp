@@ -10326,6 +10326,79 @@ fn w307_suppressed_for_method_return_captured_handle() {
     );
 }
 
+const NAMESPACE_BODY_OBJECT_RECEIVER: &str = "namespace eval ::ScopeProbe {
+    oo::class create ::ScopeProbe::Sample {
+        method read {} {return sample}
+    }
+    set object [::ScopeProbe::Sample new]
+    puts [$object read]
+}
+";
+
+#[test]
+fn namespace_body_object_receiver_accepts_known_method() {
+    assert_eq!(
+        w30x_codes(NAMESPACE_BODY_OBJECT_RECEIVER),
+        Vec::<String>::new(),
+        "a receiver constructed in the same namespace body has a known class"
+    );
+}
+
+#[test]
+fn namespace_body_object_receiver_checks_method_in_its_own_scope() {
+    let source = NAMESPACE_BODY_OBJECT_RECEIVER.replace("$object read", "$object missing");
+    assert_eq!(
+        w30x_codes(&source),
+        ["W308"],
+        "a missing method on a receiver constructed in a namespace body draws W308"
+    );
+
+    let source = source + "namespace eval ::Other {set object puts; $object sample}\n";
+    let call = u32::try_from(source.rfind("$object").expect("the other namespace's call"))
+        .expect("the fixture offset fits in u32");
+    let result = crate::analyser::Analyser::new().analyse(&source, "tcl8.6");
+    assert!(
+        result
+            .object_handle_facts
+            .classes_in_scope(call, "object")
+            .is_none()
+    );
+}
+
+/// A `namespace eval` body reads its namespace's variables, so a body in
+/// `::` sees the top level's receivers and a second body in one namespace
+/// sees the first's. A lambda keeps its own frame.
+#[test]
+fn namespace_bodies_share_their_namespace_receivers() {
+    let src = "oo::class create A { method make {} { ::return [::B new] } }\n\
+               oo::class create B { method greet {} { ::return \"hi\" } }\n\
+               set a [A new]\n\
+               set b [$a make]\n\
+               namespace eval :: {$b greet}\n\
+               namespace eval ::n {set c [::B new]}\n\
+               namespace eval ::n {$c greet}\n\
+               apply {{} {$b greet}}\n";
+    let result = crate::analyser::Analyser::new().analyse(src, "tcl8.6");
+    let facts = &result.object_handle_facts;
+    let at = |needle: &str| u32::try_from(src.find(needle).expect(needle)).expect("offset");
+    let classes = |offset, var| {
+        facts
+            .classes_in_scope(offset, var)
+            .map(|set| set.iter().cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(
+        classes(at("$b greet}\nnamespace"), "b"),
+        Some(vec!["::B".to_owned()])
+    );
+    assert_eq!(classes(at("$c greet"), "c"), Some(vec!["::B".to_owned()]));
+    assert_eq!(classes(at("$b greet}}"), "b"), None);
+    assert_eq!(
+        w30x_codes(&src.replace("{$b greet}\n", "{$b fly}\n")),
+        ["W308"],
+        "the namespace body's receiver is checked against its class"
+    );
+}
+
 #[test]
 fn w308_fires_for_bogus_method_on_method_return_captured_handle() {
     // The positive half of the same edge: once `b` is provably a ::B, an
