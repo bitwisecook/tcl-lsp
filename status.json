@@ -204,8 +204,8 @@
     "note": "Exact repro and controls are supported by the original five-version runtime and fresh CLI/LSP logs. All 38 grouped Tcl and CLI checks pass on the merged rust tree. a4814471f checks each nested assignment index in the shared compiler. GitHub completed with bug,compiler."
   },
   "2117": {
-    "status": "deferred",
-    "note": "2026-12-12 on rust cdf9d6e100: PR #2917 clears the false W210 in both screenshots. Both early-read controls still fail in Tcl and stay silent in CLI and LSP. Revisit with ordered test-body reads and bindings. GitHub remains closed from #2917. See notes/release-2.2.8/tcltest-baseline/README.md."
+    "status": "verified complete",
+    "note": "2026-12-12 on rust cdf9d6e100: PR #2917 clears the false W210 in both screenshots. Both early-read controls still fail in Tcl and stay silent in CLI and LSP. Revisit with ordered test-body reads and bindings. GitHub remains closed from #2917. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
   },
   "2118": {
     "status": "verified complete",
@@ -1830,12 +1830,12 @@
     "owner": "2.2.8 audit, codex/audit-2911-nested-interp"
   },
   "2912": {
-    "status": "deferred",
-    "note": "2026-12-12 on rust cdf9d6e100: The warning begins at the test invocation on all profiles. The exact read range needs body-local provenance, which the current per-statement W210 use set discards. See notes/release-2.2.8/tcltest-baseline/README.md."
+    "status": "verified complete",
+    "note": "2026-12-12 on rust cdf9d6e100: The warning begins at the test invocation on all profiles. The exact read range needs body-local provenance, which the current per-statement W210 use set discards. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). [Exact issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2912#issuecomment-7807173127)."
   },
   "2913": {
-    "status": "deferred",
-    "note": "2026-12-12 on rust cdf9d6e100: An unseen-call marker follows each imported test. Removing the first test restores W210. Fix alongside the shared body projection so resolving a head preserves both real reads and setup bindings. See notes/release-2.2.8/tcltest-baseline/README.md."
+    "status": "verified complete",
+    "note": "2026-12-12 on rust cdf9d6e100: An unseen-call marker follows each imported test. Removing the first test restores W210. Fix alongside the shared body projection so resolving a head preserves both real reads and setup bindings. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). [Exact issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2913#issuecomment-7807173587)."
   },
   "2914": {
     "status": "verified complete",
@@ -1843,8 +1843,8 @@
     "owner": "2.2.8 chunk 01"
   },
   "2915": {
-    "status": "deferred",
-    "note": "2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md."
+    "status": "verified complete",
+    "note": "2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489). [Exact issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2915#issuecomment-7807174034)."
   },
   "2933": {
     "status": "partly fixed",
@@ -1961,8 +1961,8 @@
     "note": "Candidate efc636a87 covers C216, C37, C128 and C132. All 149 focused tests, five fresh CLI probes and 27 pinned TclVM runs passed, including review controls for rebinding, yield and typed index errors. make rust-check passed on efc636a87 and the synced d563839bc. Prep-pr, PR and merged replay are pending. See [the receipts](notes/2958/chunk13/README.md)."
   },
   "2959": {
-    "status": "reproduced",
-    "note": "Tracks C16, C9, C15. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Tracks C16, C9, C15. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
   },
   "2960": {
     "status": "verified complete",

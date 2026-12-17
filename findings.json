@@ -116,9 +116,9 @@
   {
     "key": "C9",
     "github_issue": 2959,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "tcltest setup bindings are lost inside a nested catch in the test body",
-    "evidence": "The #2286 MpfitClassTest-9 snippet still emits W210 for pdata in settled LSP. Direct body expressions using a setup variable work and a missing variable still warns. Compare nested-body context with the registry-driven setup/body sequencing. Owner: group 6 agent (2026-12-08)."
+    "evidence": "The #2286 MpfitClassTest-9 snippet still emits W210 for pdata in settled LSP. Direct body expressions using a setup variable work and a missing variable still warns. Compare nested-body context with the registry-driven setup/body sequencing. Owner: group 6 agent (2026-12-08). 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
   },
   {
     "key": "P10",
@@ -210,9 +210,9 @@
   {
     "key": "C15",
     "github_issue": 2959,
-    "status": "behaviour verified",
+    "status": "verified complete",
     "title": "Imported tcltest still warns about catch output set in a substitution",
-    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08). 2026-12-12: #2917 clears both exact screenshots on rust cdf9d6e100. Both early-read controls now stay silent, so #2117 remains deferred with C16. See notes/release-2.2.8/tcltest-baseline/README.md."
+    "evidence": "The #2117 screenshot puts catch inside the right-hand side of set. The shared script binding scan handles top-level and plain nested bodies, but misses that substitution. Both original spellings pass under Tcl 8.6 and 9.0. Only the imported form emits W210 for err in fresh CLI and LSP. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08). 2026-12-12: #2917 clears both exact screenshots on rust cdf9d6e100. Both early-read controls now stay silent, so #2117 remains deferred with C16. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
   },
   {
     "key": "P18",
@@ -224,9 +224,9 @@
   {
     "key": "C16",
     "github_issue": 2959,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "Qualified tcltest drops reads before a local catch output is defined",
-    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08). 2026-12-12: rust cdf9d6e100 misses both the imported and qualified early reads on every profile. An ordered same-frame body projection is needed. See notes/release-2.2.8/tcltest-baseline/README.md."
+    "evidence": "The #2117 audit inserted a read of err before the catch. Both real interpreters fail the qualified test. Fresh CLI reports the early read for the imported form, but not for the qualified form. Preserve the guard when fixing C15 and investigate test-body dataflow in the shared compiler. The settled LSP regression is staged with both reported spellings and early-read controls. The existing nested walker has spanful reads but no ordered matching write evidence. An existence-only recursive suppression hides a real early read. The compiler ownership analysis is in notes/2117/nested-catch-owner.md. Owner: group 6 agent (2026-12-08). 2026-12-12: rust cdf9d6e100 misses both the imported and qualified early reads on every profile. An ordered same-frame body projection is needed. See notes/release-2.2.8/tcltest-baseline/README.md. 2026-12-17: clean merged rust e8bf07872097b0287cb81ed4e9807223494c207f (PR #3066). All 100 W210 positions agree across the fresh CLI and settled LSP matrix, with zero suppressed rows. Both #2117 originals stay clear and the imported and qualified early reads point to the variable operand. See notes/release-2.2.8/tcltest-baseline/merged-e8bf0787 and [the merged replay](https://github.com/bitwisecook/tcl-lsp/issues/2959#issuecomment-7807174489)."
   },
   {
     "key": "C17",
