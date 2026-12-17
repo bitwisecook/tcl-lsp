@@ -501,21 +501,35 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
-        if let Some(case) = self.registry.get(&lookup).and_then(|spec| spec.case_list) {
-            if self
-                .case_scripts(case, &call, args, tokens, flow, depth)
-                .is_none()
-            {
-                self.unknown_command(flow);
-            }
-        } else if self.try_scripts(&call, args, flow, depth).is_none() {
-            let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) else {
-                self.unplanned_invocation(&call, args, flow, depth);
-                return;
-            };
-            self.clauses(&call, &plan, args, tokens, flow, depth);
+        let writes = self.registry.variable_write_projection(call.words);
+        let initialises = call.semantics.safe_on_uninit.is_some_and(|surface| {
+            tcl_dialect::model::surface_admits(surface, self.registry.own_surface_query().as_ref())
+        });
+        self.read_inputs(&call, args, &writes, initialises, flow);
+        if flow.normal.is_none() {
+            return;
         }
-        self.effects(&call, args, flow);
+        let opaque_body =
+            if let Some(case) = self.registry.get(&lookup).and_then(|spec| spec.case_list) {
+                if self
+                    .case_scripts(case, &call, args, tokens, flow, depth)
+                    .is_none()
+                {
+                    self.unknown_command(flow);
+                }
+                false
+            } else if self.try_scripts(&call, args, flow, depth).is_some() {
+                false
+            } else if let Some(plan) = call.clause_plan().filter(|plan| plan.defect.is_none()) {
+                self.clauses(&call, &plan, args, tokens, flow, depth);
+                false
+            } else {
+                self.unplanned_invocation(&call, args, flow, depth)
+            };
+        self.effects(&call, writes, initialises, flow);
+        if opaque_body {
+            self.unknown_script(flow);
+        }
     }
 
     fn case_scripts(
@@ -971,7 +985,7 @@ impl Reads<'_> {
         args: &[WordExpr],
         flow: &mut Flow,
         depth: u32,
-    ) {
+    ) -> bool {
         let args_ref: Vec<_> = (0..args.len())
             .map(|index| call.words.arguments().literal_at(index).unwrap_or_default())
             .collect();
@@ -997,9 +1011,8 @@ impl Reads<'_> {
                 self.expression(word, flow, depth);
             }
         }
-        self.effects(call, args, flow);
         // An immediate caller body can bind names without exposing a body plan.
-        if frame_script.is_none()
+        frame_script.is_none()
             && call.semantics.body_kind == BodyKind::Plain
             && call
                 .semantics
@@ -1020,9 +1033,6 @@ impl Reads<'_> {
                         ) == Some(ScriptTiming::SameInvocation)
                 })
             })
-        {
-            self.unknown_script(flow);
-        }
     }
 
     fn list_loop_runs(
@@ -1096,16 +1106,20 @@ impl Reads<'_> {
         }
     }
 
-    fn effects(&mut self, call: &ResolvedInvocation<'_, '_>, args: &[WordExpr], flow: &mut Flow) {
-        let writes = self.registry.variable_write_projection(call.words);
+    fn read_inputs(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        writes: &tcl_registry::VariableWriteProjection,
+        initialises: bool,
+        flow: &mut Flow,
+    ) {
         let reads = self.registry.variable_read_projection(call.words);
-        let traits = call.semantics.traits;
-        let reads_value = !traits
+        let reads_value = !call
+            .semantics
+            .traits
             .intersects(Traits::DESTROYS_VARIABLE | Traits::TOLERATES_ABSENT_VAR_READ)
             && crate::existence_query::kind_of(call.semantics.operation).is_none();
-        let initialises = call.semantics.safe_on_uninit.is_some_and(|surface| {
-            tcl_dialect::model::surface_admits(surface, self.registry.own_surface_query().as_ref())
-        });
         let reads_before_write = writes
             .read_before_write_names
             .iter()
@@ -1123,6 +1137,16 @@ impl Reads<'_> {
                 self.read(flow, name, span);
             }
         }
+    }
+
+    fn effects(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        writes: tcl_registry::VariableWriteProjection,
+        initialises: bool,
+        flow: &mut Flow,
+    ) {
+        let traits = call.semantics.traits;
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
@@ -1166,7 +1190,11 @@ impl Reads<'_> {
             }
         }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
-            for name in reads.literal_names {
+            for name in self
+                .registry
+                .variable_read_projection(call.words)
+                .literal_names
+            {
                 facts.write(name, Existence::Unbound);
             }
         }
