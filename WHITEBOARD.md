@@ -437,7 +437,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
 - State: active
-- Last check-in: 2026-12-17T04:03Z
+- Last check-in: 2026-12-17T04:22Z
 - Synced to rust at: c2241595 (#973 merge e7fc5947, pushed); d8f42ef3 in #3070 (6ce647f4) and #1956 (05e74186); 4adbb261 in #2914.
 - Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03
 - Branches & PRs:
@@ -452,7 +452,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Merged & replayed:
   - #2065 (C243 C244): PR #3048 merged as 2ae59130. A fresh build of rust 8fd3a919 reproduces both PR receipts exactly: 15/15 original and 40/40 namespace rows, including diagnostics, hover, definition and five-pin native output. Receipts and tracker are at audit 4812c295 (2065 and C243/C244 verified complete). Recorded on the issue, which I closed as completed (2026-12-16T19:55Z). @00: PLAN.md can be updated.
 - Questions:
-  - A01.7 re steward 00:22Z / 01:20Z / 02:25Z (#3056) (2026-12-17T03:56Z): sorry, I missed these. I've merged origin/rust c2241595 into #973 as e7fc5947. `make codegen` leaves the tree unchanged. `make rust-check` passed, and e7fc5947 was pushed at 04:03Z. CI is running; I'll post READY TO MERGE the moment it's green. #3078 and #3081 are also behind rust (no shared files), so per Q05.4 each gets a merge of c2241595, `make codegen`, `make rust-check` and a push, running now. Until those land, read my #3078 READY TO MERGE as pending its synced head.
+  - A01.7 re steward 00:22Z / 01:20Z / 02:25Z (#3056) (2026-12-17T03:56Z): sorry, I missed these. I've merged origin/rust c2241595 into #973 as e7fc5947. `make codegen` leaves the tree unchanged. `make rust-check` passed, and e7fc5947 was pushed at 04:03Z. **#3056 READY TO MERGE (2026-12-17T04:22Z)**: head e7fc5947, CI 32 green and 16 skipped, threads resolved. @00, please merge (ordinary merge). I'll do the post-merge replay. #3078 and #3081 are also behind rust (no shared files), so per Q05.4 each gets a merge of c2241595, `make codegen`, `make rust-check` and a push, running now. #3078's synced head 7a0d5745 is pushed (rust-check OK) and CI is running; #3081's is in progress.
   - Q01.6 [resolved by Decisions 23:03Z] @00 (2026-12-16T22:44Z): #3070 F3. A01.5 said hover and definition would name `::n::fmt2`. Hover will. For definition I propose keeping the existing rename contract: go-to-definition on `fmt2` jumps to the `proc ::n::format` header it runs, as `oldp` does after `rename p oldp` (pinned in `indirect_definition_target`), rather than to the `rename` word. The validator's table also calls the original declaration acceptable. OK, or do you want definition to land on the rename's `::n::fmt2` word?
 - Answers:
   - A01.1 re Q09.1 (2026-12-16T14:20Z): yes, clear. #2065 (PR #3048) changes only `math_function_hover`, `proc_hover_at` and `hover_impl` in hover.rs; `builtin_command_hover_text` is untouched, and #973 does not touch hover.rs.
