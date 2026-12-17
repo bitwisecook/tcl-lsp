@@ -19,12 +19,16 @@
 //! Making a bundle safe to post and stable to compare.
 //!
 //! Every string outside the recorded source is rewritten so the workspace
-//! root becomes a relative path and the home directory becomes `~`. That is
+//! root becomes a relative path, the home directory becomes `~`, and a file
+//! URI outside both is named by the fingerprint of its directory. That is
 //! what keeps a user's directory layout out of a public issue, and it is also
 //! what lets a replay in a temporary directory produce the same bundle.
 //! Values under a key that names a credential are dropped outright.
 
 use std::path::Path;
+use std::str::FromStr;
+
+use tower_lsp_server::ls_types::Uri;
 
 use serde_json::{Map, Value};
 
@@ -101,7 +105,7 @@ impl Redactor {
                 out = out.replace(prefix.as_str(), short);
             }
         }
-        out
+        external_uris(&out)
     }
 
     /// Rewrite every string in `value`, except recorded source text, and drop
@@ -137,8 +141,56 @@ pub(super) fn autoload_index_path(index: &Path, root: &Path, home: Option<&Path>
     if let Some(path) = home.and_then(|home| index.strip_prefix(home).ok()) {
         return format!("~/{}", relative(path));
     }
-    let digest = crate::sha256_hex(index.as_os_str().as_encoded_bytes());
-    format!("[external]/{digest}/tclIndex")
+    external_path(index)
+}
+
+/// Name a file outside the workspace and home by its directory's fingerprint
+/// and its own name: `[external]/<fingerprint>/<name>`. Files in one
+/// directory share the fingerprint, so an autoload index and the files it
+/// names keep their relationship, and two directories stay distinct.
+fn external_path(path: &Path) -> String {
+    let directory = path.parent().unwrap_or(path);
+    let digest = crate::sha256_hex(directory.as_os_str().as_encoded_bytes());
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy())
+        .unwrap_or_default();
+    format!("[external]/{digest}/{name}")
+}
+
+/// `text` with each `file:` URI in its external form. The workspace and home
+/// rules have already run, so any such URI left names a file outside both.
+fn external_uris(text: &str) -> String {
+    const SCHEME: &str = "file://";
+    if !text.contains(SCHEME) {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(SCHEME) {
+        out.push_str(&rest[..at]);
+        let tail = &rest[at..];
+        let end = tail
+            .find(|c: char| {
+                c.is_whitespace() || matches!(c, '"' | '\'' | '`' | '<' | '>' | '(' | ')' | '[' | ']')
+            })
+            .unwrap_or(tail.len());
+        out.push_str(&external_uri(&tail[..end]));
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// One `file:` URI in its external form, keeping any query or fragment. A
+/// URI that names no local path is fingerprinted whole.
+fn external_uri(uri: &str) -> String {
+    let (location, suffix) = uri.split_at(uri.find(['?', '#']).unwrap_or(uri.len()));
+    let label = Uri::from_str(location)
+        .ok()
+        .and_then(|uri| uri.to_file_path().map(|path| external_path(&path)))
+        .unwrap_or_else(|| format!("[external]/{}", crate::sha256_hex(location.as_bytes())));
+    format!("{label}{suffix}")
 }
 
 fn with_slash(short: &str) -> String {
@@ -265,6 +317,36 @@ mod tests {
         assert_eq!(r.string("/home/ada/.local/lib/tcl"), "~/.local/lib/tcl");
         assert_eq!(r.string("file:///home/ada/lib/x.tcl"), "~/lib/x.tcl");
         assert_eq!(r.string("/usr/share/tcl8.6"), "/usr/share/tcl8.6");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_uri_outside_the_workspace_and_home_is_named_by_fingerprint() {
+        let r = redactor();
+        let index = autoload_index_path(
+            Path::new("/private/customer-a/lib/tclIndex"),
+            Path::new("/home/ada/work/proj"),
+            Some(Path::new("/home/ada")),
+        );
+        let basis = index.strip_suffix("/tclIndex").expect("an index label");
+        let named = r.string("file:///private/customer-a/lib/out.tcl");
+        assert_eq!(named, format!("{basis}/out.tcl"));
+        assert!(!named.contains("customer-a"));
+        assert_eq!(
+            r.string("see file:///private/customer-a/lib/out.tcl#L3 and file:///home/ada/work/proj/a.tcl"),
+            format!("see {basis}/out.tcl#L3 and a.tcl")
+        );
+        assert_ne!(
+            r.string("file:///private/customer-b/lib/out.tcl"),
+            named,
+            "a different directory keeps a different name"
+        );
+        assert_eq!(
+            Redactor::new(Path::new("/tmp/replay/ws"), Some(Path::new("/home/ada")))
+                .string("file:///private/customer-a/lib/out.tcl"),
+            named,
+            "the name does not depend on the workspace"
+        );
     }
 
     #[test]
