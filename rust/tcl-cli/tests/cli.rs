@@ -4763,7 +4763,7 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 /// warned case and print `clean` in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
-    let cases: [(&str, Option<(u64, u64)>); 18] = [
+    let cases: [(&str, Option<(u64, u64)>); 20] = [
         (
             "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
             Some((5, 10)),
@@ -4816,6 +4816,14 @@ fn diag_follows_taint_through_a_same_frame_alias() {
         (
             "set ::x clean\nvariable x [gets stdin]\neval $x\n",
             Some((3, 6)),
+        ),
+        (
+            "proc p {t} {\n    upvar 0 x a\n    upvar 0 $t a\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np y\n",
+            Some((6, 10)),
+        ),
+        (
+            "proc p {} {\n    set n 1\n    set x [gets stdin]\n    if {$n > 5} {upvar 0 x y}\n    set y {puts clean}\n    eval $y\n}\np\n",
+            None,
         ),
         (
             "proc p {} {\n    set x [gets stdin]\n    set a clean\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",

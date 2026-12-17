@@ -116,7 +116,7 @@ fn compute_on(
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> CellReads {
-    let Some(classes) = classes(func, ssa, registry) else {
+    let Some(classes) = classes(func, ssa, registry, executable) else {
         return CellReads::new();
     };
     let preds = func.predecessors_fx();
@@ -292,9 +292,21 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
 
 /// The classes of scalar names `ssa` spells that share a cell, with the
 /// statements that link them, or `None` when no two names share one.
-fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) -> Option<Classes> {
+fn classes(
+    func: &CfgFunction,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+    executable: Option<&HashSet<(BlockId, BlockId)>>,
+) -> Option<Classes> {
     let mut union = Union::default();
-    let link_sites = link_sites(ssa, registry, &mut union);
+    let reached: Option<HashSet<BlockId>> = executable.map(|edges| {
+        edges
+            .iter()
+            .map(|&(_, to)| to)
+            .chain(std::iter::once(func.entry))
+            .collect()
+    });
+    let (link_sites, unresolved) = link_sites(ssa, registry, reached.as_ref(), &mut union);
     if func.root_frame {
         for name in ssa.var_names() {
             if let Some(relative) = name.strip_prefix("::")
@@ -347,7 +359,7 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
             writing.insert((*block, *index));
         }
     }
-    let mut definite = vec![true; roots.len()];
+    let mut definite = vec![!unresolved; roots.len()];
     let mut links = HashSet::new();
     let mut bound = HashSet::new();
     for (local, block, index, writes_value) in link_sites {
@@ -382,15 +394,22 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
     })
 }
 
-/// Each literal local a statement links, with the statement and whether the
-/// link also writes a value; every local joins its target's class in `union`.
+/// Each literal local a statement in a `reached` block links, with the
+/// statement and whether the link also writes a value; every local joins its
+/// target's class in `union`. The flag is set when some link's local or target
+/// is not literal: it may retarget any name, so no class may strongly kill.
 fn link_sites(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
+    reached: Option<&HashSet<BlockId>>,
     union: &mut Union,
-) -> Vec<(String, BlockId, usize, bool)> {
+) -> (Vec<(String, BlockId, usize, bool)>, bool) {
     let mut sites = Vec::new();
+    let mut unresolved = false;
     for (&block, ssa_block) in &ssa.blocks {
+        if reached.is_some_and(|reached| !reached.contains(&block)) {
+            continue;
+        }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
             let Some(facts) =
                 crate::var_escape::helpers::invocation_facts(&statement.statement, registry)
@@ -401,10 +420,10 @@ fn link_sites(
                 continue;
             };
             for alias in transitions.variable_aliases() {
-                let Some(local) = alias.local.literal() else {
-                    continue;
-                };
-                let Some(key) = cell_key(&alias.target, registry) else {
+                let (Some(local), Some(key)) =
+                    (alias.local.literal(), cell_key(&alias.target, registry))
+                else {
+                    unresolved = true;
                     continue;
                 };
                 union.join(local, &key);
@@ -412,7 +431,7 @@ fn link_sites(
             }
         }
     }
-    sites
+    (sites, unresolved)
 }
 
 /// The cell a link's target names, as a spelling of this frame where it has
