@@ -374,19 +374,11 @@ fn classes(
             .collect()
     });
     let (link_sites, unresolved) = link_sites(ssa, registry, reached.as_ref(), &mut union);
-    let mut entry_linked = Vec::new();
-    if func.root_frame {
-        for name in ssa.var_names() {
-            if let Some(relative) = name.strip_prefix("::")
-                && is_scalar(relative)
-                && !relative.contains("::")
-                && ssa.var_symbol(relative).is_some()
-            {
-                union.join(relative, name);
-                entry_linked.push(name.to_owned());
-            }
-        }
-    }
+    let entry_linked = if func.root_frame {
+        root_frame_pairs(ssa, &mut union)
+    } else {
+        Vec::new()
+    };
     let mut members: HashMap<String, Vec<Symbol>> = HashMap::new();
     for name in union.names() {
         if is_scalar(&name)
@@ -410,22 +402,13 @@ fn classes(
             of.insert(symbol, class);
         }
     }
-    let mut spelled: Vec<BTreeSet<(BlockId, usize, Symbol)>> = vec![BTreeSet::new(); roots.len()];
-    for (&block, ssa_block) in &ssa.blocks {
-        for (index, statement) in ssa_block.statements.iter().enumerate() {
-            for symbol in statement.uses.keys().chain(statement.defs.keys()) {
-                if let Some(&class) = of.get(symbol) {
-                    spelled[class].insert((block, index, *symbol));
-                }
-            }
-        }
-    }
+    let spelled = spellings(ssa, &of, roots.len());
     let mut sites_of: HashMap<String, usize> = HashMap::new();
     let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
-    for (local, block, index, writes_value, _) in &link_sites {
-        *sites_of.entry(local.clone()).or_default() += 1;
-        if *writes_value {
-            writing.insert((*block, *index));
+    for site in &link_sites {
+        *sites_of.entry(site.local.clone()).or_default() += 1;
+        if site.writes_value {
+            writing.insert((site.block, site.index));
         }
     }
     let mut definite = vec![!unresolved; roots.len()];
@@ -438,7 +421,14 @@ fn classes(
     let mut links = HashSet::new();
     let mut bound = HashSet::new();
     let mut relinked: HashMap<(BlockId, usize), Vec<Symbol>> = HashMap::new();
-    for (local, block, index, writes_value, embedded) in link_sites {
+    for LinkSite {
+        local,
+        block,
+        index,
+        writes_value,
+        embedded,
+    } in link_sites
+    {
         let Some(symbol) = ssa.var_symbol(&local) else {
             continue;
         };
@@ -473,10 +463,55 @@ fn classes(
     })
 }
 
-/// Each literal local a statement in a `reached` block links, with the
-/// statement, whether the link also writes a value and whether a command the
-/// statement substitutes makes it rather than its own; every local joins its
-/// target's class in `union`. The flag is set when some link's local or target
+/// Each `::x` of the root frame that also spells `x`, joined with it in `union`:
+/// both name one cell from entry.
+fn root_frame_pairs(ssa: &SsaFunction, union: &mut Union) -> Vec<String> {
+    let mut paired = Vec::new();
+    for name in ssa.var_names() {
+        if let Some(relative) = name.strip_prefix("::")
+            && is_scalar(relative)
+            && !relative.contains("::")
+            && ssa.var_symbol(relative).is_some()
+        {
+            union.join(relative, name);
+            paired.push(name.to_owned());
+        }
+    }
+    paired
+}
+
+/// Each statement of each class, with the member it spells there.
+fn spellings(
+    ssa: &SsaFunction,
+    of: &HashMap<Symbol, usize>,
+    count: usize,
+) -> Vec<BTreeSet<(BlockId, usize, Symbol)>> {
+    let mut spelled = vec![BTreeSet::new(); count];
+    for (&block, ssa_block) in &ssa.blocks {
+        for (index, statement) in ssa_block.statements.iter().enumerate() {
+            for symbol in statement.uses.keys().chain(statement.defs.keys()) {
+                if let Some(&class) = of.get(symbol) {
+                    spelled[class].insert((block, index, *symbol));
+                }
+            }
+        }
+    }
+    spelled
+}
+
+/// A literal local a statement links.
+struct LinkSite {
+    local: String,
+    block: BlockId,
+    index: usize,
+    /// The link also writes a value (`variable x v`).
+    writes_value: bool,
+    /// A command the statement substitutes makes the link, not the statement.
+    embedded: bool,
+}
+
+/// Each literal local a statement in a `reached` block links; every local
+/// joins its target's class in `union`. The flag is set when some link's local or target
 /// is not literal, or the registry widens the variable cells (an expanded
 /// word): such a link may retarget any name, so no class may strongly kill.
 fn link_sites(
@@ -484,7 +519,7 @@ fn link_sites(
     registry: &CommandRegistry,
     reached: Option<&HashSet<BlockId>>,
     union: &mut Union,
-) -> (Vec<(String, BlockId, usize, bool, bool)>, bool) {
+) -> (Vec<LinkSite>, bool) {
     let mut sites = Vec::new();
     let mut unresolved = false;
     for (&block, ssa_block) in &ssa.blocks {
@@ -502,7 +537,13 @@ fn link_sites(
                         continue;
                     };
                     union.join(local, &key);
-                    sites.push((local.to_owned(), block, index, alias.writes_value, embedded));
+                    sites.push(LinkSite {
+                        local: local.to_owned(),
+                        block,
+                        index,
+                        writes_value: alias.writes_value,
+                        embedded,
+                    });
                 }
             }
         }
