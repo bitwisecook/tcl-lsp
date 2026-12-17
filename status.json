@@ -2327,9 +2327,9 @@
     "note": "Filed by chunk 03 while replaying #3080 (#3086); predates #3086 (`c2241595`). Miscompile. C276. The #3086 validation adds `switch -- [expr {$c || [set r 1]}]`, `puts [expr ...]` and `if {[expr ...]}` shapes (comment on #3089)."
   },
   "3098": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279. 2026-12-17T14:34Z: (2.2.8) by the maintainer; offered to chunk 02. 2026-12-17T18:27Z: chunk 02 opened PR #3112."
+    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279. 2026-12-17T14:34Z: (2.2.8) by the maintainer; offered to chunk 02. 2026-12-17T18:27Z: chunk 02 opened PR #3112. Clean merged rust 899dcbed1831c11d7e0ee4668fe3a9fb92eed057 (PR #3112) preserves all 25 exact and 45 archived #3088 fresh CLI/settled LSP rows and all 70 native executions across five pinned releases. Receipts in notes/3098/chunk02-restart/merged-899dcbed/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3098#issuecomment-7817303529."
   },
   "3099": {
     "status": "reproduced",

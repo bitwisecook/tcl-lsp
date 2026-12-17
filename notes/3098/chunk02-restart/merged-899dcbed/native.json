@@ -1,0 +1,562 @@
+[
+  {
+    "kind": "exact",
+    "fixture": "fp4_renamedproc_pkg_tcl_opaque.tcl",
+    "release": "8.4.20",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_deep_computed_cmd_in_proc_body.tcl",
+    "release": "8.4.20",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+    "release": "8.4.20",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_deep_eval_in_proc_body.tcl",
+    "release": "8.4.20",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_pkg_deep_eval_in_proc_body.tcl",
+    "release": "8.4.20",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "before-package.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\ncan't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/before-package.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "builtin-substitution.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\ncan't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/builtin-substitution.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "computed-definer.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/computed-definer.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "import-only.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/import-only.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "literal-registered-package.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/literal-registered-package.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "local-only.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/local-only.tcl\" line 3)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "namespace-fallback.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\ncan't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/namespace-fallback.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "original.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\ncan't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/original.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "package-only.tcl",
+    "release": "8.4.20",
+    "status": 1,
+    "stdout": "",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\ncan't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/package-only.tcl\" line 4)\n"
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp4_renamedproc_pkg_tcl_opaque.tcl",
+    "release": "8.5.19",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_deep_computed_cmd_in_proc_body.tcl",
+    "release": "8.5.19",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+    "release": "8.5.19",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_deep_eval_in_proc_body.tcl",
+    "release": "8.5.19",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_pkg_deep_eval_in_proc_body.tcl",
+    "release": "8.5.19",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "3088",
+    "fixture": "before-package.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/before-package.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "builtin-substitution.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/builtin-substitution.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "computed-definer.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/computed-definer.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "import-only.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/import-only.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "literal-registered-package.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/literal-registered-package.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "local-only.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/local-only.tcl\" line 3)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "namespace-fallback.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/namespace-fallback.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "original.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/original.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "package-only.tcl",
+    "release": "8.5.19",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/package-only.tcl\" line 4)\n"
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp4_renamedproc_pkg_tcl_opaque.tcl",
+    "release": "8.6.18",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_deep_computed_cmd_in_proc_body.tcl",
+    "release": "8.6.18",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+    "release": "8.6.18",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_deep_eval_in_proc_body.tcl",
+    "release": "8.6.18",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_pkg_deep_eval_in_proc_body.tcl",
+    "release": "8.6.18",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "3088",
+    "fixture": "before-package.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/before-package.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "builtin-substitution.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/builtin-substitution.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "computed-definer.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/computed-definer.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "import-only.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/import-only.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "literal-registered-package.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/literal-registered-package.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "local-only.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/local-only.tcl\" line 3)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "namespace-fallback.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/namespace-fallback.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "original.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/original.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "package-only.tcl",
+    "release": "8.6.18",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/package-only.tcl\" line 4)\n"
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp4_renamedproc_pkg_tcl_opaque.tcl",
+    "release": "9.0.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_deep_computed_cmd_in_proc_body.tcl",
+    "release": "9.0.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+    "release": "9.0.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_deep_eval_in_proc_body.tcl",
+    "release": "9.0.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_pkg_deep_eval_in_proc_body.tcl",
+    "release": "9.0.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "3088",
+    "fixture": "before-package.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/before-package.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "builtin-substitution.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/builtin-substitution.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "computed-definer.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/computed-definer.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "import-only.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/import-only.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "literal-registered-package.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/literal-registered-package.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "local-only.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/local-only.tcl\" line 3)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "namespace-fallback.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/namespace-fallback.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "original.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/original.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "package-only.tcl",
+    "release": "9.0.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/package-only.tcl\" line 4)\n"
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp4_renamedproc_pkg_tcl_opaque.tcl",
+    "release": "9.1.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_deep_computed_cmd_in_proc_body.tcl",
+    "release": "9.1.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+    "release": "9.1.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_deep_eval_in_proc_body.tcl",
+    "release": "9.1.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "exact",
+    "fixture": "fp6_pkg_deep_eval_in_proc_body.tcl",
+    "release": "9.1.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "kind": "3088",
+    "fixture": "before-package.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/before-package.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "builtin-substitution.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/builtin-substitution.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "computed-definer.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/computed-definer.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "import-only.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/import-only.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "literal-registered-package.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/literal-registered-package.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "local-only.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/local-only.tcl\" line 3)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "namespace-fallback.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/namespace-fallback.tcl\" line 4)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "original.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/original.tcl\" line 5)\n"
+  },
+  {
+    "kind": "3088",
+    "fixture": "package-only.tcl",
+    "release": "9.1.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/tcl02-2914-fx/package-only.tcl\" line 4)\n"
+  }
+]

@@ -2385,9 +2385,9 @@
   {
     "key": "C279",
     "github_issue": 3098,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive after a proc that sets the variable through a computed command or eval, once a package load makes the module opaque",
-    "evidence": "Found by the independent validation of #3088 (#2914), notes/release-2.2.8/validation/chunk-01-2914/. `package require tcltest; set ::c uplevel; proc Make {args} {$::c #0 {set absent 1}}; Make new; puts $absent` prints 1 on tclsh 8.6/9.1; rc `e8bf0787` CLI and settled LSP report W210 on tcl8.6 and tcl9.1; `c3039519` and `d457b2d0` are silent. Without the package line both baselines already warn: proc-body computed effects are not summarised at the call site, and #3088 exposed it in opaque modules. Also the computed-proc definer with an in-proc read (fx/min/fp4_renamedproc_pkg_tcl_opaque.tcl). Verified by hand by the steward."
+    "evidence": "Found by the independent validation of #3088 (#2914), notes/release-2.2.8/validation/chunk-01-2914/. `package require tcltest; set ::c uplevel; proc Make {args} {$::c #0 {set absent 1}}; Make new; puts $absent` prints 1 on tclsh 8.6/9.1; rc `e8bf0787` CLI and settled LSP report W210 on tcl8.6 and tcl9.1; `c3039519` and `d457b2d0` are silent. Without the package line both baselines already warn: proc-body computed effects are not summarised at the call site, and #3088 exposed it in opaque modules. Also the computed-proc definer with an in-proc read (fx/min/fp4_renamedproc_pkg_tcl_opaque.tcl). Verified by hand by the steward. Clean merged rust 899dcbed1831c11d7e0ee4668fe3a9fb92eed057 (PR #3112) preserves all 25 exact and 45 archived #3088 fresh CLI/settled LSP rows and all 70 native executions across five pinned releases. Receipts in notes/3098/chunk02-restart/merged-899dcbed/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3098#issuecomment-7817303529."
   },
   {
     "key": "C280",
