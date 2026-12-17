@@ -37,7 +37,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
-use crate::naming::normalise_qualified_name;
+use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -104,6 +104,7 @@ struct Reads<'a> {
     analyser: &'a Analyser,
     registry: &'a CommandRegistry,
     declared_heads: &'a FxHashSet<String>,
+    execution_namespace: &'a str,
     map: &'a SourceMap<'a>,
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
@@ -551,7 +552,7 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
-        if is_declared_head(self.declared_heads, &lookup) {
+        if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
             // A declaration can write caller places or run a body that this walk cannot model.
             self.unknown_script(flow);
             return;
@@ -1017,7 +1018,9 @@ impl Reads<'_> {
             return false;
         };
         resolved_head(self.analyser, head, 0)
-            .filter(|target| !is_declared_head(self.declared_heads, target))
+            .filter(|target| {
+                !is_declared_head(self.declared_heads, self.execution_namespace, target)
+            })
             .and_then(|target| self.registry.get(&target))
             .is_some_and(|spec| spec.traits.contains(Traits::CONTINUES_LOOP))
     }
@@ -1500,8 +1503,11 @@ fn resolved_head(analyser: &Analyser, word: &WordExpr, base: u32) -> Option<Stri
     Some(target)
 }
 
-fn is_declared_head(declared: &FxHashSet<String>, name: &str) -> bool {
-    !declared.is_empty() && declared.contains(&normalise_qualified_name(name))
+fn is_declared_head(declared: &FxHashSet<String>, namespace: &str, name: &str) -> bool {
+    !declared.is_empty()
+        && bareword_resolution_candidates(namespace, name)
+            .iter()
+            .any(|candidate| declared.contains(candidate))
 }
 
 fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
@@ -1544,7 +1550,7 @@ enum Projection {
 fn projection(
     analyser: &Analyser,
     registry: &CommandRegistry,
-    declared_heads: &FxHashSet<String>,
+    (declared_heads, execution_namespace): (&FxHashSet<String>, &str),
     statement: &Statement,
     (head, args): (&WordExpr, &[WordExpr]),
     base: u32,
@@ -1553,7 +1559,7 @@ fn projection(
     use tcl_registry::hooks::LoweringHookId;
 
     let lookup = resolved_head(analyser, head, base)?;
-    if is_declared_head(declared_heads, &lookup) {
+    if is_declared_head(declared_heads, execution_namespace, &lookup) {
         return None;
     }
     let spec = registry.get(&lookup)?;
@@ -1588,7 +1594,7 @@ fn projection(
         let lookup = analyser
             .head_identities
             .resolve(head, statement.span().start() + base);
-        if is_declared_head(declared_heads, lookup.spec_name()) {
+        if is_declared_head(declared_heads, execution_namespace, lookup.spec_name()) {
             return None;
         }
         let values: Vec<_> = args
@@ -1686,7 +1692,7 @@ fn projection_calls<'a>(
             let Some(projection) = projection(
                 analyser,
                 registry,
-                declared_heads,
+                (declared_heads, frame.execution_namespace),
                 statement,
                 (head, args),
                 base,
@@ -1747,7 +1753,7 @@ pub(super) fn collect(
     let declared_heads = analyser
         .command_surface(registry)
         .declared_names()
-        .map(normalise_qualified_name)
+        .map(|name| qualify("::", name))
         .collect();
     let (calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base);
@@ -1785,6 +1791,7 @@ pub(super) fn collect(
             analyser,
             registry,
             declared_heads: &declared_heads,
+            execution_namespace: frame.execution_namespace,
             map: &map,
             entry: &entry,
             first: &mut ordered,
