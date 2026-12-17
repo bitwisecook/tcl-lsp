@@ -263,10 +263,15 @@ fn unused_procs_keeps_a_proc_called_inside_an_argument_substitution() {
     let argument = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n";
     let assigned = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    set v [call echo [HTTP::uri]]\n    log local0. $v\n}\n";
     for src in [argument, assigned] {
-        assert!(!opt_fires(src, IR, "O124"), "{src}: {:?}", opt_codes(src, IR));
+        assert!(
+            !opt_fires(src, IR, "O124"),
+            "{src}: {:?}",
+            opt_codes(src, IR)
+        );
     }
     // Control: with no call at all the proc is still reported.
-    let uncalled = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n";
+    let uncalled =
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n";
     assert!(opt_fires(uncalled, IR, "O124"));
 }
 
