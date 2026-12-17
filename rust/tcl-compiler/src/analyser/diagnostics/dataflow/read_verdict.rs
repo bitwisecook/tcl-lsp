@@ -172,6 +172,13 @@ struct StartupReadFacts {
     lazy_read: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum OrderedEntry {
+    Invocation,
+    BeforePrelude,
+    SelectedScript,
+}
+
 impl Analyser {
     /// The caller's place fact before one invocation's eager words run.
     /// A name used only by a projected script may have no SSA symbol.
@@ -205,18 +212,22 @@ impl Analyser {
         }
     }
 
-    /// The ordered caller-script projection can read a place that the
-    /// host statement does not name in SSA, or that its opaque body makes
-    /// may-bound. Use the reaching binding before the host's own effects.
-    pub(super) fn projected_entry_existence(
+    /// Reconcile the sparse entry fact with the reaching binding before
+    /// replaying the invocation's own effects. Only a selected caller
+    /// script needs to recover facts for places missing from the host's uses.
+    pub(super) fn ordered_entry_existence(
         &self,
         fu: &FunctionUnit,
         frame: &ReadFrame<'_>,
         block: BlockId,
         index: i32,
         name: &str,
+        entry: OrderedEntry,
     ) -> Existence {
         let fact = self.script_entry_existence(fu, frame, block, index, name);
+        if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
+            return fact;
+        }
         let (Some(symbol), Some(body), Ok(index)) = (
             fu.ssa.var_symbol(name),
             fu.ssa.blocks.get(&block),
@@ -250,6 +261,12 @@ impl Analyser {
                     && !name.contains("::")
                     && !frame.scope_aliases.contains(name)
                     && !frame.supp.suppresses(name)
+                    && (entry == OrderedEntry::SelectedScript
+                        || !frame.unseen.callee_may_write_before(
+                            &fu.ssa,
+                            block,
+                            i32::try_from(index).expect("projection index"),
+                        ))
                     && !frame.unseen.ran_before_must(
                         &fu.ssa,
                         block,
@@ -277,7 +294,11 @@ impl Analyser {
                 )
             })
         {
-            projected
+            if entry != OrderedEntry::SelectedScript && fact == Existence::MayBound {
+                Existence::Pending
+            } else {
+                projected
+            }
         } else {
             fact
         }
