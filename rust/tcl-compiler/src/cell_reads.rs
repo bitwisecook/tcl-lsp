@@ -68,6 +68,9 @@ pub type CellReads = HashMap<BlockId, HashMap<usize, Vec<CellRead>>>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Source {
+    /// A link of the class may have run: until then a spelling reads only its
+    /// own cell.
+    Active,
     Entry,
     Write(Symbol, Version),
 }
@@ -80,6 +83,9 @@ type State = Vec<BTreeMap<Source, BTreeSet<Symbol>>>;
 struct Classes {
     of: HashMap<Symbol, usize>,
     definite: Vec<bool>,
+    /// Classes whose spellings share a cell from entry (root-frame `x` and
+    /// `::x`), with no link to run first.
+    linked_at_entry: Vec<bool>,
     /// Link statements that write no value: their defs bind names, not values.
     links: HashSet<(BlockId, usize)>,
     /// The locals a link statement that also writes a value (`variable x v`)
@@ -125,13 +131,19 @@ fn compute_on(
     };
     let preds = func.predecessors_fx();
     let blocks = rpo(func);
-    let width = classes.definite.len();
     let mut out: FxHashMap<BlockId, State> = FxHashMap::default();
     let mut changed = true;
     while changed {
         changed = false;
         for &block in &blocks {
-            let mut state = block_entry(block, func.entry, &preds, &out, width, executable);
+            let mut state = block_entry(
+                block,
+                func.entry,
+                &preds,
+                &out,
+                &classes.linked_at_entry,
+                executable,
+            );
             transfer_block(ssa, &classes, block, &mut state, None);
             if out.get(&block) != Some(&state) {
                 out.insert(block, state);
@@ -142,7 +154,14 @@ fn compute_on(
     let mut next_view = max_version(ssa);
     let mut reads = CellReads::new();
     for &block in &blocks {
-        let mut state = block_entry(block, func.entry, &preds, &out, width, executable);
+        let mut state = block_entry(
+            block,
+            func.entry,
+            &preds,
+            &out,
+            &classes.linked_at_entry,
+            executable,
+        );
         let mut found = Vec::new();
         transfer_block(ssa, &classes, block, &mut state, Some(&mut found));
         found.sort_by_key(|(index, read)| (*index, read.symbol.0));
@@ -213,13 +232,16 @@ fn block_entry(
     entry: BlockId,
     preds: &FxHashMap<BlockId, rustc_hash::FxHashSet<BlockId>>,
     out: &FxHashMap<BlockId, State>,
-    width: usize,
+    linked_at_entry: &[bool],
     executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> State {
-    let mut state: State = vec![BTreeMap::new(); width];
+    let mut state: State = vec![BTreeMap::new(); linked_at_entry.len()];
     if block == entry {
-        for sources in &mut state {
+        for (sources, &linked) in state.iter_mut().zip(linked_at_entry) {
             sources.insert(Source::Entry, BTreeSet::new());
+            if linked {
+                sources.insert(Source::Active, BTreeSet::new());
+            }
         }
     }
     for pred in preds.get(&block).into_iter().flatten() {
@@ -265,6 +287,7 @@ fn transfer_block(
                 for hidden in state[class].values_mut() {
                     hidden.remove(symbol);
                 }
+                state[class].insert(Source::Active, BTreeSet::new());
             }
         }
         if !classes.links.contains(&(block, index)) {
@@ -281,7 +304,7 @@ fn transfer_block(
                     continue;
                 }
                 if classes.definite[class] {
-                    state[class].clear();
+                    state[class].retain(|source, _| matches!(source, Source::Active));
                 }
                 for hidden in state[class].values_mut() {
                     hidden.insert(symbol);
@@ -307,9 +330,12 @@ fn transfer_block(
 
 fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
     let class = *classes.of.get(&symbol)?;
+    if !state[class].contains_key(&Source::Active) {
+        return None;
+    }
     let sources: Vec<Source> = state[class]
         .iter()
-        .filter(|(_, hidden)| !hidden.contains(&symbol))
+        .filter(|(source, hidden)| !matches!(source, Source::Active) && !hidden.contains(&symbol))
         .map(|(&source, _)| source)
         .collect();
     if sources.iter().all(|source| {
@@ -325,7 +351,7 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
             .into_iter()
             .filter_map(|source| match source {
                 Source::Write(symbol, version) => Some((symbol, version)),
-                Source::Entry => None,
+                Source::Active | Source::Entry => None,
             })
             .collect(),
     })
@@ -348,6 +374,7 @@ fn classes(
             .collect()
     });
     let (link_sites, unresolved) = link_sites(ssa, registry, reached.as_ref(), &mut union);
+    let mut entry_linked = Vec::new();
     if func.root_frame {
         for name in ssa.var_names() {
             if let Some(relative) = name.strip_prefix("::")
@@ -356,6 +383,7 @@ fn classes(
                 && ssa.var_symbol(relative).is_some()
             {
                 union.join(relative, name);
+                entry_linked.push(name.to_owned());
             }
         }
     }
@@ -401,6 +429,12 @@ fn classes(
         }
     }
     let mut definite = vec![!unresolved; roots.len()];
+    let mut linked_at_entry = vec![false; roots.len()];
+    for name in &entry_linked {
+        if let Some(&class) = ssa.var_symbol(name).and_then(|symbol| of.get(&symbol)) {
+            linked_at_entry[class] = true;
+        }
+    }
     let mut links = HashSet::new();
     let mut bound = HashSet::new();
     let mut relinked: HashMap<(BlockId, usize), Vec<Symbol>> = HashMap::new();
@@ -432,6 +466,7 @@ fn classes(
     Some(Classes {
         of,
         definite,
+        linked_at_entry,
         links,
         bound,
         relinked,
