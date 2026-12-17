@@ -1,0 +1,1 @@
+Both local gates passed on `a93307949aa772299a243776312aa181efb07ebc`, the #2954 ordered-existence candidate staged with the then-current #3066 named-input fix and `rust` at `7dfa1a15`. The 23 focused compiler tests passed in the same isolated worktree. This receipt predates the #3066 array invalidation and `rust` sync at `c3039519`; the publication candidate needs its own gates.
