@@ -22,8 +22,12 @@ if mode == "recorded":
             r["cli_w210_1based"], r["cli_suppressed_w210_1based"], r["lsp_w210_0based"]
         ) for r in csv.DictReader(stream, delimiter="\t")}
 else:
-    fixture_root = Path("/tmp/tcl02-c279-fx" if mode == "c279" else "/tmp/tcl02-tcltest-fx")
-    inputs = {file.stem: file for file in fixture_root.iterdir()}
+    fixtures = {
+        "c279": "/tmp/tcl02-c279-fx",
+        "2914": "/tmp/tcl02-2914-fx",
+        "tcltest": "/tmp/tcl02-tcltest-fx",
+    }
+    inputs = {file.stem: file for file in Path(fixtures[mode]).iterdir()}
 
 def diagnostic_rows(rows, origin):
     def column(row):
