@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/namespacex/namespacex.tcl",
+    "diagnostics": [
+      {
+        "line": 66,
+        "column": 52,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 168,
+        "column": 12,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 183,
+        "column": 23,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 185,
+        "column": 23,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 269,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 285,
+        "column": 41,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 306,
+        "column": 41,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/choosedir.tcl",
+    "diagnostics": [
+      {
+        "line": 38,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 41,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 55,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grid\" requires `package require Tk`"
+      },
+      {
+        "line": 62,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 78,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 84,
+        "column": 40,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${dataName}(selectPath)` is parsed as scalar `${dataName}` followed by literal text `(selectPath)`; did you mean `$dataName(selectPath)` for array element access?"
+      },
+      {
+        "line": 221,
+        "column": 12,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 257,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 306,
+        "column": 8,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      }
+    ]
+  }
+]

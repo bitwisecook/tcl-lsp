@@ -1,0 +1,133 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/adjust.tcl",
+    "diagnostics": [
+      {
+        "line": 224,
+        "column": 29,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 283,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 292,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 303,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 312,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 333,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 363,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'wLen' is read before it is set"
+      },
+      {
+        "line": 364,
+        "column": 19,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'w' is read before it is set"
+      },
+      {
+        "line": 414,
+        "column": 2,
+        "severity": "info",
+        "code": "S100",
+        "message": "'s' merges string and list at control-flow join"
+      },
+      {
+        "line": 449,
+        "column": 8,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'s' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 463,
+        "column": 17,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'s' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 483,
+        "column": 16,
+        "severity": "info",
+        "code": "S100",
+        "message": "'s' merges string and list at control-flow join"
+      },
+      {
+        "line": 581,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 591,
+        "column": 7,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'status' merges string and int at control-flow join"
+      },
+      {
+        "line": 591,
+        "column": 7,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'status' merges string and int at control-flow join"
+      },
+      {
+        "line": 591,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'status' oscillates between string and int across loop iterations (thunking)"
+      },
+      {
+        "line": 613,
+        "column": 17,
+        "severity": "warning",
+        "code": "W318",
+        "message": "This end anchor precedes a term that must consume a character."
+      },
+      {
+        "line": 715,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

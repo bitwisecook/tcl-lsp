@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie_file.tcl",
+    "diagnostics": [
+      {
+        "line": 68,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 70,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 179,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 205,
+        "column": 23,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 206,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 219,
+        "column": 27,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::file rename' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 220,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 224,
+        "column": 27,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::file rename' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

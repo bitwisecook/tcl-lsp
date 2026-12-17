@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W306_regexp_substitution/example.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'pattern' is currently assigned static literal '^hello' here; this is why the diagnostic is INFO."
+      },
+      {
+        "line": 20,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[regexp $pattern $data]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 20,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. This value is reported at INFO because 'pattern' currently resolves to static literal '^hello'. Keep '--' to guard against future option-injection regressions if the variable changes."
+      },
+      {
+        "line": 25,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[regexp {^hello} $data]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 30,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'line' is set but never used"
+      },
+      {
+        "line": 33,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[regexp \"test$x\" \"testoops\"]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 33,
+        "column": 13,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 37,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[regexp {test$} \"test\"]' is always true; the alternate branch is unreachable"
+      }
+    ]
+  }
+]

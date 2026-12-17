@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_norm_lemon.tcl",
+    "diagnostics": [
+      {
+        "line": 217,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      }
+    ]
+  }
+]

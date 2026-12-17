@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/spin.tcl",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '![info exists widgetDemo]' is always true; the alternate branch is unreachable"
+      }
+    ]
+  }
+]

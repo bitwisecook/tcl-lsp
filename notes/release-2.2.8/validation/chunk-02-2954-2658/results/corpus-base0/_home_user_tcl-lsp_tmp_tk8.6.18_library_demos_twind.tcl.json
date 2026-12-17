@@ -1,0 +1,182 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/twind.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 38,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 40,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 48,
+        "column": 39,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 50,
+        "column": 41,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 129,
+        "column": 42,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 144,
+        "column": 6,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 150,
+        "column": 45,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 152,
+        "column": 49,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 154,
+        "column": 47,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 156,
+        "column": 51,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 158,
+        "column": 41,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 160,
+        "column": 45,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 210,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 216,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 272,
+        "column": 25,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'bind' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 276,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'embPlot(lastX)' is set but never used"
+      },
+      {
+        "line": 277,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'embPlot(lastY)' is set but never used"
+      },
+      {
+        "line": 281,
+        "column": 8,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'dtag' for widget 'toplevel'"
+      },
+      {
+        "line": 282,
+        "column": 8,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'addtag' for widget 'toplevel'"
+      },
+      {
+        "line": 283,
+        "column": 8,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'raise' for widget 'toplevel'"
+      },
+      {
+        "line": 290,
+        "column": 8,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'move' for widget 'toplevel'"
+      },
+      {
+        "line": 310,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 329,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 345,
+        "column": 6,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 346,
+        "column": 6,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

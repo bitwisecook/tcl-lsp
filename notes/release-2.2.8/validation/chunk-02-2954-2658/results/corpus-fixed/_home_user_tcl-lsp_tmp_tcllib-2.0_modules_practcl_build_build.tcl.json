@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/build.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 12,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 105,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 113,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  }
+]

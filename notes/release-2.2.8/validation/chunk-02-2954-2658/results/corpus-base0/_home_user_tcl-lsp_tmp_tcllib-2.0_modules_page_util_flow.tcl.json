@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_flow.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

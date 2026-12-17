@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/docstrip/docstrip.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 5,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 7,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 9,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 41,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'endverbline' is read before it is set"
+      },
+      {
+        "line": 76,
+        "column": 30,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 143,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 152,
+        "column": 17,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      },
+      {
+        "line": 161,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 162,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

@@ -1,0 +1,210 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fumagic/cfront.tcl",
+    "diagnostics": [
+      {
+        "line": 70,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 81,
+        "column": 55,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 82,
+        "column": 57,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 110,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[llength args]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 122,
+        "column": 29,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 140,
+        "column": 28,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 142,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 222,
+        "column": 19,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 229,
+        "column": 7,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 266,
+        "column": 29,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 377,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 422,
+        "column": 28,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 434,
+        "column": 20,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 459,
+        "column": 24,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 466,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 476,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 555,
+        "column": 25,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 562,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 576,
+        "column": 11,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 583,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 598,
+        "column": 31,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 637,
+        "column": 1,
+        "severity": "warning",
+        "code": "W115",
+        "message": "Backslash-newline in comment silently swallows the next line"
+      },
+      {
+        "line": 640,
+        "column": 77,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 641,
+        "column": 76,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 651,
+        "column": 59,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 678,
+        "column": 8,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 715,
+        "column": 49,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 783,
+        "column": 33,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 802,
+        "column": 35,
+        "severity": "warning",
+        "code": "W303",
+        "message": "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+      }
+    ]
+  }
+]

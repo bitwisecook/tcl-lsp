@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/analysis_peg_minimize.tcl",
+    "diagnostics": [
+      {
+        "line": 38,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 't' of proc '::page::analysis::peg::minimize' is unused"
+      }
+    ]
+  }
+]

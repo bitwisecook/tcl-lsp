@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie_rarray.tcl",
+    "diagnostics": [
+      {
+        "line": 69,
+        "column": 25,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${remotevar}($index)` is parsed as scalar `${remotevar}` followed by literal text `($index)`; did you mean `$remotevar($index)` for array element access?"
+      },
+      {
+        "line": 73,
+        "column": 17,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${remotevar}($index)` is parsed as scalar `${remotevar}` followed by literal text `($index)`; did you mean `$remotevar($index)` for array element access?"
+      },
+      {
+        "line": 78,
+        "column": 31,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${remotevar}($index)` is parsed as scalar `${remotevar}` followed by literal text `($index)`; did you mean `$remotevar($index)` for array element access?"
+      }
+    ]
+  }
+]

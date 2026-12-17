@@ -1,0 +1,126 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/package.tcl",
+    "diagnostics": [
+      {
+        "line": 108,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 111,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 116,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 173,
+        "column": 8,
+        "severity": "info",
+        "code": "W304",
+        "message": "'load' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 195,
+        "column": 11,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'package' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 290,
+        "column": 12,
+        "severity": "info",
+        "code": "W304",
+        "message": "'load' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 294,
+        "column": 30,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 408,
+        "column": 24,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 411,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 463,
+        "column": 21,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::tclPkgUnknown' is unused"
+      },
+      {
+        "line": 488,
+        "column": 2,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 494,
+        "column": 27,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 515,
+        "column": 30,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 575,
+        "column": 15,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 603,
+        "column": 14,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 676,
+        "column": 23,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 678,
+        "column": 23,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

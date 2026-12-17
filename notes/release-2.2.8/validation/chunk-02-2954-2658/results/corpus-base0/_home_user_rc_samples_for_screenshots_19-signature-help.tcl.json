@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/19-signature-help.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'greet': expected at least 3, got 2"
+      }
+    ]
+  }
+]

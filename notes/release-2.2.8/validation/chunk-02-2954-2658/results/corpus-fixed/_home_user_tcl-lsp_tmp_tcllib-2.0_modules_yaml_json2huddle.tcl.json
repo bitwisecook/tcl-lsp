@@ -1,0 +1,623 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/yaml/json2huddle.tcl",
+    "diagnostics": [
+      {
+        "line": 21,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 23,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 25,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 27,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 31,
+        "column": 22,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'throw' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 35,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 40,
+        "column": 27,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${cardinalRE}(?:$fractionRE)` is parsed as scalar `${cardinalRE}` followed by literal text `(?:$fractionRE)`; did you mean `$cardinalRE(?:$fractionRE)` for array element access?"
+      },
+      {
+        "line": 41,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 44,
+        "column": 10,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 49,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 52,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 60,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 64,
+        "column": 56,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 69,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 72,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 74,
+        "column": 29,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 80,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 81,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 83,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 85,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 87,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 91,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 92,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 96,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 99,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 102,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 112,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 129,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 131,
+        "column": 85,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 135,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 140,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 151,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 159,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 160,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 169,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 170,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 178,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 193,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 197,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 199,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 202,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 212,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (154 characters)"
+      },
+      {
+        "line": 212,
+        "column": 154,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 216,
+        "column": 22,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 218,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 224,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 228,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 236,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 245,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 246,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 248,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 250,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 252,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 254,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 259,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (123 characters)"
+      },
+      {
+        "line": 261,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 268,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 271,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 272,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 273,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 283,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 284,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 287,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 289,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 291,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 295,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 297,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 299,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 301,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 303,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 308,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (123 characters)"
+      },
+      {
+        "line": 310,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 317,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 320,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 321,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 325,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 327,
+        "column": 10,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 328,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 333,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 336,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 338,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 343,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 345,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 383,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 384,
+        "column": 6,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 385,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 388,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

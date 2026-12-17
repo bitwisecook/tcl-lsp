@@ -1,0 +1,126 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/scale.tcl",
+    "diagnostics": [
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 21,
+        "column": 26,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 22,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 22,
+        "column": 34,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 31,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 33,
+        "column": 10,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 34,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 63,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 99,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 99,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 102,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 102,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 155,
+        "column": 13,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$Priv($w,relief) eq {raised}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 156,
+        "column": 13,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$Priv($w,relief) eq {ridge}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 214,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 220,
+        "column": 13,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 304,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'coords' is set but never used"
+      }
+    ]
+  }
+]

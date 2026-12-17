@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t6-tcloo/62_mixin_filter_forward.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 19,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'my'"
+      }
+    ]
+  }
+]

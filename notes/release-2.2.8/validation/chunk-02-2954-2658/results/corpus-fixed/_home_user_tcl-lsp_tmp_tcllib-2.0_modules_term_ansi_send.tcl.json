@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/ansi/send.tcl",
+    "diagnostics": [
+      {
+        "line": 37,
+        "column": 34,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter '->' of proc '::term::ansi::send::Args' is unused"
+      },
+      {
+        "line": 72,
+        "column": 17,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'proc' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 73,
+        "column": 17,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'proc' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      }
+    ]
+  }
+]

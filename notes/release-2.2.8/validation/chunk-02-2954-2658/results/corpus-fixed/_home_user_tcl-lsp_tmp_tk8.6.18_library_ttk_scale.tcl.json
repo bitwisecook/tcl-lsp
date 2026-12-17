@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/scale.tcl",
+    "diagnostics": [
+      {
+        "line": 12,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 26,
+        "column": 33,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 26,
+        "column": 41,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 27,
+        "column": 33,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 27,
+        "column": 41,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 89,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/cvs.tcl",
+    "diagnostics": [
+      {
+        "line": 48,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'filename' is read before it is set"
+      }
+    ]
+  }
+]

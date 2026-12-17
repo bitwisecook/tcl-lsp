@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/dict.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dictionary' is read before it is set"
+      },
+      {
+        "line": 204,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'isleafvar' is set but never used"
+      },
+      {
+        "line": 206,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tail' is set but never used"
+      },
+      {
+        "line": 259,
+        "column": 29,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'is_dict' for 'dict'"
+      },
+      {
+        "line": 342,
+        "column": 16,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'is_dict' for 'dict'"
+      },
+      {
+        "line": 350,
+        "column": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'is_branch'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub is_branch {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

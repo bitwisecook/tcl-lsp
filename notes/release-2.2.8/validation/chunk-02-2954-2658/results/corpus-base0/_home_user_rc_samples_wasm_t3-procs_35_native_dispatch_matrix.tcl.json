@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t3-procs/35_native_dispatch_matrix.tcl",
+    "diagnostics": [
+      {
+        "line": 14,
+        "column": 13,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'x' of proc '::outer' is unused"
+      },
+      {
+        "line": 22,
+        "column": 21,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'y' is set but never used"
+      },
+      {
+        "line": 31,
+        "column": 33,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'y' is set but never used"
+      },
+      {
+        "line": 36,
+        "column": 14,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'greet': expected at least 1, got 0"
+      },
+      {
+        "line": 59,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'twice'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub twice {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

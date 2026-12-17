@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/icons.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"image\" requires `package require Tk`"
+      }
+    ]
+  }
+]

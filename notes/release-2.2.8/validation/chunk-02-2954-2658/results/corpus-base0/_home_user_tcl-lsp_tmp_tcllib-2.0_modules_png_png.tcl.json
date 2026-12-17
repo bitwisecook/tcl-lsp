@@ -1,0 +1,287 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/png/png.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 22,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 43,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 50,
+        "column": 35,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 51,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 58,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 66,
+        "column": 29,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 67,
+        "column": 21,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'r' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 70,
+        "column": 8,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 84,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 86,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 88,
+        "column": 25,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'r' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 101,
+        "column": 41,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 102,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 108,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 111,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 117,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 124,
+        "column": 25,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 133,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 136,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 139,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 143,
+        "column": 25,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'r' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 157,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 159,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 167,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 168,
+        "column": 25,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 173,
+        "column": 62,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fh' is read before it is set"
+      },
+      {
+        "line": 177,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (145 characters)"
+      },
+      {
+        "line": 181,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 182,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 188,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 190,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 199,
+        "column": 33,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 212,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 214,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 216,
+        "column": 25,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'r' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 256,
+        "column": 21,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'data' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 281,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (124 characters)"
+      },
+      {
+        "line": 297,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  }
+]

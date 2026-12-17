@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/receive.tcl",
+    "diagnostics": [
+      {
+        "line": 38,
+        "column": 13,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $string flows into uplevel; possible code injection"
+      }
+    ]
+  }
+]

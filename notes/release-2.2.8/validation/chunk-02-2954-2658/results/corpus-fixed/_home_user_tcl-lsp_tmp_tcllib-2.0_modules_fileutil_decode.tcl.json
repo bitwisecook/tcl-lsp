@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/decode.tcl",
+    "diagnostics": [
+      {
+        "line": 24,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 52,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

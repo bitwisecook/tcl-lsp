@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/menubu.tcl",
+    "diagnostics": [
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (133 characters)"
+      },
+      {
+        "line": 25,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (135 characters)"
+      },
+      {
+        "line": 29,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (133 characters)"
+      },
+      {
+        "line": 30,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (135 characters)"
+      },
+      {
+        "line": 34,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (130 characters)"
+      },
+      {
+        "line": 35,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 41,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (133 characters)"
+      },
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (135 characters)"
+      },
+      {
+        "line": 50,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (336 characters)"
+      },
+      {
+        "line": 56,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (170 characters)"
+      }
+    ]
+  }
+]

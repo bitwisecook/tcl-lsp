@@ -1,0 +1,126 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/platform/shell.tcl",
+    "diagnostics": [
+      {
+        "line": 42,
+        "column": 35,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 42,
+        "column": 35,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($base) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 67,
+        "column": 35,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 67,
+        "column": 35,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($base) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 118,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 127,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 134,
+        "column": 7,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 137,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 137,
+        "column": 17,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($c) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 140,
+        "column": 37,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 141,
+        "column": 14,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 141,
+        "column": 14,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($e) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 145,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 145,
+        "column": 17,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($e) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 164,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mypid' is set but never used"
+      },
+      {
+        "line": 175,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 216,
+        "column": 10,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tmpdir' is set but never used"
+      }
+    ]
+  }
+]

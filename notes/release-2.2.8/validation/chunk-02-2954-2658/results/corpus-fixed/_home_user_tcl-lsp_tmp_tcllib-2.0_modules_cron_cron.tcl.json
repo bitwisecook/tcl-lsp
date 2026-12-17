@@ -1,0 +1,161 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/cron/cron.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'now' is read before it is set"
+      },
+      {
+        "line": 18,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'scheduled' is read before it is set"
+      },
+      {
+        "line": 244,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'now' is set but never used"
+      },
+      {
+        "line": 314,
+        "column": 9,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 317,
+        "column": 19,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to '::after' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 319,
+        "column": 19,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to '::after' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 321,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'::vwait' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 321,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 325,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 325,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 365,
+        "column": 7,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'frequency' is read before it is set"
+      },
+      {
+        "line": 400,
+        "column": 60,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'dict set': expected at least 3, got 2 \u2014 usage: dict set dictionaryVariable key ?key ...? value"
+      },
+      {
+        "line": 401,
+        "column": 57,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'dict set': expected at least 3, got 2 \u2014 usage: dict set dictionaryVariable key ?key ...? value"
+      },
+      {
+        "line": 405,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 407,
+        "column": 25,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 427,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'errdat' is read before it is set"
+      },
+      {
+        "line": 427,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'errtxt' is read before it is set; did you mean 'errdat'?"
+      },
+      {
+        "line": 427,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 439,
+        "column": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 460,
+        "column": 14,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$err}"
+      },
+      {
+        "line": 556,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cron_delay' is read before it is set"
+      },
+      {
+        "line": 563,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (186 characters)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/parse_peghb.tcl",
+    "diagnostics": [
+      {
+        "line": 28,
+        "column": 22,
+        "severity": "warning",
+        "code": "W312",
+        "message": "interp eval with an unbraced script argument may cause code injection. Use braces: interp eval $child {...}"
+      }
+    ]
+  }
+]

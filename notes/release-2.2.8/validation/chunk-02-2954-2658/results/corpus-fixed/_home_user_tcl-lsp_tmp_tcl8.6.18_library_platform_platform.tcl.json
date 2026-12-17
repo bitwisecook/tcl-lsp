@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/platform/platform.tcl",
+    "diagnostics": [
+      {
+        "line": 264,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter '_->_' of proc '::platform::LibcVersion' is unused"
+      },
+      {
+        "line": 276,
+        "column": 33,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

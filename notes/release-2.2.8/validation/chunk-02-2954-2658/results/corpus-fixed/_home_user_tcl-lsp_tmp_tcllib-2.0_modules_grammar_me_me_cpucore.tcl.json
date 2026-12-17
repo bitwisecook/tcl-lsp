@@ -1,0 +1,196 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_me/me_cpucore.tcl",
+    "diagnostics": [
+      {
+        "line": 105,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a' is read before it is set"
+      },
+      {
+        "line": 105,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'b' is read before it is set"
+      },
+      {
+        "line": 105,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      },
+      {
+        "line": 283,
+        "column": 65,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 358,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'id' has string intrep but 'lindex' expects int (argument 2)"
+      },
+      {
+        "line": 451,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 476,
+        "column": 5,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 477,
+        "column": 5,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 486,
+        "column": 9,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 490,
+        "column": 9,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 495,
+        "column": 9,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 506,
+        "column": 9,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 509,
+        "column": 6,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 512,
+        "column": 3,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'ok' oscillates between boolean and int across loop iterations (thunking)"
+      },
+      {
+        "line": 515,
+        "column": 6,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 524,
+        "column": 27,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a' is read before it is set"
+      },
+      {
+        "line": 527,
+        "column": 6,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 538,
+        "column": 9,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 549,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tm' is read before it is set; did you mean 'm'?"
+      },
+      {
+        "line": 555,
+        "column": 26,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'b' is read before it is set"
+      },
+      {
+        "line": 580,
+        "column": 26,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      },
+      {
+        "line": 849,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 862,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 944,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'y' of proc '::grammar::me::cpu::core::K' is unused"
+      },
+      {
+        "line": 1054,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a' is read before it is set"
+      },
+      {
+        "line": 1054,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'b' is read before it is set"
+      },
+      {
+        "line": 1054,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      }
+    ]
+  }
+]

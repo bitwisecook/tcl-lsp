@@ -1,0 +1,273 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ripemd/ripemd128.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 72,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 5,
+        "column": 70,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 11,
+        "column": 56,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 12,
+        "column": 64,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 14,
+        "column": 52,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 19,
+        "column": 47,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 69,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 73,
+        "column": 42,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 75,
+        "column": 43,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 86,
+        "column": 37,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 172,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 175,
+        "column": 16,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 187,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 210,
+        "column": 29,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 261,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 431,
+        "column": 38,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 465,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 538,
+        "column": 19,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 568,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 570,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 575,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 599,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 600,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 601,
+        "column": 34,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 605,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 619,
+        "column": 20,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 623,
+        "column": 15,
+        "severity": "info",
+        "code": "W304",
+        "message": "'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 623,
+        "column": 22,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 627,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 631,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 665,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 666,
+        "column": 34,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 670,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 684,
+        "column": 20,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 688,
+        "column": 15,
+        "severity": "info",
+        "code": "W304",
+        "message": "'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 688,
+        "column": 22,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 692,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 696,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

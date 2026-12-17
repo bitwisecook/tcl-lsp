@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/json_tcl.tcl",
+    "diagnostics": [
+      {
+        "line": 12,
+        "column": 52,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'package vsatisfies': expected at most 2, got 3 \u2014 usage: package vsatisfies version requirement ?requirement ...?"
+      },
+      {
+        "line": 79,
+        "column": 18,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

@@ -1,0 +1,231 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/http/autoproxy.tcl",
+    "diagnostics": [
+      {
+        "line": 152,
+        "column": 37,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 156,
+        "column": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 273,
+        "column": 1,
+        "severity": "warning",
+        "code": "W115",
+        "message": "Backslash-newline in comment silently swallows the next line"
+      },
+      {
+        "line": 278,
+        "column": 14,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"toplevel\" requires `package require Tk`"
+      },
+      {
+        "line": 279,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 281,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"label\" requires `package require Tk`"
+      },
+      {
+        "line": 282,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"entry\" requires `package require Tk`"
+      },
+      {
+        "line": 285,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"button\" requires `package require Tk`"
+      },
+      {
+        "line": 287,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grid\" requires `package require Tk`"
+      },
+      {
+        "line": 291,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 292,
+        "column": 29,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"focus\" requires `package require Tk`"
+      },
+      {
+        "line": 294,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${dlg}:l). Did you mean '{dlg}:l'?"
+      },
+      {
+        "line": 294,
+        "column": 39,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${dlg}:p). Did you mean '{dlg}:p'?"
+      },
+      {
+        "line": 295,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${dlg}:ok). Did you mean '{dlg}:ok'?"
+      },
+      {
+        "line": 297,
+        "column": 14,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::grab\" requires `package require Tk`"
+      },
+      {
+        "line": 297,
+        "column": 31,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grab\" requires `package require Tk`"
+      },
+      {
+        "line": 298,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tkwait\" requires `package require Tk`"
+      },
+      {
+        "line": 301,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${dlg}:l). Did you mean '{dlg}:l'?"
+      },
+      {
+        "line": 301,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 301,
+        "column": 27,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${dlg}:p). Did you mean '{dlg}:p'?"
+      },
+      {
+        "line": 301,
+        "column": 27,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 301,
+        "column": 43,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${dlg}:ok). Did you mean '{dlg}:ok'?"
+      },
+      {
+        "line": 301,
+        "column": 43,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 302,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 333,
+        "column": 28,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 364,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 375,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 377,
+        "column": 29,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 461,
+        "column": 15,
+        "severity": "info",
+        "code": "W304",
+        "message": "'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 468,
+        "column": 18,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $state flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 472,
+        "column": 42,
+        "severity": "warning",
+        "code": "W303",
+        "message": "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+      },
+      {
+        "line": 520,
+        "column": 14,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $len flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      }
+    ]
+  }
+]

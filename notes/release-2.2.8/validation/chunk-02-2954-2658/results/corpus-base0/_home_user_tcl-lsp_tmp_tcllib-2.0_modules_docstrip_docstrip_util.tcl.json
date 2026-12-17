@@ -1,0 +1,385 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/docstrip/docstrip_util.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 5,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 7,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 9,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 29,
+        "column": 27,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 58,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 78,
+        "column": 56,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 82,
+        "column": 30,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 90,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 105,
+        "column": 12,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 107,
+        "column": 15,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 116,
+        "column": 9,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 123,
+        "column": 57,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 125,
+        "column": 40,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 126,
+        "column": 47,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 127,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 148,
+        "column": 63,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 149,
+        "column": 53,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 150,
+        "column": 26,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 170,
+        "column": 27,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 206,
+        "column": 18,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($target) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 207,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 209,
+        "column": 21,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 211,
+        "column": 21,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 237,
+        "column": 18,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($target) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 238,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 240,
+        "column": 21,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 242,
+        "column": 21,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 249,
+        "column": 21,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($target) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 261,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 277,
+        "column": 22,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 300,
+        "column": 9,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 302,
+        "column": 4,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 313,
+        "column": 23,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 317,
+        "column": 9,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 325,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'endverbline' is read before it is set"
+      },
+      {
+        "line": 331,
+        "column": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'wacode' is read before it is set; did you mean 'wascode'?"
+      },
+      {
+        "line": 381,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'endverbline' is read before it is set"
+      },
+      {
+        "line": 410,
+        "column": 15,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 410,
+        "column": 27,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 415,
+        "column": 35,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'E' is read before it is set; did you mean 'e'?"
+      },
+      {
+        "line": 442,
+        "column": 24,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 463,
+        "column": 4,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'hunk' oscillates between list and string across loop iterations (thunking)"
+      },
+      {
+        "line": 466,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'repl' oscillates between list and string across loop iterations (thunking)"
+      },
+      {
+        "line": 489,
+        "column": 13,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'repl' merges string and list at control-flow join"
+      },
+      {
+        "line": 489,
+        "column": 13,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'repl' merges string and list at control-flow join"
+      },
+      {
+        "line": 489,
+        "column": 13,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'repl' merges string and list at control-flow join"
+      },
+      {
+        "line": 561,
+        "column": 23,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 589,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 647,
+        "column": 25,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'start1' is read before it is set; did you mean 'start2'?"
+      },
+      {
+        "line": 647,
+        "column": 33,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'end1' is read before it is set; did you mean 'end2'?"
+      },
+      {
+        "line": 647,
+        "column": 39,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'start2' is read before it is set; did you mean 'start1'?"
+      },
+      {
+        "line": 651,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 652,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

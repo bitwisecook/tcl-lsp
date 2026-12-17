@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/fifo.tcl",
+    "diagnostics": [
+      {
+        "line": 58,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'incr' expects a variable name, got substitution ($size). Did you mean 'size'?"
+      },
+      {
+        "line": 81,
+        "column": 8,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'incr' expects a variable name, got substitution ($size). Did you mean 'size'?"
+      }
+    ]
+  }
+]

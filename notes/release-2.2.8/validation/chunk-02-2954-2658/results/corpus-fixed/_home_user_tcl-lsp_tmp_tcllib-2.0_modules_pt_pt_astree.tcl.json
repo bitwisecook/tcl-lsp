@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_astree.tcl",
+    "diagnostics": [
+      {
+        "line": 161,
+        "column": 21,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 170,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      }
+    ]
+  }
+]

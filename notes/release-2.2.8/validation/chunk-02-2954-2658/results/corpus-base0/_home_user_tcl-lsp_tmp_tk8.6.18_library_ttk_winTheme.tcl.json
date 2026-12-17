@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/winTheme.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::style\" requires `package require Tk`"
+      }
+    ]
+  }
+]

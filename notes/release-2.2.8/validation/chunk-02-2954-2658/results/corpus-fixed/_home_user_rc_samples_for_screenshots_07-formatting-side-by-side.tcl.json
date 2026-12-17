@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/07-formatting-side-by-side.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (166 characters)"
+      }
+    ]
+  }
+]

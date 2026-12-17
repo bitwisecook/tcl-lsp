@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/26-inline-variable-before.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"http::geturl\" requires `package require http`"
+      }
+    ]
+  }
+]

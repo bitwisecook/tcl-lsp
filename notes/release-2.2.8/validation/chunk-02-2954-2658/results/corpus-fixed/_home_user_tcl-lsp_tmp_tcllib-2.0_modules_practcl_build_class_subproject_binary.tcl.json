@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/subproject/binary.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 15,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 27,
+        "column": 76,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 28,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'srcdir' is set but never used"
+      },
+      {
+        "line": 100,
+        "column": 15,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'pl' is never read"
+      },
+      {
+        "line": 158,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'srcdir' is set but never used"
+      },
+      {
+        "line": 160,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with normalised path ($builddir) \u2014 verify it stays within the intended directory (e.g. [string match \"$base/*\" ${builddir}])."
+      }
+    ]
+  }
+]

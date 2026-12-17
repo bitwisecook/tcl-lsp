@@ -1,0 +1,140 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/prioqueue.tcl",
+    "diagnostics": [
+      {
+        "line": 60,
+        "column": 15,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'y' of proc '::struct::prioqueue::K' is unused"
+      },
+      {
+        "line": 106,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'sorting' is read before it is set"
+      },
+      {
+        "line": 108,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 109,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 340,
+        "column": 9,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$queues_sorting($name) eq {0}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 348,
+        "column": 9,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$queues_sorting($name) eq {1}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 440,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 450,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 453,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 458,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 477,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 478,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 483,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 484,
+        "column": 47,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 491,
+        "column": 10,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 492,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 496,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 512,
+        "column": 82,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 523,
+        "column": 51,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

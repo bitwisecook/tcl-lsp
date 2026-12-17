@@ -1,0 +1,140 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pop3d/pop3d.tcl",
+    "diagnostics": [
+      {
+        "line": 95,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 115,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 163,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 171,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 199,
+        "column": 17,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 482,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 509,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 648,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 704,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 730,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 857,
+        "column": 23,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 886,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 888,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 968,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 1019,
+        "column": 35,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 1021,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 1066,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1092,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1123,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

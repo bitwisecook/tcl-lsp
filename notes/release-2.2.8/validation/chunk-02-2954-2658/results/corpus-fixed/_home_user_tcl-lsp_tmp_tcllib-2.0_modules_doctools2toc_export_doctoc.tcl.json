@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_doctoc.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 135,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(desc)' is read before it is set"
+      },
+      {
+        "line": 135,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(id)' is read before it is set"
+      },
+      {
+        "line": 135,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(items)' is read before it is set"
+      },
+      {
+        "line": 135,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(label)' is read before it is set"
+      },
+      {
+        "line": 189,
+        "column": 39,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/reply.tcl",
+    "diagnostics": [
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 102,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Variable'; did you mean 'variable'?"
+      },
+      {
+        "line": 104,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Delegate'"
+      },
+      {
+        "line": 111,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Dict'; did you mean 'dict'?"
+      },
+      {
+        "line": 116,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Dict'; did you mean 'dict'?"
+      },
+      {
+        "line": 167,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 168,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 169,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 229,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 304,
+        "column": 20,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 345,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 398,
+        "column": 22,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::mime::initialize\" requires `package require mime`"
+      },
+      {
+        "line": 399,
+        "column": 25,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::mime::getheader\" requires `package require mime`"
+      },
+      {
+        "line": 403,
+        "column": 60,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::mime::getproperty\" requires `package require mime`"
+      },
+      {
+        "line": 526,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 584,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  }
+]

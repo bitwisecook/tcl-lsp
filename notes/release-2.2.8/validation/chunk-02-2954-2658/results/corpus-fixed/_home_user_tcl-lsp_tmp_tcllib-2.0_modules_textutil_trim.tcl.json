@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/trim.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 25,
+        "column": 26,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      },
+      {
+        "line": 30,
+        "column": 26,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      },
+      {
+        "line": 35,
+        "column": 26,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      },
+      {
+        "line": 36,
+        "column": 26,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      },
+      {
+        "line": 86,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 89,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 99,
+        "column": 34,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

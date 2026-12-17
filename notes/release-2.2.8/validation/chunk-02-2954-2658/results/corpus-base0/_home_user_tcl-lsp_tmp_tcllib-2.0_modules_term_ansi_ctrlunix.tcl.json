@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/ansi/ctrlunix.tcl",
+    "diagnostics": [
+      {
+        "line": 35,
+        "column": 10,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 41,
+        "column": 10,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 47,
+        "column": 18,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 52,
+        "column": 18,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

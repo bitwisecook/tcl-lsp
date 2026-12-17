@@ -1,0 +1,224 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/pluginmgr.tcl",
+    "diagnostics": [
+      {
+        "line": 30,
+        "column": 21,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 31,
+        "column": 21,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 33,
+        "column": 18,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 70,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 77,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 82,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 88,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 93,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 98,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 130,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 137,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 142,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 148,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 153,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 158,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 164,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 187,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 195,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 201,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 208,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 214,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 220,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 229,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 240,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 241,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 496,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 515,
+        "column": 39,
+        "severity": "info",
+        "code": "W304",
+        "message": "'::interp invokehidden' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 515,
+        "column": 46,
+        "severity": "warning",
+        "code": "W312",
+        "message": "::interp invokehidden with an unbraced script argument may cause code injection. Use braces: ::interp invokehidden $child {...}"
+      },
+      {
+        "line": 529,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'slave' of proc '::page::pluginmgr::WriteFile' is unused"
+      },
+      {
+        "line": 531,
+        "column": 39,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fail' is read before it is set"
+      },
+      {
+        "line": 533,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($file) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      }
+    ]
+  }
+]

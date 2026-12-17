@@ -1,0 +1,140 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/scrlbar.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 20,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 22,
+        "column": 26,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 23,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 23,
+        "column": 34,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 25,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 25,
+        "column": 18,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 28,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 28,
+        "column": 18,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 38,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 40,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 226,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 297,
+        "column": 11,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 347,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 349,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 372,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 374,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 395,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 397,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      }
+    ]
+  }
+]

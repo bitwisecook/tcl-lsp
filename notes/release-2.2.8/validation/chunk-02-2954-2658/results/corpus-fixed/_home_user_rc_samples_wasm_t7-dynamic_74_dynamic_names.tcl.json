@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t7-dynamic/74_dynamic_names.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 39,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution (${prefix}${i}). Did you mean '{prefix}${i}'?"
+      }
+    ]
+  }
+]

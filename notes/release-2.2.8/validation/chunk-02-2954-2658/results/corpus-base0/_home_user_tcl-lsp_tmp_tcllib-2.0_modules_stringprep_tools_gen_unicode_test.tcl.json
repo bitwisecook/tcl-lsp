@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 38,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (150 characters)"
+      },
+      {
+        "line": 39,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (122 characters)"
+      },
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $argv flows into open; possible code injection"
+      },
+      {
+        "line": 42,
+        "column": 14,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 84,
+        "column": 1,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $argv flows into open; possible code injection"
+      },
+      {
+        "line": 84,
+        "column": 13,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 115,
+        "column": 48,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'test1' is read before it is set; did you mean 'test'?"
+      },
+      {
+        "line": 119,
+        "column": 47,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'test' is read before it is set; did you mean 'test1'?"
+      }
+    ]
+  }
+]

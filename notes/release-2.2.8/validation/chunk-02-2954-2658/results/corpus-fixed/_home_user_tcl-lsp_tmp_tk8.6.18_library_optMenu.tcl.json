@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/optMenu.tcl",
+    "diagnostics": [
+      {
+        "line": 34,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"menubutton\" requires `package require Tk`"
+      },
+      {
+        "line": 34,
+        "column": 33,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'menubutton' expects a variable name, got substitution ($varName). Did you mean 'varName'?"
+      },
+      {
+        "line": 35,
+        "column": 51,
+        "severity": "warning",
+        "code": "W127",
+        "message": "Invalid value 'c' for option '-anchor' on 'menubutton'; expected one of: n, ne, e, se, s, sw, w, nw, center; did you mean 'e'?"
+      },
+      {
+        "line": 37,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"menu\" requires `package require Tk`"
+      }
+    ]
+  }
+]

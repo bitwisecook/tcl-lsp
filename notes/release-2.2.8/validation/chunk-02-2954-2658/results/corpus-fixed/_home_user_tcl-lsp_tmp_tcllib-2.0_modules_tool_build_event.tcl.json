@@ -1,0 +1,84 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/event.tcl",
+    "diagnostics": [
+      {
+        "line": 37,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'strict' is set but never used"
+      },
+      {
+        "line": 38,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'debug' is set but never used"
+      },
+      {
+        "line": 46,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 64,
+        "column": 52,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'stackvar' of proc '::tool::event::Notification_list' is unused"
+      },
+      {
+        "line": 92,
+        "column": 42,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 110,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$err}"
+      },
+      {
+        "line": 139,
+        "column": 3,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::cron::sleep\" requires `package require cron`"
+      },
+      {
+        "line": 152,
+        "column": 47,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 170,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 175,
+        "column": 27,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 209,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::tool::define\" requires `package require tool`"
+      }
+    ]
+  }
+]

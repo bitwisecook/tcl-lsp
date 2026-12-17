@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/cgi.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 67,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  }
+]

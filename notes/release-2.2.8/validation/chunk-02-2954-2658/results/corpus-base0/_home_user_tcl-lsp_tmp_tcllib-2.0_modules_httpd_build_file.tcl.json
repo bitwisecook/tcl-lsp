@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/file.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 41,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'path' is set but never used"
+      },
+      {
+        "line": 53,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 57,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 135,
+        "column": 21,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::fileutil::cat\" requires `package require fileutil`"
+      },
+      {
+        "line": 151,
+        "column": 18,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 165,
+        "column": 24,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 193,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 198,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 214,
+        "column": 28,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  }
+]

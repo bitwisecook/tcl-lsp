@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W103_open_pipeline/example.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 25,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file tempdir' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 12,
+        "column": 14,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 17,
+        "column": 14,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 20,
+        "column": 6,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 25,
+        "column": 14,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 32,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 32,
+        "column": 13,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($tmpfile) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      }
+    ]
+  }
+]

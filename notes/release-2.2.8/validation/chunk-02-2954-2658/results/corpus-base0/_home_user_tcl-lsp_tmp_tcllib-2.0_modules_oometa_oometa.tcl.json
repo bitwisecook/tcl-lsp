@@ -1,0 +1,175 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oometa/oometa.tcl",
+    "diagnostics": [
+      {
+        "line": 85,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'element' is read before it is set"
+      },
+      {
+        "line": 124,
+        "column": 56,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 139,
+        "column": 35,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 152,
+        "column": 26,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 160,
+        "column": 30,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 177,
+        "column": 52,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 185,
+        "column": 48,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 197,
+        "column": 18,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for '::dict'"
+      },
+      {
+        "line": 222,
+        "column": 17,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 245,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'stack' is set but never used"
+      },
+      {
+        "line": 261,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 380,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 381,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 388,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 395,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 412,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 428,
+        "column": 50,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 439,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 459,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 464,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 469,
+        "column": 39,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 473,
+        "column": 37,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 498,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'rmerge' for 'dict'; did you mean 'merge'?"
+      },
+      {
+        "line": 499,
+        "column": 48,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

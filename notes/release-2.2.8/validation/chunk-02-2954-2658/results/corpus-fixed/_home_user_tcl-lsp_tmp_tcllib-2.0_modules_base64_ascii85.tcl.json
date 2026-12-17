@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base64/ascii85.tcl",
+    "diagnostics": [
+      {
+        "line": 107,
+        "column": 53,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'ml' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 108,
+        "column": 51,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'ml' has numeric intrep but 'string' expects int (argument 3)"
+      },
+      {
+        "line": 120,
+        "column": 36,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 120,
+        "column": 45,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'current' is read before it is set"
+      },
+      {
+        "line": 126,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'val' is never read"
+      },
+      {
+        "line": 153,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 181,
+        "column": 17,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'data' has string intrep but 'binary' expects bytearray (argument 2)"
+      }
+    ]
+  }
+]

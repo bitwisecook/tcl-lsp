@@ -1,0 +1,133 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/des/des.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 69,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 5,
+        "column": 66,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 15,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 63,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution ($Key). Did you mean 'Key'?"
+      },
+      {
+        "line": 63,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 146,
+        "column": 14,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 159,
+        "column": 25,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 162,
+        "column": 26,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 192,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 205,
+        "column": 20,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 220,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 245,
+        "column": 28,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::tkwait\" requires `package require Tk`"
+      },
+      {
+        "line": 245,
+        "column": 38,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 246,
+        "column": 13,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tkwait\" requires `package require Tk`"
+      },
+      {
+        "line": 246,
+        "column": 36,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 248,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 248,
+        "column": 26,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Add -nocommands -novariables to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 250,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

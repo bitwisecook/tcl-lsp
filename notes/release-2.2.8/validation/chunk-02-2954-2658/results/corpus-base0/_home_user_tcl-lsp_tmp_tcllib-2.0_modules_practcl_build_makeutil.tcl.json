@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/makeutil.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 24,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

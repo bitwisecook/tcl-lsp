@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/textpeer.tcl",
+    "diagnostics": [
+      {
+        "line": 40,
+        "column": 44,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 42,
+        "column": 43,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 46,
+        "column": 10,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand '^' for 'grid'"
+      }
+    ]
+  }
+]

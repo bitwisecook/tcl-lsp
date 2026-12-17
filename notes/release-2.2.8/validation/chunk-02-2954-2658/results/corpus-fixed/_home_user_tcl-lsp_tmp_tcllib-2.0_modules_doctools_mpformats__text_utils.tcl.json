@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_utils.tcl",
+    "diagnostics": [
+      {
+        "line": 35,
+        "column": 30,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"textutil::repeat::strRepeat\" requires `package require textutil::repeat`"
+      },
+      {
+        "line": 36,
+        "column": 30,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"textutil::repeat::blank\" requires `package require textutil::repeat`"
+      },
+      {
+        "line": 39,
+        "column": 30,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"textutil::adjust::undent\" requires `package require textutil::adjust`"
+      },
+      {
+        "line": 40,
+        "column": 30,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"textutil::adjust::adjust\" requires `package require textutil::adjust`"
+      },
+      {
+        "line": 41,
+        "column": 30,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"textutil::adjust::indent\" requires `package require textutil::adjust`"
+      },
+      {
+        "line": 53,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"textutil::string::uncap\" requires `package require textutil::string`"
+      },
+      {
+        "line": 53,
+        "column": 30,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'c_provenance'; did you mean 'Provenance'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub c_provenance {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

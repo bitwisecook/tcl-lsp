@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W307_non_literal_command/example.tcl",
+    "diagnostics": [
+      {
+        "line": 14,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 22,
+        "column": 11,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 34,
+        "column": 7,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

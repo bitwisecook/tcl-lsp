@@ -1,0 +1,476 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tiff/tiff.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 20,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 97,
+        "column": 47,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 111,
+        "column": 47,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 112,
+        "column": 22,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 115,
+        "column": 67,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 135,
+        "column": 36,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 144,
+        "column": 24,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file rename' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 144,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file rename with a variable path ($file) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 155,
+        "column": 36,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 162,
+        "column": 24,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file rename' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 162,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file rename with a variable path ($file) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 188,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 191,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 196,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 204,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 214,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 220,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 223,
+        "column": 16,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"image\" requires `package require Tk`"
+      },
+      {
+        "line": 224,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 236,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'block' merges string and list at control-flow join"
+      },
+      {
+        "line": 247,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 254,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'b' oscillates between int and string across loop iterations (thunking)"
+      },
+      {
+        "line": 254,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'g' oscillates between int and string across loop iterations (thunking)"
+      },
+      {
+        "line": 254,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'r' oscillates between int and string across loop iterations (thunking)"
+      },
+      {
+        "line": 260,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 265,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 270,
+        "column": 42,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'index' has numeric intrep used in integer-only expression (operand of '&')"
+      },
+      {
+        "line": 272,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'block' merges string and list at control-flow join"
+      },
+      {
+        "line": 290,
+        "column": 57,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 321,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 365,
+        "column": 24,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 383,
+        "column": 20,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 409,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 410,
+        "column": 20,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 427,
+        "column": 21,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'one' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 429,
+        "column": 24,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 523,
+        "column": 21,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 524,
+        "column": 20,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 526,
+        "column": 23,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 529,
+        "column": 23,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 530,
+        "column": 19,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 531,
+        "column": 20,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 537,
+        "column": 21,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 543,
+        "column": 21,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 559,
+        "column": 22,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 560,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 561,
+        "column": 19,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 562,
+        "column": 19,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 571,
+        "column": 19,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 572,
+        "column": 20,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 574,
+        "column": 24,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 649,
+        "column": 12,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 662,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 672,
+        "column": 35,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'upvar' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 673,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 674,
+        "column": 16,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 676,
+        "column": 15,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 682,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 683,
+        "column": 23,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 685,
+        "column": 23,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 717,
+        "column": 13,
+        "severity": "info",
+        "code": "S100",
+        "message": "'d' merges string and int at control-flow join"
+      },
+      {
+        "line": 743,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'val' oscillates between list and string across loop iterations (thunking)"
+      },
+      {
+        "line": 770,
+        "column": 14,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 771,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 777,
+        "column": 44,
+        "severity": "info",
+        "code": "S100",
+        "message": "'packed_val' merges string and bytearray at control-flow join"
+      },
+      {
+        "line": 780,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

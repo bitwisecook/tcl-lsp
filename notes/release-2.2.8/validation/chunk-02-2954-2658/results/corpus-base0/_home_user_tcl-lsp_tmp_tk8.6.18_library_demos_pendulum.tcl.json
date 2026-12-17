@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/pendulum.tcl",
+    "diagnostics": [
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (530 characters)"
+      },
+      {
+        "line": 197,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'animationCallbacks(pendulum)' is set but never used"
+      }
+    ]
+  }
+]

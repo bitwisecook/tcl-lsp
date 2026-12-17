@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/multiplexer/multiplexer.tcl",
+    "diagnostics": [
+      {
+        "line": 118,
+        "column": 7,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 120,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 142,
+        "column": 26,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 145,
+        "column": 4,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 146,
+        "column": 23,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $data flows into puts; output may contain injected content"
+      },
+      {
+        "line": 177,
+        "column": 14,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 208,
+        "column": 9,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 243,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base32/base32hex_tcl.tcl",
+    "diagnostics": [
+      {
+        "line": 40,
+        "column": 21,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'msg' is read before it is set"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl/11_minifier_demo.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'num' has string intrep used in arithmetic expression (operand of '+')"
+      }
+    ]
+  }
+]

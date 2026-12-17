@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/try/throw.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 6,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'throw' shadows built-in command (tcl8.6)"
+      }
+    ]
+  }
+]

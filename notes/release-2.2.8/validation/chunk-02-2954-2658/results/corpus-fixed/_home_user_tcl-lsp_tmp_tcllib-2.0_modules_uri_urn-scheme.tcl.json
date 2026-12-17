@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/uri/urn-scheme.tcl",
+    "diagnostics": [
+      {
+        "line": 28,
+        "column": 20,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      },
+      {
+        "line": 46,
+        "column": 22,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      },
+      {
+        "line": 59,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 62,
+        "column": 32,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 76,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

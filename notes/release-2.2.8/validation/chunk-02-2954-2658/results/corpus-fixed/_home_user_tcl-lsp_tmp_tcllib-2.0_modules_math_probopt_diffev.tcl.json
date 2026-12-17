@@ -1,0 +1,84 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/probopt_diffev.tcl",
+    "diagnostics": [
+      {
+        "line": 87,
+        "column": 21,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'renewed' is never read"
+      },
+      {
+        "line": 131,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 148,
+        "column": 78,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'bestIdx' of proc '::math::probopt::ConstructNewCoords' is unused"
+      },
+      {
+        "line": 160,
+        "column": 27,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c1' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 160,
+        "column": 44,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c2' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 160,
+        "column": 50,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c3' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 166,
+        "column": 36,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'bestIndex' is read before it is set"
+      },
+      {
+        "line": 169,
+        "column": 44,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'cb' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 169,
+        "column": 50,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c1' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 169,
+        "column": 68,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c2' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 169,
+        "column": 74,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c3' has string intrep used in arithmetic expression (operand of '-')"
+      }
+    ]
+  }
+]

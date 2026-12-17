@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_container_peg.tcl",
+    "diagnostics": [
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (456 characters)"
+      },
+      {
+        "line": 111,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (196 characters)"
+      },
+      {
+        "line": 119,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (251 characters)"
+      }
+    ]
+  }
+]

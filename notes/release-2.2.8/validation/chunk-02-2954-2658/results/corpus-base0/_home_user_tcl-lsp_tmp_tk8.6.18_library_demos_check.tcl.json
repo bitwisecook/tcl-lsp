@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/check.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '![info exists widgetDemo]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (476 characters)"
+      },
+      {
+        "line": 40,
+        "column": 25,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'n2' of proc '::tristate_check' is unused"
+      },
+      {
+        "line": 40,
+        "column": 28,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::tristate_check' is unused"
+      },
+      {
+        "line": 57,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $brakes flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 57,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $sober flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 57,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $wipers flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 59,
+        "column": 11,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $brakes flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 59,
+        "column": 11,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $sober flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 59,
+        "column": 11,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $wipers flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      }
+    ]
+  }
+]

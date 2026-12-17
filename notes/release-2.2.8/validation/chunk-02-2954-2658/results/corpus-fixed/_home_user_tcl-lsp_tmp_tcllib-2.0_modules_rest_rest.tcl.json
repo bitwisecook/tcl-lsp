@@ -1,0 +1,350 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rest/rest.tcl",
+    "diagnostics": [
+      {
+        "line": 36,
+        "column": 34,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 49,
+        "column": 51,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 57,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 59,
+        "column": 29,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 101,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (138 characters)"
+      },
+      {
+        "line": 104,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 110,
+        "column": 19,
+        "severity": "warning",
+        "code": "W303",
+        "message": "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+      },
+      {
+        "line": 186,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      },
+      {
+        "line": 190,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      },
+      {
+        "line": 193,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      },
+      {
+        "line": 196,
+        "column": 38,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      },
+      {
+        "line": 213,
+        "column": 23,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 214,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (136 characters)"
+      },
+      {
+        "line": 215,
+        "column": 59,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 225,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 231,
+        "column": 78,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 242,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (159 characters)"
+      },
+      {
+        "line": 287,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 347,
+        "column": 61,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 368,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 375,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 454,
+        "column": 24,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 458,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 467,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 470,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 487,
+        "column": 19,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 505,
+        "column": 32,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array get' expects a variable name, got substitution ($t). Did you mean 't'?"
+      },
+      {
+        "line": 535,
+        "column": 32,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array get' expects a variable name, got substitution ($t). Did you mean 't'?"
+      },
+      {
+        "line": 583,
+        "column": 37,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 601,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 707,
+        "column": 10,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure '::set' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 707,
+        "column": 17,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'var' of proc '::set' is unused"
+      },
+      {
+        "line": 708,
+        "column": 39,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 715,
+        "column": 9,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 715,
+        "column": 16,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 722,
+        "column": 70,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 726,
+        "column": 61,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 751,
+        "column": 39,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 781,
+        "column": 14,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 781,
+        "column": 37,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 781,
+        "column": 51,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 784,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 784,
+        "column": 37,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 784,
+        "column": 50,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 827,
+        "column": 12,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 828,
+        "column": 15,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 829,
+        "column": 26,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 840,
+        "column": 27,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 856,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

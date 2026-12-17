@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/checker_idx.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 90,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 90,
+        "column": 34,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 95,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 112,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (151 characters)"
+      },
+      {
+        "line": 143,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 202,
+        "column": 15,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'text' of proc '::comment' is unused"
+      }
+    ]
+  }
+]

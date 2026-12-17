@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/import_docidx.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

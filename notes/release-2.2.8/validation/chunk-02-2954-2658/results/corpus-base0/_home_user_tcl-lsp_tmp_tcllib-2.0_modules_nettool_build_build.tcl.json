@@ -1,0 +1,105 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/build.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}"
+      },
+      {
+        "line": 38,
+        "column": 57,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 52,
+        "column": 15,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 53,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'headers' is set but never used"
+      },
+      {
+        "line": 59,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {\n  set service [lindex $lline 0]\n  set port [lindex $lline 1]\n  set type [lindex $lline 2]\n  set usage [lindex $lline 3]\n\n  }}"
+      },
+      {
+        "line": 59,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 82,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 92,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'avail' is set but never used"
+      },
+      {
+        "line": 111,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 139,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 148,
+        "column": 20,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 151,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 174,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 178,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (123 characters)"
+      }
+    ]
+  }
+]

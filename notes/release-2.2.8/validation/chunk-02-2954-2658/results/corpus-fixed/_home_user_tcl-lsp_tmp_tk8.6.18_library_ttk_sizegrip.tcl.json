@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/sizegrip.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 12,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 12,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"option\" requires `package require Tk`"
+      },
+      {
+        "line": 35,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 44,
+        "column": 14,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 47,
+        "column": 46,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 80,
+        "column": 27,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'W' of proc '::ttk::sizegrip::Drag' is unused"
+      },
+      {
+        "line": 97,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'W' of proc '::ttk::sizegrip::Release' is unused"
+      },
+      {
+        "line": 97,
+        "column": 32,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'X' of proc '::ttk::sizegrip::Release' is unused"
+      },
+      {
+        "line": 97,
+        "column": 34,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'Y' of proc '::ttk::sizegrip::Release' is unused"
+      }
+    ]
+  }
+]

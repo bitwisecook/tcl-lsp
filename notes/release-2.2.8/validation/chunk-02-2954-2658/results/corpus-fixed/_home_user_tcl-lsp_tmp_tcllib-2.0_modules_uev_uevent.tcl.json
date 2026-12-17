@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/uev/uevent.tcl",
+    "diagnostics": [
+      {
+        "line": 200,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'new' is read before it is set"
+      },
+      {
+        "line": 215,
+        "column": 10,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 239,
+        "column": 14,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 255,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'new' is read before it is set"
+      },
+      {
+        "line": 272,
+        "column": 10,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 298,
+        "column": 14,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/transfer/connect.tcl",
+    "diagnostics": [
+      {
+        "line": 47,
+        "column": 34,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      }
+    ]
+  }
+]

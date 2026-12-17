@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/event.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 15,
+        "column": 14,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 76,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'strict' is set but never used"
+      },
+      {
+        "line": 77,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'debug' is set but never used"
+      },
+      {
+        "line": 85,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 101,
+        "column": 52,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'stackvar' of proc '::clay::event::Notification_list' is unused"
+      },
+      {
+        "line": 147,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$err}"
+      }
+    ]
+  }
+]

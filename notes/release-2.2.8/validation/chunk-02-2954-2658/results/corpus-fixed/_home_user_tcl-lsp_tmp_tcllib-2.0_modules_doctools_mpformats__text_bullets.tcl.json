@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_bullets.tcl",
+    "diagnostics": [
+      {
+        "line": 27,
+        "column": 31,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrRef'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrRef {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 28,
+        "column": 31,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrRef'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrRef {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

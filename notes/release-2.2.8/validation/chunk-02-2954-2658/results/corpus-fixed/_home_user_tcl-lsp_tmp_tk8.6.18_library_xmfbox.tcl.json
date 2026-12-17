@@ -1,0 +1,343 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/xmfbox.tcl",
+    "diagnostics": [
+      {
+        "line": 46,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 93,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 96,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 117,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 184,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"frame\" requires `package require Tk`"
+      },
+      {
+        "line": 190,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"radiobutton\" requires `package require Tk`"
+      },
+      {
+        "line": 195,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"pack\" requires `package require Tk`"
+      },
+      {
+        "line": 199,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 265,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'tclParseConfigSpec'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub tclParseConfigSpec {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 270,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 272,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 275,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 284,
+        "column": 41,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 330,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"toplevel\" requires `package require Tk`"
+      },
+      {
+        "line": 348,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grid\" requires `package require Tk`"
+      },
+      {
+        "line": 358,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 358,
+        "column": 48,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 359,
+        "column": 26,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"focus\" requires `package require Tk`"
+      },
+      {
+        "line": 360,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"entry\" requires `package require Tk`"
+      },
+      {
+        "line": 368,
+        "column": 7,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 370,
+        "column": 7,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 374,
+        "column": 48,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 385,
+        "column": 60,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 388,
+        "column": 68,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 391,
+        "column": 68,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 419,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 440,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"listbox\" requires `package require Tk`"
+      },
+      {
+        "line": 442,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"scrollbar\" requires `package require Tk`"
+      },
+      {
+        "line": 460,
+        "column": 25,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'bind' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 463,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bindtags\" requires `package require Tk`"
+      },
+      {
+        "line": 495,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 495,
+        "column": 30,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 498,
+        "column": 31,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 513,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk_messageBox\" requires `package require Tk`"
+      },
+      {
+        "line": 578,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 611,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 612,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 644,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 689,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 738,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 821,
+        "column": 38,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 833,
+        "column": 37,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 845,
+        "column": 17,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 853,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 858,
+        "column": 8,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 859,
+        "column": 8,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 910,
+        "column": 28,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command ''; did you mean '!'?"
+      },
+      {
+        "line": 974,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"event\" requires `package require Tk`"
+      }
+    ]
+  }
+]

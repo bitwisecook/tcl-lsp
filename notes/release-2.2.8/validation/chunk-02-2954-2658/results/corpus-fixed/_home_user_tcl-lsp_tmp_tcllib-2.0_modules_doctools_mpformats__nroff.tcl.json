@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_nroff.tcl",
+    "diagnostics": [
+      {
+        "line": 12,
+        "column": 64,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 37,
+        "column": 51,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_read'; did you mean 'nr_read'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_read {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 151,
+        "column": 12,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      }
+    ]
+  }
+]

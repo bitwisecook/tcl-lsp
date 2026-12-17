@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/writer_null.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 14,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 73,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'value' of proc '::page_wconfigure' is unused"
+      },
+      {
+        "line": 77,
+        "column": 17,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'chan' of proc '::page_wrun' is unused"
+      },
+      {
+        "line": 77,
+        "column": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'data' of proc '::page_wrun' is unused"
+      },
+      {
+        "line": 81,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'page_log_info'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub page_log_info {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 82,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'page_log_info'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub page_log_info {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 85,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'page_log_info'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub page_log_info {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 86,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'page_log_info'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub page_log_info {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

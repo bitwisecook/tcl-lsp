@@ -1,0 +1,161 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/msgbox.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"image\" requires `package require Tk`"
+      },
+      {
+        "line": 114,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 154,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'tclParseConfigSpec'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub tclParseConfigSpec {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 160,
+        "column": 26,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 169,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 215,
+        "column": 37,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mc'; did you mean 'my'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 248,
+        "column": 13,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::style\" requires `package require Tk`"
+      },
+      {
+        "line": 253,
+        "column": 12,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 254,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"toplevel\" requires `package require Tk`"
+      },
+      {
+        "line": 255,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 276,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::frame\" requires `package require Tk`"
+      },
+      {
+        "line": 277,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grid\" requires `package require Tk`"
+      },
+      {
+        "line": 278,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"pack\" requires `package require Tk`"
+      },
+      {
+        "line": 286,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"option\" requires `package require Tk`"
+      },
+      {
+        "line": 291,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::label\" requires `package require Tk`"
+      },
+      {
+        "line": 298,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"label\" requires `package require Tk`"
+      },
+      {
+        "line": 320,
+        "column": 7,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand '^' for 'grid'"
+      },
+      {
+        "line": 338,
+        "column": 7,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 369,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 374,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 379,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 388,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      }
+    ]
+  }
+]

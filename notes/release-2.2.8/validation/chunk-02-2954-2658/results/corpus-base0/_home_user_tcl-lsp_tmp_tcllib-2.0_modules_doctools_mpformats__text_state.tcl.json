@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_state.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 46,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'TextClear'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub TextClear {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

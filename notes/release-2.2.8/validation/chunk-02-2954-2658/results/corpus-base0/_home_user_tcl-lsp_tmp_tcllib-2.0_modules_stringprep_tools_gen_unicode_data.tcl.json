@@ -1,0 +1,245 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_data.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 18,
+        "column": 53,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 77,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 98,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 109,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($map_var). Did you mean 'map_var'?"
+      },
+      {
+        "line": 110,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($pages_var). Did you mean 'pages_var'?"
+      },
+      {
+        "line": 111,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 115,
+        "column": 10,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'lappend' expects a variable name, got substitution ($pages_var). Did you mean 'pages_var'?"
+      },
+      {
+        "line": 117,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'lappend' expects a variable name, got substitution ($map_var). Did you mean 'map_var'?"
+      },
+      {
+        "line": 125,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 125,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 129,
+        "column": 24,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 147,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 147,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 158,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $decomp flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 158,
+        "column": 14,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 160,
+        "column": 46,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 180,
+        "column": 7,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $cclass_map flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 199,
+        "column": 9,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $line flows into puts; output may contain injected content"
+      },
+      {
+        "line": 200,
+        "column": 8,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 238,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 383,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 389,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 400,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 458,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 483,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 544,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 570,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 592,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 680,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 706,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 728,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 745,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 768,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

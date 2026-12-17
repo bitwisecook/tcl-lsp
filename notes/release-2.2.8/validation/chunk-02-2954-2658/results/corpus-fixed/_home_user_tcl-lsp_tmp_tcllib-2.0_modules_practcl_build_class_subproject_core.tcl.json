@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/subproject/core.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 19,
+        "column": 76,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      }
+    ]
+  }
+]

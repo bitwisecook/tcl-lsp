@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/import.tcl",
+    "diagnostics": [
+      {
+        "line": 78,
+        "column": 29,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"fileutil::cat\" requires `package require fileutil`"
+      },
+      {
+        "line": 91,
+        "column": 19,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      },
+      {
+        "line": 139,
+        "column": 10,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'error' is set but never used"
+      },
+      {
+        "line": 140,
+        "column": 10,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'emessage' is set but never used"
+      }
+    ]
+  }
+]

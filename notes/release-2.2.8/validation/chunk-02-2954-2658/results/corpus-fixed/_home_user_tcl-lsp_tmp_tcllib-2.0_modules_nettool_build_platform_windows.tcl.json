@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_windows.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 18,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 80,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ip::maskToInt\" requires `package require ip`"
+      },
+      {
+        "line": 81,
+        "column": 16,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ip::toInteger\" requires `package require ip`"
+      }
+    ]
+  }
+]

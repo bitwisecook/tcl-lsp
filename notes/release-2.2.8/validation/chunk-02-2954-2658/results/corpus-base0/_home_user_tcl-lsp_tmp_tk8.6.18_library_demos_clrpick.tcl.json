@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/clrpick.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (164 characters)"
+      },
+      {
+        "line": 27,
+        "column": 5,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 30,
+        "column": 5,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'button' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 32,
+        "column": 40,
+        "severity": "warning",
+        "code": "W127",
+        "message": "Invalid value 'c' for option '-anchor' on 'pack'; expected one of: n, ne, e, se, s, sw, w, nw, center; did you mean 'e'?"
+      },
+      {
+        "line": 47,
+        "column": 2,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  }
+]

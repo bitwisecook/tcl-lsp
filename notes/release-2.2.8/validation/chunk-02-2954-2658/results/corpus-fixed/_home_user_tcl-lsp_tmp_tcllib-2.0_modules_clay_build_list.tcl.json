@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/list.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'var' is read before it is set"
+      },
+      {
+        "line": 16,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'varname' is read before it is set"
+      }
+    ]
+  }
+]

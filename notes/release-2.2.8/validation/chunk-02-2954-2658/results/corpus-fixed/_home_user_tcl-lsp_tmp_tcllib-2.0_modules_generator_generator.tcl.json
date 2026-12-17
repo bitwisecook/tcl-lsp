@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/generator/generator.tcl",
+    "diagnostics": [
+      {
+        "line": 24,
+        "column": 10,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'next' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 48,
+        "column": 10,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'foreach' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 112,
+        "column": 10,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'yield' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 142,
+        "column": 25,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 281,
+        "column": 19,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'y' of proc '::generator::Count' is unused"
+      },
+      {
+        "line": 359,
+        "column": 14,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'list' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 365,
+        "column": 14,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'dict' shadows built-in command (tcl8.6)"
+      },
+      {
+        "line": 371,
+        "column": 14,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'string' shadows built-in command (tcl8.6)"
+      }
+    ]
+  }
+]

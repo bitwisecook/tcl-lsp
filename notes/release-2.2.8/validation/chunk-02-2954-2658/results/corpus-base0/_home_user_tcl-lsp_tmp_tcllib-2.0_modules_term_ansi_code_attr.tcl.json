@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/ansi/code/attr.tcl",
+    "diagnostics": [
+      {
+        "line": 32,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'const' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 32,
+        "column": 22,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'const' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      }
+    ]
+  }
+]

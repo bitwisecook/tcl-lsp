@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/S102_type_thunking/example.tcl",
+    "diagnostics": [
+      {
+        "line": 22,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'acc' oscillates between list and string across loop iterations (thunking)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/iban.tcl",
+    "diagnostics": [
+      {
+        "line": 69,
+        "column": 7,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'number' has string intrep used in integer-only expression (operand of '%')"
+      }
+    ]
+  }
+]

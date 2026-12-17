@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_me.tcl",
+    "diagnostics": [
+      {
+        "line": 102,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      },
+      {
+        "line": 251,
+        "column": 39,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 787,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 878,
+        "column": 40,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  }
+]

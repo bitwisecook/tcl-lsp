@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/bind.tcl",
+    "diagnostics": [
+      {
+        "line": 110,
+        "column": 6,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'last' is never read"
+      },
+      {
+        "line": 115,
+        "column": 10,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'last' is never read"
+      }
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/probopt_lipo.tcl",
+    "diagnostics": [
+      {
+        "line": 28,
+        "column": 34,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'xc' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 28,
+        "column": 38,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'yc' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 51,
+        "column": 39,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 100,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'fval' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 143,
+        "column": 39,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 207,
+        "column": 37,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'fval' has string intrep used in arithmetic expression (operand of '+')"
+      }
+    ]
+  }
+]

@@ -1,0 +1,168 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/metaclass.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 29,
+        "column": 23,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 30,
+        "column": 23,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 39,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 53,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 55,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 72,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 80,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 81,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 88,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 89,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 93,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 114,
+        "column": 17,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 118,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 130,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 140,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 148,
+        "column": 16,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 148,
+        "column": 28,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 157,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 174,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 178,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 193,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 195,
+        "column": 3,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

@@ -1,0 +1,623 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_from_peg.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 51,
+        "column": 21,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"fileutil::cat\" requires `package require fileutil`"
+      },
+      {
+        "line": 106,
+        "column": 44,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'c' of proc '::pt::peg::from::peg::CHAN::initialize' is unused"
+      },
+      {
+        "line": 106,
+        "column": 46,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'mode' of proc '::pt::peg::from::peg::CHAN::initialize' is unused"
+      },
+      {
+        "line": 113,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'c' of proc '::pt::peg::from::peg::CHAN::read' is unused"
+      },
+      {
+        "line": 142,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::ALNUM' is unused"
+      },
+      {
+        "line": 142,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::ALNUM' is unused"
+      },
+      {
+        "line": 143,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 146,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::ALPHA' is unused"
+      },
+      {
+        "line": 146,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::ALPHA' is unused"
+      },
+      {
+        "line": 147,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 150,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::AND' is unused"
+      },
+      {
+        "line": 150,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::AND' is unused"
+      },
+      {
+        "line": 154,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::ASCII' is unused"
+      },
+      {
+        "line": 154,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::ASCII' is unused"
+      },
+      {
+        "line": 155,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 158,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Attribute' is unused"
+      },
+      {
+        "line": 158,
+        "column": 44,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Attribute' is unused"
+      },
+      {
+        "line": 162,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Char' is unused"
+      },
+      {
+        "line": 162,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Char' is unused"
+      },
+      {
+        "line": 191,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Class' is unused"
+      },
+      {
+        "line": 191,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Class' is unused"
+      },
+      {
+        "line": 199,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::CONTROL' is unused"
+      },
+      {
+        "line": 199,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::CONTROL' is unused"
+      },
+      {
+        "line": 203,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::DDIGIT' is unused"
+      },
+      {
+        "line": 203,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::DDIGIT' is unused"
+      },
+      {
+        "line": 207,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Definition' is unused"
+      },
+      {
+        "line": 207,
+        "column": 45,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Definition' is unused"
+      },
+      {
+        "line": 220,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::DIGIT' is unused"
+      },
+      {
+        "line": 220,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::DIGIT' is unused"
+      },
+      {
+        "line": 224,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::DOT' is unused"
+      },
+      {
+        "line": 224,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::DOT' is unused"
+      },
+      {
+        "line": 228,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Expression' is unused"
+      },
+      {
+        "line": 228,
+        "column": 45,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Expression' is unused"
+      },
+      {
+        "line": 236,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Grammar' is unused"
+      },
+      {
+        "line": 236,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Grammar' is unused"
+      },
+      {
+        "line": 242,
+        "column": 5,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[info exists symbol($sym)]' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 245,
+        "column": 6,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'symbols' is set but never used"
+      },
+      {
+        "line": 252,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::GRAPH' is unused"
+      },
+      {
+        "line": 252,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::GRAPH' is unused"
+      },
+      {
+        "line": 256,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Header' is unused"
+      },
+      {
+        "line": 256,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Header' is unused"
+      },
+      {
+        "line": 266,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Identifier' is unused"
+      },
+      {
+        "line": 266,
+        "column": 45,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Identifier' is unused"
+      },
+      {
+        "line": 270,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::LEAF' is unused"
+      },
+      {
+        "line": 270,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::LEAF' is unused"
+      },
+      {
+        "line": 274,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::LOWER' is unused"
+      },
+      {
+        "line": 274,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::LOWER' is unused"
+      },
+      {
+        "line": 278,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Literal' is unused"
+      },
+      {
+        "line": 278,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Literal' is unused"
+      },
+      {
+        "line": 292,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::NOT' is unused"
+      },
+      {
+        "line": 292,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::NOT' is unused"
+      },
+      {
+        "line": 296,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::PLUS' is unused"
+      },
+      {
+        "line": 296,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::PLUS' is unused"
+      },
+      {
+        "line": 300,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Primary' is unused"
+      },
+      {
+        "line": 300,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Primary' is unused"
+      },
+      {
+        "line": 304,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Prefix' is unused"
+      },
+      {
+        "line": 304,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Prefix' is unused"
+      },
+      {
+        "line": 317,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::PRINTABLE' is unused"
+      },
+      {
+        "line": 317,
+        "column": 44,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::PRINTABLE' is unused"
+      },
+      {
+        "line": 321,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::PUNCT' is unused"
+      },
+      {
+        "line": 321,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::PUNCT' is unused"
+      },
+      {
+        "line": 322,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 325,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::QUESTION' is unused"
+      },
+      {
+        "line": 325,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::QUESTION' is unused"
+      },
+      {
+        "line": 329,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Range' is unused"
+      },
+      {
+        "line": 329,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Range' is unused"
+      },
+      {
+        "line": 341,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Sequence' is unused"
+      },
+      {
+        "line": 341,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Sequence' is unused"
+      },
+      {
+        "line": 349,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::SPACE' is unused"
+      },
+      {
+        "line": 349,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::SPACE' is unused"
+      },
+      {
+        "line": 353,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::STAR' is unused"
+      },
+      {
+        "line": 353,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::STAR' is unused"
+      },
+      {
+        "line": 357,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::StartExpr' is unused"
+      },
+      {
+        "line": 357,
+        "column": 44,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::StartExpr' is unused"
+      },
+      {
+        "line": 361,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::Suffix' is unused"
+      },
+      {
+        "line": 361,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::Suffix' is unused"
+      },
+      {
+        "line": 362,
+        "column": 52,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 374,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::UPPER' is unused"
+      },
+      {
+        "line": 374,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::UPPER' is unused"
+      },
+      {
+        "line": 375,
+        "column": 26,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 378,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::VOID' is unused"
+      },
+      {
+        "line": 378,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::VOID' is unused"
+      },
+      {
+        "line": 382,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::WORDCHAR' is unused"
+      },
+      {
+        "line": 382,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::WORDCHAR' is unused"
+      },
+      {
+        "line": 386,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 's' of proc '::pt::peg::from::peg::GEN::XDIGIT' is unused"
+      },
+      {
+        "line": 386,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'e' of proc '::pt::peg::from::peg::GEN::XDIGIT' is unused"
+      },
+      {
+        "line": 387,
+        "column": 27,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

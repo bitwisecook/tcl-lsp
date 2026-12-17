@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/assets/test_cgi.tcl",
+    "diagnostics": [
+      {
+        "line": 13,
+        "column": 13,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $dat flows into puts; output may contain injected content"
+      }
+    ]
+  }
+]

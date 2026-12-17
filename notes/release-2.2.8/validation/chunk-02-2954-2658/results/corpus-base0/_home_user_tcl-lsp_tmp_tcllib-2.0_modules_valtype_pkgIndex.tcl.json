@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/pkgIndex.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 2,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 3,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 4,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 5,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 6,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 7,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 8,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 9,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 10,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 11,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 12,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 13,
+        "column": 67,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      }
+    ]
+  }
+]

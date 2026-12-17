@@ -1,0 +1,74 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T19:11:53Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/unseen_effects.rs",
+    "newest_source_mtime": "2026-12-17T19:10:46Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/ordered-unbind/fixtures/leave-trace",
+  "file": "leave-trace.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 4,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 14,
+        "end_line0": 0,
+        "end_col0": 17,
+        "text": "cmd",
+        "line1": 1,
+        "col1": 15,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'cmd' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 18,
+        "end_line0": 0,
+        "end_col0": 22,
+        "text": "code",
+        "line1": 1,
+        "col1": 19,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'code' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 23,
+        "end_line0": 0,
+        "end_col0": 29,
+        "text": "result",
+        "line1": 1,
+        "col1": 24,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'result' of proc '::restore' is unused"
+      },
+      {
+        "file": "leave-trace.tcl",
+        "line0": 0,
+        "col0": 30,
+        "end_line0": 0,
+        "end_col0": 32,
+        "text": "op",
+        "line1": 1,
+        "col1": 31,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::restore' is unused"
+      }
+    ]
+  }
+}

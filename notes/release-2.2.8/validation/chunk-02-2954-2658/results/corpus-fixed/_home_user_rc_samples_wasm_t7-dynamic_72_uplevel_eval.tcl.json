@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t7-dynamic/72_uplevel_eval.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 6,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  }
+]

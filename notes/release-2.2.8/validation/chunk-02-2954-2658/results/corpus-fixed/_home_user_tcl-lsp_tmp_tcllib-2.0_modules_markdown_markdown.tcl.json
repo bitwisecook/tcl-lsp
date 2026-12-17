@@ -1,0 +1,210 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/markdown/markdown.tcl",
+    "diagnostics": [
+      {
+        "line": 252,
+        "column": 58,
+        "severity": "warning",
+        "code": "W303",
+        "message": "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+      },
+      {
+        "line": 288,
+        "column": 37,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 321,
+        "column": 33,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 332,
+        "column": 38,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 345,
+        "column": 42,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 363,
+        "column": 47,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 415,
+        "column": 55,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 487,
+        "column": 43,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 497,
+        "column": 51,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 499,
+        "column": 51,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 509,
+        "column": 43,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 516,
+        "column": 43,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 526,
+        "column": 51,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 528,
+        "column": 51,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 538,
+        "column": 43,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 648,
+        "column": 33,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 649,
+        "column": 33,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 653,
+        "column": 8,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 675,
+        "column": 42,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 678,
+        "column": 56,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 680,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 699,
+        "column": 47,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 708,
+        "column": 53,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 749,
+        "column": 47,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 753,
+        "column": 53,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 759,
+        "column": 42,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 759,
+        "column": 44,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${mailto_prefix}(.*)` is parsed as scalar `${mailto_prefix}` followed by literal text `(.*)`; did you mean `$mailto_prefix(.*)` for array element access?"
+      },
+      {
+        "line": 767,
+        "column": 53,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 777,
+        "column": 47,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

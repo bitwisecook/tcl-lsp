@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'host' is set but never used"
+      }
+    ]
+  }
+]

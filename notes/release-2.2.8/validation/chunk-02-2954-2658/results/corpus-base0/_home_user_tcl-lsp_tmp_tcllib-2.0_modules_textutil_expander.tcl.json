@@ -1,0 +1,259 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/expander.tcl",
+    "diagnostics": [
+      {
+        "line": 36,
+        "column": 43,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 43,
+        "column": 54,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 44,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 46,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 49,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 57,
+        "column": 35,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 82,
+        "column": 18,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 85,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 90,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 105,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 160,
+        "column": 31,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'catch' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 166,
+        "column": 27,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 273,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_lb' is unused"
+      },
+      {
+        "line": 293,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_rb' is unused"
+      },
+      {
+        "line": 314,
+        "column": 44,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_setbrackets' is unused"
+      },
+      {
+        "line": 358,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_evalcmd' is unused"
+      },
+      {
+        "line": 379,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_textcmd' is unused"
+      },
+      {
+        "line": 404,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 425,
+        "column": 68,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 460,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 461,
+        "column": 11,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 495,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_cname' is unused"
+      },
+      {
+        "line": 513,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_cset' is unused"
+      },
+      {
+        "line": 532,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'Var data-[Get level]-$varname' is read before it is set"
+      },
+      {
+        "line": 549,
+        "column": 67,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 553,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'Var data-[Get level]-$varname' is read before it is set"
+      },
+      {
+        "line": 642,
+        "column": 40,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::textutil::expander::Op_cappend' is unused"
+      },
+      {
+        "line": 698,
+        "column": 71,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 700,
+        "column": 24,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 706,
+        "column": 15,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'catch' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 734,
+        "column": 21,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'catch' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 735,
+        "column": 37,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 744,
+        "column": 10,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 828,
+        "column": 49,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 839,
+        "column": 10,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 1115,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'display' is set but never used"
+      }
+    ]
+  }
+]

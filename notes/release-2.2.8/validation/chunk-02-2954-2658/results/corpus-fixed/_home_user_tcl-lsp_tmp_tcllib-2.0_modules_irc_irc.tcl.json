@@ -1,0 +1,133 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/irc/irc.tcl",
+    "diagnostics": [
+      {
+        "line": 49,
+        "column": 57,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution (${ns}::config(${key})). Did you mean '{ns}::config(${key})'?"
+      },
+      {
+        "line": 51,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 78,
+        "column": 9,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 82,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 84,
+        "column": 39,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array get' expects a variable name, got substitution (${ns}::dispatch). Did you mean '{ns}::dispatch'?"
+      },
+      {
+        "line": 85,
+        "column": 37,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array get' expects a variable name, got substitution (${ns}::config). Did you mean '{ns}::config'?"
+      },
+      {
+        "line": 90,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution (${ns}::${var}). Did you mean '{ns}::${var}'?"
+      },
+      {
+        "line": 92,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution (${ns}::dispatch). Did you mean '{ns}::dispatch'?"
+      },
+      {
+        "line": 93,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution (${ns}::config). Did you mean '{ns}::config'?"
+      },
+      {
+        "line": 124,
+        "column": 38,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 140,
+        "column": 12,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 201,
+        "column": 13,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 217,
+        "column": 43,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 424,
+        "column": 12,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 447,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 449,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 451,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 453,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  }
+]

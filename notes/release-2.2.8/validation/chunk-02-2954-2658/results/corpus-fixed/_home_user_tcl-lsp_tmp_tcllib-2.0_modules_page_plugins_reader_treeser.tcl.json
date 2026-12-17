@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/reader_treeser.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 14,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 78,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'value' of proc '::page_rconfigure' is unused"
+      },
+      {
+        "line": 103,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'::tree' is disabled in the active dialect profile (available in: jim)"
+      },
+      {
+        "line": 103,
+        "column": 24,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'data' is read before it is set"
+      },
+      {
+        "line": 104,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'::tree' is disabled in the active dialect profile (available in: jim)"
+      }
+    ]
+  }
+]

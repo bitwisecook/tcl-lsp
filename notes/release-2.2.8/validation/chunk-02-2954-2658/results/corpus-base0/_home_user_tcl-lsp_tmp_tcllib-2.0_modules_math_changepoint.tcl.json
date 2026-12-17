@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/changepoint.tcl",
+    "diagnostics": [
+      {
+        "line": 68,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 227,
+        "column": 24,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation '-error' for 'return': matches '-errorcode', '-errorinfo', '-errorstack'."
+      },
+      {
+        "line": 233,
+        "column": 16,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation '-error' for 'return': matches '-errorcode', '-errorinfo', '-errorstack'."
+      }
+    ]
+  }
+]

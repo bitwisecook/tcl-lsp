@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_aycock/aycock-runtime.tcl",
+    "diagnostics": [
+      {
+        "line": 43,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${name}::RuleSet). Did you mean '{name}::RuleSet'?"
+      },
+      {
+        "line": 44,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${name}::Completions). Did you mean '{name}::Completions'?"
+      },
+      {
+        "line": 45,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${name}::Edges). Did you mean '{name}::Edges'?"
+      },
+      {
+        "line": 156,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'newSet' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 301,
+        "column": 3,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'args' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 364,
+        "column": 42,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'parser' of proc '::grammar::aycock::ChooseReduction' is unused"
+      },
+      {
+        "line": 424,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

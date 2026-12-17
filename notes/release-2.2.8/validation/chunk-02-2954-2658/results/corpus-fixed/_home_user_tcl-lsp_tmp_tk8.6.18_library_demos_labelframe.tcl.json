@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/labelframe.tcl",
+    "diagnostics": [
+      {
+        "line": 63,
+        "column": 18,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'checkbutton' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 64,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

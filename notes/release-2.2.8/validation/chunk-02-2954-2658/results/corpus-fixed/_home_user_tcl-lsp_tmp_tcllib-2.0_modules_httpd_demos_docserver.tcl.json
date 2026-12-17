@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/demos/docserver.tcl",
+    "diagnostics": [
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'SCRIPT_NAME' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cmd' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'dbfile' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'handle' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'line' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'module' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'port' is read before it is set"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      },
+      {
+        "line": 28,
+        "column": 6,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (168 characters)"
+      },
+      {
+        "line": 81,
+        "column": 6,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (161 characters)"
+      }
+    ]
+  }
+]

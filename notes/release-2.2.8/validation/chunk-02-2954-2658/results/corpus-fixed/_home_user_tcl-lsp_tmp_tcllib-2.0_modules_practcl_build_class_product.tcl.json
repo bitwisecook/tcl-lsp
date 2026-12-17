@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/product.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 15,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"noop\" requires `package require Tcltest`"
+      },
+      {
+        "line": 25,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (184 characters)"
+      },
+      {
+        "line": 36,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (145 characters)"
+      },
+      {
+        "line": 626,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (151 characters)"
+      },
+      {
+        "line": 676,
+        "column": 14,
+        "severity": "warning",
+        "code": "W300",
+        "message": "::source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      }
+    ]
+  }
+]

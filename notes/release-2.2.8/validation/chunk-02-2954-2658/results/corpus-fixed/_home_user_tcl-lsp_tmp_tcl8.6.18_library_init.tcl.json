@@ -1,0 +1,266 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/init.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 29,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (130 characters)"
+      },
+      {
+        "line": 68,
+        "column": 37,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 99,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $arg flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 99,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $val flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 115,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $arg flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 115,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $val flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 127,
+        "column": 24,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'n1' of proc '::tcl::EnvTraceProc' is unused"
+      },
+      {
+        "line": 127,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::tcl::EnvTraceProc' is unused"
+      },
+      {
+        "line": 186,
+        "column": 26,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 187,
+        "column": 21,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      },
+      {
+        "line": 211,
+        "column": 2,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 260,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $ret flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 267,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $msg flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 279,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $code flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 312,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $last flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 319,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $last flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 326,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $last flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 332,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $last flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 344,
+        "column": 8,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $tcl_interactive flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 366,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 366,
+        "column": 13,
+        "severity": "warning",
+        "code": "T103",
+        "message": "Tainted variable $old in regexp pattern position (regsub); risk of regex injection or ReDoS"
+      },
+      {
+        "line": 381,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $ret flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 492,
+        "column": 51,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $i flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 495,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $issafe flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 496,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 496,
+        "column": 36,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $dir flows into source; possible code injection"
+      },
+      {
+        "line": 496,
+        "column": 36,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 497,
+        "column": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 497,
+        "column": 32,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 504,
+        "column": 12,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 522,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $error flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 559,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $n flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 571,
+        "column": 8,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $n flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 689,
+        "column": 15,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'windir' is read before it is set"
+      },
+      {
+        "line": 786,
+        "column": 1,
+        "severity": "warning",
+        "code": "W115",
+        "message": "Backslash-newline in comment silently swallows the next line"
+      },
+      {
+        "line": 813,
+        "column": 13,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($dest) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      }
+    ]
+  }
+]

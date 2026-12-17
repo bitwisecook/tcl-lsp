@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/patch.tcl",
+    "diagnostics": [
+      {
+        "line": 22,
+        "column": 53,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'reportcmd' of proc '::textutil::patch::apply' is unused"
+      },
+      {
+        "line": 28,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 38,
+        "column": 6,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'already_applied' is set but never used"
+      },
+      {
+        "line": 69,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 70,
+        "column": 26,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $patched flows into puts; output may contain injected content"
+      },
+      {
+        "line": 132,
+        "column": 19,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation '-error' for 'return': matches '-errorcode', '-errorinfo', '-errorstack'."
+      },
+      {
+        "line": 132,
+        "column": 50,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'lindeidx' is read before it is set; did you mean 'lineidx'?"
+      },
+      {
+        "line": 164,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'newlen' is read before it is set"
+      },
+      {
+        "line": 164,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'oldlen' is read before it is set"
+      },
+      {
+        "line": 168,
+        "column": 15,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'oldstart' is read before it is set"
+      },
+      {
+        "line": 169,
+        "column": 15,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'newstart' is read before it is set"
+      },
+      {
+        "line": 172,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'patchdict' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 172,
+        "column": 29,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fntopatch' is read before it is set"
+      }
+    ]
+  }
+]

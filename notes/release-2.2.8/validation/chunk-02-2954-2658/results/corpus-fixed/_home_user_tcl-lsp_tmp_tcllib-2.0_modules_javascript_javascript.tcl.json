@@ -1,0 +1,322 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/javascript/javascript.tcl",
+    "diagnostics": [
+      {
+        "line": 101,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 129,
+        "column": 40,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${id}(fromObj,toObj)` is parsed as scalar `${id}` followed by literal text `(fromObj,toObj)`; did you mean `$id(fromObj,toObj)` for array element access?"
+      },
+      {
+        "line": 168,
+        "column": 19,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 212,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'len' is set but never used"
+      },
+      {
+        "line": 225,
+        "column": 27,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${id}(${args})` is parsed as scalar `${id}` followed by literal text `(${args})`; did you mean `$id(${args})` for array element access?"
+      },
+      {
+        "line": 230,
+        "column": 24,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${id}(${args})` is parsed as scalar `${id}` followed by literal text `(${args})`; did you mean `$id(${args})` for array element access?"
+      },
+      {
+        "line": 245,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 281,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 282,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 283,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 284,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 285,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 286,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 287,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 288,
+        "column": 14,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 299,
+        "column": 68,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 325,
+        "column": 39,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${name}(form)` is parsed as scalar `${name}` followed by literal text `(form)`; did you mean `$name(form)` for array element access?"
+      },
+      {
+        "line": 326,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 327,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 328,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 329,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 330,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 336,
+        "column": 68,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 337,
+        "column": 32,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${name}(this.form)` is parsed as scalar `${name}` followed by literal text `(this.form)`; did you mean `$name(this.form)` for array element access?"
+      },
+      {
+        "line": 364,
+        "column": 40,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${master}(form)` is parsed as scalar `${master}` followed by literal text `(form)`; did you mean `$master(form)` for array element access?"
+      },
+      {
+        "line": 365,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 366,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 367,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 368,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 369,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 373,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 376,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 377,
+        "column": 28,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${master}(this.form)` is parsed as scalar `${master}` followed by literal text `(this.form)`; did you mean `$master(this.form)` for array element access?"
+      },
+      {
+        "line": 403,
+        "column": 40,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${parentName}(form)` is parsed as scalar `${parentName}` followed by literal text `(form)`; did you mean `$parentName(form)` for array element access?"
+      },
+      {
+        "line": 404,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 405,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 406,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 412,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 413,
+        "column": 28,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${parentName}(this.form)` is parsed as scalar `${parentName}` followed by literal text `(this.form)`; did you mean `$parentName(this.form)` for array element access?"
+      },
+      {
+        "line": 440,
+        "column": 39,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${childName}(form)` is parsed as scalar `${childName}` followed by literal text `(form)`; did you mean `$childName(form)` for array element access?"
+      },
+      {
+        "line": 441,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 442,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 443,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 449,
+        "column": 17,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 450,
+        "column": 27,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${childName}(this.form)` is parsed as scalar `${childName}` followed by literal text `(this.form)`; did you mean `$childName(this.form)` for array element access?"
+      }
+    ]
+  }
+]

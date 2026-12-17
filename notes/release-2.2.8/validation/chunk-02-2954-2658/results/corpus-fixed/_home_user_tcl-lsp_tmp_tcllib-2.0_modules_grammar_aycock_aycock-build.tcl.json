@@ -1,0 +1,119 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_aycock/aycock-build.tcl",
+    "diagnostics": [
+      {
+        "line": 38,
+        "column": 59,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 66,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${name}::Cores). Did you mean '{name}::Cores'?"
+      },
+      {
+        "line": 66,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 78,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${name}::Items). Did you mean '{name}::Items'?"
+      },
+      {
+        "line": 78,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 186,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${parser}::ActionProcs). Did you mean '{parser}::ActionProcs'?"
+      },
+      {
+        "line": 186,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 187,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${parser}::APCount). Did you mean '{parser}::APCount'?"
+      },
+      {
+        "line": 187,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 331,
+        "column": 3,
+        "severity": "hint",
+        "code": "S103",
+        "message": "mutation of a potentially shared value copies it \u2014 'lset' duplicates 'newrhs' (still shared with 'rhs') before writing"
+      },
+      {
+        "line": 332,
+        "column": 3,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'worklist' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 443,
+        "column": 14,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 561,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'NKitems' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 584,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 632,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 704,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

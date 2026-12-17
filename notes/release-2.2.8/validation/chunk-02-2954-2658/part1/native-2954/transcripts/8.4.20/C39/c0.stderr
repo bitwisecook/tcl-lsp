@@ -1,0 +1,14 @@
+can't read "g": no such variable
+    while executing
+"puts $g"
+    ("while" body line 2)
+    invoked from within
+"while {1} {
+    puts $g
+    if {$g == 1} break
+    set g 1
+}"
+    (file "c0.tcl" line 1)
+    invoked from within
+"source $script"
+    (file "oracle.tcl" line 4)

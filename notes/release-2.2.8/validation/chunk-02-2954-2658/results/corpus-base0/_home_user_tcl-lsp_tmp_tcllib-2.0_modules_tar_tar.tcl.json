@@ -1,0 +1,301 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tar/tar.tcl",
+    "diagnostics": [
+      {
+        "line": 65,
+        "column": 34,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'upvar' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 75,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 78,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 81,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($name). Did you mean 'name'?"
+      },
+      {
+        "line": 138,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 141,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 149,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 152,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 157,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 160,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 164,
+        "column": 64,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($x). Did you mean 'x'?"
+      },
+      {
+        "line": 184,
+        "column": 57,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 283,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($name) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 287,
+        "column": 32,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 289,
+        "column": 43,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 289,
+        "column": 43,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($name) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 290,
+        "column": 33,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 296,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($name) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 300,
+        "column": 32,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 300,
+        "column": 32,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($name) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 301,
+        "column": 19,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 303,
+        "column": 13,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'file link': expected at most 2, got 3 \u2014 usage: file link ?-linktype? linkName ?target?"
+      },
+      {
+        "line": 313,
+        "column": 17,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 317,
+        "column": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 320,
+        "column": 13,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 440,
+        "column": 33,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prefix' is read before it is set"
+      },
+      {
+        "line": 444,
+        "column": 21,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'x' has string intrep but 'incr' expects int"
+      },
+      {
+        "line": 452,
+        "column": 38,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 453,
+        "column": 36,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 466,
+        "column": 25,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 480,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 526,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 547,
+        "column": 24,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file rename' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 547,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file rename with a variable path ($tar) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 578,
+        "column": 27,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'file' of proc '::tar::SetupWriting' is unused"
+      },
+      {
+        "line": 579,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 579,
+        "column": 20,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tar' is read before it is set"
+      },
+      {
+        "line": 600,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 612,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 626,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 649,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 658,
+        "column": 9,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  }
+]

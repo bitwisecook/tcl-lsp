@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t6-tcloo/63_objects_in_data.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 24,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 20,
+        "column": 7,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

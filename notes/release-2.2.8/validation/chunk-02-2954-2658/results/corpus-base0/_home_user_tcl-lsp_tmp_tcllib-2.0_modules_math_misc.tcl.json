@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/misc.tcl",
+    "diagnostics": [
+      {
+        "line": 32,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'val' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 101,
+        "column": 11,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 106,
+        "column": 13,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 190,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'val' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 192,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mean' is set but never used"
+      },
+      {
+        "line": 230,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'val' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 281,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'val' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 310,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'val' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 337,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'val' has string intrep used in arithmetic expression (operand of '+')"
+      }
+    ]
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_common.tcl",
+    "diagnostics": [
+      {
+        "line": 33,
+        "column": 25,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'varname' of proc '::fmt_varset' is unused"
+      },
+      {
+        "line": 33,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'text' of proc '::fmt_varset' is unused"
+      },
+      {
+        "line": 78,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 78,
+        "column": 29,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_copyright'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_copyright {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 79,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 97,
+        "column": 46,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_ibase'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_ibase {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 97,
+        "column": 91,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_format'; did you mean 'format'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_format {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 159,
+        "column": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 201,
+        "column": 40,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 230,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 241,
+        "column": 15,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'startTag'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub startTag {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 241,
+        "column": 45,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'endTag'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub endTag {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 243,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'wrap'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub wrap {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 249,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 286,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'text' is read before it is set"
+      }
+    ]
+  }
+]

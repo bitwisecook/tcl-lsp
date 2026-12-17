@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/tclkit.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 198,
+        "column": 40,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${initfunc}(interp)` is parsed as scalar `${initfunc}` followed by literal text `(interp)`; did you mean `$initfunc(interp)` for array element access?"
+      },
+      {
+        "line": 220,
+        "column": 29,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 268,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      },
+      {
+        "line": 269,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (133 characters)"
+      },
+      {
+        "line": 271,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (268 characters)"
+      },
+      {
+        "line": 274,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (269 characters)"
+      },
+      {
+        "line": 328,
+        "column": 18,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($vfspath) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 339,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (136 characters)"
+      },
+      {
+        "line": 345,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      }
+    ]
+  }
+]

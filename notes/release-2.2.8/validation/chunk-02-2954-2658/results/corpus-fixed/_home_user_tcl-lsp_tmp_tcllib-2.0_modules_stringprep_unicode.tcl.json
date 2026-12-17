@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/unicode.tcl",
+    "diagnostics": [
+      {
+        "line": 155,
+        "column": 13,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'res' is never read"
+      }
+    ]
+  }
+]

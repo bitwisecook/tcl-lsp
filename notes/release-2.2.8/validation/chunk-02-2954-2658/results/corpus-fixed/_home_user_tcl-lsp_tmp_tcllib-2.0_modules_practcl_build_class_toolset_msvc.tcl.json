@@ -1,0 +1,84 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/toolset/msvc.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 12,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Ensemble'"
+      },
+      {
+        "line": 15,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Ensemble'"
+      },
+      {
+        "line": 23,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Ensemble'"
+      },
+      {
+        "line": 39,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 49,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Ensemble'"
+      },
+      {
+        "line": 102,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (149 characters)"
+      },
+      {
+        "line": 103,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (157 characters)"
+      },
+      {
+        "line": 108,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (147 characters)"
+      },
+      {
+        "line": 109,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (155 characters)"
+      }
+    ]
+  }
+]

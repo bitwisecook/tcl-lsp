@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_xml.tcl",
+    "diagnostics": [
+      {
+        "line": 48,
+        "column": 21,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 156,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 157,
+        "column": 33,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

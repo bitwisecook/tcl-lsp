@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_container.tcl",
+    "diagnostics": [
+      {
+        "line": 446,
+        "column": 6,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mypeg(serial)' is set but never used"
+      },
+      {
+        "line": 455,
+        "column": 6,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mypeg' is set but never used"
+      },
+      {
+        "line": 487,
+        "column": 10,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'mypeg(serial)' is set but never used"
+      }
+    ]
+  }
+]

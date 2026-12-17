@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/liststat.tcl",
+    "diagnostics": [
+      {
+        "line": 28,
+        "column": 28,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 31,
+        "column": 10,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$expression}"
+      },
+      {
+        "line": 56,
+        "column": 28,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 59,
+        "column": 28,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'expression' has string intrep but 'expr' expects numeric (argument 1)"
+      },
+      {
+        "line": 59,
+        "column": 28,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 81,
+        "column": 28,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 86,
+        "column": 13,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$expression}"
+      }
+    ]
+  }
+]

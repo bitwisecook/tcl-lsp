@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_ser.tcl",
+    "diagnostics": [
+      {
+        "line": 51,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 't' of proc '::page::gen::peg::ser::GetRules' is unused"
+      },
+      {
+        "line": 52,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'res' is read before it is set"
+      }
+    ]
+  }
+]

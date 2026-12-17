@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W301_uplevel_unbraced/example.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'x' is set but never used"
+      },
+      {
+        "line": 15,
+        "column": 20,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'script' of proc '::inner_braced' is unused"
+      },
+      {
+        "line": 16,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'x' is set but never used"
+      }
+    ]
+  }
+]

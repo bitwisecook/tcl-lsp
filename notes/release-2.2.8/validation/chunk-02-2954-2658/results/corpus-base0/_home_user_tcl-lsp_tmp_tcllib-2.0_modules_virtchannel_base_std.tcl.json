@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/std.tcl",
+    "diagnostics": [
+      {
+        "line": 62,
+        "column": 25,
+        "severity": "warning",
+        "code": "W127",
+        "message": "Invalid value 'stdin' for 'fileevent'; expected one of: readable, writable"
+      },
+      {
+        "line": 64,
+        "column": 25,
+        "severity": "warning",
+        "code": "W127",
+        "message": "Invalid value 'stdin' for 'fileevent'; expected one of: readable, writable"
+      },
+      {
+        "line": 68,
+        "column": 25,
+        "severity": "warning",
+        "code": "W127",
+        "message": "Invalid value 'stdin' for 'fileevent'; expected one of: readable, writable"
+      },
+      {
+        "line": 70,
+        "column": 25,
+        "severity": "warning",
+        "code": "W127",
+        "message": "Invalid value 'stdout' for 'fileevent'; expected one of: readable, writable"
+      }
+    ]
+  }
+]

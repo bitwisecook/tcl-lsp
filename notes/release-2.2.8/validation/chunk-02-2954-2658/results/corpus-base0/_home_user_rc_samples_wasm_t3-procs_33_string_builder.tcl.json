@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t3-procs/33_string_builder.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 52,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/string/token.tcl",
+    "diagnostics": [
+      {
+        "line": 76,
+        "column": 41,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regexp pattern \u2014 found '$'. Use braces '{...}' to prevent substitution."
+      }
+    ]
+  }
+]

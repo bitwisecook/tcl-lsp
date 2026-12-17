@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/unicodeout.tcl",
+    "diagnostics": [
+      {
+        "line": 136,
+        "column": 22,
+        "severity": "warning",
+        "code": "W108",
+        "message": "Non-ASCII character U+1F600 '\ud83d\ude00' \u2014 outside the standard ASCII printable/whitespace set"
+      },
+      {
+        "line": 136,
+        "column": 26,
+        "severity": "warning",
+        "code": "W108",
+        "message": "Non-ASCII character U+1F44D '\ud83d\udc4d' \u2014 outside the standard ASCII printable/whitespace set"
+      }
+    ]
+  }
+]

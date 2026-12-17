@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.linear/build.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 16,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 21,
+        "column": 15,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 27,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'data' is set but never used"
+      },
+      {
+        "line": 27,
+        "column": 53,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 60,
+        "column": 53,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      }
+    ]
+  }
+]

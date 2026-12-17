@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/html.tcl",
+    "diagnostics": [
+      {
+        "line": 80,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name' of proc '::doctools::html::tag/' is unused"
+      },
+      {
+        "line": 82,
+        "column": 27,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tag' is read before it is set"
+      },
+      {
+        "line": 170,
+        "column": 39,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

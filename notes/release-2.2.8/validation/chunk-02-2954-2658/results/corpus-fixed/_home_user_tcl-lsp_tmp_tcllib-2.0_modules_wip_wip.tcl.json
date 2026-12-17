@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/wip/wip.tcl",
+    "diagnostics": [
+      {
+        "line": 76,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      },
+      {
+        "line": 103,
+        "column": 17,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 317,
+        "column": 19,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 322,
+        "column": 19,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 412,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      },
+      {
+        "line": 412,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'suffix' is read before it is set"
+      },
+      {
+        "line": 412,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'var' is read before it is set"
+      }
+    ]
+  }
+]

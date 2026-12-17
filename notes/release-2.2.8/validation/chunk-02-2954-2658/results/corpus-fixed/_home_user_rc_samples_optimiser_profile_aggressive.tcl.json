@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/rc/samples/optimiser/profile_aggressive.tcl",
+    "diagnostics": [
+      {
+        "line": 48,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'half' is set but never used"
+      },
+      {
+        "line": 49,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'threshold' is set but never used"
+      },
+      {
+        "line": 50,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'request_count' is read before it is set"
+      },
+      {
+        "line": 50,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'candidate' is set but never used"
+      },
+      {
+        "line": 51,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'route' is set but never used"
+      },
+      {
+        "line": 54,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'colours' is set but never used"
+      },
+      {
+        "line": 57,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'second' is set but never used"
+      },
+      {
+        "line": 80,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'stale' is set but never used"
+      },
+      {
+        "line": 84,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'unused_var' is set but never used"
+      },
+      {
+        "line": 92,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'rolling' is set but never used"
+      }
+    ]
+  }
+]

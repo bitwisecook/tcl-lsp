@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W115_backslash_newline_comment/example.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 1,
+        "severity": "warning",
+        "code": "W115",
+        "message": "Backslash-newline in comment silently swallows the next line"
+      },
+      {
+        "line": 17,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[info exists hidden]' is always false; the consequent branch is unreachable"
+      }
+    ]
+  }
+]

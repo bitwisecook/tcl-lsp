@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/msgcat_c.tcl",
+    "diagnostics": [
+      {
+        "line": 12,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (125 characters)"
+      }
+    ]
+  }
+]

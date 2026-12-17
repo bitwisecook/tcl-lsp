@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oodialect/oodialect.tcl",
+    "diagnostics": [
+      {
+        "line": 82,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 88,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 98,
+        "column": 40,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 124,
+        "column": 7,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to '::oo::objdefine' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 130,
+        "column": 14,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      }
+    ]
+  }
+]

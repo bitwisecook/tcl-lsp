@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W105_unbraced_eval/example.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 18,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 16,
+        "column": 18,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'eval' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      }
+    ]
+  }
+]

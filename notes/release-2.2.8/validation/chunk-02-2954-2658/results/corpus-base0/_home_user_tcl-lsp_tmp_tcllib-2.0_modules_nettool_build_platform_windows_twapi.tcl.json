@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_windows_twapi.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 49,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 13,
+        "column": 3,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 15,
+        "column": 5,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'foreach': expected at least 3, got 2 \u2014 usage: foreach varlist1 list1 ?varlist2 list2 ...? body"
+      },
+      {
+        "line": 67,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ip::maskToInt\" requires `package require ip`"
+      },
+      {
+        "line": 68,
+        "column": 18,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ip::toInteger\" requires `package require ip`"
+      },
+      {
+        "line": 129,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 152,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {\n    set pu  [lindex [::twapi::get_processor_info $p  -processorutilization] 1]\n    while {$pu eq {}} {\n      after 100 {set pause 0}\n      vwait pause\n      set pu  [lindex [::twapi::get_processor_info $p  -processorutilization] 1]\n    }\n    set usage [expr {$usage+$pu}]\n    } err}"
+      }
+    ]
+  }
+]

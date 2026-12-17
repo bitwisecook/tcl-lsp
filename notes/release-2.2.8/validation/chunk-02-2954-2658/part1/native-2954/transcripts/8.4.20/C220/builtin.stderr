@@ -1,0 +1,5 @@
+can't read "z": no such variable
+    (reading value of variable to increment)
+    invoked from within
+"incr z"
+    (file "builtin.tcl" line 1)

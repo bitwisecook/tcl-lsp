@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl/07_arity_and_subcommand_errors.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "error",
+        "code": "E001",
+        "message": "'string' requires a subcommand"
+      },
+      {
+        "line": 7,
+        "column": 8,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'frobnicate' for 'string'"
+      },
+      {
+        "line": 10,
+        "column": 9,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'set': expected at most 2, got 3 \u2014 usage: set varName ?value?"
+      },
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'proc': expected at least 3, got 0 \u2014 usage: proc name args body"
+      },
+      {
+        "line": 14,
+        "column": 1,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'incr': expected at least 1, got 0 \u2014 usage: incr varName ?increment?"
+      }
+    ]
+  }
+]

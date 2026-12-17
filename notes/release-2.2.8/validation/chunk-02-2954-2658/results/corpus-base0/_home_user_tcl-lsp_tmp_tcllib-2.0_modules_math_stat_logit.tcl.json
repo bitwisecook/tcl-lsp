@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/stat_logit.tcl",
+    "diagnostics": [
+      {
+        "line": 73,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'v' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 73,
+        "column": 40,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 100,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 100,
+        "column": 36,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'v' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 107,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      }
+    ]
+  }
+]

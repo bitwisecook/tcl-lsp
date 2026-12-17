@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/comdlg.tcl",
+    "diagnostics": [
+      {
+        "line": 129,
+        "column": 10,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 136,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 229,
+        "column": 7,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 254,
+        "column": 7,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 296,
+        "column": 14,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'fileTypes' is read before it is set"
+      }
+    ]
+  }
+]

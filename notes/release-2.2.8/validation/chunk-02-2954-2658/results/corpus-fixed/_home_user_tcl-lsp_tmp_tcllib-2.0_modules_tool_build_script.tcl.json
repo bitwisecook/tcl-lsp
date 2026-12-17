@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/script.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::tool::define\" requires `package require tool`"
+      },
+      {
+        "line": 29,
+        "column": 16,
+        "severity": "error",
+        "code": "E004",
+        "message": "No script following \"\n        append buffer \"my $thisline\" \\n\n      \" argument"
+      },
+      {
+        "line": 34,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  }
+]

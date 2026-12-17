@@ -1,0 +1,1 @@
+/root/.local/bin/python3 .claude/skills/tcl-probe/tcl_probe.py diag /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C222/local-binding/local-binding.tcl --tcl-bin /home/user/rc/target/debug/tcl --show-suppressed --dialect tcl8.6 --require-fresh --json

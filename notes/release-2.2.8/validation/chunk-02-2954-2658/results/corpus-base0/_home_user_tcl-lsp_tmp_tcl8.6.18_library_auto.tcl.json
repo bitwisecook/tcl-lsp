@@ -1,0 +1,91 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/auto.tcl",
+    "diagnostics": [
+      {
+        "line": 34,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 80,
+        "column": 2,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 115,
+        "column": 5,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 153,
+        "column": 16,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 243,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 249,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 270,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 270,
+        "column": 19,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'code' is read before it is set"
+      },
+      {
+        "line": 324,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 354,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 375,
+        "column": 2,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 550,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      }
+    ]
+  }
+]

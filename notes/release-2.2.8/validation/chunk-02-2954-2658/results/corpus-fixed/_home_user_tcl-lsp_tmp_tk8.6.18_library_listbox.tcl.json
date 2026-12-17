@@ -1,0 +1,385 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/listbox.tcl",
+    "diagnostics": [
+      {
+        "line": 34,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 35,
+        "column": 10,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 36,
+        "column": 29,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 51,
+        "column": 27,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 55,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 58,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 61,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 85,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 88,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 91,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 94,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 97,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 98,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 101,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 102,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 105,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 108,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 111,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 114,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 117,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 118,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 119,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 120,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 127,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 128,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 129,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 130,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 134,
+        "column": 31,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 137,
+        "column": 10,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"selection\" requires `package require Tk`"
+      },
+      {
+        "line": 138,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"clipboard\" requires `package require Tk`"
+      },
+      {
+        "line": 143,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 146,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 149,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 152,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 155,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 164,
+        "column": 10,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 165,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 173,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 176,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 183,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 185,
+        "column": 9,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 188,
+        "column": 9,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 191,
+        "column": 9,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 194,
+        "column": 9,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 199,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 201,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 206,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 208,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 220,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 225,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 230,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 235,
+        "column": 6,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 270,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"focus\" requires `package require Tk`"
+      },
+      {
+        "line": 558,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"event\" requires `package require Tk`"
+      }
+    ]
+  }
+]

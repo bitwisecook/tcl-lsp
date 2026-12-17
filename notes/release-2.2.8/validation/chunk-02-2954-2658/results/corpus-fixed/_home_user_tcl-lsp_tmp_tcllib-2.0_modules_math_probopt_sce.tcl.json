@@ -1,0 +1,91 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/probopt_sce.tcl",
+    "diagnostics": [
+      {
+        "line": 44,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 65,
+        "column": 17,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($v). Did you mean 'v'?"
+      },
+      {
+        "line": 71,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($v). Did you mean 'v'?"
+      },
+      {
+        "line": 99,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'points' merges string and list at control-flow join"
+      },
+      {
+        "line": 130,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'points' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 181,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 317,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'sum' oscillates between numeric and string across loop iterations (thunking)"
+      },
+      {
+        "line": 318,
+        "column": 28,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'sum' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 318,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 326,
+        "column": 28,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 348,
+        "column": 26,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 348,
+        "column": 26,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'p' has string intrep used in arithmetic expression (operand of '-')"
+      }
+    ]
+  }
+]

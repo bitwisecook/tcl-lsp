@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl9_smoke/inline_passthrough/01_zero_param_reset.tcl",
+    "diagnostics": [
+      {
+        "line": 8,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'counter' is never read"
+      }
+    ]
+  }
+]

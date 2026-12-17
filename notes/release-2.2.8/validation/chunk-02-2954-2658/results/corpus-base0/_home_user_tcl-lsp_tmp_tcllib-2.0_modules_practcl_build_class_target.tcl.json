@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/target.tcl",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 69,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'result' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 77,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'triggerd' is set but never used"
+      }
+    ]
+  }
+]

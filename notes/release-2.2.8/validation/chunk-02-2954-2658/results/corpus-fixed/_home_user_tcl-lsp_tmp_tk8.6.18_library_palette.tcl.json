@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/palette.tcl",
+    "diagnostics": [
+      {
+        "line": 25,
+        "column": 10,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 81,
+        "column": 27,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'color' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 105,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"toplevel\" requires `package require Tk`"
+      },
+      {
+        "line": 106,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 112,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 127,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 129,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 135,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"option\" requires `package require Tk`"
+      },
+      {
+        "line": 175,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'prototype' is read before it is set"
+      },
+      {
+        "line": 177,
+        "column": 8,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 228,
+        "column": 34,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'r' is read before it is set"
+      },
+      {
+        "line": 228,
+        "column": 37,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'g' is read before it is set"
+      },
+      {
+        "line": 228,
+        "column": 40,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'b' is read before it is set"
+      }
+    ]
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie_array.tcl",
+    "diagnostics": [
+      {
+        "line": 42,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 43,
+        "column": 20,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'upvar' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 51,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 63,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 68,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 73,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 79,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 84,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 89,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 94,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      },
+      {
+        "line": 100,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${selfns}::thesource). Did you mean '{selfns}::thesource'?"
+      }
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t7-dynamic/70_var_traces.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 19,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name2' of proc '::watch' is unused"
+      },
+      {
+        "line": 14,
+        "column": 6,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $a flows into puts; output may contain injected content"
+      }
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/29-brace-expr-before.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'sum' is set but never used"
+      },
+      {
+        "line": 3,
+        "column": 15,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 5,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'product' is set but never used"
+      },
+      {
+        "line": 5,
+        "column": 19,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      }
+    ]
+  }
+]

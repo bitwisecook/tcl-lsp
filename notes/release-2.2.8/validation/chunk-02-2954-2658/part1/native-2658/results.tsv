@@ -1,0 +1,76 @@
+patchlevel	fixture	exit_status	stdout_escaped	stderr_first_line	reference_match
+8.4.20	safe	0	7 7\n		True
+8.4.20	reverse	1		"can't read ""target"": no such variable"	True
+8.4.20	earlier-getter	1		"can't read ""target"": no such variable"	True
+8.4.20	mixed-read-order	1		"can't read ""target"": no such variable"	True
+8.4.20	getter-rhs	1		"can't read ""target"": no such variable"	True
+8.4.20	other-frame	1		"can't read ""target"": no such variable"	True
+8.4.20	rebound-set	0	7 7\n		True
+8.4.20	variable-write-trace-alias	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.4.20	rebound-upvar	1		"can't read ""target"": no such variable"	True
+8.4.20	nested-execution-trace	0	setter returned\n7 {} 7\n		True
+8.4.20	prefixed-execution-trace	0	setter returned\n7 {} 7\n		True
+8.4.20	protected-body	1		"can't read ""target"": no such variable"	True
+8.4.20	expanded-inert-text	1		extra characters after close-brace	True
+8.4.20	execution-trace-dispatched-set	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.4.20	rebound-dispatched-set	1		"can't read ""target"": no such variable"	True
+8.5.19	safe	0	7 7\n		True
+8.5.19	reverse	1		"can't read ""target"": no such variable"	True
+8.5.19	earlier-getter	1		"can't read ""target"": no such variable"	True
+8.5.19	mixed-read-order	1		"can't read ""target"": no such variable"	True
+8.5.19	getter-rhs	1		"can't read ""target"": no such variable"	True
+8.5.19	other-frame	1		"can't read ""target"": no such variable"	True
+8.5.19	rebound-set	1		"can't read ""target"": no such variable"	True
+8.5.19	variable-write-trace-alias	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.5.19	rebound-upvar	1		"can't read ""target"": no such variable"	True
+8.5.19	nested-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.5.19	prefixed-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.5.19	protected-body	1		"can't read ""target"": no such variable"	True
+8.5.19	expanded-inert-text	1		"can't read ""target"": no such variable"	True
+8.5.19	execution-trace-dispatched-set	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.5.19	rebound-dispatched-set	1		"can't read ""target"": no such variable"	True
+8.6.18	safe	0	7 7\n		True
+8.6.18	reverse	1		"can't read ""target"": no such variable"	True
+8.6.18	earlier-getter	1		"can't read ""target"": no such variable"	True
+8.6.18	mixed-read-order	1		"can't read ""target"": no such variable"	True
+8.6.18	getter-rhs	1		"can't read ""target"": no such variable"	True
+8.6.18	other-frame	1		"can't read ""target"": no such variable"	True
+8.6.18	rebound-set	1		"can't read ""target"": no such variable"	True
+8.6.18	variable-write-trace-alias	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.6.18	rebound-upvar	1		"can't read ""target"": no such variable"	True
+8.6.18	nested-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.6.18	prefixed-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.6.18	protected-body	1		"can't read ""target"": no such variable"	True
+8.6.18	expanded-inert-text	1		"can't read ""target"": no such variable"	True
+8.6.18	execution-trace-dispatched-set	1	setter returned\n	"can't read ""target"": no such variable"	True
+8.6.18	rebound-dispatched-set	1		"can't read ""target"": no such variable"	True
+9.0.5	safe	0	7 7\n		True
+9.0.5	reverse	1		"can't read ""target"": no such variable"	True
+9.0.5	earlier-getter	1		"can't read ""target"": no such variable"	True
+9.0.5	mixed-read-order	1		"can't read ""target"": no such variable"	True
+9.0.5	getter-rhs	1		"can't read ""target"": no such variable"	True
+9.0.5	other-frame	1		"can't read ""target"": no such variable"	True
+9.0.5	rebound-set	1		"can't read ""target"": no such variable"	True
+9.0.5	variable-write-trace-alias	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.0.5	rebound-upvar	1		"can't read ""target"": no such variable"	True
+9.0.5	nested-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.0.5	prefixed-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.0.5	protected-body	1		"can't read ""target"": no such variable"	True
+9.0.5	expanded-inert-text	1		"can't read ""target"": no such variable"	True
+9.0.5	execution-trace-dispatched-set	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.0.5	rebound-dispatched-set	1		"can't read ""target"": no such variable"	True
+9.1.0	safe	0	7 7\n		True
+9.1.0	reverse	1		"can't read ""target"": no such variable"	True
+9.1.0	earlier-getter	1		"can't read ""target"": no such variable"	True
+9.1.0	mixed-read-order	1		"can't read ""target"": no such variable"	True
+9.1.0	getter-rhs	1		"can't read ""target"": no such variable"	True
+9.1.0	other-frame	1		"can't read ""target"": no such variable"	True
+9.1.0	rebound-set	1		"can't read ""target"": no such variable"	True
+9.1.0	variable-write-trace-alias	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.1.0	rebound-upvar	1		"can't read ""target"": no such variable"	True
+9.1.0	nested-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.1.0	prefixed-execution-trace	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.1.0	protected-body	1		"can't read ""target"": no such variable"	True
+9.1.0	expanded-inert-text	1		"can't read ""target"": no such variable"	True
+9.1.0	execution-trace-dispatched-set	1	setter returned\n	"can't read ""target"": no such variable"	True
+9.1.0	rebound-dispatched-set	1		"can't read ""target"": no such variable"	True

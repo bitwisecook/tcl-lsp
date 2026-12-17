@@ -1,0 +1,91 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/interpolate.tcl",
+    "diagnostics": [
+      {
+        "line": 122,
+        "column": 27,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'vprev' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 122,
+        "column": 41,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'vnext' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 232,
+        "column": 7,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'row' is read before it is set; did you mean 'row2'?"
+      },
+      {
+        "line": 363,
+        "column": 4,
+        "severity": "info",
+        "code": "S100",
+        "message": "'result' merges string and list at control-flow join"
+      },
+      {
+        "line": 373,
+        "column": 24,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 382,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 382,
+        "column": 36,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'cc' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 395,
+        "column": 25,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 403,
+        "column": 13,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'result' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 403,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'r' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 403,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'v' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 418,
+        "column": 27,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'r' has string intrep used in arithmetic expression (operand of '/')"
+      }
+    ]
+  }
+]

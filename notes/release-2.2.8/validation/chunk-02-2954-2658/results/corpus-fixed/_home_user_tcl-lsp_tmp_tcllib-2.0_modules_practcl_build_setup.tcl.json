@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/setup.tcl",
+    "diagnostics": [
+      {
+        "line": 12,
+        "column": 34,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 13,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tclib_path' is set but never used"
+      }
+    ]
+  }
+]

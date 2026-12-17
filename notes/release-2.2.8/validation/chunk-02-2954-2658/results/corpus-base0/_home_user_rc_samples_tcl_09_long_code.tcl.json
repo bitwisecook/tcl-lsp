@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl/09_long_code.tcl",
+    "diagnostics": [
+      {
+        "line": 118,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 123,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 128,
+        "column": 28,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 128,
+        "column": 28,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($fname) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 221,
+        "column": 27,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'x' has string intrep but 'incr' expects int"
+      },
+      {
+        "line": 268,
+        "column": 18,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name1' of proc '::api::_trace' is unused"
+      },
+      {
+        "line": 268,
+        "column": 24,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'name2' of proc '::api::_trace' is unused"
+      },
+      {
+        "line": 268,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::api::_trace' is unused"
+      },
+      {
+        "line": 361,
+        "column": 30,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 385,
+        "column": 31,
+        "severity": "warning",
+        "code": "W312",
+        "message": "interp eval with an unbraced script argument may cause code injection. Use braces: interp eval $child {...}"
+      }
+    ]
+  }
+]

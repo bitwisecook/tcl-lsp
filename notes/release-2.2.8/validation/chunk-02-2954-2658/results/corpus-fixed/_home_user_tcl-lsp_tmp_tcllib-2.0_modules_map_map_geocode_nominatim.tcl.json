@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/map_geocode_nominatim.tcl",
+    "diagnostics": [
+      {
+        "line": 59,
+        "column": 23,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      },
+      {
+        "line": 63,
+        "column": 17,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 80,
+        "column": 14,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      }
+    ]
+  }
+]

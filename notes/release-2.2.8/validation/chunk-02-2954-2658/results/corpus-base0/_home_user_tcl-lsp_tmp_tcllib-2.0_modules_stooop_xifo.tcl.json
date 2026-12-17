@@ -1,0 +1,140 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stooop/xifo.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::stooop::class\" requires `package require stooop`"
+      },
+      {
+        "line": 26,
+        "column": 18,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 27,
+        "column": 22,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 27,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 31,
+        "column": 18,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 33,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array size' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 34,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${this}data($($this,first))). Did you mean '{this}data($($this,first))'?"
+      },
+      {
+        "line": 34,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 37,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution (${this}data([incr ($this,last)])). Did you mean '{this}data([incr ($this,last)])'?"
+      },
+      {
+        "line": 41,
+        "column": 18,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 42,
+        "column": 9,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 43,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${this}data($($this,unset))). Did you mean '{this}data($($this,unset))'?"
+      },
+      {
+        "line": 43,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 49,
+        "column": 18,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 50,
+        "column": 22,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'unset' expects a variable name, got substitution (${this}data). Did you mean '{this}data'?"
+      },
+      {
+        "line": 50,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 60,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::stooop::virtual\" requires `package require stooop`"
+      },
+      {
+        "line": 68,
+        "column": 45,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'proc': expected at most 3, got 5 \u2014 usage: proc name args body"
+      },
+      {
+        "line": 98,
+        "column": 45,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'proc': expected at most 3, got 5 \u2014 usage: proc name args body"
+      }
+    ]
+  }
+]

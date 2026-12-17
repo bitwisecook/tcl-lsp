@@ -1,0 +1,84 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/special.tcl",
+    "diagnostics": [
+      {
+        "line": 30,
+        "column": 31,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 323,
+        "column": 33,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for '::math::Beta': expected at most 1, got 2 \u2014 usage: math::Beta z w"
+      },
+      {
+        "line": 355,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'d' oscillates between double and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 388,
+        "column": 26,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for '::math::Beta': expected at most 1, got 2 \u2014 usage: math::Beta z w"
+      },
+      {
+        "line": 411,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (133 characters)"
+      },
+      {
+        "line": 445,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (849 characters)"
+      },
+      {
+        "line": 452,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (669 characters)"
+      },
+      {
+        "line": 458,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 459,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 460,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 461,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      }
+    ]
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/zip/decode.tcl",
+    "diagnostics": [
+      {
+        "line": 172,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($dst) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 176,
+        "column": 13,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($dst) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 184,
+        "column": 18,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 195,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 203,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 322,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'setbuf' is disabled in the active dialect profile (available in: BPF)"
+      },
+      {
+        "line": 343,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 365,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'setbuf' is disabled in the active dialect profile (available in: BPF)"
+      },
+      {
+        "line": 371,
+        "column": 15,
+        "severity": "warning",
+        "code": "W148",
+        "message": "Numeral '0807' is not accepted by the resolved Tcl numeral grammar."
+      },
+      {
+        "line": 400,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'setbuf' is disabled in the active dialect profile (available in: BPF)"
+      },
+      {
+        "line": 423,
+        "column": 6,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'setbuf' is disabled in the active dialect profile (available in: BPF)"
+      },
+      {
+        "line": 556,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'u' is never read"
+      },
+      {
+        "line": 620,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'res' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 663,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 719,
+        "column": 17,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'hdr' has string intrep but 'binary' expects bytearray (argument 2)"
+      }
+    ]
+  }
+]

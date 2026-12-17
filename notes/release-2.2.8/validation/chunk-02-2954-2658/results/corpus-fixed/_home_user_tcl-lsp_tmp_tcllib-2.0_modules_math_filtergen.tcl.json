@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/filtergen.tcl",
+    "diagnostics": [
+      {
+        "line": 73,
+        "column": 5,
+        "severity": "hint",
+        "code": "S103",
+        "message": "mutation of a potentially shared value copies it \u2014 'lset' duplicates 'yf0' (still shared with 'yf1') before writing"
+      },
+      {
+        "line": 144,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 144,
+        "column": 36,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'x' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 148,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 148,
+        "column": 36,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'y' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 151,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'f' oscillates between double and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 220,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 220,
+        "column": 36,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'x' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 224,
+        "column": 31,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 224,
+        "column": 36,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'y' has string intrep used in arithmetic expression (operand of '*')"
+      }
+    ]
+  }
+]

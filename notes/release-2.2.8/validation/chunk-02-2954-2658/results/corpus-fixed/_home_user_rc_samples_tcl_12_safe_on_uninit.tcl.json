@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl/12_safe_on_uninit.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 33,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'person' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "line": 34,
+        "column": 34,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'item' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "line": 42,
+        "column": 39,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'item' has string intrep but 'dict' expects dict (argument 2)"
+      }
+    ]
+  }
+]

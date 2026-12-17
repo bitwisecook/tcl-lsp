@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/subproject/baseclass.tcl",
+    "diagnostics": [
+      {
+        "line": 112,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 183,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 243,
+        "column": 76,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 304,
+        "column": 76,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      }
+    ]
+  }
+]

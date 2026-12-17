@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/transfer/ddest.tcl",
+    "diagnostics": [
+      {
+        "line": 37,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 82,
+        "column": 4,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      }
+    ]
+  }
+]

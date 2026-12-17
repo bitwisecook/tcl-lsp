@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W313_file_delete_path/example.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 13,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file tempdir' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 13,
+        "column": 13,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 17,
+        "column": 13,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 17,
+        "column": 13,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($path) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 28,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 28,
+        "column": 17,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with normalised path ($fullpath) \u2014 verify it stays within the intended directory (e.g. [string match \"$base/*\" ${fullpath}])."
+      }
+    ]
+  }
+]

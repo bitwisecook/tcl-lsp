@@ -1,0 +1,161 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/server.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 89,
+        "column": 18,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::uri::split\" requires `package require uri`"
+      },
+      {
+        "line": 102,
+        "column": 61,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 135,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (121 characters)"
+      },
+      {
+        "line": 135,
+        "column": 33,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 137,
+        "column": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 195,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 237,
+        "column": 12,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::dns::resolve\" requires `package require dns`"
+      },
+      {
+        "line": 238,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::dns::name\" requires `package require dns`"
+      },
+      {
+        "line": 239,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::dns::cleanup\" requires `package require dns`"
+      },
+      {
+        "line": 279,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 297,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 299,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 306,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 307,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 316,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 333,
+        "column": 20,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 355,
+        "column": 12,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 365,
+        "column": 14,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 383,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::cron::every\" requires `package require cron`"
+      },
+      {
+        "line": 396,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::cron::cancel\" requires `package require cron`"
+      },
+      {
+        "line": 423,
+        "column": 15,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::fileutil::cat\" requires `package require fileutil`"
+      }
+    ]
+  }
+]

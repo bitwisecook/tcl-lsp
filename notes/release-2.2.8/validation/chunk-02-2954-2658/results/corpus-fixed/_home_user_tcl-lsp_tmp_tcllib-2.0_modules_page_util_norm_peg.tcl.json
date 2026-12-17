@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_norm_peg.tcl",
+    "diagnostics": [
+      {
+        "line": 56,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 118,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      },
+      {
+        "line": 131,
+        "column": 23,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'sexpr' is read before it is set"
+      },
+      {
+        "line": 335,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      },
+      {
+        "line": 353,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_tree_text.tcl",
+    "diagnostics": [
+      {
+        "line": 27,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a' is read before it is set"
+      }
+    ]
+  }
+]

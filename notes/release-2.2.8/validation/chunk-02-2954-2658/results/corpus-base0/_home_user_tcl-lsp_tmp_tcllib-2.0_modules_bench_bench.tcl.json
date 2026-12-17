@@ -1,0 +1,84 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bench/bench.tcl",
+    "diagnostics": [
+      {
+        "line": 157,
+        "column": 31,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 173,
+        "column": 20,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 201,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 275,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'col' has string intrep but 'incr' expects int"
+      },
+      {
+        "line": 338,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'col' has string intrep but 'incr' expects int"
+      },
+      {
+        "line": 387,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'col' has string intrep but 'incr' expects int"
+      },
+      {
+        "line": 422,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'expected' of proc '::bench::CheckPkgDirArg' is unused"
+      },
+      {
+        "line": 446,
+        "column": 6,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'idstr' is never read"
+      },
+      {
+        "line": 449,
+        "column": 6,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'idstr' is never read"
+      },
+      {
+        "line": 472,
+        "column": 27,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+      },
+      {
+        "line": 482,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+      }
+    ]
+  }
+]

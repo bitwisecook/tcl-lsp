@@ -1,0 +1,112 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl",
+    "diagnostics": [
+      {
+        "line": 100,
+        "column": 17,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      },
+      {
+        "line": 124,
+        "column": 17,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'ret' merges string and list at control-flow join"
+      },
+      {
+        "line": 138,
+        "column": 30,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      },
+      {
+        "line": 146,
+        "column": 24,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      },
+      {
+        "line": 201,
+        "column": 18,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      },
+      {
+        "line": 352,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 411,
+        "column": 19,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'A' has numeric intrep used in integer-only expression (operand of '&')"
+      },
+      {
+        "line": 411,
+        "column": 19,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'M' has numeric intrep used in integer-only expression (operand of '&')"
+      },
+      {
+        "line": 432,
+        "column": 9,
+        "severity": "info",
+        "code": "S100",
+        "message": "'bits' merges string and int at control-flow join"
+      },
+      {
+        "line": 486,
+        "column": 20,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 488,
+        "column": 17,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'octet' oscillates between bytearray and string across loop iterations (thunking)"
+      },
+      {
+        "line": 520,
+        "column": 23,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'octet' has numeric intrep used in integer-only expression (operand of '&')"
+      },
+      {
+        "line": 527,
+        "column": 40,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'hex' is read before it is set"
+      },
+      {
+        "line": 536,
+        "column": 26,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'octet' has numeric intrep used in integer-only expression (operand of '&')"
+      },
+      {
+        "line": 549,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      }
+    ]
+  }
+]

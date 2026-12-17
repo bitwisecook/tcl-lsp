@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W211_set_never_used/example.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'fileDataPath' is set but never used"
+      },
+      {
+        "line": 11,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'inpFreq' is set but never used"
+      },
+      {
+        "line": 12,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'noPeriods' is set but never used"
+      },
+      {
+        "line": 13,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tmeasStart' is set but never used"
+      },
+      {
+        "line": 14,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tmeasStop' is set but never used"
+      }
+    ]
+  }
+]

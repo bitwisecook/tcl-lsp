@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/trig.tcl",
+    "diagnostics": [
+      {
+        "line": 152,
+        "column": 28,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'value' of proc '::math::trig::acotan' is unused"
+      },
+      {
+        "line": 154,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'angle' is read before it is set"
+      },
+      {
+        "line": 278,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      }
+    ]
+  }
+]

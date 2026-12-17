@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_core/transformcore.tcl",
+    "diagnostics": [
+      {
+        "line": 44,
+        "column": 2,
+        "severity": "info",
+        "code": "S100",
+        "message": "'supported' merges string and list at control-flow join"
+      }
+    ]
+  }
+]

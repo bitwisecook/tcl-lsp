@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/analysis_peg_emodes.tcl",
+    "diagnostics": [
+      {
+        "line": 89,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"page::util::flow\" requires `package require page::util`"
+      },
+      {
+        "line": 269,
+        "column": 3,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$gen($def)/$acc($def) eq {0/0}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 270,
+        "column": 3,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$gen($def)/$acc($def) eq {0/1}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 271,
+        "column": 3,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$gen($def)/$acc($def) eq {1/0}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 272,
+        "column": 3,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$gen($def)/$acc($def) eq {1/1}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 273,
+        "column": 3,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$gen($def)/$acc($def) eq {maybe/0}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 274,
+        "column": 3,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '$gen($def)/$acc($def) eq {maybe/1}' is always false; this arm is unreachable"
+      }
+    ]
+  }
+]

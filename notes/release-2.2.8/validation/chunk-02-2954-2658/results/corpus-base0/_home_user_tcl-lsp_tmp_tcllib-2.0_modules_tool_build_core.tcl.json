@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/core.tcl",
+    "diagnostics": [
+      {
+        "line": 60,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'loaded' merges string and list at control-flow join"
+      },
+      {
+        "line": 61,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 64,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'loaded' merges string and list at control-flow join"
+      },
+      {
+        "line": 65,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 73,
+        "column": 31,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 75,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'loaded' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 77,
+        "column": 53,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 79,
+        "column": 29,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 80,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'loaded' oscillates between string and list across loop iterations (thunking)"
+      }
+    ]
+  }
+]

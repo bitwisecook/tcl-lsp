@@ -1,0 +1,4 @@
+can't read "absent": no such variable
+    while executing
+"incr $absent"
+    (file "rebound-explicit-read.tcl" line 2)

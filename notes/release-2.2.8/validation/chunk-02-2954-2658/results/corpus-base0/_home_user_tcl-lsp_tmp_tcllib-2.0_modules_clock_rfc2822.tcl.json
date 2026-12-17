@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clock/rfc2822.tcl",
+    "diagnostics": [
+      {
+        "line": 45,
+        "column": 30,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 90,
+        "column": 16,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 170,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'zperm' has string intrep used in boolean context (operand of '&&')"
+      }
+    ]
+  }
+]

@@ -1,0 +1,189 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/structure.tcl",
+    "diagnostics": [
+      {
+        "line": 78,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'iscanonical' is read before it is set"
+      },
+      {
+        "line": 86,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'iscanonical' is read before it is set"
+      },
+      {
+        "line": 165,
+        "column": 7,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(id)' is read before it is set"
+      },
+      {
+        "line": 165,
+        "column": 7,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(items)' is read before it is set"
+      },
+      {
+        "line": 165,
+        "column": 7,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(label)' is read before it is set"
+      },
+      {
+        "line": 230,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'element' oscillates between list and string across loop iterations (thunking)"
+      },
+      {
+        "line": 234,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(desc)' is read before it is set"
+      },
+      {
+        "line": 234,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(id)' is read before it is set"
+      },
+      {
+        "line": 234,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(items)' is read before it is set"
+      },
+      {
+        "line": 234,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(label)' is read before it is set"
+      },
+      {
+        "line": 237,
+        "column": 7,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'element' merges string and list at control-flow join"
+      },
+      {
+        "line": 265,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(desc)' is read before it is set"
+      },
+      {
+        "line": 265,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(id)' is read before it is set"
+      },
+      {
+        "line": 265,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(items)' is read before it is set"
+      },
+      {
+        "line": 265,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(label)' is read before it is set"
+      },
+      {
+        "line": 288,
+        "column": 2,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'array set': expected at least 2, got 1 \u2014 usage: array set arrayName list"
+      },
+      {
+        "line": 291,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(id)' is read before it is set"
+      },
+      {
+        "line": 291,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(items)' is read before it is set"
+      },
+      {
+        "line": 291,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(label)' is read before it is set"
+      },
+      {
+        "line": 299,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'element' oscillates between list and string across loop iterations (thunking)"
+      },
+      {
+        "line": 324,
+        "column": 4,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'btoc(id)' is read before it is set"
+      },
+      {
+        "line": 324,
+        "column": 4,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'btoc(items)' is read before it is set"
+      },
+      {
+        "line": 324,
+        "column": 4,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'btoc(label)' is read before it is set"
+      },
+      {
+        "line": 350,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'items' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 360,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (123 characters)"
+      },
+      {
+        "line": 365,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (149 characters)"
+      }
+    ]
+  }
+]

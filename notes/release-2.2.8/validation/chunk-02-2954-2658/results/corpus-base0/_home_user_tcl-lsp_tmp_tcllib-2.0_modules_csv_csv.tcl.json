@@ -1,0 +1,119 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+    "diagnostics": [
+      {
+        "line": 195,
+        "column": 11,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'chan' is read before it is set"
+      },
+      {
+        "line": 200,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 209,
+        "column": 32,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'm' is read before it is set"
+      },
+      {
+        "line": 279,
+        "column": 11,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'chan' is read before it is set"
+      },
+      {
+        "line": 284,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 293,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'q' is read before it is set"
+      },
+      {
+        "line": 293,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 515,
+        "column": 12,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 516,
+        "column": 12,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 517,
+        "column": 20,
+        "severity": "warning",
+        "code": "W318",
+        "message": "This end anchor precedes a term that must consume a character."
+      },
+      {
+        "line": 517,
+        "column": 31,
+        "severity": "warning",
+        "code": "W318",
+        "message": "This end anchor precedes a term that must consume a character."
+      },
+      {
+        "line": 632,
+        "column": 29,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'm' is read before it is set"
+      },
+      {
+        "line": 632,
+        "column": 32,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'line' is read before it is set"
+      },
+      {
+        "line": 737,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'q' is read before it is set"
+      },
+      {
+        "line": 737,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 737,
+        "column": 30,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'line' is read before it is set"
+      }
+    ]
+  }
+]

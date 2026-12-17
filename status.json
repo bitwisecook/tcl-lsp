@@ -2423,5 +2423,35 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Older cross-block tcltest W210 false warning, observed on ec039233 before #3066. Post-RC follow-up to #3103 under whiteboard A00 re Q02.9. Evidence: notes/3103/chunk02-cross-block/."
+  },
+  "3121": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C293. New with #3092; maintainer asked whether (2.2.8)."
+  },
+  "3122": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C294. New with #3092; maintainer asked whether (2.2.8)."
+  },
+  "3123": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C295. New with #3092; maintainer asked whether (2.2.8)."
+  },
+  "3124": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C296. Predates #3092/#3096."
+  },
+  "3125": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C297. Predates #3092/#3096."
+  },
+  "3126": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C298. Predates #3092/#3096."
   }
 }

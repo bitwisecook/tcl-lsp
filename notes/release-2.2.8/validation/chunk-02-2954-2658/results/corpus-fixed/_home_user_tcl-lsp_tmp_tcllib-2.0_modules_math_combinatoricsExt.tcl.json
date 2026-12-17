@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/combinatoricsExt.tcl",
+    "diagnostics": [
+      {
+        "line": 320,
+        "column": 16,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation '-error' for 'return': matches '-errorcode', '-errorinfo', '-errorstack'."
+      },
+      {
+        "line": 450,
+        "column": 16,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation '-error' for 'return': matches '-errorcode', '-errorinfo', '-errorstack'."
+      },
+      {
+        "line": 453,
+        "column": 16,
+        "severity": "warning",
+        "code": "W145",
+        "message": "Ambiguous abbreviation '-error' for 'return': matches '-errorcode', '-errorinfo', '-errorstack'."
+      },
+      {
+        "line": 473,
+        "column": 9,
+        "severity": "info",
+        "code": "S100",
+        "message": "'newlist' merges string and list at control-flow join"
+      },
+      {
+        "line": 636,
+        "column": 15,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'aj' is read before it is set; did you mean 'al'?"
+      },
+      {
+        "line": 691,
+        "column": 44,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'idx' has string intrep but 'lindex' expects int (argument 2)"
+      },
+      {
+        "line": 774,
+        "column": 32,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 780,
+        "column": 16,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      },
+      {
+        "line": 820,
+        "column": 44,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'idx' has string intrep but 'lindex' expects int (argument 2)"
+      }
+    ]
+  }
+]

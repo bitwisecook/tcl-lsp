@@ -1,0 +1,252 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oometa/oooption.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 31,
+        "column": 17,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 46,
+        "column": 28,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 48,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 49,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 51,
+        "column": 15,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 53,
+        "column": 15,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 57,
+        "column": 28,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 59,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 60,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 62,
+        "column": 21,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 64,
+        "column": 21,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 76,
+        "column": 17,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 77,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 78,
+        "column": 13,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 81,
+        "column": 20,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 81,
+        "column": 40,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 83,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 85,
+        "column": 20,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 87,
+        "column": 22,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 91,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 93,
+        "column": 20,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 96,
+        "column": 26,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 98,
+        "column": 35,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 100,
+        "column": 37,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 105,
+        "column": 17,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${varname}($field)` is parsed as scalar `${varname}` followed by literal text `($field)`; did you mean `$varname($field)` for array element access?"
+      },
+      {
+        "line": 109,
+        "column": 16,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 111,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 130,
+        "column": 17,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 131,
+        "column": 13,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 142,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 144,
+        "column": 12,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 157,
+        "column": 17,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'meta' on class '::oo::object'"
+      },
+      {
+        "line": 162,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 164,
+        "column": 12,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

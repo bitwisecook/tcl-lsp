@@ -1,0 +1,32 @@
+{
+  "head": "899dcbed1831c11d7e0ee4668fe3a9fb92eed057",
+  "binary_metadata": [
+    {
+      "path": "/home/user/rc/target/debug/tcl",
+      "mtime": "2026-12-17T19:11:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/unseen_effects.rs",
+      "newest_source_mtime": "2026-12-17T19:10:46Z"
+    },
+    {
+      "path": "/home/user/rc/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-17T19:11:53Z",
+      "stale": false,
+      "newest_source": "rust/tcl-compiler/src/unseen_effects.rs",
+      "newest_source_mtime": "2026-12-17T19:10:46Z"
+    }
+  ],
+  "cli_grouped_findings": [
+    "C213"
+  ],
+  "cli_dialects": [
+    "tcl8.6",
+    "tcl8.4",
+    "tcl8.5",
+    "tcl9.0",
+    "tcl9.1"
+  ],
+  "lsp_dialects": [
+    "tcl8.6"
+  ]
+}

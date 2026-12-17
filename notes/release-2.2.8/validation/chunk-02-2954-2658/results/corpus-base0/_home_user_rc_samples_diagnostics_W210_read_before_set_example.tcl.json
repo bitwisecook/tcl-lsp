@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W210_read_before_set/example.tcl",
+    "diagnostics": [
+      {
+        "line": 25,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  }
+]

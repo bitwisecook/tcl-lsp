@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base32/base32core.tcl",
+    "diagnostics": [
+      {
+        "line": 84,
+        "column": 32,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 105,
+        "column": 26,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

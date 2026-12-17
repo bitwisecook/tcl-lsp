@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/dde/pkgIndex.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 31,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 4,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'load' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 7,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'load' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 10,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'load' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

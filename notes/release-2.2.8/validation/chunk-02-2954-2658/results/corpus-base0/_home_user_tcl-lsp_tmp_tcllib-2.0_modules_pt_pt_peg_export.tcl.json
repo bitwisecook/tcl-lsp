@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_export.tcl",
+    "diagnostics": [
+      {
+        "line": 77,
+        "column": 19,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcl8.6.18/library/http1.0/pkgIndex.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (268 characters)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/bessel.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::math::constants::constants\" requires `package require math::constants`"
+      },
+      {
+        "line": 173,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 179,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 182,
+        "column": 56,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'package vsatisfies': expected at most 2, got 3 \u2014 usage: package vsatisfies version requirement ?requirement ...?"
+      }
+    ]
+  }
+]

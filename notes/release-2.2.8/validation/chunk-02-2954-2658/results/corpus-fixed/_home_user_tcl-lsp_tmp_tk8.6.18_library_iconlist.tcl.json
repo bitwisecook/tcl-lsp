@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/iconlist.tcl",
+    "diagnostics": [
+      {
+        "line": 28,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 31,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 709,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

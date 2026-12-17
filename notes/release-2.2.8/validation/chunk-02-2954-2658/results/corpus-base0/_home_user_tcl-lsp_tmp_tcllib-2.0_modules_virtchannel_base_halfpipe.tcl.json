@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/halfpipe.tcl",
+    "diagnostics": [
+      {
+        "line": 55,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 66,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'incr' expects a variable name, got substitution ($size). Did you mean 'size'?"
+      },
+      {
+        "line": 90,
+        "column": 8,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'incr' expects a variable name, got substitution ($size). Did you mean 'size'?"
+      },
+      {
+        "line": 134,
+        "column": 71,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 155,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 187,
+        "column": 10,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      }
+    ]
+  }
+]

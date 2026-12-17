@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ooutil/ooutil.tcl",
+    "diagnostics": [
+      {
+        "line": 37,
+        "column": 21,
+        "severity": "error",
+        "code": "E005",
+        "message": "Wrong argument-count shape for 'namespace upvar': expected 1, 3, 5, \u2026, got 2 \u2014 usage: namespace upvar namespace ?otherVar myVar ...?"
+      },
+      {
+        "line": 69,
+        "column": 39,
+        "severity": "warning",
+        "code": "W218",
+        "message": "`args` here is an ordinary parameter \u2014 it only has its special collect-the-rest meaning as the final parameter. Move it last, or rename it if a plain parameter is intended."
+      },
+      {
+        "line": 76,
+        "column": 58,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 88,
+        "column": 21,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'forward' is disabled in the active dialect profile (available in: iRules)"
+      }
+    ]
+  }
+]

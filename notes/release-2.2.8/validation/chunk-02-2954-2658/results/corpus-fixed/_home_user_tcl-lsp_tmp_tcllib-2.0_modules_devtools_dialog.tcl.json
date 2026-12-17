@@ -1,0 +1,105 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/devtools/dialog.tcl",
+    "diagnostics": [
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'aid' is read before it is set; did you mean 'id'?"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'line' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'main' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'now' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'reason' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'script' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'sock' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'text' is read before it is set"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'vname' is read before it is set"
+      },
+      {
+        "line": 205,
+        "column": 38,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'tcllibPath'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub tcllibPath {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 206,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'conn' is read before it is set"
+      },
+      {
+        "line": 206,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'devtools' is read before it is set"
+      },
+      {
+        "line": 206,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'listener' is read before it is set"
+      },
+      {
+        "line": 263,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"log::log\" requires `package require log`"
+      }
+    ]
+  }
+]

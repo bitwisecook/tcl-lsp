@@ -1,0 +1,1 @@
+/root/.local/bin/python3 .claude/skills/tcl-probe/tcl_probe.py lsp diagnostics /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C33/b1/b1.tcl --server-bin /home/user/rc/target/debug/tcl-lsp-server --language-id tcl8.6 --settle --require-fresh --json

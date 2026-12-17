@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/parse_pegser.tcl",
+    "diagnostics": [
+      {
+        "line": 41,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'users' oscillates between string and list across loop iterations (thunking)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/exponential.tcl",
+    "diagnostics": [
+      {
+        "line": 147,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'eps' is read before it is set"
+      },
+      {
+        "line": 153,
+        "column": 9,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'n' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 158,
+        "column": 28,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'n' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 164,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'n' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 180,
+        "column": 35,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'n' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 186,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'n' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 189,
+        "column": 41,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'n' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 404,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 406,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 410,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 418,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 430,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 432,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 441,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 443,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

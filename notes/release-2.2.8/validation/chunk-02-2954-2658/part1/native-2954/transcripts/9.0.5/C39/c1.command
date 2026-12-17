@@ -1,0 +1,3 @@
+cd /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/native-2954/fixtures/C39
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /root/.local/bin/tclsh9.0 oracle.tcl c1.tcl < /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/native-2954/transcripts/9.0.5/C39/c1.stdin
+exit_status=1

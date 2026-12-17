@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_op.tcl",
+    "diagnostics": [
+      {
+        "line": 68,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 90,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 92,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 100,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 102,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 109,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 289,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'pe' of proc '::pt::peg::op::Realizable' is unused"
+      },
+      {
+        "line": 356,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 360,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'tmp' oscillates between string and list across loop iterations (thunking)"
+      }
+    ]
+  }
+]

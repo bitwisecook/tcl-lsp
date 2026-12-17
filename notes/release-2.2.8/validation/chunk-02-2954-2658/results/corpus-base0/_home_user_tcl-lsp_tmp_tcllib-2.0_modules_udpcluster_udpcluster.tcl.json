@@ -1,0 +1,119 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/udpcluster/udpcluster.tcl",
+    "diagnostics": [
+      {
+        "line": 140,
+        "column": 23,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 175,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'host' of proc '::cluster::TCPAccept' is unused"
+      },
+      {
+        "line": 175,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'port' of proc '::cluster::TCPAccept' is unused"
+      },
+      {
+        "line": 202,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $packet flows into puts; output may contain injected content"
+      },
+      {
+        "line": 219,
+        "column": 26,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'messageinfo' is read before it is set"
+      },
+      {
+        "line": 287,
+        "column": 7,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'Service_Log': expected at least 3, got 2"
+      },
+      {
+        "line": 361,
+        "column": 18,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 393,
+        "column": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'now' is read before it is set"
+      },
+      {
+        "line": 467,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (123 characters)"
+      },
+      {
+        "line": 469,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 487,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 493,
+        "column": 18,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 530,
+        "column": 6,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {::comm::comm send -async $commid $command {*}$args} reply}"
+      },
+      {
+        "line": 531,
+        "column": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'stderr' is read before it is set"
+      },
+      {
+        "line": 559,
+        "column": 32,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'array exists': expected at most 1, got 2 \u2014 usage: array exists arrayName"
+      },
+      {
+        "line": 562,
+        "column": 32,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'array exists': expected at most 1, got 2 \u2014 usage: array exists arrayName"
+      }
+    ]
+  }
+]

@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/qcomplex.tcl",
+    "diagnostics": [
+      {
+        "line": 39,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 39,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'd' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 44,
+        "column": 14,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 50,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 50,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'd' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 55,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'result' is set but never used"
+      },
+      {
+        "line": 62,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'result' is set but never used"
+      },
+      {
+        "line": 66,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'denom' is never read"
+      }
+    ]
+  }
+]

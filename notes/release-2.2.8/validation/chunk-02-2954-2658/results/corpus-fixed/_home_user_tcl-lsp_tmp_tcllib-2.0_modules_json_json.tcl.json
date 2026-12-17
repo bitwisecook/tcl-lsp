@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/json.tcl",
+    "diagnostics": [
+      {
+        "line": 33,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 39,
+        "column": 13,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 222,
+        "column": 25,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${cardinalRE}(?:$fractionRE)` is parsed as scalar `${cardinalRE}` followed by literal text `(?:$fractionRE)`; did you mean `$cardinalRE(?:$fractionRE)` for array element access?"
+      },
+      {
+        "line": 223,
+        "column": 25,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${fractionRE}(?:$exponentialRE)` is parsed as scalar `${fractionRE}` followed by literal text `(?:$exponentialRE)`; did you mean `$fractionRE(?:$exponentialRE)` for array element access?"
+      },
+      {
+        "line": 236,
+        "column": 31,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${whiteSpaceRE}(?:$tokenREv)` is parsed as scalar `${whiteSpaceRE}` followed by literal text `(?:$tokenREv)`; did you mean `$whiteSpaceRE(?:$tokenREv)` for array element access?"
+      },
+      {
+        "line": 263,
+        "column": 5,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0 && ![string is double -strict $val] && ![regexp {^(?:true|false|null)$} $val]' is always false; the consequent branch is unreachable"
+      }
+    ]
+  }
+]

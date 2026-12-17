@@ -1,0 +1,82 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl",
+    "mtime": "2026-12-17T19:11:53Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/unseen_effects.rs",
+    "newest_source_mtime": "2026-12-17T19:10:46Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/home/user/rc/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C222/parray-default-handler/parray-default-handler.tcl",
+      "exit_code": 0,
+      "files": [
+        "/home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C222/parray-default-handler/parray-default-handler.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C222/parray-default-handler/parray-default-handler.tcl",
+      "dialect": "tcl8.6",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C222/parray-default-handler/parray-default-handler.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 0,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

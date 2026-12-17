@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/E003_proc_call_arity/example.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 47,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'demonstrate': expected at most 7, got 8"
+      },
+      {
+        "line": 31,
+        "column": 1,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'shortcut': expected at least 2, got 1"
+      },
+      {
+        "line": 37,
+        "column": 1,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'target_orig': expected at least 3, got 2"
+      },
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'shape1 draw': expected at most 2, got 3"
+      },
+      {
+        "line": 60,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'my'"
+      },
+      {
+        "line": 63,
+        "column": 1,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'shape2 legacyDraw': expected at most 1, got 2"
+      }
+    ]
+  }
+]

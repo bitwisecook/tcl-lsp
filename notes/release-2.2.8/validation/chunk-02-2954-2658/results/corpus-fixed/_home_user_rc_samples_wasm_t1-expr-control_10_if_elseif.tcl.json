@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t1-expr-control/10_if_elseif.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$n < 5' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 5,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$n < 10' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 10,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$n % 2 == 0' is always false; the consequent branch is unreachable"
+      }
+    ]
+  }
+]

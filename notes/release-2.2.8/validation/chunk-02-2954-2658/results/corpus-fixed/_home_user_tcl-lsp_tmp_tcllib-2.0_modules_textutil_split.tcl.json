@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/split.tcl",
+    "diagnostics": [
+      {
+        "line": 13,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 39,
+        "column": 74,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 41,
+        "column": 77,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 48,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 63,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 76,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'subStart' is read before it is set"
+      },
+      {
+        "line": 77,
+        "column": 55,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'subEnd' is read before it is set"
+      }
+    ]
+  }
+]

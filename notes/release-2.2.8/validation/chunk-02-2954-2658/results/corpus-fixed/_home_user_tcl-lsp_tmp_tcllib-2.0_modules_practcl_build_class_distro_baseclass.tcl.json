@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/distro/baseclass.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 44,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'sandbox' is set but never used"
+      },
+      {
+        "line": 66,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::zipfile::decode::unzipfile\" requires `package require zipfile::decode`"
+      }
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_interp.tcl",
+    "diagnostics": [
+      {
+        "line": 57,
+        "column": 16,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"pt::rde\" requires `package require pt`"
+      },
+      {
+        "line": 133,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

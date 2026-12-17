@@ -1,0 +1,301 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/object.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (148 characters)"
+      },
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (160 characters)"
+      },
+      {
+        "line": 43,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 46,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (297 characters)"
+      },
+      {
+        "line": 48,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 53,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 55,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (126 characters)"
+      },
+      {
+        "line": 60,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (138 characters)"
+      },
+      {
+        "line": 61,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (158 characters)"
+      },
+      {
+        "line": 64,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (155 characters)"
+      },
+      {
+        "line": 65,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (172 characters)"
+      },
+      {
+        "line": 66,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (124 characters)"
+      },
+      {
+        "line": 70,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 71,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (136 characters)"
+      },
+      {
+        "line": 75,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (245 characters)"
+      },
+      {
+        "line": 76,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (152 characters)"
+      },
+      {
+        "line": 79,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (125 characters)"
+      },
+      {
+        "line": 81,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (128 characters)"
+      },
+      {
+        "line": 82,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (192 characters)"
+      },
+      {
+        "line": 257,
+        "column": 20,
+        "severity": "error",
+        "code": "E004",
+        "message": "No script following \"\n            append buffer \"my $thisline\" \\n\n          \" argument"
+      },
+      {
+        "line": 262,
+        "column": 14,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 331,
+        "column": 26,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 381,
+        "column": 26,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 482,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 539,
+        "column": 16,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 572,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 573,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 575,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 581,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 582,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 583,
+        "column": 13,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 589,
+        "column": 20,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'dict set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 597,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'my variable' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 598,
+        "column": 25,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 598,
+        "column": 44,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution ($var). Did you mean 'var'?"
+      },
+      {
+        "line": 610,
+        "column": 27,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 614,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 616,
+        "column": 23,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 618,
+        "column": 25,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 621,
+        "column": 24,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand 'getnull' for 'dict'"
+      },
+      {
+        "line": 623,
+        "column": 12,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

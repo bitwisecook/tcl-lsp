@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/uuid.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 11,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'user' is set but never used"
+      },
+      {
+        "line": 13,
+        "column": 11,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'user' is never read"
+      },
+      {
+        "line": 15,
+        "column": 11,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'user' is never read"
+      },
+      {
+        "line": 39,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::sha1::sha1\" requires `package require sha1`"
+      }
+    ]
+  }
+]

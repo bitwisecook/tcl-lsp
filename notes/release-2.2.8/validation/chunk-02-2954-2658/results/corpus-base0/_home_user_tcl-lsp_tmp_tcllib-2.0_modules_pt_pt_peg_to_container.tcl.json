@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_to_container.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 67,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($variable). Did you mean 'variable'?"
+      },
+      {
+        "line": 75,
+        "column": 24,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($variable). Did you mean 'variable'?"
+      },
+      {
+        "line": 96,
+        "column": 10,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($variable). Did you mean 'variable'?"
+      },
+      {
+        "line": 150,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'selfns' is read before it is set"
+      },
+      {
+        "line": 201,
+        "column": 25,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'rhs' is read before it is set"
+      },
+      {
+        "line": 211,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'myg' is read before it is set"
+      },
+      {
+        "line": 211,
+        "column": 41,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'symbols' is read before it is set; did you mean 'symbol'?"
+      },
+      {
+        "line": 236,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'myg' is read before it is set"
+      }
+    ]
+  }
+]

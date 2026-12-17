@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W314_no_absolute_name/example.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 6,
+        "severity": "warning",
+        "code": "W314",
+        "message": "':' has no absolute (fully-qualified) name \u2014 a written colon run is a namespace separator, so this definition is reachable only by unqualified/relative lookup ([namespace which] output will not resolve, and ensembles cannot dispatch it)"
+      },
+      {
+        "line": 8,
+        "column": 16,
+        "severity": "warning",
+        "code": "W314",
+        "message": "namespace ':' has no absolute (fully-qualified) path \u2014 a written colon run is a namespace separator, so everything defined inside is reachable only by relative lookup"
+      }
+    ]
+  }
+]

@@ -1,0 +1,210 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dns/spf.tcl",
+    "diagnostics": [
+      {
+        "line": 39,
+        "column": 9,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 107,
+        "column": 42,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 139,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 161,
+        "column": 19,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'ip' of proc '::spf::_all' is unused"
+      },
+      {
+        "line": 161,
+        "column": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'domain' of proc '::spf::_all' is unused"
+      },
+      {
+        "line": 161,
+        "column": 29,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'sender' of proc '::spf::_all' is unused"
+      },
+      {
+        "line": 161,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'param' of proc '::spf::_all' is unused"
+      },
+      {
+        "line": 259,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 274,
+        "column": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'domain' of proc '::spf::_ip4' is unused"
+      },
+      {
+        "line": 274,
+        "column": 29,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'sender' of proc '::spf::_ip4' is unused"
+      },
+      {
+        "line": 277,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 287,
+        "column": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'domain' of proc '::spf::_ip6' is unused"
+      },
+      {
+        "line": 287,
+        "column": 29,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'sender' of proc '::spf::_ip6' is unused"
+      },
+      {
+        "line": 290,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 305,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 306,
+        "column": 10,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 333,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 342,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 354,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regsub' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 356,
+        "column": 32,
+        "severity": "warning",
+        "code": "W102",
+        "message": "subst with a variable argument enables code injection: any [cmd] in the string will be evaluated. Add -nocommands to limit substitution scope, or use [format] / [string map] for safe templating."
+      },
+      {
+        "line": 363,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 364,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 421,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 422,
+        "column": 20,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 427,
+        "column": 20,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 448,
+        "column": 37,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 471,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'log' is read before it is set"
+      },
+      {
+        "line": 471,
+        "column": 9,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 471,
+        "column": 51,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'r' is read before it is set"
+      }
+    ]
+  }
+]

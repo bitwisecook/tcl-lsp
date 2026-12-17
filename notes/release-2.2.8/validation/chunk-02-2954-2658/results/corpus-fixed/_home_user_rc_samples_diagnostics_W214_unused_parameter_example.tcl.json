@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W214_unused_parameter/example.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 17,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 're' of proc '::calcDbMag' is unused"
+      },
+      {
+        "line": 10,
+        "column": 20,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'im' of proc '::calcDbMag' is unused"
+      },
+      {
+        "line": 17,
+        "column": 16,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'width' of proc '::pdPsCalc' is unused"
+      },
+      {
+        "line": 17,
+        "column": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'length' of proc '::pdPsCalc' is unused"
+      }
+    ]
+  }
+]

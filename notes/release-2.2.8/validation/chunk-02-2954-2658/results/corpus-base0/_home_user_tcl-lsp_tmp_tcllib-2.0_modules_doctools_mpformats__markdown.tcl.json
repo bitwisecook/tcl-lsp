@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_markdown.tcl",
+    "diagnostics": [
+      {
+        "line": 50,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Text'; did you mean 'next'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Text {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 54,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'TextTrimLeadingSpace'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub TextTrimLeadingSpace {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 55,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CloseParagraph'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CloseParagraph {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 55,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Verbatim'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Verbatim {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 67,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 113,
+        "column": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'DIB'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub DIB {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 114,
+        "column": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'DEB'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub DEB {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

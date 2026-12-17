@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/msgbox.tcl",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '![info exists widgetDemo]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 18,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (175 characters)"
+      }
+    ]
+  }
+]

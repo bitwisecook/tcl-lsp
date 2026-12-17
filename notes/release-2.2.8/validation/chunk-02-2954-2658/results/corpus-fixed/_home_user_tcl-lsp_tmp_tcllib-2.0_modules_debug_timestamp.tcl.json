@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/debug/timestamp.tcl",
+    "diagnostics": [
+      {
+        "line": 26,
+        "column": 14,
+        "severity": "warning",
+        "code": "W143",
+        "message": "'::tcl::clock::milliseconds' is a private Tcl implementation namespace; use the public ensemble command instead \u2014 e.g. 'clock milliseconds'."
+      },
+      {
+        "line": 40,
+        "column": 24,
+        "severity": "warning",
+        "code": "W143",
+        "message": "'::tcl::clock::milliseconds' is a private Tcl implementation namespace; use the public ensemble command instead \u2014 e.g. 'clock milliseconds'."
+      }
+    ]
+  }
+]

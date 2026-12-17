@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/try/try.tcl",
+    "diagnostics": [
+      {
+        "line": 39,
+        "column": 10,
+        "severity": "warning",
+        "code": "W113",
+        "message": "Procedure 'try' shadows built-in command (tcl8.6)"
+      }
+    ]
+  }
+]

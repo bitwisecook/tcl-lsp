@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/isbn.tcl",
+    "diagnostics": [
+      {
+        "line": 102,
+        "column": 19,
+        "severity": "info",
+        "code": "S100",
+        "message": "'c' merges string and int at control-flow join"
+      },
+      {
+        "line": 118,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      }
+    ]
+  }
+]

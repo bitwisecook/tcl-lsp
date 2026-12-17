@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/debug/heartbeat.tcl",
+    "diagnostics": [
+      {
+        "line": 26,
+        "column": 2,
+        "severity": "warning",
+        "code": "W125",
+        "message": "\"on\" used as standalone command \u2014 should be part of \"try\" (check for misplaced newline)"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 47,
+        "column": 15,
+        "severity": "warning",
+        "code": "W143",
+        "message": "'::tcl::clock::milliseconds' is a private Tcl implementation namespace; use the public ensemble command instead \u2014 e.g. 'clock milliseconds'."
+      },
+      {
+        "line": 60,
+        "column": 25,
+        "severity": "warning",
+        "code": "W143",
+        "message": "'::tcl::clock::milliseconds' is a private Tcl implementation namespace; use the public ensemble command instead \u2014 e.g. 'clock milliseconds'."
+      }
+    ]
+  }
+]

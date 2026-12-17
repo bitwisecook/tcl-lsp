@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_cparam_config_critcl.tcl",
+    "diagnostics": [
+      {
+        "line": 444,
+        "column": 14,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 464,
+        "column": 6,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'n' merges string and list at control-flow join"
+      },
+      {
+        "line": 477,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 484,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'n' oscillates between list and string across loop iterations (thunking)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/30-case-mismatch-suggestion.tcl",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'myList' is set but never used; did you mean 'mylist'?"
+      }
+    ]
+  }
+]

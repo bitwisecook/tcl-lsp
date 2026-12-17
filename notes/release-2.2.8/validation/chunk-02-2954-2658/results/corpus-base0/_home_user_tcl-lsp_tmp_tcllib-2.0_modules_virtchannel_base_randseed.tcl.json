@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/randseed.tcl",
+    "diagnostics": [
+      {
+        "line": 51,
+        "column": 17,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'x' has numeric intrep used in integer-only expression (operand of '^')"
+      },
+      {
+        "line": 51,
+        "column": 17,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'y' has numeric intrep used in integer-only expression (operand of '^')"
+      }
+    ]
+  }
+]

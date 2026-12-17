@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl",
+    "diagnostics": [
+      {
+        "line": 53,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 87,
+        "column": 68,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 153,
+        "column": 64,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 174,
+        "column": 35,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 175,
+        "column": 78,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 177,
+        "column": 50,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"base64::encode\" requires `package require base64`"
+      },
+      {
+        "line": 186,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 265,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'result' merges string and bytearray at control-flow join"
+      },
+      {
+        "line": 295,
+        "column": 22,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'DES::des': expected at least 2, got 1 \u2014 usage: DES::des ?-mode [ecb|cbc|cfb|ofb]? ?-dir [encrypt|decrypt]? -key keydata ?-iv vector? ?-weak? ?-hex? ?-out channel? ?-in channel | ?--? data?"
+      },
+      {
+        "line": 301,
+        "column": 21,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'DES::des': expected at least 2, got 1 \u2014 usage: DES::des ?-mode [ecb|cbc|cfb|ofb]? ?-dir [encrypt|decrypt]? -key keydata ?-iv vector? ?-weak? ?-hex? ?-out channel? ?-in channel | ?--? data?"
+      },
+      {
+        "line": 314,
+        "column": 21,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'DES::des': expected at least 2, got 1 \u2014 usage: DES::des ?-mode [ecb|cbc|cfb|ofb]? ?-dir [encrypt|decrypt]? -key keydata ?-iv vector? ?-weak? ?-hex? ?-out channel? ?-in channel | ?--? data?"
+      },
+      {
+        "line": 352,
+        "column": 17,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'key' has string intrep but 'binary' expects bytearray (argument 2)"
+      },
+      {
+        "line": 356,
+        "column": 32,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'bin' is read before it is set"
+      }
+    ]
+  }
+]

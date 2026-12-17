@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bibtex/bibtex.tcl",
+    "diagnostics": [
+      {
+        "line": 177,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'arg' is read before it is set; did you mean 'argc'?"
+      },
+      {
+        "line": 177,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'opt' is read before it is set; did you mean 'opts'?"
+      },
+      {
+        "line": 271,
+        "column": 7,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 333,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'bibtex' is never read"
+      },
+      {
+        "line": 365,
+        "column": 11,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'istep' is read before it is set; did you mean 'step'?"
+      },
+      {
+        "line": 366,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'step' is read before it is set; did you mean 'istep'?"
+      },
+      {
+        "line": 405,
+        "column": 22,
+        "severity": "warning",
+        "code": "W303",
+        "message": "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+      },
+      {
+        "line": 431,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'string' is set but never used"
+      }
+    ]
+  }
+]

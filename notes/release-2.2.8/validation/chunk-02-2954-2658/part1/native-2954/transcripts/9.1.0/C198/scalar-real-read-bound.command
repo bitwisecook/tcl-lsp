@@ -1,0 +1,3 @@
+cd /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/native-2954/fixtures/C198
+env -u TCL_LIBRARY -u TCLLIBPATH LC_ALL=C /root/.local/bin/tclsh9.1 invoke-stdin.tcl scalar-real-read.tcl m < /home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/native-2954/transcripts/9.1.0/C198/scalar-real-read-bound.stdin
+exit_status=0

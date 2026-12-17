@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_mecpu.tcl",
+    "diagnostics": [
+      {
+        "line": 119,
+        "column": 16,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 125,
+        "column": 16,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 155,
+        "column": 50,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 204,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'insn' oscillates between list and string across loop iterations (thunking)"
+      },
+      {
+        "line": 226,
+        "column": 6,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'insn' merges string and list at control-flow join"
+      },
+      {
+        "line": 226,
+        "column": 6,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'insn' merges string and list at control-flow join"
+      },
+      {
+        "line": 247,
+        "column": 18,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

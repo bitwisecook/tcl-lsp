@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/O110_canonicalise_expr/example.tcl",
+    "diagnostics": [
+      {
+        "line": 19,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0 < $x' is always true; the alternate branch is unreachable"
+      }
+    ]
+  }
+]

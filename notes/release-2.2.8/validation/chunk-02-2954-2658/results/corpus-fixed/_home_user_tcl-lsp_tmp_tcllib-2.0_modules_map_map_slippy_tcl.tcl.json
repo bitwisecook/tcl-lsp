@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/map_slippy_tcl.tcl",
+    "diagnostics": [
+      {
+        "line": 44,
+        "column": 20,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"map\" requires `package require map::slippy`"
+      },
+      {
+        "line": 328,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'first' is read before it is set"
+      },
+      {
+        "line": 528,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'first' is read before it is set"
+      },
+      {
+        "line": 642,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'current' is never read"
+      },
+      {
+        "line": 721,
+        "column": 52,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'points' of proc '::map::slippy::point::simplify::RDPThreshold' is unused"
+      },
+      {
+        "line": 724,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (190 characters)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/text.tcl",
+    "diagnostics": [
+      {
+        "line": 159,
+        "column": 20,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'e' has string intrep but 'lindex' expects list (argument 1)"
+      }
+    ]
+  }
+]

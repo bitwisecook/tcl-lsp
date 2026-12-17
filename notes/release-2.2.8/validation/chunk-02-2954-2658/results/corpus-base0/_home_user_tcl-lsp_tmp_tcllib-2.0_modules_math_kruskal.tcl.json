@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/kruskal.tcl",
+    "diagnostics": [
+      {
+        "line": 19,
+        "column": 48,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 42,
+        "column": 35,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 58,
+        "column": 25,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 82,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'setCount' is set but never used"
+      },
+      {
+        "line": 136,
+        "column": 13,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'j' oscillates between int and string across loop iterations (thunking)"
+      }
+    ]
+  }
+]

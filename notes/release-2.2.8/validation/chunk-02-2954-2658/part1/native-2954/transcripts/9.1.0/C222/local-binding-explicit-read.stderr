@@ -1,0 +1,9 @@
+can't read "a": no such variable
+    while executing
+"parray $a"
+    (procedure "box::p" line 1)
+    invoked from within
+"box::p"
+    invoked from within
+"puts [box::p]"
+    (file "local-binding-explicit-read.tcl" line 7)

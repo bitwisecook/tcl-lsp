@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/core.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}"
+      },
+      {
+        "line": 38,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 46,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'here' is set but never used"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/bind.tcl",
+    "diagnostics": [
+      {
+        "line": 42,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (489 characters)"
+      }
+    ]
+  }
+]

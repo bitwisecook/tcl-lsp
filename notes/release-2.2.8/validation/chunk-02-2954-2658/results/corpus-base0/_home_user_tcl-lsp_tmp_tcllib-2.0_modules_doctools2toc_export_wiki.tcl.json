@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_wiki.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 36,
+        "column": 8,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 93,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(desc)' is read before it is set"
+      },
+      {
+        "line": 93,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(id)' is read before it is set"
+      },
+      {
+        "line": 93,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(items)' is read before it is set"
+      },
+      {
+        "line": 93,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'toc(label)' is read before it is set"
+      }
+    ]
+  }
+]

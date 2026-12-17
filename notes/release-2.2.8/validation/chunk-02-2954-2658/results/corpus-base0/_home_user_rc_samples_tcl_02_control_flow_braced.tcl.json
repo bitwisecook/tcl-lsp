@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl/02_control_flow_braced.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$total > 5' is always true; the alternate branch is unreachable"
+      }
+    ]
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/quasirandom.tcl",
+    "diagnostics": [
+      {
+        "line": 45,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 342,
+        "column": 32,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'Volume' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 350,
+        "column": 32,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'Volume' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 358,
+        "column": 27,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 424,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (131 characters)"
+      },
+      {
+        "line": 462,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 466,
+        "column": 14,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 467,
+        "column": 14,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 468,
+        "column": 14,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 498,
+        "column": 13,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 502,
+        "column": 14,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 503,
+        "column": 14,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      },
+      {
+        "line": 504,
+        "column": 14,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'next' on class '::math::quasirandom::qrpoints'"
+      }
+    ]
+  }
+]

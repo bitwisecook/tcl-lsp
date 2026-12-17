@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/reader_peg.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 14,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 84,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'value' of proc '::page_rconfigure' is unused"
+      },
+      {
+        "line": 112,
+        "column": 8,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'ok' is read before it is set"
+      },
+      {
+        "line": 117,
+        "column": 10,
+        "severity": "hint",
+        "code": "W201",
+        "message": "Possible manual path concatenation. Use [file join] for portable path construction."
+      },
+      {
+        "line": 134,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::page::util::norm::peg\" requires `package require page::util::norm`"
+      },
+      {
+        "line": 136,
+        "column": 14,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'::tree' is disabled in the active dialect profile (available in: jim)"
+      },
+      {
+        "line": 137,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'::tree' is disabled in the active dialect profile (available in: jim)"
+      }
+    ]
+  }
+]

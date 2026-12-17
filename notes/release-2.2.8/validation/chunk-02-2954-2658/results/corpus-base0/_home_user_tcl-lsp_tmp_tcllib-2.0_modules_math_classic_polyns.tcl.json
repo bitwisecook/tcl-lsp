@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/classic_polyns.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 34,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 170,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 173,
+        "column": 56,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'package vsatisfies': expected at most 2, got 3 \u2014 usage: package vsatisfies version requirement ?requirement ...?"
+      }
+    ]
+  }
+]

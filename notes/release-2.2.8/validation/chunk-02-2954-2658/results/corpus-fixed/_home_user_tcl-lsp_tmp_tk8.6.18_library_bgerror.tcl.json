@@ -1,0 +1,189 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/bgerror.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"option\" requires `package require Tk`"
+      },
+      {
+        "line": 21,
+        "column": 10,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 45,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grid\" requires `package require Tk`"
+      },
+      {
+        "line": 47,
+        "column": 22,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 48,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 63,
+        "column": 19,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk_getSaveFile\" requires `package require Tk`"
+      },
+      {
+        "line": 66,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $filename flows into open; possible code injection"
+      },
+      {
+        "line": 66,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 86,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 117,
+        "column": 5,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$flag}"
+      },
+      {
+        "line": 154,
+        "column": 13,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::style\" requires `package require Tk`"
+      },
+      {
+        "line": 155,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 156,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"toplevel\" requires `package require Tk`"
+      },
+      {
+        "line": 157,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 168,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::frame\" requires `package require Tk`"
+      },
+      {
+        "line": 170,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"pack\" requires `package require Tk`"
+      },
+      {
+        "line": 174,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"text\" requires `package require Tk`"
+      },
+      {
+        "line": 180,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::scrollbar\" requires `package require Tk`"
+      },
+      {
+        "line": 185,
+        "column": 30,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"focus\" requires `package require Tk`"
+      },
+      {
+        "line": 191,
+        "column": 20,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 195,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::label\" requires `package require Tk`"
+      },
+      {
+        "line": 208,
+        "column": 2,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::button\" requires `package require Tk`"
+      },
+      {
+        "line": 222,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 228,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 242,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"raise\" requires `package require Tk`"
+      },
+      {
+        "line": 257,
+        "column": 11,
+        "severity": "info",
+        "code": "W304",
+        "message": "'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

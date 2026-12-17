@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W111_long_line/example.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (165 characters)"
+      }
+    ]
+  }
+]

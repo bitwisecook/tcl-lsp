@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_peg.tcl",
+    "diagnostics": [
+      {
+        "line": 90,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      }
+    ]
+  }
+]

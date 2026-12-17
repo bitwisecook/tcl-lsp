@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W001_unknown_subcommand/example.tcl",
+    "diagnostics": [
+      {
+        "line": 20,
+        "column": 50,
+        "severity": "warning",
+        "code": "W108",
+        "message": "Non-ASCII character U+2014 '\u2014' \u2014 outside the standard ASCII printable/whitespace set"
+      }
+    ]
+  }
+]

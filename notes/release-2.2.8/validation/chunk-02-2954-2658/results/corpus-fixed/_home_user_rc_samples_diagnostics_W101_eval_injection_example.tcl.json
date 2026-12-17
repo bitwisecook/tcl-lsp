@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W101_eval_injection/example.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 18,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 22,
+        "column": 16,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 28,
+        "column": 19,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  }
+]

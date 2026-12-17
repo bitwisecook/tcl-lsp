@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/menubutton.tcl",
+    "diagnostics": [
+      {
+        "line": 47,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 47,
+        "column": 28,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 48,
+        "column": 28,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 52,
+        "column": 6,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 58,
+        "column": 4,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 60,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 60,
+        "column": 29,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '%W'; did you mean '%'?"
+      },
+      {
+        "line": 170,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk_popup\" requires `package require Tk`"
+      },
+      {
+        "line": 194,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'tk_menuSetFocus'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub tk_menuSetFocus {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

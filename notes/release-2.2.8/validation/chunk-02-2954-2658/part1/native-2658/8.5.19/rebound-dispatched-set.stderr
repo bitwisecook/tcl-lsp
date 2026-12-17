@@ -1,0 +1,7 @@
+can't read "target": no such variable
+    while executing
+"list [[list set] alias 7] $target"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "/home/user/audit/notes/2658/chunk02-native/fixtures/rebound-dispatched-set.tcl" line 7)

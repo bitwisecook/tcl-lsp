@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/label.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '![info exists widgetDemo]' is always true; the alternate branch is unreachable"
+      },
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (243 characters)"
+      }
+    ]
+  }
+]

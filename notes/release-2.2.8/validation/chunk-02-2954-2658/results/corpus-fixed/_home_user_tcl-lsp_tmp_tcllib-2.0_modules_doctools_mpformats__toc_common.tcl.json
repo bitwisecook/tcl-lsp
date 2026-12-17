@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_toc_common.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 25,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'n' of proc '::toc_setup' is unused"
+      },
+      {
+        "line": 18,
+        "column": 25,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'varname' of proc '::toc_varset' is unused"
+      },
+      {
+        "line": 18,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'text' of proc '::toc_varset' is unused"
+      },
+      {
+        "line": 28,
+        "column": 60,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_format'; did you mean 'format'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_format {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

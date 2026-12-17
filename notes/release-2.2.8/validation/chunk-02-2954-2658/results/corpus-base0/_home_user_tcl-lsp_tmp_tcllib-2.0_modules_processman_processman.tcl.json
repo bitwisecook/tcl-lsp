@@ -1,0 +1,119 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl",
+    "diagnostics": [
+      {
+        "line": 27,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 36,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 36,
+        "column": 13,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'::kill' is disabled in the active dialect profile (available in: jim)"
+      },
+      {
+        "line": 41,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 112,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'err' is read before it is set"
+      },
+      {
+        "line": 128,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'pid' is read before it is set"
+      },
+      {
+        "line": 128,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'thispid' is read before it is set"
+      },
+      {
+        "line": 178,
+        "column": 6,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 178,
+        "column": 18,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 189,
+        "column": 32,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 190,
+        "column": 29,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'file home' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "line": 256,
+        "column": 2,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 256,
+        "column": 14,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 275,
+        "column": 6,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'result' oscillates between list and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 287,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'pidlist' is never read"
+      },
+      {
+        "line": 320,
+        "column": 16,
+        "severity": "info",
+        "code": "W304",
+        "message": "'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

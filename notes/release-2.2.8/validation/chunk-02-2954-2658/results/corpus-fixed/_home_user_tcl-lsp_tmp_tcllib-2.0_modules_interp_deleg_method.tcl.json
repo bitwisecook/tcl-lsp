@@ -1,0 +1,91 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/interp/deleg_method.tcl",
+    "diagnostics": [
+      {
+        "line": 10,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'arguments' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'body' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'comm' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'delegate' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'opt' is read before it is set"
+      },
+      {
+        "line": 24,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'rid' is read before it is set"
+      },
+      {
+        "line": 54,
+        "column": 30,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 55,
+        "column": 30,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 56,
+        "column": 29,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      }
+    ]
+  }
+]

@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_html.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 36,
+        "column": 8,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 66,
+        "column": 6,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'e(desc)' is read before it is set"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'e(id)' is read before it is set"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'e(items)' is read before it is set"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'e(label)' is read before it is set"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'edata' is read before it is set"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'element' is read before it is set"
+      },
+      {
+        "line": 240,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'etype' is read before it is set"
+      }
+    ]
+  }
+]

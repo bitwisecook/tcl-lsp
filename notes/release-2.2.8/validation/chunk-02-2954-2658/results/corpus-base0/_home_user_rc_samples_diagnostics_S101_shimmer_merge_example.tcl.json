@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/S101_shimmer_merge/example.tcl",
+    "diagnostics": [
+      {
+        "line": 28,
+        "column": 13,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'sep' merges string and list at control-flow join"
+      }
+    ]
+  }
+]

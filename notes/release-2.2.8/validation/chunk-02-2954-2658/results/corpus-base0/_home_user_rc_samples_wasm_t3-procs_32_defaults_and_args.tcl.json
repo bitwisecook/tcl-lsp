@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t3-procs/32_defaults_and_args.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 8,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'greet': expected at least 1, got 0"
+      },
+      {
+        "line": 11,
+        "column": 46,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'a' has string intrep but 'incr' expects int"
+      }
+    ]
+  }
+]

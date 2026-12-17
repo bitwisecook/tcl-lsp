@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/debug/caller.tcl",
+    "diagnostics": [
+      {
+        "line": 77,
+        "column": 18,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'primary' is read before it is set"
+      },
+      {
+        "line": 80,
+        "column": 23,
+        "severity": "warning",
+        "code": "W218",
+        "message": "`args` here is an ordinary parameter \u2014 it only has its special collect-the-rest meaning as the final parameter. Move it last, or rename it if a plain parameter is intended."
+      }
+    ]
+  }
+]

@@ -1,0 +1,217 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/delta.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 5,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 10,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 19,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $btype flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 19,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $ltype flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 20,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $bwidth flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 20,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $lwidth flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 25,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 26,
+        "column": 7,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $code flows into puts; output may contain injected content"
+      },
+      {
+        "line": 26,
+        "column": 7,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $td flows into puts; output may contain injected content"
+      },
+      {
+        "line": 26,
+        "column": 7,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wd flows into puts; output may contain injected content"
+      },
+      {
+        "line": 29,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'lts' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 29,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $lts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 29,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $ltype flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 30,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'lws' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 30,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $lwidth flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 30,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $lws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 31,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'bts' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 31,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $bts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 31,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $btype flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 32,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'bws' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 32,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $bwidth flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 32,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $bws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 36,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $bts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 36,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $lts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 37,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $bws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 37,
+        "column": 5,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $lws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 39,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $code flows into puts; output may contain injected content"
+      },
+      {
+        "line": 39,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $td flows into puts; output may contain injected content"
+      },
+      {
+        "line": 39,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wd flows into puts; output may contain injected content"
+      }
+    ]
+  }
+]

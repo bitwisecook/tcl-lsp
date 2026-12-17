@@ -1,0 +1,329 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/fontchooser.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 46,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"font\" requires `package require Tk`"
+      },
+      {
+        "line": 17,
+        "column": 14,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::msgcat::mc\" requires `package require msgcat`"
+      },
+      {
+        "line": 58,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ttk::style\" requires `package require Tk`"
+      },
+      {
+        "line": 63,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"bind\" requires `package require Tk`"
+      },
+      {
+        "line": 63,
+        "column": 11,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"winfo\" requires `package require Tk`"
+      },
+      {
+        "line": 65,
+        "column": 22,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::style\" requires `package require Tk`"
+      },
+      {
+        "line": 82,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"wm\" requires `package require Tk`"
+      },
+      {
+        "line": 137,
+        "column": 12,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'tclParseConfigSpec'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub tclParseConfigSpec {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 148,
+        "column": 13,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"event\" requires `package require Tk`"
+      },
+      {
+        "line": 156,
+        "column": 9,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 157,
+        "column": 9,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 173,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"toplevel\" requires `package require Tk`"
+      },
+      {
+        "line": 181,
+        "column": 22,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk\" requires `package require Tk`"
+      },
+      {
+        "line": 182,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $scaling flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 184,
+        "column": 20,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ttk::frame\" requires `package require Tk`"
+      },
+      {
+        "line": 188,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::entry\" requires `package require Tk`"
+      },
+      {
+        "line": 206,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ttk::labelframe\" requires `package require Tk`"
+      },
+      {
+        "line": 217,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ttk::button\" requires `package require Tk`"
+      },
+      {
+        "line": 226,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::scrollbar\" requires `package require Tk`"
+      },
+      {
+        "line": 228,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"destroy\" requires `package require Tk`"
+      },
+      {
+        "line": 231,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $scroll_width flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 233,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $scroll_width flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 235,
+        "column": 9,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $scroll_width flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 252,
+        "column": 49,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::focus\" requires `package require Tk`"
+      },
+      {
+        "line": 261,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ttk::label\" requires `package require Tk`"
+      },
+      {
+        "line": 264,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grid\" requires `package require Tk`"
+      },
+      {
+        "line": 335,
+        "column": 13,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $S(-command) flows into uplevel; possible code injection"
+      },
+      {
+        "line": 335,
+        "column": 13,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $S(result) flows into uplevel; possible code injection"
+      },
+      {
+        "line": 335,
+        "column": 24,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 349,
+        "column": 32,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 366,
+        "column": 8,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $S flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 369,
+        "column": 30,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 369,
+        "column": 31,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"entry\" requires `package require Tk`"
+      },
+      {
+        "line": 414,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'var1' of proc '::tk::fontchooser::Tracer' is unused"
+      },
+      {
+        "line": 414,
+        "column": 43,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::tk::fontchooser::Tracer' is unused"
+      },
+      {
+        "line": 423,
+        "column": 12,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $n flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 433,
+        "column": 16,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $value flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 451,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 452,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 472,
+        "column": 8,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $S flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 475,
+        "column": 8,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $S flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 479,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 487,
+        "column": 39,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'visible' of proc '::tk::fontchooser::Visibility' is unused"
+      },
+      {
+        "line": 500,
+        "column": 12,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"ttk::frame\" requires `package require Tk`"
+      },
+      {
+        "line": 502,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"listbox\" requires `package require Tk`"
+      },
+      {
+        "line": 504,
+        "column": 9,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

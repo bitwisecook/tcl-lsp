@@ -1,0 +1,140 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/dynamic.tcl",
+    "diagnostics": [
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 53,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 87,
+        "column": 56,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'headers' is read before it is set; did you mean 'header'?"
+      },
+      {
+        "line": 99,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 109,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (132 characters)"
+      },
+      {
+        "line": 188,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 188,
+        "column": 7,
+        "severity": "info",
+        "code": "S100",
+        "message": "'result' merges string and list at control-flow join"
+      },
+      {
+        "line": 199,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (139 characters)"
+      },
+      {
+        "line": 215,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 243,
+        "column": 14,
+        "severity": "warning",
+        "code": "W300",
+        "message": "::source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 288,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (240 characters)"
+      },
+      {
+        "line": 303,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (127 characters)"
+      },
+      {
+        "line": 503,
+        "column": 40,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${func}(interp)` is parsed as scalar `${func}` followed by literal text `(interp)`; did you mean `$func(interp)` for array element access?"
+      },
+      {
+        "line": 509,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (131 characters)"
+      },
+      {
+        "line": 513,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (135 characters)"
+      },
+      {
+        "line": 556,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (172 characters)"
+      },
+      {
+        "line": 556,
+        "column": 53,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${callproc}(ClientData clientData, Tcl_Interp *interp, Tcl_ObjectContext objectContext ,int objc ,Tcl_Obj *const *objv)` is parsed as scalar `${callproc}` followed by literal text `(ClientData clientData, Tcl_Interp *interp, Tcl_ObjectContext objectContext ,int objc ,Tcl_Obj *const *objv)`; did you mean `$callproc(ClientData clientData, Tcl_Interp *interp, Tcl_ObjectContext objectContext ,int objc ,Tcl_Obj *const *objv)` for array element access?"
+      },
+      {
+        "line": 579,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (143 characters)"
+      },
+      {
+        "line": 579,
+        "column": 54,
+        "severity": "warning",
+        "code": "W216",
+        "message": "`${callproc}(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *CONST objv\\[\\])` is parsed as scalar `${callproc}` followed by literal text `(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *CONST objv\\[\\])`; did you mean `$callproc(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *CONST objv\\[\\])` for array element access?"
+      }
+    ]
+  }
+]

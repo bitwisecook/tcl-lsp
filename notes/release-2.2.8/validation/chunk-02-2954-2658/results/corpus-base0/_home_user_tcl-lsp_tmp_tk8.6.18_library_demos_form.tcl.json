@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/form.tcl",
+    "diagnostics": [
+      {
+        "line": 19,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (191 characters)"
+      },
+      {
+        "line": 33,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 34,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 35,
+        "column": 1,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 37,
+        "column": 18,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'bind' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      }
+    ]
+  }
+]

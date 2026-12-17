@@ -1,0 +1,168 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/pca.tcl",
+    "diagnostics": [
+      {
+        "line": 78,
+        "column": 28,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for '::math::linearalgebra::determineSVD': expected at least 2, got 1 \u2014 usage: math::linearalgebra::determineSVD A eps"
+      },
+      {
+        "line": 85,
+        "column": 34,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'c' has string intrep used in arithmetic expression (operand of '**')"
+      },
+      {
+        "line": 178,
+        "column": 18,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for '::math::linearalgebra::norm': expected at least 2, got 1 \u2014 usage: math::linearalgebra::norm vector type"
+      },
+      {
+        "line": 211,
+        "column": 42,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'e' has string intrep used in arithmetic expression (operand of '**')"
+      },
+      {
+        "line": 217,
+        "column": 34,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'p' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 245,
+        "column": 36,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 248,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (135 characters)"
+      },
+      {
+        "line": 254,
+        "column": 48,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'proportion' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 262,
+        "column": 17,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'number' is read before it is set"
+      },
+      {
+        "line": 298,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'm' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 298,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'o' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 298,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 's' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 316,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'm' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 316,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'o' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 316,
+        "column": 24,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 's' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 339,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'm' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 339,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'o' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 340,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'o' has string intrep used in arithmetic expression (operand of '**')"
+      },
+      {
+        "line": 340,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 's' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 350,
+        "column": 23,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'm' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 352,
+        "column": 29,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 's' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 352,
+        "column": 34,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'm' has string intrep used in arithmetic expression (operand of '**')"
+      },
+      {
+        "line": 369,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      }
+    ]
+  }
+]

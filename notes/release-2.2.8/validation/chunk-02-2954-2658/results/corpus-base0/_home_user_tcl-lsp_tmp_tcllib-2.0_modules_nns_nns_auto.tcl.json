@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nns/nns_auto.tcl",
+    "diagnostics": [
+      {
+        "line": 94,
+        "column": 11,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 116,
+        "column": 8,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 187,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"snit::type\" requires `package require snit`"
+      },
+      {
+        "line": 230,
+        "column": 34,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      },
+      {
+        "line": 236,
+        "column": 9,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'current' is read before it is set"
+      },
+      {
+        "line": 393,
+        "column": 8,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 403,
+        "column": 27,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'nameserv::configure': expected at most 0, got 2 \u2014 usage: nameserv::configure"
+      },
+      {
+        "line": 424,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"logger::initNamespace\" requires `package require logger`"
+      }
+    ]
+  }
+]

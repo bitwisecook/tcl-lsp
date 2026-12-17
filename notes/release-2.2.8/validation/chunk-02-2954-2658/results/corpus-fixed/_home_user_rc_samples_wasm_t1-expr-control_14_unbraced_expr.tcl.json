@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t1-expr-control/14_unbraced_expr.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 12,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 7,
+        "column": 12,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      }
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/container.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 30,
+        "column": 61,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 313,
+        "column": 6,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'myidx(serial)' is set but never used"
+      },
+      {
+        "line": 354,
+        "column": 3,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'myrefuse' oscillates between string and list across loop iterations (thunking)"
+      },
+      {
+        "line": 385,
+        "column": 38,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 386,
+        "column": 38,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

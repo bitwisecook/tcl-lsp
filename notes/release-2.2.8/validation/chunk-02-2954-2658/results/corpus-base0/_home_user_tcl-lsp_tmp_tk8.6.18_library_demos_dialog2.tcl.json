@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/dialog2.tcl",
+    "diagnostics": [
+      {
+        "line": 6,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command '.dialog2.msg'"
+      },
+      {
+        "line": 9,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"grab\" requires `package require Tk`"
+      },
+      {
+        "line": 9,
+        "column": 10,
+        "severity": "warning",
+        "code": "W001",
+        "message": "Unknown subcommand '-global' for 'grab'"
+      },
+      {
+        "line": 11,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (503 characters)"
+      },
+      {
+        "line": 11,
+        "column": 8,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"tk_dialog\" requires `package require Tk`"
+      },
+      {
+        "line": 17,
+        "column": 8,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'showCode'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub showCode {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

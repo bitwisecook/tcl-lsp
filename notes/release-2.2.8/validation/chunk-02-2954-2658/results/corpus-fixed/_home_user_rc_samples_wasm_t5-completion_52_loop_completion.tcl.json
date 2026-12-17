@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t5-completion/52_loop_completion.tcl",
+    "diagnostics": [
+      {
+        "line": 13,
+        "column": 1,
+        "severity": "info",
+        "code": "S100",
+        "message": "'out' merges string and list at control-flow join"
+      }
+    ]
+  }
+]

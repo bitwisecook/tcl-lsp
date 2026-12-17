@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/optimiser/deep_pipeline.tcl",
+    "diagnostics": [
+      {
+        "line": 43,
+        "column": 18,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 45,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'tmp' is never read"
+      }
+    ]
+  }
+]

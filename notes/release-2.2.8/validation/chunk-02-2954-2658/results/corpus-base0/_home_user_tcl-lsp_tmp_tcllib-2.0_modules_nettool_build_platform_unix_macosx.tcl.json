@@ -1,0 +1,126 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix_macosx.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 4,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'genus' is read before it is set"
+      },
+      {
+        "line": 12,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'host' is set but never used"
+      },
+      {
+        "line": 91,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'result' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 119,
+        "column": 3,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "line": 121,
+        "column": 27,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 124,
+        "column": 27,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 129,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 133,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 134,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'sn' is set but never used"
+      },
+      {
+        "line": 135,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'result' merges string and list at control-flow join"
+      },
+      {
+        "line": 157,
+        "column": 21,
+        "severity": "info",
+        "code": "W304",
+        "message": "'unset' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 172,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ldelete'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ldelete {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 200,
+        "column": 16,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ip::toInteger\" requires `package require ip`"
+      },
+      {
+        "line": 203,
+        "column": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 220,
+        "column": 32,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'total' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 223,
+        "column": 5,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'amt' has string intrep but 'incr' expects int"
+      },
+      {
+        "line": 225,
+        "column": 31,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'total' has string intrep used in arithmetic expression (operand of '-')"
+      }
+    ]
+  }
+]

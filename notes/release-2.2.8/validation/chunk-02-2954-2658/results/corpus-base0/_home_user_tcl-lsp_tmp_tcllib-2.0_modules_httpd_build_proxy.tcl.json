@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/proxy.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 7,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+      },
+      {
+        "line": 12,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+      },
+      {
+        "line": 16,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+      },
+      {
+        "line": 18,
+        "column": 22,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a pipeline containing variable/command substitution risks command injection. Validate and sanitize the command before passing to open."
+      },
+      {
+        "line": 71,
+        "column": 45,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

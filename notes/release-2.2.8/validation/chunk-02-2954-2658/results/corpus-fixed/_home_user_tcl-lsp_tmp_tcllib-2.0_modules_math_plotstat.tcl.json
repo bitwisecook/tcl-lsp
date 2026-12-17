@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/plotstat.tcl",
+    "diagnostics": [
+      {
+        "line": 180,
+        "column": 33,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 193,
+        "column": 10,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 194,
+        "column": 10,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 202,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'y' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 208,
+        "column": 30,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'y' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 271,
+        "column": 10,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 301,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"canvas\" requires `package require Tk`"
+      },
+      {
+        "line": 303,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"pack\" requires `package require Tk`"
+      }
+    ]
+  }
+]

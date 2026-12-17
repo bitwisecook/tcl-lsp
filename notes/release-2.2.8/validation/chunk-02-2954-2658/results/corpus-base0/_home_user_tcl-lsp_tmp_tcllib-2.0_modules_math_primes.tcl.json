@@ -1,0 +1,91 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/primes.tcl",
+    "diagnostics": [
+      {
+        "line": 66,
+        "column": 40,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'p' has numeric intrep used in integer-only expression (operand of '%')"
+      },
+      {
+        "line": 162,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 163,
+        "column": 13,
+        "severity": "info",
+        "code": "S100",
+        "message": "'factors' merges string and list at control-flow join"
+      },
+      {
+        "line": 260,
+        "column": 39,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'e' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 368,
+        "column": 9,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'a' oscillates between int and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 491,
+        "column": 68,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 492,
+        "column": 68,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+      },
+      {
+        "line": 518,
+        "column": 15,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'isprime'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub isprime {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 520,
+        "column": 19,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'j' oscillates between int and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 521,
+        "column": 23,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'isprime'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub isprime {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 559,
+        "column": 15,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'isprime'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub isprime {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 559,
+        "column": 31,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'isprime'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub isprime {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

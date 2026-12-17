@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/coroutine.tcl",
+    "diagnostics": [
+      {
+        "line": 2,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 8,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coroutine' is read before it is set"
+      },
+      {
+        "line": 11,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coro' is read before it is set"
+      },
+      {
+        "line": 11,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coroname' is read before it is set"
+      },
+      {
+        "line": 34,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'args' is read before it is set"
+      },
+      {
+        "line": 34,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'coro_queue' is read before it is set"
+      },
+      {
+        "line": 46,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 59,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'info' is read before it is set"
+      },
+      {
+        "line": 71,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 87,
+        "column": 3,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      }
+    ]
+  }
+]

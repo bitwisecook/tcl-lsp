@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W304_missing_double_dash/example.tcl",
+    "diagnostics": [
+      {
+        "line": 36,
+        "column": 5,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm condition '${action} eq {add}' is always false; this arm is unreachable"
+      },
+      {
+        "line": 37,
+        "column": 5,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch condition '${action} eq {get}' is always true here; subsequent switch arms are unreachable"
+      },
+      {
+        "line": 47,
+        "column": 29,
+        "severity": "warning",
+        "code": "W303",
+        "message": "Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input."
+      },
+      {
+        "line": 97,
+        "column": 12,
+        "severity": "info",
+        "code": "W304",
+        "message": "'switch' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 109,
+        "column": 20,
+        "severity": "info",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 128,
+        "column": 20,
+        "severity": "warning",
+        "code": "W304",
+        "message": "'regexp' parses leading '-' as options. This value currently resolves to '-verbose', so add '--' to force data parsing."
+      },
+      {
+        "line": 133,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '[regexp -- $flag \"some -verbose text\"]' is always true; the alternate branch is unreachable"
+      }
+    ]
+  }
+]

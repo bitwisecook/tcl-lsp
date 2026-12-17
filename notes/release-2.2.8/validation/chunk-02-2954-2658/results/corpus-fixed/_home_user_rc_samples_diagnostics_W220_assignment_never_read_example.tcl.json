@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/diagnostics/W220_assignment_never_read/example.tcl",
+    "diagnostics": [
+      {
+        "line": 11,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tonStep' is set but never used"
+      },
+      {
+        "line": 12,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'perStep' is set but never used"
+      }
+    ]
+  }
+]

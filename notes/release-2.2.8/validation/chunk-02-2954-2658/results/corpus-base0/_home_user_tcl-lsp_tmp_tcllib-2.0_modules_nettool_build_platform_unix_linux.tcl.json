@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix_linux.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 4,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'genus' is read before it is set"
+      },
+      {
+        "line": 26,
+        "column": 14,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"cat\" requires `package require nettool`"
+      },
+      {
+        "line": 31,
+        "column": 43,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'line' has string intrep but 'lindex' expects list (argument 1)"
+      },
+      {
+        "line": 107,
+        "column": 13,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'result' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 143,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ldelete'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ldelete {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 171,
+        "column": 16,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::ip::toInteger\" requires `package require ip`"
+      },
+      {
+        "line": 174,
+        "column": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'result' is read before it is set"
+      },
+      {
+        "line": 185,
+        "column": 24,
+        "severity": "info",
+        "code": "S100",
+        "message": "variable 'cpus' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 213,
+        "column": 8,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $dat flows into puts; output may contain injected content"
+      }
+    ]
+  }
+]

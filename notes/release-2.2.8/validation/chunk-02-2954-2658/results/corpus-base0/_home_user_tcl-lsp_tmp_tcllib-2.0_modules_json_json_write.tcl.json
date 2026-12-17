@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/json_write.tcl",
+    "diagnostics": [
+      {
+        "line": 110,
+        "column": 20,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'max' is read before it is set"
+      }
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/singleton.tcl",
+    "diagnostics": [
+      {
+        "line": 20,
+        "column": 13,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'uplevel' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 20,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      },
+      {
+        "line": 21,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'my'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub my {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 24,
+        "column": 3,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'my'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub my {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 75,
+        "column": 13,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'uplevel' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      },
+      {
+        "line": 75,
+        "column": 13,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}"
+      },
+      {
+        "line": 81,
+        "column": 8,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  }
+]

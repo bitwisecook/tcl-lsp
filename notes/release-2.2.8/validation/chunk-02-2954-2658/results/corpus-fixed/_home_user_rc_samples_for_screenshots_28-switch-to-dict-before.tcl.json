@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/28-switch-to-dict-before.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'color' is read before it is set"
+      }
+    ]
+  }
+]

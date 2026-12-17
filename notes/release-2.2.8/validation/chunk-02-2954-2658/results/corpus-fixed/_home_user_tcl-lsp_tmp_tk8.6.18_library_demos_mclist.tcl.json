@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/mclist.tcl",
+    "diagnostics": [
+      {
+        "line": 20,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (516 characters)"
+      }
+    ]
+  }
+]

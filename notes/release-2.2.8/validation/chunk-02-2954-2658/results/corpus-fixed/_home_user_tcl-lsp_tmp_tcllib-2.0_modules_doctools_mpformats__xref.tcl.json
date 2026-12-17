@@ -1,0 +1,70 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_xref.tcl",
+    "diagnostics": [
+      {
+        "line": 17,
+        "column": 19,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'GetXref'"
+      },
+      {
+        "line": 19,
+        "column": 17,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_fmap'"
+      },
+      {
+        "line": 20,
+        "column": 16,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 31,
+        "column": 11,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 46,
+        "column": 11,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 77,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'MakeLink'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub MakeLink {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 84,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_fmap'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_fmap {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 84,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'dt_mainfile'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub dt_mainfile {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 115,
+        "column": 27,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      }
+    ]
+  }
+]

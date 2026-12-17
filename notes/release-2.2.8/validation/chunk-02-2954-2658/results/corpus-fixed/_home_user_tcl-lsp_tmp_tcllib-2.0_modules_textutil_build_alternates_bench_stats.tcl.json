@@ -1,0 +1,217 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/stats.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 7,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 11,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 12,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'tmax' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 12,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $t flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 12,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $tmax flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 13,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'tmin' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 13,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $t flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 13,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $tmin flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 14,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'wmax' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 14,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $w flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 14,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $wmax flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 15,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'wmin' oscillates between string and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 15,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $w flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 15,
+        "column": 2,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $wmin flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 21,
+        "column": 37,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'tl' is read before it is set; did you mean 't'?"
+      },
+      {
+        "line": 22,
+        "column": 37,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'wl' is read before it is set; did you mean 'tl'?"
+      },
+      {
+        "line": 26,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 34,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $code flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $tm flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $tmax flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $tmin flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $tn flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $tx flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wm flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wmax flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wmin flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wn flows into puts; output may contain injected content"
+      },
+      {
+        "line": 37,
+        "column": 10,
+        "severity": "warning",
+        "code": "T101",
+        "message": "Tainted variable $wx flows into puts; output may contain injected content"
+      }
+    ]
+  }
+]

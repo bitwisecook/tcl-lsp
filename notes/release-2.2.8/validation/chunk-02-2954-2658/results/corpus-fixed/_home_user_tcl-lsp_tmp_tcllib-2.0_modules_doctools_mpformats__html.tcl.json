@@ -1,0 +1,126 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_html.tcl",
+    "diagnostics": [
+      {
+        "line": 14,
+        "column": 42,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 44,
+        "column": 65,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 58,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 59,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 60,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 61,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 78,
+        "column": 18,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 79,
+        "column": 18,
+        "severity": "warning",
+        "code": "W306",
+        "message": "Literal expected in regsub pattern \u2014 found '$'. Use braces '{...}' instead of quotes."
+      },
+      {
+        "line": 91,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 92,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 93,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 94,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'puts_stderr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub puts_stderr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 110,
+        "column": 12,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'bgcolor'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub bgcolor {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 112,
+        "column": 12,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 126,
+        "column": 49,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'border'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub border {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 128,
+        "column": 49,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'border'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub border {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 172,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      }
+    ]
+  }
+]

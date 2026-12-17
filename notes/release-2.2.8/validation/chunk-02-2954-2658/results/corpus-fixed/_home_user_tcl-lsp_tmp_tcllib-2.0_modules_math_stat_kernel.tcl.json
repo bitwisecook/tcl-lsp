@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/stat_kernel.tcl",
+    "diagnostics": [
+      {
+        "line": 46,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'BasicStats'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub BasicStats {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 113,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 114,
+        "column": 39,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'w' has string intrep used in arithmetic expression (operand of '+')"
+      },
+      {
+        "line": 121,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 122,
+        "column": 32,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'w' has string intrep used in arithmetic expression (operand of '/')"
+      },
+      {
+        "line": 128,
+        "column": 9,
+        "severity": "info",
+        "code": "S100",
+        "message": "'weight' merges string and list at control-flow join"
+      },
+      {
+        "line": 151,
+        "column": 21,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 153,
+        "column": 17,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'sum' oscillates between double and numeric across loop iterations (thunking)"
+      }
+    ]
+  }
+]

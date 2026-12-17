@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bee/bee.tcl",
+    "diagnostics": [
+      {
+        "line": 522,
+        "column": 15,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'array set' expects a variable name, got substitution ($st). Did you mean 'st'?"
+      },
+      {
+        "line": 610,
+        "column": 11,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 639,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 828,
+        "column": 6,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $num flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 840,
+        "column": 12,
+        "severity": "warning",
+        "code": "T100",
+        "message": "Tainted variable $num flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)"
+      },
+      {
+        "line": 841,
+        "column": 21,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 886,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 939,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 973,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      },
+      {
+        "line": 992,
+        "column": 14,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+      }
+    ]
+  }
+]

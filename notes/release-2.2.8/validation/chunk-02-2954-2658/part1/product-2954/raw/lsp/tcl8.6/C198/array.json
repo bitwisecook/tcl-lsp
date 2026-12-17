@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T19:11:53Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/unseen_effects.rs",
+    "newest_source_mtime": "2026-12-17T19:10:46Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-2954-2658/part1/product-2954/fixtures/C198/array",
+  "file": "array.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}

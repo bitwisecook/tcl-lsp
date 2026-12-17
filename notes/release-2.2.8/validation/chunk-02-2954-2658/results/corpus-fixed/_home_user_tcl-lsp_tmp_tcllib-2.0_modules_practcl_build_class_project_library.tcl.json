@@ -1,0 +1,175 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 12,
+        "column": 21,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 12,
+        "column": 21,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($PATH) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 15,
+        "column": 37,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 16,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 16,
+        "column": 19,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($ofile) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 18,
+        "column": 37,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 19,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 19,
+        "column": 19,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($ofile) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 23,
+        "column": 19,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 23,
+        "column": 19,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($PATH) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 37,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (137 characters)"
+      },
+      {
+        "line": 100,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 115,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'thisline' is set but never used"
+      },
+      {
+        "line": 118,
+        "column": 50,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'header' is read before it is set"
+      },
+      {
+        "line": 121,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (129 characters)"
+      },
+      {
+        "line": 128,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 131,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 223,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 233,
+        "column": 20,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 246,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 270,
+        "column": 9,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'result' is never read"
+      },
+      {
+        "line": 296,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'NAME' is set but never used; did you mean 'name'?"
+      },
+      {
+        "line": 309,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'NAME' is set but never used; did you mean 'name'?"
+      }
+    ]
+  }
+]

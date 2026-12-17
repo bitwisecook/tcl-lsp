@@ -1,0 +1,49 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/locateport.tcl",
+    "diagnostics": [
+      {
+        "line": 15,
+        "column": 36,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'get'; did you mean 'gets'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub get {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 16,
+        "column": 34,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'NOOP'"
+      },
+      {
+        "line": 28,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'protocol' of proc '::nettool::claim_port' is unused"
+      },
+      {
+        "line": 44,
+        "column": 36,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'get'; did you mean 'gets'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub get {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 58,
+        "column": 32,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'get'; did you mean 'gets'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub get {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 72,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'protocol' of proc '::nettool::release_port' is unused"
+      }
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/control/do.tcl",
+    "diagnostics": [
+      {
+        "line": 21,
+        "column": 3,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 59,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ErrorInfoAsCaller'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ErrorInfoAsCaller {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 74,
+        "column": 25,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ErrorInfoAsCaller'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ErrorInfoAsCaller {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 78,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

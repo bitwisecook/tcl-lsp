@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/29-brace-expr-after.tcl",
+    "diagnostics": [
+      {
+        "line": 3,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'sum' is set but never used"
+      },
+      {
+        "line": 4,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'product' is set but never used"
+      }
+    ]
+  }
+]

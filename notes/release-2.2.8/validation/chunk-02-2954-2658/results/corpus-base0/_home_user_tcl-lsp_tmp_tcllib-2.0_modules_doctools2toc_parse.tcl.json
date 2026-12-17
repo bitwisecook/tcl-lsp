@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/parse.tcl",
+    "diagnostics": [
+      {
+        "line": 369,
+        "column": 13,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"struct::stack\" requires `package require struct::stack`"
+      },
+      {
+        "line": 757,
+        "column": 5,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 970,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

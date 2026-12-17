@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/analysis_peg_reachable.tcl",
+    "diagnostics": [
+      {
+        "line": 69,
+        "column": 5,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"page::util::flow\" requires `package require page::util`"
+      }
+    ]
+  }
+]

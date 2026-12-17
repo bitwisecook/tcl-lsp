@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/transfer/tqueue.tcl",
+    "diagnostics": [
+      {
+        "line": 104,
+        "column": 15,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      }
+    ]
+  }
+]

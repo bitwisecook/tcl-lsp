@@ -1,0 +1,7 @@
+can't read "g": no such variable
+    while executing
+"puts $g"
+    (file "c2.tcl" line 4)
+    invoked from within
+"source $script"
+    (file "oracle.tcl" line 4)

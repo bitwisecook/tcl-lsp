@@ -1,0 +1,126 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/mvlinreg.tcl",
+    "diagnostics": [
+      {
+        "line": 56,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists tvals($n:$alpha)}"
+      },
+      {
+        "line": 132,
+        "column": 12,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$firstloop}"
+      },
+      {
+        "line": 135,
+        "column": 23,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 136,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (124 characters)"
+      },
+      {
+        "line": 139,
+        "column": 20,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for '::math::linearalgebra::mkMatrix': expected at least 3, got 2 \u2014 usage: math::linearalgebra::mkMatrix nrows ncols value"
+      },
+      {
+        "line": 140,
+        "column": 20,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for '::math::linearalgebra::mkVector': expected at least 2, got 1 \u2014 usage: math::linearalgebra::mkVector ndim value"
+      },
+      {
+        "line": 148,
+        "column": 16,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'k' is read before it is set"
+      },
+      {
+        "line": 174,
+        "column": 5,
+        "severity": "warning",
+        "code": "W233",
+        "message": "Division by a provably-zero divisor \u2014 raises 'divide by zero' at runtime."
+      },
+      {
+        "line": 185,
+        "column": 13,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'xmeansum' oscillates between double and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 186,
+        "column": 13,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'xsqrsum' oscillates between double and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 196,
+        "column": 29,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'I_x' is read before it is set; did you mean 'I_y'?"
+      },
+      {
+        "line": 207,
+        "column": 39,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'I_y' is read before it is set; did you mean 'I_x'?"
+      },
+      {
+        "line": 214,
+        "column": 24,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'w' is read before it is set; did you mean 'W'?"
+      },
+      {
+        "line": 215,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'wt' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 215,
+        "column": 42,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'yval' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 216,
+        "column": 35,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'wt' has string intrep used in arithmetic expression (operand of '*')"
+      },
+      {
+        "line": 216,
+        "column": 42,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'yhatval' has string intrep used in arithmetic expression (operand of '-')"
+      }
+    ]
+  }
+]

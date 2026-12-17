@@ -1,0 +1,21 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/ttknote.tcl",
+    "diagnostics": [
+      {
+        "line": 33,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (546 characters)"
+      },
+      {
+        "line": 38,
+        "column": 17,
+        "severity": "error",
+        "code": "W105",
+        "message": "Code block argument to 'bind' is not braced and contains substitutions \u2014 risk of double substitution. Use braces: { \u2026 }"
+      }
+    ]
+  }
+]

@@ -1,0 +1,105 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/zip/encode.tcl",
+    "diagnostics": [
+      {
+        "line": 73,
+        "column": 26,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 124,
+        "column": 31,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 137,
+        "column": 32,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 138,
+        "column": 32,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 155,
+        "column": 26,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 155,
+        "column": 26,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($src) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 165,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 165,
+        "column": 22,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($temp) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 196,
+        "column": 33,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 218,
+        "column": 25,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 218,
+        "column": 25,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($src) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 297,
+        "column": 45,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'sock' is read before it is set"
+      },
+      {
+        "line": 300,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 364,
+        "column": 13,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($dst) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      }
+    ]
+  }
+]

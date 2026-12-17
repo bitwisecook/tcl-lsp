@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/bignum.tcl",
+    "diagnostics": [
+      {
+        "line": 120,
+        "column": 43,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 131,
+        "column": 46,
+        "severity": "warning",
+        "code": "W114",
+        "message": "Redundant nested [expr] \u2014 already in expression context"
+      },
+      {
+        "line": 255,
+        "column": 2,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'sub' oscillates between int and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 295,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'r' is read before it is set"
+      },
+      {
+        "line": 326,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'r' is read before it is set"
+      },
+      {
+        "line": 355,
+        "column": 8,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 381,
+        "column": 6,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 't' is set but never used"
+      }
+    ]
+  }
+]

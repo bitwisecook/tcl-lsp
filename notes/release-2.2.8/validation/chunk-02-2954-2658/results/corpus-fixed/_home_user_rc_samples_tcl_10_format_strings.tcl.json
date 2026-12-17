@@ -1,0 +1,238 @@
+[
+  {
+    "file": "/home/user/rc/samples/tcl/10_format_strings.tcl",
+    "diagnostics": [
+      {
+        "line": 8,
+        "column": 66,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 8,
+        "column": 72,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'age' is read before it is set"
+      },
+      {
+        "line": 8,
+        "column": 77,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'score' is read before it is set"
+      },
+      {
+        "line": 9,
+        "column": 26,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'value' is read before it is set"
+      },
+      {
+        "line": 10,
+        "column": 32,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'label' is read before it is set"
+      },
+      {
+        "line": 10,
+        "column": 39,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'count' is read before it is set"
+      },
+      {
+        "line": 11,
+        "column": 26,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'measurement' is read before it is set"
+      },
+      {
+        "line": 12,
+        "column": 41,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'n' is read before it is set"
+      },
+      {
+        "line": 12,
+        "column": 44,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'who' is read before it is set"
+      },
+      {
+        "line": 15,
+        "column": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'input' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 33,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 36,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'b' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 39,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'c' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 42,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'd' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 45,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'e' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 48,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'f' is read before it is set"
+      },
+      {
+        "line": 29,
+        "column": 51,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'g' is read before it is set"
+      },
+      {
+        "line": 30,
+        "column": 31,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'short_str' is read before it is set"
+      },
+      {
+        "line": 30,
+        "column": 42,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'padded_str' is read before it is set"
+      },
+      {
+        "line": 31,
+        "column": 36,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'x' is read before it is set"
+      },
+      {
+        "line": 31,
+        "column": 39,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'y' is read before it is set"
+      },
+      {
+        "line": 31,
+        "column": 42,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'z' is read before it is set"
+      },
+      {
+        "line": 31,
+        "column": 45,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'w1' is read before it is set; did you mean 'b1'?"
+      },
+      {
+        "line": 31,
+        "column": 49,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'w2' is read before it is set; did you mean 'b2'?"
+      },
+      {
+        "line": 32,
+        "column": 33,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'len' is read before it is set; did you mean 'len1'?"
+      },
+      {
+        "line": 32,
+        "column": 38,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'flags' is read before it is set"
+      },
+      {
+        "line": 32,
+        "column": 45,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'payload' is read before it is set"
+      },
+      {
+        "line": 34,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'data' is read before it is set; did you mean 'date'?"
+      },
+      {
+        "line": 35,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'packet' is read before it is set; did you mean 'packed'?"
+      },
+      {
+        "line": 36,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'raw' is read before it is set"
+      },
+      {
+        "line": 40,
+        "column": 24,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'str' is read before it is set"
+      },
+      {
+        "line": 41,
+        "column": 23,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'html' is read before it is set"
+      },
+      {
+        "line": 42,
+        "column": 28,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'phone' is read before it is set"
+      }
+    ]
+  }
+]

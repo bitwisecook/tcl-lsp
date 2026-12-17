@@ -1,0 +1,420 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_dlist.tcl",
+    "diagnostics": [
+      {
+        "line": 56,
+        "column": 15,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Text?'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Text? {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 57,
+        "column": 15,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 58,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 58,
+        "column": 30,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrCurrent'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrCurrent {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 59,
+        "column": 11,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ContextExists'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ContextExists {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 65,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'TextClear'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub TextClear {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 67,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 83,
+        "column": 2,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 88,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Compose'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Compose {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 102,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 103,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 104,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrIncr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrIncr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 104,
+        "column": 43,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'LMI'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub LMI {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 105,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 106,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 107,
+        "column": 24,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 109,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 110,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrAppend'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrAppend {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 111,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 113,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrGet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrGet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 114,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrGet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrGet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 115,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrGet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrGet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 116,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrGet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrGet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 117,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrGet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrGet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 124,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 125,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 126,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 127,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 131,
+        "column": 11,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrHas'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrHas {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 132,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 134,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrIncr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrIncr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 136,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ContextCommit'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ContextCommit {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 136,
+        "column": 18,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 138,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'CAttrGet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrGet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 149,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 150,
+        "column": 10,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Example?'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Example? {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 151,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ContextPush'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ContextPush {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 152,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ContextSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ContextSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 152,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Parent?'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Parent? {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 154,
+        "column": 2,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ContextPop'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ContextPop {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 170,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'SectTitle'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub SectTitle {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 180,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'SubsectTitle'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub SubsectTitle {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 190,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 192,
+        "column": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ContextSet'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ContextSet {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 205,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 206,
+        "column": 10,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Verbatim?'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Verbatim? {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 207,
+        "column": 12,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Undent'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Undent {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 212,
+        "column": 12,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Reflow'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Reflow {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 212,
+        "column": 26,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'RMargin'; did you mean 'Margin?'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub RMargin {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 219,
+        "column": 12,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Indent'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Indent {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 223,
+        "column": 13,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 246,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'thebullet' is read before it is set"
+      },
+      {
+        "line": 246,
+        "column": 22,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'DeIce'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub DeIce {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 252,
+        "column": 29,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Indent'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Indent {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 262,
+        "column": 16,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Indent1'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Indent1 {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 262,
+        "column": 31,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'ReHead'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub ReHead {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 268,
+        "column": 12,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Indent'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Indent {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 268,
+        "column": 26,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'Blank'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Blank {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 272,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

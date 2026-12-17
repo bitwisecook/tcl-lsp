@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/sets_tcl.tcl",
+    "diagnostics": [
+      {
+        "line": 152,
+        "column": 5,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable '(x)' is read before it is set"
+      },
+      {
+        "line": 182,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 207,
+        "column": 11,
+        "severity": "warning",
+        "code": "W101",
+        "message": "eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries."
+      },
+      {
+        "line": 411,
+        "column": 26,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'y' of proc '::struct::set::K' is unused"
+      },
+      {
+        "line": 419,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

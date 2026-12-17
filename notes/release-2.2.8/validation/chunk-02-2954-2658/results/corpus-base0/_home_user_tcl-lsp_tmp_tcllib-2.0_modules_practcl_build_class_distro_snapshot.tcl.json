@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/distro/snapshot.tcl",
+    "diagnostics": [
+      {
+        "line": 4,
+        "column": 1,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::clay::define\" requires `package require clay`"
+      },
+      {
+        "line": 33,
+        "column": 24,
+        "severity": "warning",
+        "code": "W103",
+        "message": "::open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 34,
+        "column": 54,
+        "severity": "warning",
+        "code": "W311",
+        "message": "Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no translation; the conflicting -translation may silently corrupt data or enable encoding-differential attacks."
+      },
+      {
+        "line": 35,
+        "column": 9,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::tcl::transform::zlib\" requires `package require tcl::transform::zlib`"
+      },
+      {
+        "line": 40,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($srcdir) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      }
+    ]
+  }
+]

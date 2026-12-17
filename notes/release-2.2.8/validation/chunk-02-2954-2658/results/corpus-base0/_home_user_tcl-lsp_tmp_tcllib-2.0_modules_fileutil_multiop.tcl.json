@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/multiop.tcl",
+    "diagnostics": [
+      {
+        "line": 172,
+        "column": 2,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'mywip' is read before it is set"
+      },
+      {
+        "line": 487,
+        "column": 25,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file rename' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 514,
+        "column": 24,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 517,
+        "column": 20,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 527,
+        "column": 25,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

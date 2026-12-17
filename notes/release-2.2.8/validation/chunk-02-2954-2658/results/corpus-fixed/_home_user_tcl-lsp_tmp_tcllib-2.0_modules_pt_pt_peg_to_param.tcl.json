@@ -1,0 +1,147 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_to_param.tcl",
+    "diagnostics": [
+      {
+        "line": 9,
+        "column": 2,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 71,
+        "column": 19,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($variable). Did you mean 'variable'?"
+      },
+      {
+        "line": 79,
+        "column": 24,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'info exists' expects a variable name, got substitution ($variable). Did you mean 'variable'?"
+      },
+      {
+        "line": 100,
+        "column": 10,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'set' expects a variable name, got substitution ($variable). Did you mean 'variable'?"
+      },
+      {
+        "line": 320,
+        "column": 34,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 323,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'pe' of proc '::pt::peg::to::param::Op' is unused"
+      },
+      {
+        "line": 327,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::epsilon' is unused"
+      },
+      {
+        "line": 336,
+        "column": 37,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::dot' is unused"
+      },
+      {
+        "line": 369,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::t' is unused"
+      },
+      {
+        "line": 391,
+        "column": 36,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::..' is unused"
+      },
+      {
+        "line": 437,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::&' is unused"
+      },
+      {
+        "line": 454,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::!' is unused"
+      },
+      {
+        "line": 492,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::?' is unused"
+      },
+      {
+        "line": 515,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::*' is unused"
+      },
+      {
+        "line": 541,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::+' is unused"
+      },
+      {
+        "line": 575,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::x' is unused"
+      },
+      {
+        "line": 725,
+        "column": 35,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'modes' of proc '::pt::peg::to::param::Op::/' is unused"
+      },
+      {
+        "line": 819,
+        "column": 23,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'a' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "line": 840,
+        "column": 26,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'a' has string intrep but 'dict' expects dict (argument 2)"
+      },
+      {
+        "line": 927,
+        "column": 20,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'item' has string intrep but 'dict' expects dict (argument 2)"
+      }
+    ]
+  }
+]

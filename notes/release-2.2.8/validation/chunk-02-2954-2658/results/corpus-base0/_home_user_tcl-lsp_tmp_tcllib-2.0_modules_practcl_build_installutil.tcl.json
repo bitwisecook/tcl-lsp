@@ -1,0 +1,287 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/installutil.tcl",
+    "diagnostics": [
+      {
+        "line": 5,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'use_pkgindex' is set but never used"
+      },
+      {
+        "line": 6,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'tclfiles' is set but never used"
+      },
+      {
+        "line": 7,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'found' is set but never used"
+      },
+      {
+        "line": 9,
+        "column": 34,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 15,
+        "column": 34,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 16,
+        "column": 28,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 17,
+        "column": 19,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 21,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'fname' is set but never used"
+      },
+      {
+        "line": 25,
+        "column": 38,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 53,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 61,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 79,
+        "column": 39,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 87,
+        "column": 40,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 96,
+        "column": 36,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 97,
+        "column": 30,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 98,
+        "column": 21,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 106,
+        "column": 40,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 117,
+        "column": 17,
+        "severity": "warning",
+        "code": "W103",
+        "message": "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+      },
+      {
+        "line": 136,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 140,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 147,
+        "column": 10,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 153,
+        "column": 6,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '$trace' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 166,
+        "column": 37,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 188,
+        "column": 35,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 192,
+        "column": 42,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 198,
+        "column": 29,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 225,
+        "column": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'file_relative'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub file_relative {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 237,
+        "column": 20,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'file_relative'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub file_relative {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 257,
+        "column": 25,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($d2) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 258,
+        "column": 14,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($d2) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 265,
+        "column": 23,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 282,
+        "column": 33,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'toplevel' of proc '::practcl::copyDir' is unused"
+      },
+      {
+        "line": 287,
+        "column": 14,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($d2) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 289,
+        "column": 22,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 302,
+        "column": 26,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 360,
+        "column": 31,
+        "severity": "info",
+        "code": "W304",
+        "message": "'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 367,
+        "column": 24,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      },
+      {
+        "line": 367,
+        "column": 24,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file delete with a variable path ($dpath) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 368,
+        "column": 16,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($dpath) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 370,
+        "column": 17,
+        "severity": "info",
+        "code": "W304",
+        "message": "'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+      }
+    ]
+  }
+]

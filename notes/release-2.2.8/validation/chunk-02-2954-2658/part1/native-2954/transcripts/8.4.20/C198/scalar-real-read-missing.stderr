@@ -1,0 +1,7 @@
+can't read "x": no such variable
+    while executing
+"puts $x"
+    (procedure "p" line 3)
+    invoked from within
+"p $opt"
+    (file "invoke-stdin.tcl" line 4)

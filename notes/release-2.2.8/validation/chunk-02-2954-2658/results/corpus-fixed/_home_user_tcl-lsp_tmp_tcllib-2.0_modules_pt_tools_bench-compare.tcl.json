@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/tools/bench-compare.tcl",
+    "diagnostics": [
+      {
+        "line": 42,
+        "column": 22,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'useconds' has string intrep used in arithmetic expression (operand of '/')"
+      }
+    ]
+  }
+]

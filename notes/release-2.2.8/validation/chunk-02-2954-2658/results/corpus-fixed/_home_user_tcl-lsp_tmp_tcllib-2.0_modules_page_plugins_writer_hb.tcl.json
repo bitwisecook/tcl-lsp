@@ -1,0 +1,28 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/writer_hb.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 14,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 76,
+        "column": 30,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'value' of proc '::page_wconfigure' is unused"
+      },
+      {
+        "line": 96,
+        "column": 5,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'::tree' is disabled in the active dialect profile (available in: jim)"
+      }
+    ]
+  }
+]

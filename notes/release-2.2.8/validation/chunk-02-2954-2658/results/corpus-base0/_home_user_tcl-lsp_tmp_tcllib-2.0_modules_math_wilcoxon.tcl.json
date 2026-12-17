@@ -1,0 +1,105 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/wilcoxon.tcl",
+    "diagnostics": [
+      {
+        "line": 20,
+        "column": 41,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'sample_a' of proc '::math::statistics::test-Wilcoxon' is unused"
+      },
+      {
+        "line": 20,
+        "column": 50,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'sample_b' of proc '::math::statistics::test-Wilcoxon' is unused"
+      },
+      {
+        "line": 25,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'sorted' merges string and list at control-flow join"
+      },
+      {
+        "line": 31,
+        "column": 22,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'count' has string intrep but 'incr' expects int (argument 1)"
+      },
+      {
+        "line": 31,
+        "column": 22,
+        "severity": "warning",
+        "code": "W212",
+        "message": "'incr' expects a variable name, got substitution ($count). Did you mean 'count'?"
+      },
+      {
+        "line": 199,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 211,
+        "column": 17,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'corr'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub corr {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 290,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'median'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub median {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 292,
+        "column": 21,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mean'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mean {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 301,
+        "column": 26,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mean'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mean {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 304,
+        "column": 19,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'mean'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub mean {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "line": 316,
+        "column": 52,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'zm' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 327,
+        "column": 40,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'z' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 327,
+        "column": 43,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'zm' has string intrep used in arithmetic expression (operand of '-')"
+      }
+    ]
+  }
+]

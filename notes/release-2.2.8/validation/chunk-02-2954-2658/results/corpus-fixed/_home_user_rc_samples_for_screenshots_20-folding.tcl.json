@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/rc/samples/for_screenshots/20-folding.tcl",
+    "diagnostics": [
+      {
+        "line": 16,
+        "column": 27,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'HTTP::host' is disabled in the active dialect profile (available in: iRules)"
+      },
+      {
+        "line": 16,
+        "column": 40,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'HTTP::path' is disabled in the active dialect profile (available in: iRules)"
+      },
+      {
+        "line": 17,
+        "column": 1,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'log' is disabled in the active dialect profile (available in: iRules)"
+      },
+      {
+        "line": 17,
+        "column": 1,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'log'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub log {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

@@ -1,0 +1,133 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/tcl_parse.tcl",
+    "diagnostics": [
+      {
+        "line": 87,
+        "column": 36,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 339,
+        "column": 25,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 364,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 378,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 395,
+        "column": 17,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 424,
+        "column": 22,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 438,
+        "column": 22,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 487,
+        "column": 17,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 545,
+        "column": 12,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 557,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 568,
+        "column": 20,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 582,
+        "column": 14,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'range' is read before it is set"
+      },
+      {
+        "line": 674,
+        "column": 24,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 719,
+        "column": 11,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 721,
+        "column": 15,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 722,
+        "column": 17,
+        "severity": "hint",
+        "code": "W110",
+        "message": "Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion."
+      },
+      {
+        "line": 724,
+        "column": 12,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 764,
+        "column": 32,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

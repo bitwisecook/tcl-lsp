@@ -1,0 +1,133 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dicttool/dicttool.tcl",
+    "diagnostics": [
+      {
+        "line": 8,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}"
+      },
+      {
+        "line": 22,
+        "column": 8,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}"
+      },
+      {
+        "line": 31,
+        "column": 4,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 36,
+        "column": 10,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'exists' is disabled in the active dialect profile (available in: jim)"
+      },
+      {
+        "line": 49,
+        "column": 70,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 54,
+        "column": 12,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {\n        if {![is_dict $item]} {\n          ::append buffer \\n [::string repeat \" \" $indent] [list $item]\n        } else {\n          ::append buffer \\n \"[::string repeat \" \" $indent]\\{\"\n          ::incr indent 2\n          foreach {sf sv} $item {\n            _putb buffer $indent $sf $sv\n          }\n          ::incr indent -2\n          ::append buffer \\n \"[::string repeat \" \" $indent]\\}\"          \n        }\n        } err}"
+      },
+      {
+        "line": 64,
+        "column": 63,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 93,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 123,
+        "column": 7,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'for': expected at least 4, got 3 \u2014 usage: for start test next body"
+      },
+      {
+        "line": 123,
+        "column": 7,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'k' is read before it is set"
+      },
+      {
+        "line": 123,
+        "column": 13,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'k'; did you mean '!'?"
+      },
+      {
+        "line": 123,
+        "column": 19,
+        "severity": "error",
+        "code": "W100",
+        "message": "Expression argument to 'for' is not braced: may cause double substitution. Use braces: {$b}"
+      },
+      {
+        "line": 126,
+        "column": 25,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'set': expected at most 2, got 3 \u2014 usage: set varName ?value?"
+      },
+      {
+        "line": 131,
+        "column": 27,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'set': expected at most 2, got 3 \u2014 usage: set varName ?value?"
+      },
+      {
+        "line": 132,
+        "column": 19,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 133,
+        "column": 27,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'set': expected at most 2, got 3 \u2014 usage: set varName ?value?"
+      },
+      {
+        "line": 136,
+        "column": 25,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'set': expected at most 2, got 3 \u2014 usage: set varName ?value?"
+      },
+      {
+        "line": 148,
+        "column": 11,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'exists' is disabled in the active dialect profile (available in: jim)"
+      }
+    ]
+  }
+]

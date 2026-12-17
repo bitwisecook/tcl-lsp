@@ -1,0 +1,63 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/map_slippy_cache.tcl",
+    "diagnostics": [
+      {
+        "line": 29,
+        "column": 26,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 45,
+        "column": 25,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'msg' is read before it is set"
+      },
+      {
+        "line": 53,
+        "column": 25,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'msg' is read before it is set"
+      },
+      {
+        "line": 74,
+        "column": 10,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 74,
+        "column": 46,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      },
+      {
+        "line": 84,
+        "column": 13,
+        "severity": "warning",
+        "code": "W313",
+        "message": "file mkdir with a variable path ($tilefile) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+      },
+      {
+        "line": 100,
+        "column": 14,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      },
+      {
+        "line": 115,
+        "column": 10,
+        "severity": "warning",
+        "code": "W301",
+        "message": "uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$cmdList to avoid injection."
+      }
+    ]
+  }
+]

@@ -1,0 +1,77 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/bench.tcl",
+    "diagnostics": [
+      {
+        "line": 8,
+        "column": 52,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'package vsatisfies': expected at most 2, got 3 \u2014 usage: package vsatisfies version requirement ?requirement ...?"
+      },
+      {
+        "line": 20,
+        "column": 8,
+        "severity": "warning",
+        "code": "W300",
+        "message": "source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input."
+      },
+      {
+        "line": 31,
+        "column": 7,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::textutil::wcswidth_type\" requires `package require textutil::wcswidth`"
+      },
+      {
+        "line": 32,
+        "column": 7,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"::textutil::wcswidth_char\" requires `package require textutil::wcswidth`"
+      },
+      {
+        "line": 33,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      },
+      {
+        "line": 36,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'uscm' oscillates between numeric and string across loop iterations (thunking)"
+      },
+      {
+        "line": 36,
+        "column": 5,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'ustm' oscillates between numeric and string across loop iterations (thunking)"
+      },
+      {
+        "line": 40,
+        "column": 2,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'ustm' merges string and numeric at control-flow join"
+      },
+      {
+        "line": 41,
+        "column": 2,
+        "severity": "warning",
+        "code": "S101",
+        "message": "'uscm' merges string and numeric at control-flow join"
+      },
+      {
+        "line": 43,
+        "column": 1,
+        "severity": "hint",
+        "code": "W112",
+        "message": "Trailing whitespace"
+      }
+    ]
+  }
+]

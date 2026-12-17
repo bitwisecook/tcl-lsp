@@ -1,0 +1,56 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/fourier.tcl",
+    "diagnostics": [
+      {
+        "line": 265,
+        "column": 34,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'jk' oscillates between int and numeric across loop iterations (thunking)"
+      },
+      {
+        "line": 347,
+        "column": 29,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'out_dataL' is read before it is set; did you mean 'in_dataL'?"
+      },
+      {
+        "line": 350,
+        "column": 13,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'i' is read before it is set"
+      },
+      {
+        "line": 353,
+        "column": 40,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'i' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 353,
+        "column": 43,
+        "severity": "warning",
+        "code": "S101",
+        "message": "variable 'o' has string intrep used in arithmetic expression (operand of '-')"
+      },
+      {
+        "line": 364,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 368,
+        "column": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (136 characters)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/home/user/rc/samples/optimiser/profile_readability.tcl",
+    "diagnostics": [
+      {
+        "line": 50,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'half' is set but never used"
+      },
+      {
+        "line": 51,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'threshold' is set but never used"
+      },
+      {
+        "line": 52,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'request_count' is read before it is set"
+      },
+      {
+        "line": 52,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'candidate' is set but never used"
+      },
+      {
+        "line": 53,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'route' is set but never used"
+      },
+      {
+        "line": 56,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'colours' is set but never used"
+      },
+      {
+        "line": 59,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'second' is set but never used"
+      },
+      {
+        "line": 71,
+        "column": 16,
+        "severity": "hint",
+        "code": "W104",
+        "message": "append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes."
+      },
+      {
+        "line": 87,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'stale' is never read"
+      },
+      {
+        "line": 92,
+        "column": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'unused_var' is set but never used"
+      },
+      {
+        "line": 95,
+        "column": 4,
+        "severity": "info",
+        "code": "I230",
+        "message": "Condition '0' is always false; the consequent branch is unreachable"
+      },
+      {
+        "line": 97,
+        "column": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'never_seen' is set but never used"
+      },
+      {
+        "line": 103,
+        "column": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'rolling' is never read"
+      }
+    ]
+  }
+]

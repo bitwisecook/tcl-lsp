@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_me/gasm.tcl",
+    "diagnostics": [
+      {
+        "line": 42,
+        "column": 38,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter '__' of proc '::grammar::me::cpu::gasm::done' is unused"
+      },
+      {
+        "line": 60,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      },
+      {
+        "line": 66,
+        "column": 44,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter '__' of proc '::grammar::me::cpu::gasm::lift' is unused"
+      },
+      {
+        "line": 191,
+        "column": 5,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+]

@@ -1,0 +1,515 @@
+fixture	tclsh8.6	tclsh9.1	base0_8.6	base1_8.6	fixed_8.6	fixed_9.1	fixed_8.6_w210_sites
+001-set-then-read-P	OK	OK	TN	TN	TN	TN	
+001-set-then-read-T	OK	OK	TN	TN	TN	TN	
+002-read-then-set-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:12
+002-read-then-set-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:12
+003-puts-direct-order-P	OK	OK	TN	TN	TN	TN	
+003-puts-direct-order-T	OK	OK	TN	TN	TN	TN	
+004-incr-then-read-P	OK	OK	TN	TN	TN	TN	
+004-incr-then-read-T	OK	OK	TN	TN	TN	TN	
+005-read-then-incr-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:12
+005-read-then-incr-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:12
+006-append-then-read-P	OK	OK	TN	TN	TN	TN	
+006-append-then-read-T	OK	OK	TN	TN	TN	TN	
+007-read-then-append-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:12
+007-read-then-append-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:12
+008-lappend-then-read-P	OK	OK	TN	TN	TN	TN	
+008-lappend-then-read-T	OK	OK	TN	TN	TN	TN	
+009-read-then-lappend-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:12
+009-read-then-lappend-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:12
+010-dictset-then-read-P	OK	OK	TN	TN	TN	TN	
+010-dictset-then-read-T	OK	OK	TN	TN	TN	TN	
+011-read-then-dictset-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:12
+011-read-then-dictset-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:12
+012-gets-then-read-P	OK	OK	TN	TN	TN	TN	
+012-gets-then-read-T	OK	OK	TN	TN	TN	TN	
+013-read-then-gets-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+013-read-then-gets-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+014-arrayset-then-read-P	OK	OK	TN	TN	TN	TN	
+014-arrayset-then-read-T	OK	OK	TN	TN	TN	TN	
+015-read-then-arrayset-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+015-read-then-arrayset-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+016-lassign-then-read-P	OK	OK	TN	TN	TN	TN	
+016-lassign-then-read-T	OK	OK	TN	TN	TN	TN	
+017-read-then-lassign-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+017-read-then-lassign-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+018-regexp-then-read-P	OK	OK	TN	TN	TN	TN	
+018-regexp-then-read-T	OK	OK	TN	TN	TN	TN	
+019-read-then-regexp-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+019-read-then-regexp-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+020-scan-then-read-P	OK	OK	TN	TN	TN	TN	
+020-scan-then-read-T	OK	OK	TN	TN	TN	TN	
+021-regsub-then-read-P	OK	OK	TN	TN	TN	TN	
+021-regsub-then-read-T	OK	OK	TN	TN	TN	TN	
+022-catch-then-read-P	OK	OK	TN	TN	TN	TN	
+022-catch-then-read-T	OK	OK	TN	TN	TN	TN	
+023-read-then-catch-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+023-read-then-catch-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+024-dictappend-then-read-P	OK	OK	TN	TN	TN	TN	
+024-dictappend-then-read-T	OK	OK	TN	TN	TN	TN	
+025-dictincr-then-read-P	OK	OK	TN	TN	TN	TN	
+025-dictincr-then-read-T	OK	OK	TN	TN	TN	TN	
+026-dictlappend-then-read-P	OK	OK	TN	TN	TN	TN	
+026-dictlappend-then-read-T	OK	OK	TN	TN	TN	TN	
+027-foreach-then-read-P	OK	OK	FP	FP	FP	FP	2:33
+027-foreach-then-read-T	OK	OK	FP	FP	FP	FP	1:33
+028-binaryscan-then-read-P	OK	OK	TN	TN	TN	TN	
+028-binaryscan-then-read-T	OK	OK	TN	TN	TN	TN	
+029-set-single-read-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:1
+029-set-single-read-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:1
+030-set-single-after-set-P	OK	OK	TN	TN	TN	TN	
+030-set-single-after-set-T	OK	OK	TN	TN	TN	TN	
+031-set-single-before-set-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:17
+031-set-single-before-set-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:17
+032-lset-unset-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+032-lset-unset-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+033-lset-after-set-P	OK	OK	TN	TN	TN	TN	
+033-lset-after-set-T	OK	OK	TN	TN	TN	TN	
+034-lset-before-set-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:18
+034-lset-before-set-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:18
+035-dictunset-unset-P	OK	OK	TN	TN	TN	TN	
+035-dictunset-unset-T	OK	OK	TN	TN	TN	TN	
+036-dictupdate-unset-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+036-dictupdate-unset-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+037-dictwith-unset-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+037-dictwith-unset-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+038-dictwith-after-set-P	OK	OK	TN	TN	TN	TN	
+038-dictwith-after-set-T	OK	OK	TN	TN	TN	TN	
+039-dictfor-unset-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:16
+039-dictfor-unset-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:16
+040-dictfor-after-set-P	OK	OK	TN	TN	TN	TN	
+040-dictfor-after-set-T	OK	OK	TN	TN	TN	TN	
+041-dq-set-then-read-P	OK	OK	TN	TN	TN	TN	
+041-dq-set-then-read-T	OK	OK	TN	TN	TN	TN	
+042-dq-read-then-set-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:7
+042-dq-read-then-set-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:7
+043-dq-adjacent-P	OK	OK	TN	TN	TN	TN	
+043-dq-adjacent-T	OK	OK	TN	TN	TN	TN	
+044-braced-literal-read-P	OK	OK	TN	TN	TN	TN	
+044-braced-literal-read-T	OK	OK	TN	TN	TN	TN	
+045-braced-cmd-literal-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:24
+045-braced-cmd-literal-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:24
+046-escaped-literal-P	OK	OK	TN	TN	TN	TN	
+046-escaped-literal-T	OK	OK	TN	TN	TN	TN	
+047-escaped-cmd-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:24
+047-escaped-cmd-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:24
+048-expand-set-read-P	OK	OK	TN	TN	TN	TN	
+048-expand-set-read-T	OK	OK	TN	TN	TN	TN	
+049-expand-read-set-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:15
+049-expand-read-set-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:15
+050-nested-list-ok-P	OK	OK	TN	TN	TN	TN	
+050-nested-list-ok-T	OK	OK	TN	TN	TN	TN	
+051-nested-list-bad-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:18
+051-nested-list-bad-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:18
+052-nested-deep-ok-P	OK	OK	TN	TN	TN	TN	
+052-nested-deep-ok-T	OK	OK	TN	TN	TN	TN	
+053-nested-deep-bad-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:27
+053-nested-deep-bad-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:27
+054-nested-write-in-write-P	OK	OK	TN	TN	TN	TN	
+054-nested-write-in-write-T	OK	OK	TN	TN	TN	TN	
+055-nested-two-vars-bad-P	FAIL:y	FAIL:y	FN	TP	TP	TP	2:12
+055-nested-two-vars-bad-T	FAIL:y	FAIL:y	FN	TP	TP	TP	1:12
+056-nested-expr-cmd-P	OK	OK	TN	TN	TN	TN	
+056-nested-expr-cmd-T	OK	OK	TN	TN	TN	TN	
+057-subst-ok-P	OK	OK	FP	FP	FP	FP	2:32
+057-subst-ok-T	OK	OK	FP	FP	FP	FP	1:32
+058-subst-nocommands-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:44
+058-subst-nocommands-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:44
+059-eval-ok-P	OK	OK	FP	TN	TN	TN	
+059-eval-ok-T	OK	OK	FP	TN	TN	TN	
+060-eval-bad-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:12
+060-eval-bad-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:12
+061-eval-set-args-P	OK	OK	FP	FP	FP	FP	2:27
+061-eval-set-args-T	OK	OK	FP	FP	FP	FP	1:27
+062-qualified-set-P	OK	OK	TN	TN	TN	TN	
+062-qualified-set-T	OK	OK	TN	TN	TN	TN	
+063-qualified-incr-P	OK	OK	TN	TN	TN	TN	
+063-qualified-incr-T	OK	OK	TN	TN	TN	TN	
+064-time-ok-P	OK	OK	FP	FP	FP	FP	2:29
+064-time-ok-T	OK	OK	FP	FP	FP	FP	1:29
+065-comment-hides-set-P	FAIL:x	FAIL:x	TP	TP	TP	TP	3:6
+065-comment-hides-set-T	FAIL:x	FAIL:x	TP	TP	TP	TP	2:6
+066-index-var-ok-P	OK	OK	FP	TN	TN	TN	
+066-index-var-ok-T	OK	OK	FP	TN	TN	TN	
+067-index-in-index-P	OK	OK	FP	TN	TN	TN	
+067-index-in-index-T	OK	OK	FP	TN	TN	TN	
+068-index-read-before-P	FAIL:i	FAIL:i	FN-wrongname	TP	TP	TP	2:15
+068-index-read-before-T	FAIL:i	FAIL:i	FN-wrongname	TP	TP	TP	1:15
+069-var-braced-P	OK	OK	TN	TN	TN	TN	
+069-var-braced-T	OK	OK	TN	TN	TN	TN	
+070-computed-name-ok-P	OK	OK	TN	TN	TN	TN	
+070-computed-name-ok-T	OK	OK	TN	TN	TN	TN	
+071-computed-cmd-ok-P	OK	OK	TN	TN	TN	TN	
+071-computed-cmd-ok-T	OK	OK	TN	TN	TN	TN	
+072-arr-set-then-read-P	OK	OK	TN	TN	TN	TN	
+072-arr-set-then-read-T	OK	OK	TN	TN	TN	TN	
+073-arr-read-then-set-P	FAIL:a	FAIL:a	FN	TP	TP	TP	2:12
+073-arr-read-then-set-T	FAIL:a	FAIL:a	FN	TP	TP	TP	1:12
+074-arr-other-elem-P	FAIL:a	FAIL:a	FN	FN	FN	FN	
+074-arr-other-elem-T	FAIL:a	FAIL:a	FN	FN	FN	FN	
+075-arr-whole-read-P	OK	OK	TN	TN	TN	TN	
+075-arr-whole-read-T	OK	OK	TN	TN	TN	TN	
+076-arr-size-before-P	OK	OK	TN	TN	TN	TN	
+076-arr-size-before-T	OK	OK	TN	TN	TN	TN	
+077-arr-exists-before-P	OK	OK	TN	TN	TN	TN	
+077-arr-exists-before-T	OK	OK	TN	TN	TN	TN	
+078-arr-names-before-P	OK	OK	TN	TN	TN	TN	
+078-arr-names-before-T	OK	OK	TN	TN	TN	TN	
+079-arr-get-before-P	OK	OK	TN	TN	TN	TN	
+079-arr-get-before-T	OK	OK	TN	TN	TN	TN	
+080-arr-incr-elem-P	OK	OK	TN	TN	TN	TN	
+080-arr-incr-elem-T	OK	OK	TN	TN	TN	TN	
+081-arr-append-elem-P	OK	OK	TN	TN	TN	TN	
+081-arr-append-elem-T	OK	OK	TN	TN	TN	TN	
+082-arr-lappend-elem-P	OK	OK	TN	TN	TN	TN	
+082-arr-lappend-elem-T	OK	OK	TN	TN	TN	TN	
+083-arr-scalar-confuse-P	ERR	ERR	IND	IND	IND	IND	
+083-arr-scalar-confuse-T	ERR	ERR	IND	IND	IND	IND	
+084-arr-idx-var-P	OK	OK	FP	FP	FP	FP	3:19
+084-arr-idx-var-T	OK	OK	FP	FP	FP	FP	2:19
+085-expr-set-plus-read-P	OK	OK	TN	TN	TN	TN	
+085-expr-set-plus-read-T	OK	OK	TN	TN	TN	TN	
+086-expr-read-plus-set-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+086-expr-read-plus-set-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+087-expr-unbraced-ok-P	OK	OK	TN	TN	TN	TN	
+087-expr-unbraced-ok-T	OK	OK	TN	TN	TN	TN	
+088-expr-ternary-cond-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+088-expr-ternary-cond-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+089-expr-ternary-ok-P	OK	OK	TN	TN	TN	TN	
+089-expr-ternary-ok-T	OK	OK	TN	TN	TN	TN	
+090-expr-or-short-P	OK	OK	TN	TN	TN	TN	
+090-expr-or-short-T	OK	OK	TN	TN	TN	TN	
+091-expr-and-short-P	OK	OK	TN	TN	TN	TN	
+091-expr-and-short-T	OK	OK	TN	TN	TN	TN	
+092-expr-ternary-short-P	OK	OK	TN	TN	TN	TN	
+092-expr-ternary-short-T	OK	OK	TN	TN	TN	TN	
+093-expr-or-evaluated-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:1
+093-expr-or-evaluated-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:1
+094-expr-guard-info-P	OK	OK	TN	TN	TN	TN	
+094-expr-guard-info-T	OK	OK	TN	TN	TN	TN	
+095-expr-guard-tern-P	OK	OK	TN	TN	TN	TN	
+095-expr-guard-tern-T	OK	OK	TN	TN	TN	TN	
+096-expr-func-args-P	OK	OK	TN	TN	TN	TN	
+096-expr-func-args-T	OK	OK	TN	TN	TN	TN	
+097-expr-func-rev-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+097-expr-func-rev-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+098-expr-incr-and-P	OK	OK	TN	TN	TN	TN	
+098-expr-incr-and-T	OK	OK	TN	TN	TN	TN	
+099-expr-and-then-set-P	FAIL:z	FAIL:z	FN	FN	FN	FN	
+099-expr-and-then-set-T	FAIL:z	FAIL:z	FN	FN	FN	FN	
+100-expr-nested-expr-P	OK	OK	TN	TN	TN	TN	
+100-expr-nested-expr-T	OK	OK	TN	TN	TN	TN	
+101-expr-in-set-P	OK	OK	TN	TN	TN	TN	
+101-expr-in-set-T	OK	OK	TN	TN	TN	TN	
+102-while-incr-and-read-P	OK	OK	TN	TN	TN	TN	
+102-while-incr-and-read-T	OK	OK	TN	TN	TN	TN	
+103-while-read-unset-P	FAIL:i	FAIL:i	TP	TP	TP	TP	2:7
+103-while-read-unset-T	FAIL:i	FAIL:i	TP	TP	TP	TP	1:7
+104-while-set-in-cond-P	OK	OK	TN	TN	TN	TN	
+104-while-set-in-cond-T	OK	OK	TN	TN	TN	TN	
+105-while-read-then-set-P	FAIL:z	FAIL:z	FN	FN	FN	FN	
+105-while-read-then-set-T	FAIL:z	FAIL:z	FN	FN	FN	FN	
+106-while-or-set-P	FAIL:k	FAIL:k	FN	FN	FN	FN	
+106-while-or-set-T	FAIL:k	FAIL:k	FN	FN	FN	FN	
+107-while-body-read-P	FAIL:w	FAIL:w	TP	TP	TP	TP	2:28
+107-while-body-read-T	FAIL:w	FAIL:w	TP	TP	TP	TP	1:28
+108-while-body-guarded-P	OK	OK	FP	FP	FP	FP	3:31
+108-while-body-guarded-T	OK	OK	FP	FP	FP	FP	2:31
+109-while-set-after-loop-P	FAIL:w	FAIL:w	TP	TP	TP	TP	4:6
+109-while-set-after-loop-T	FAIL:w	FAIL:w	TP	TP	TP	TP	3:6
+110-for-ok-P	OK	OK	TN	TN	TN	TN	
+110-for-ok-T	OK	OK	TN	TN	TN	TN	
+111-for-no-init-P	FAIL:i	FAIL:i	TP	TP	TP	TP	2:8
+111-for-no-init-T	FAIL:i	FAIL:i	TP	TP	TP	TP	1:8
+112-for-init-incr-P	OK	OK	TN	TN	TN	TN	
+112-for-init-incr-T	OK	OK	TN	TN	TN	TN	
+113-for-init-read-P	FAIL:j	FAIL:j	TP	TP	TP	TP	2:20
+113-for-init-read-T	FAIL:j	FAIL:j	TP	TP	TP	TP	1:20
+114-for-init-chain-P	OK	OK	TN	TN	TN	TN	
+114-for-init-chain-T	OK	OK	TN	TN	TN	TN	
+115-for-body-read-P	FAIL:w	FAIL:w	TP	TP	TP	TP	2:39
+115-for-body-read-T	FAIL:w	FAIL:w	TP	TP	TP	TP	1:39
+116-for-next-read-P	FAIL:w	FAIL:w	TP	TP	TP	TP	2:30
+116-for-next-read-T	FAIL:w	FAIL:w	TP	TP	TP	TP	1:30
+117-foreach-set-in-list-P	OK	OK	TN	TN	TN	TN	
+117-foreach-set-in-list-T	OK	OK	TN	TN	TN	TN	
+118-foreach-read-list-P	FAIL:l	FAIL:l	TP	TP	TP	TP	2:11
+118-foreach-read-list-T	FAIL:l	FAIL:l	TP	TP	TP	TP	1:11
+119-foreach-list-set-P	OK	OK	TN	TN	TN	TN	
+119-foreach-list-set-T	OK	OK	TN	TN	TN	TN	
+120-foreach-list-rev-P	FAIL:k	FAIL:k	FN	FN	FN	FN	
+120-foreach-list-rev-T	FAIL:k	FAIL:k	FN	FN	FN	FN	
+121-foreach-var-after-P	OK	OK	TN	TN	TN	TN	
+121-foreach-var-after-T	OK	OK	TN	TN	TN	TN	
+122-foreach-empty-var-P	FAIL:v	FAIL:v	TP	TP	TP	TP	3:6
+122-foreach-empty-var-T	FAIL:v	FAIL:v	TP	TP	TP	TP	2:6
+123-foreach-short-list-P	OK	OK	TN	TN	TN	TN	
+123-foreach-short-list-T	OK	OK	TN	TN	TN	TN	
+124-lmap-ok-P	OK	OK	TN	TN	TN	TN	
+124-lmap-ok-T	OK	OK	TN	TN	TN	TN	
+125-lmap-read-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+125-lmap-read-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+126-if-set-and-read-P	OK	OK	TN	TN	TN	TN	
+126-if-set-and-read-T	OK	OK	TN	TN	TN	TN	
+127-if-read-and-set-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+127-if-read-and-set-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+128-if-cond-read-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:4
+128-if-cond-read-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:4
+129-if-elseif-P	OK	OK	TN	TN	TN	TN	
+129-if-elseif-T	OK	OK	TN	TN	TN	TN	
+130-if-never-set-P	FAIL:x	FAIL:x	TP	TP	TP	TP	3:6
+130-if-never-set-T	FAIL:x	FAIL:x	TP	TP	TP	TP	2:6
+131-if-always-set-P	OK	OK	TN	TN	TN	TN	
+131-if-always-set-T	OK	OK	TN	TN	TN	TN	
+132-if-value-set-P	OK	OK	FP	FP	FP	FP	2:29
+132-if-value-set-T	OK	OK	FP	FP	FP	FP	1:29
+133-if-value-notset-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:44
+133-if-value-notset-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:44
+134-switch-set-ok-P	OK	OK	TN	TN	TN	TN	
+134-switch-set-ok-T	OK	OK	TN	TN	TN	TN	
+135-switch-read-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:12
+135-switch-read-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:12
+136-switch-val-hit-P	OK	OK	FP	FP	FP	FP	2:37
+136-switch-val-hit-T	OK	OK	TN	TN	TN	TN	
+137-switch-val-miss-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:48
+137-switch-val-miss-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+138-foreach-val-run-P	OK	OK	FP	FP	FP	FP	2:41
+138-foreach-val-run-T	OK	OK	FP	FP	FP	FP	1:41
+139-foreach-val-norun-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:37
+139-foreach-val-norun-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:37
+140-while-val-norun-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:32
+140-while-val-norun-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:32
+141-catch-body-set-P	OK	OK	TN	TN	TN	TN	
+141-catch-body-set-T	OK	OK	TN	TN	TN	TN	
+142-catch-body-err-before-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:30
+142-catch-body-err-before-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:30
+143-catch-body-set-err-P	OK	OK	TN	TN	TN	TN	
+143-catch-body-set-err-T	OK	OK	TN	TN	TN	TN	
+144-catch-stmt-set-P	OK	OK	TN	TN	TN	TN	
+144-catch-stmt-set-T	OK	OK	TN	TN	TN	TN	
+145-try-val-P	OK	OK	TN	TN	TN	TN	
+145-try-val-T	OK	OK	TN	TN	TN	TN	
+146-try-on-error-var-P	OK	OK	TN	TN	TN	TN	
+146-try-on-error-var-T	OK	OK	TN	TN	TN	TN	
+147-unset-between-bad-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+147-unset-between-bad-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+148-unset-set-again-P	OK	OK	TN	TN	TN	TN	
+148-unset-set-again-T	OK	OK	TN	TN	TN	TN	
+149-unset-same-cmd-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:32
+149-unset-same-cmd-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:32
+150-unset-stmt-P	FAIL:x	FAIL:x	TP	TP	TP	TP	4:6
+150-unset-stmt-T	FAIL:x	FAIL:x	TP	TP	TP	TP	3:6
+151-unset-nocomplain-P	FAIL:x	FAIL:x	FN	TP	TP	TP	2:44
+151-unset-nocomplain-T	FAIL:x	FAIL:x	FN	TP	TP	TP	1:44
+152-unset-other-P	OK	OK	TN	TN	TN	TN	
+152-unset-other-T	OK	OK	TN	TN	TN	TN	
+153-unset-array-elem-P	FAIL:a	FAIL:a	FN	TP	TP	TP	2:38
+153-unset-array-elem-T	FAIL:a	FAIL:a	FN	TP	TP	TP	1:38
+154-infoexists-first-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:28
+154-infoexists-first-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:28
+155-infoexists-then-set-P	OK	OK	TN	TN	TN	TN	
+155-infoexists-then-set-T	OK	OK	TN	TN	TN	TN	
+156-if-guard-P	OK	OK	TN	TN	TN	TN	
+156-if-guard-T	OK	OK	TN	TN	TN	TN	
+157-if-guard-and-P	OK	OK	TN	TN	TN	TN	
+157-if-guard-and-T	OK	OK	TN	TN	TN	TN	
+158-while-guard-P	OK	OK	TN	TN	TN	TN	
+158-while-guard-T	OK	OK	TN	TN	TN	TN	
+159-read-trace-creates-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+159-read-trace-creates-T	OK	OK	TN	TN	TN	TN	
+160-read-trace-local-P	OK	OK	TN	TN	TN	TN	
+160-read-trace-local-T	OK	OK	TN	TN	TN	TN	
+161-write-trace-benign-alias-P	OK	OK	TN	TN	TN	TN	
+161-write-trace-benign-alias-T	OK	OK	TN	TN	TN	TN	
+162-write-trace-unset-direct-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+162-write-trace-unset-direct-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+163-write-trace-set-ok-P	OK	OK	TN	TN	TN	TN	
+163-write-trace-set-ok-T	OK	OK	TN	TN	TN	TN	
+164-unset-trace-recreate-P	FAIL:x	FAIL:x	TP	TP	TP	TP	5:6
+164-unset-trace-recreate-T	OK	OK	FP	FP	FP	FP	4:6
+165-alias-set-then-read-P	OK	OK	FP	FP	TN	TN	
+165-alias-set-then-read-T	OK	OK	FP	FP	FP	FP	2:26
+166-alias-read-then-set-P	FAIL:target	FAIL:target	TP	TP	TP	TP	3:12
+166-alias-read-then-set-T	FAIL:target	FAIL:target	TP	TP	TP	TP	2:12
+167-alias-target-set-P	OK	OK	FP	FP	TN	TN	
+167-alias-target-set-T	OK	OK	TN	TN	TN	TN	
+168-alias-other-var-P	FAIL:target	FAIL:target	TP	TP	TP	TP	3:26
+168-alias-other-var-T	FAIL:target	FAIL:target	TP	TP	TP	TP	2:26
+169-alias-chain-P	OK	OK	FP	FP	FP	FP	4:23
+169-alias-chain-T	OK	OK	FP	FP	FP	FP	3:23
+170-alias-incr-P	OK	OK	FP	FP	FP	FP	3:25
+170-alias-incr-T	OK	OK	FP	FP	FP	FP	2:25
+171-alias-append-P	OK	OK	FP	FP	FP	FP	3:29
+171-alias-append-T	OK	OK	FP	FP	FP	FP	2:29
+172-alias-lappend-P	OK	OK	FP	FP	FP	FP	3:30
+172-alias-lappend-T	OK	OK	FP	FP	FP	FP	2:30
+173-alias-dictset-P	OK	OK	FP	FP	FP	FP	3:33
+173-alias-dictset-T	OK	OK	FP	FP	FP	FP	2:33
+174-alias-gets-P	OK	OK	FP	FP	FP	FP	3:31
+174-alias-gets-T	OK	OK	FP	FP	FP	FP	2:31
+175-alias-arrelem-P	OK	OK	FP	FP	FP	FP	3:23
+175-alias-arrelem-T	OK	OK	FP	FP	FP	FP	2:23
+176-alias-arrelem-rev-P	OK	OK	FP	FP	FP	FP	3:25
+176-alias-arrelem-rev-T	OK	OK	TN	TN	TN	TN	
+177-alias-unset-between-P	FAIL:t	FAIL:t	TP	TP	TP	TP	3:32
+177-alias-unset-between-T	FAIL:t	FAIL:t	TP	TP	TP	TP	2:32
+178-alias-unset-target-P	FAIL:t	FAIL:t	FN	FN	FN	FN	
+178-alias-unset-target-T	FAIL:t	FAIL:t	FN	FN	FN	FN	
+179-alias-getter-first-P	OK	OK	FP	FP	FP	FP	3:38
+179-alias-getter-first-T	OK	OK	FP	FP	FP	FP	2:38
+180-alias-mixed-P	FAIL:u	FAIL:u	TP	TP	TP	TP	3:25
+180-alias-mixed-T	FAIL:u	FAIL:u	TP	TP	TP	TP	2:22;2:25
+181-alias-rebound-upvar-P	FAIL:target	FAIL:target	TP	TP	TP	TP	4:26
+181-alias-rebound-upvar-T	FAIL:target	FAIL:target	TP	TP	TP	TP	3:26
+182-alias-renamed-upvar-P	OK	OK	TN	TN	TN	TN	
+182-alias-renamed-upvar-T	OK	OK	TN	TN	TN	TN	
+183-alias-rebound-set-P	FAIL:target	FAIL:target	TP	TP	TP	TP	5:26
+183-alias-rebound-set-T	FAIL:target	FAIL:target	TP	TP	TP	TP	4:26
+184-alias-protected-body-P	OK	OK	FP	FP	FP	FP	3:34
+184-alias-protected-body-T	OK	OK	FP	FP	FP	FP	2:34
+185-alias-in-eval-P	OK	OK	FP	FP	FP	FP	3:33
+185-alias-in-eval-T	OK	OK	FP	FP	FP	FP	2:33
+186-alias-uplevel-set-P	OK	OK	FP	FP	FP	FP	3:38
+186-alias-uplevel-set-T	OK	OK	FP	FP	FP	FP	2:38
+187-alias-expr-P	OK	OK	FP	FP	FP	FP	3:1
+187-alias-expr-T	OK	OK	FP	FP	FP	FP	2:1
+188-alias-set-in-dq-P	OK	OK	FP	FP	FP	FP	3:21
+188-alias-set-in-dq-T	OK	OK	FP	FP	FP	FP	2:21
+189-alias-dq-rev-P	FAIL:target	FAIL:target	TP	TP	TP	TP	3:7
+189-alias-dq-rev-T	FAIL:target	FAIL:target	TP	TP	TP	TP	2:7
+190-alias-while-cond-P	OK	OK	FP	FP	FP	FP	3:7
+190-alias-while-cond-T	OK	OK	FP	FP	FP	FP	2:7
+191-alias-if-cond-P	OK	OK	FP	FP	FP	FP	3:4
+191-alias-if-cond-T	OK	OK	FP	FP	FP	FP	2:4
+192-alias-setter-rhs-read-P	FAIL:target	FAIL:target	TP	TP	TP	TP	3:23
+192-alias-setter-rhs-read-T	FAIL:target	FAIL:target	TP	TP	TP	TP	2:23
+193-alias-nested-subst-P	OK	OK	FP	FP	TN	TN	
+193-alias-nested-subst-T	OK	OK	FP	FP	FP	FP	2:39
+194-alias-two-aliases-P	OK	OK	FP	FP	FP	FP	4:23
+194-alias-two-aliases-T	OK	OK	TN	TN	TN	TN	
+195-alias-redefined-P	FAIL:target	FAIL:target	TP	TP	TP	TP	4:26
+195-alias-redefined-T	FAIL:target	FAIL:target	TP	TP	TP	TP	3:26
+196-alias-arr-whole-P	OK	OK	FP	FP	FP	FP	3:26
+196-alias-arr-whole-T	OK	OK	FP	FP	FP	FP	2:26
+197-alias-arrset-P	OK	OK	FP	FP	FP	FP	3:33
+197-alias-arrset-T	OK	OK	FP	FP	FP	FP	2:33
+198-alias-expand-P	OK	OK	FP	FP	FP	FP	3:36
+198-alias-expand-T	OK	OK	FP	FP	FP	FP	2:36
+199-alias-computed-set-P	OK	OK	TN	TN	TN	TN	
+199-alias-computed-set-T	OK	OK	TN	TN	TN	TN	
+200-alias-tolevel-name-P	OK	OK	TN	TN	TN	TN	
+200-alias-tolevel-name-T	OK	OK	TN	TN	TN	TN	
+201-alias-unrelated-read-P	FAIL:zz	FAIL:zz	TP	TP	TP	TP	3:26
+201-alias-unrelated-read-T	FAIL:zz	FAIL:zz	TP	TP	TP	TP	2:26
+202-global-set-read-P	OK	OK	TN	TN	TN	TN	
+202-global-set-read-T	OK	OK	TN	TN	TN	TN	
+203-global-qual-write-P	OK	OK	TN	TN	TN	TN	
+203-global-qual-write-T	OK	OK	TN	TN	TN	TN	
+204-global-read-qual-first-P	FAIL:g	FAIL:g	FN	FN	FN	FN	
+204-global-read-qual-first-T	FAIL:g	FAIL:g	FN	FN	FN	FN	
+205-global-read-after-write-P	OK	OK	TN	TN	TN	TN	
+205-global-read-after-write-T	OK	OK	TN	TN	TN	TN	
+206-variable-set-read-P	OK	OK	TN	TN	TN	TN	
+206-variable-set-read-T	OK	OK	TN	TN	TN	TN	
+207-variable-qual-P	OK	OK	TN	TN	TN	TN	
+207-variable-qual-T	OK	OK	TN	TN	TN	TN	
+208-nsupvar-P	OK	OK	TN	TN	TN	TN	
+208-nsupvar-T	OK	OK	TN	TN	TN	TN	
+209-nsupvar-qualwrite-P	OK	OK	TN	TN	TN	TN	
+209-nsupvar-qualwrite-T	OK	OK	TN	TN	TN	TN	
+210-nsupvar-rev-P	FAIL:v	FAIL:v	FN	FN	FN	FN	
+210-nsupvar-rev-T	FAIL:v	FAIL:v	FN	FN	FN	FN	
+211-rebound-set-proc-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+211-rebound-set-proc-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+212-rebound-incr-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+212-rebound-incr-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+213-rebound-append-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+213-rebound-append-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+214-rebound-lappend-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+214-rebound-lappend-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+215-rebound-dict-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+215-rebound-dict-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+216-rebound-gets-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+216-rebound-gets-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+217-rebound-lassign-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+217-rebound-lassign-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+218-rebound-arrayset-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+218-rebound-arrayset-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+219-rebound-regexp-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+219-rebound-regexp-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+220-rebound-catch-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+220-rebound-catch-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+221-rebound-read-only-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+221-rebound-read-only-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+222-rename-set-away-P	OK	OK	FP	FP	FP	FP	3:24
+222-rename-set-away-T	OK	OK	FP	TN	TN	TN	
+223-rename-incr-away-P	OK	OK	FP	FP	FP	FP	3:23
+223-rename-incr-away-T	OK	OK	FP	TN	TN	TN	
+224-rename-set-then-unrelated-P	OK	OK	FP	FP	FP	FP	4:24
+224-rename-set-then-unrelated-T	OK	OK	FP	TN	TN	TN	
+225-rename-wrapper-ok-P	OK	OK	TN	TN	TN	TN	
+225-rename-wrapper-ok-T	OK	OK	TN	TN	TN	TN	
+226-rebound-after-use-P	OK	OK	TN	TN	TN	TN	
+226-rebound-after-use-T	OK	OK	TN	TN	TN	TN	
+227-rebound-late-read-P	FAIL:x	FAIL:x	FN	TP	TP	TP	3:12
+227-rebound-late-read-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+228-iface-alias-noop-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+228-iface-alias-noop-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+229-iface-alias-incr-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+229-iface-alias-incr-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+230-iface-alias-newname-P	OK	OK	FP	FP	FP	FP	3:22
+230-iface-alias-newname-T	OK	OK	FP	TN	TN	TN	
+231-iface-alias-override-to-builtin-P	FAIL:x	FAIL:x	TP	TP	TP	TP	3:22
+231-iface-alias-override-to-builtin-T	FAIL:x	FAIL:x	TP	TP	TP	TP	2:22
+232-ns-local-set-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+232-ns-local-set-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+233-ns-local-set-global-P	OK	OK	TN	TN	TN	TN	
+233-ns-local-set-global-T	OK	OK	TN	TN	TN	TN	
+234-ns-incr-in-ns-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+234-ns-incr-in-ns-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+235-ns-rebound-visible-qual-P	FAIL:x	FAIL:x	TP	TP	TP	TP	3:26
+235-ns-rebound-visible-qual-T	FAIL:x	FAIL:x	TP	TP	TP	TP	2:26
+236-uplevel0-set-read-P	OK	OK	FP	TN	TN	TN	
+236-uplevel0-set-read-T	OK	OK	FP	TN	TN	TN	
+237-uplevel1-set-read-P	OK	OK	TN	TN	TN	TN	
+237-uplevel1-set-read-T	OK	OK	TN	TN	TN	TN	
+238-uplevelhash-set-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:35
+238-uplevelhash-set-T	OK	OK	FP	FP	FP	FP	1:35
+239-apply-set-read-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:35
+239-apply-set-read-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:35
+240-apply-internal-P	OK	OK	TN	TN	TN	TN	
+240-apply-internal-T	OK	OK	TN	TN	TN	TN	
+241-apply-arg-read-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:23
+241-apply-arg-read-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:23
+242-proc-writes-local-P	FAIL:x	FAIL:x	TP	TP	TP	TP	3:16
+242-proc-writes-local-T	FAIL:x	FAIL:x	TP	TP	TP	TP	2:16
+243-proc-upvar-writer-P	OK	OK	TN	TN	TN	TN	
+243-proc-upvar-writer-T	OK	OK	TN	TN	TN	TN	
+244-proc-global-writer-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+244-proc-global-writer-T	OK	OK	TN	TN	TN	TN	
+245-proc-read-global-unset-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:17
+245-proc-read-global-unset-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:17
+246-proc-upvar-unset-P	FAIL:x	FAIL:x	FN	FN	FN	FN	
+246-proc-upvar-unset-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+247-proc-upvar-unset-ctx-P	FAIL:t	FAIL:t	TP	TP	TP	TP	2:46
+247-proc-upvar-unset-ctx-T	FAIL:t	FAIL:t	TP	TP	TP	TP	1:46
+248-ns-eval-set-P	FAIL:x	FAIL:x	TP	TP	TP	TP	3:6
+248-ns-eval-set-T	FAIL:x	FAIL:x	TP	TP	TP	TP	2:6
+249-ns-eval-same-P	OK	OK	TN	TN	TN	TN	
+249-ns-eval-same-T	OK	OK	TN	TN	TN	TN	
+250-ns-variable-read-P	OK	OK	TN	TN	TN	TN	
+250-ns-variable-read-T	OK	OK	TN	TN	TN	TN	
+251-ns-eval-in-cmd-P	FAIL:x	FAIL:x	TP	TP	TP	TP	2:42
+251-ns-eval-in-cmd-T	FAIL:x	FAIL:x	TP	TP	TP	TP	1:42
+252-interp-eval-P	OK	OK	FP	FP	FP	FP	2:39
+252-interp-eval-T	OK	OK	FP	FP	FP	FP	1:39
+253-interp-other-P	FAIL:x	FAIL:x	TP	TP	TP	TP	4:6
+253-interp-other-T	FAIL:x	FAIL:x	FN	FN	FN	FN	
+254-coroutine-set-P	FAIL:x	FAIL:x	TP	TP	TP	TP	4:6
+254-coroutine-set-T	FAIL:x	FAIL:x	TP	TP	TP	TP	3:6
+255-upvar-level-names-P	OK	OK	TN	TN	TN	TN	
+255-upvar-level-names-T	OK	OK	TN	TN	TN	TN	
+256-after-body-P	OK	OK	TN	TN	TN	TN	
+256-after-body-T	OK	OK	TN	TN	TN	TN	
+257-trace-body-literal-P	OK	OK	TN	TN	TN	TN	
+257-trace-body-literal-T	OK	OK	TN	TN	TN	TN	

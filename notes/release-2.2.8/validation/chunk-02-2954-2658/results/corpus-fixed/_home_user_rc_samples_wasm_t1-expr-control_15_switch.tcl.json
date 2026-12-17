@@ -1,0 +1,14 @@
+[
+  {
+    "file": "/home/user/rc/samples/wasm/t1-expr-control/15_switch.tcl",
+    "diagnostics": [
+      {
+        "line": 12,
+        "column": 5,
+        "severity": "info",
+        "code": "I231",
+        "message": "Switch arm '*.c' is never selected; this arm is unreachable"
+      }
+    ]
+  }
+]

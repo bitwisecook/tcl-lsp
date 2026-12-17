@@ -1,0 +1,42 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/wip/wip2.tcl",
+    "diagnostics": [
+      {
+        "line": 83,
+        "column": 17,
+        "severity": "warning",
+        "code": "W120",
+        "message": "\"mymethod\" requires `package require oo::util`"
+      },
+      {
+        "line": 110,
+        "column": 17,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'name' is read before it is set"
+      },
+      {
+        "line": 413,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'method' is read before it is set"
+      },
+      {
+        "line": 413,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'suffix' is read before it is set"
+      },
+      {
+        "line": 413,
+        "column": 1,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'var' is read before it is set"
+      }
+    ]
+  }
+]

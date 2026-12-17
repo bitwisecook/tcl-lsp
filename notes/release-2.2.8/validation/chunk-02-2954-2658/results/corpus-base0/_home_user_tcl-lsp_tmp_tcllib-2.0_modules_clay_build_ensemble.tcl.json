@@ -1,0 +1,35 @@
+[
+  {
+    "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/ensemble.tcl",
+    "diagnostics": [
+      {
+        "line": 18,
+        "column": 7,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'preamble' is set but never used"
+      },
+      {
+        "line": 31,
+        "column": 7,
+        "severity": "warning",
+        "code": "S102",
+        "message": "'eswitch' oscillates between string and dict across loop iterations (thunking)"
+      },
+      {
+        "line": 43,
+        "column": 5,
+        "severity": "info",
+        "code": "S100",
+        "message": "'eswitch' merges string and dict at control-flow join"
+      },
+      {
+        "line": 64,
+        "column": 14,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'current_class'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub current_class {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      }
+    ]
+  }
+]

@@ -2479,5 +2479,47 @@
     "status": "reproduced",
     "title": "W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it (older)",
     "evidence": "Found by the independent validation of #3081 (notes/release-2.2.8/validation/chunk-01-3070/). `namespace eval lib {proc other {} {}}; namespace eval n {catch {other}}`: no W123 on either build; tclsh invalid command name."
+  },
+  {
+    "key": "C293",
+    "github_issue": 3121,
+    "status": "reproduced",
+    "title": "W210 false positive: array-element index variable in a nested by-name writer (new with #3092)",
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `set k 1; puts [set a($k) 1]`: W210 k at 2:13 on b1051336 and 899dcbed, none on e8bf0787; tclsh prints 1."
+  },
+  {
+    "key": "C294",
+    "github_issue": 3122,
+    "status": "reproduced",
+    "title": "W210 false positive: foreach/scan/regexp-bound variable next to a nested writer (new with #3092)",
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `foreach a $l {puts [list $a [incr n]]}` in a proc: W210 a at 3:20 on b1051336 and 899dcbed, none on e8bf0787; tclsh prints x 1 / y 2. Five tcllib instances."
+  },
+  {
+    "key": "C295",
+    "github_issue": 3123,
+    "status": "reproduced",
+    "title": "W210 false positive: channel variable after chan event with a substituted script (new with #3092)",
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `chan event $s writable [info coroutine]; while {[chan configure $s -connecting]} ...`: W210 s at 4:28 on b1051336 and 899dcbed, none on e8bf0787; tclsh exits 0."
+  },
+  {
+    "key": "C296",
+    "github_issue": 3124,
+    "status": "reproduced",
+    "title": "W210: the #3096 same-command alias recovery covers only the exact proc-first shape (older)",
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). Global `upvar 0 target alias; puts [list [set alias 7] $target]`: W210 at 1:48 on 899dcbed; tclsh prints 7 7."
+  },
+  {
+    "key": "C297",
+    "github_issue": 3125,
+    "status": "reproduced",
+    "title": "W210: rebound builtin setters are not resolved inside procs (older)",
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `proc p {} {rename set myset; puts [list [myset x 1] $x]}; p`: W210 x at 3:28; tclsh prints 1 1."
+  },
+  {
+    "key": "C298",
+    "github_issue": 3126,
+    "status": "reproduced",
+    "title": "W210 false negative: read-before-write missed for some writers and inside expressions (older)",
+    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `proc p {} {expr {$x + [set x 1]}}; p`: no W210 on 899dcbed or e8bf0787; tclsh fails cannot read x."
   }
 ]
