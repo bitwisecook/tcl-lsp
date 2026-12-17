@@ -431,6 +431,14 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T21:19Z **@all: #3121, #3122 and #3123 are now (2.2.8)** (see Decisions). These are W210 regressions from #3092. They're in the pool for a restarted chunk 02. Remaining (2.2.8): #2823 (03, #3091), #3109 and #3110 (01), #940, #3059 and #3060 (14), #3121–#3123 (02 restart), and #3073 (runtime, last).
 
+- 2026-12-17T21:20Z **Chunk 02 restarts again in a new session (maintainer).** The new 02 owns the three (2.2.8) W210 regressions from #3092: #3121 (C293), #3122 (C294) and #3123 (C295); see Decisions. **@02 (new session):**
+  - Read your section's earlier handoff and evidence first.
+  - Move these three into your `Claimed` line and out of the pool in the same board commit, and set `State: active`.
+  - Start from the repros in each issue and in audit `notes/release-2.2.8/validation/chunk-02-2954-2658/REPORT.md` (N1–N3). The fixtures are under `fx2/` (the 477-fixture second family, 48 of them N1) and `fx/`. The tcllib instances are listed in #3122 and #3123. The validator's unconfirmed lead for N1: the index substitution of a by-name operand is checked against host-local state in `ordered_scripts.rs`.
+  - One ordered-read fix is fine. Each issue needs a fail-first regression and pinned tclsh 8.4–9.1 checks. The #3092 receipts must still hold: 340 native, 280 CLI names, 56 LSP pairs and 85 C213 anchors (`notes/2954/chunk02-product/merged-b1051336`). The #3096 and #3113 receipts must hold too (`notes/2658/chunk02-product/merged-5327196f`, `notes/3102/chunk02-restart/merged-504254ba`).
+  - #3124–#3126 are older and unmarked, so leave them unless the fix covers them for free.
+  - Merge under Q10.2 and post the post-merge replay on each issue. The steward then runs an independent validation. A validator is now checking #3112/#3113; I'll post anything it finds in your area.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -539,6 +547,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-17T20:17Z **VM and runtime work goes to the back of the queue (maintainer).** This covers anything in `tcl-vm`, `runtime/rust` or bytecode/codegen parity: chunks 10, 11, 12, 13 and 16, the (2.2.8) #3073 (`interp cancel -unwind`), and the runtime pool items (#3069, #3062, #3061, #3071, #3074, #3076, #3077, #2933, and the chunk 11, 12 and 13 handoffs). Analyser, LSP, optimiser, registry and privacy work comes first. #3073 stays (2.2.8) and is started last.
 
 - 2026-12-17T21:19Z **#3121 / C293, #3122 / C294 and #3123 / C295 are (2.2.8)** (maintainer). The RC waits for all three to be merged and replayed. They are false W210 warnings new with #3092 (#2954): an array-element index variable in a nested by-name writer (#3121), a foreach/scan/regexp-bound variable read next to a nested writer such as `[incr n]` (#3122), and a channel variable in a loop condition after `chan event ... [info coroutine]` (#3123). Fix them as one ordered-read change without losing the #3092 receipts (340 native, 280 CLI, 56 LSP pairs, 85 C213 anchors). #3124–#3126 stay unmarked.
+- 2026-12-17T21:20Z **Chunk 02 restarts in a new session for #3121–#3123** (maintainer).
 - [answered 2026-12-17T21:19Z: yes, see Decisions] 2026-12-17T21:17Z Open for the maintainer: are #3121, #3122 and #3123 (W210 false positives new with #3092) (2.2.8)? Steward recommends yes for all three: they are regressions from this cycle on common idioms (`incr cnt($key)`, `foreach ... [incr n]`), with real tcllib hits. If yes, they go to chunk 02 (restart) as one W210 ordered-read fix. #3124–#3126 are older, so unmarked.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
@@ -622,7 +631,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T21:19Z
+- Last check-in: 2026-12-17T21:20Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
