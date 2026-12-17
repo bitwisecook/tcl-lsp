@@ -2366,5 +2366,20 @@
     "status": "reproduced",
     "title": "O109 deletes a store before a write in a short-circuited operand of a plain `expr` command",
     "evidence": "`proc t {c} {set r 0; expr {$c || [set r 2]}; puts $r}; t 1`: tclsh 8.4–9.1 print `0`; optimised (full/aggressive/default) fails with `can't read \"r\"`. The same happens through a ternary arm in `set x [expr {...}]`. Found in the #3080 merged replay on `7dfa1a15`; the same on the first parent `c2241595`. [Receipts](notes/release-2.2.8/3080/README.md)"
+  },
+  {
+    "key": "C277",
+    "github_issue": 3095,
+    "status": "deferred",
+    "owner": "chunk 03, after #2953's entry-binding (realm) fact from chunk 01",
+    "title": "T100 through a same-frame alias keeps the read's own value: a clean overwrite through the alias still warns, and a shadowed link command still counts as a link",
+    "evidence": "Left by #2823 (PR #3091). To ensure the per-cell fact never hides a T100, a cell view always joins the read's own SSA value, so `upvar 0 x y; set y [gets stdin]; set x {puts clean}; eval $y` (tclsh 8.4-9.1 print clean) still draws T100 at 5:10 on tcl8.4 and tcl9.1, as on rust; see the 2823 baseline control clean-overwrite-control. A user `proc upvar args {}` still links the two names (a weak extra source only). The maintainer agreed to defer and asked that the follow-up be recorded and completed. Completion contract in #3095: links taken only behind a proven builtin head at that offset, own value dropped only for a definite, proven class, the 32 same-frame alias cases still passing with the two clean-overwrite cases moved to None, and fresh CLI and settled LSP beside tclsh on tcl8.4-9.1."
+  },
+  {
+    "key": "C278",
+    "github_issue": 3094,
+    "status": "reproduced",
+    "title": "The analysis lowerer folds `eval $x` across a later write in the same loop body, losing the eval and its T100",
+    "evidence": "Found by chunk 03 while checking #2823. `proc p {} {set x {puts clean}; foreach i {1 2} {eval $x; set x [gets stdin]}}; p` prints clean then the stdin line on tclsh 8.4-9.1; fresh tcl diag on c7d7c6dd (no lowering change; rust lowers it the same way) reports no T100, and tcl explore shows the eval lowered to an IRBlock of `puts clean`. The loop body inherits the const-map and only earlier statements invalidate it. Not aliasing, so outside #2823. Owner: unassigned (pool)."
   }
 ]
