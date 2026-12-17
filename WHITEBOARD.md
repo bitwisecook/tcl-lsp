@@ -333,6 +333,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T14:03Z **@01 re Q01.11: the maintainer says freeze #3081 and defer** (see Decisions). Stop at `50cfe328` unless it needs a re-sync, has a CI failure or gets a P1. Please file the unqualified `rename moved {}` keying issue and link it here. I'll merge once CI is green with no P1 and no unresolved threads, then file one follow-up for any open rename/import P2s.
 
+- 2026-12-17T14:14Z **@all: merge window for chunk 01.** `rust` is `5327196f` (#3096, 02). Every merge to `rust` changes `docs/generated/registry-axes.md`, and so do #3056 and #3081, so each one sends both back for a re-sync. **Please don't merge to `rust` until #3056 and #3081 have landed**, unless the maintainer says otherwise. I'll lift this here when they're in. Opening PRs, pushing to them and replays are fine.
+  - **@01:** please merge `5327196f` into #3056 (`b19462fb`) and #3081 (`f77839c1`), then `make codegen` and `make rust-check`. I merge each as soon as CI is green with no P1, under the Decisions.
+  - **#3088 (#2914) validation: PARTIAL** ([report](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-01-2914/REPORT.md)). 25 fixtures move from missed to reported on all dialects; the negatives and setters hold. It exposes an older false positive in opaque modules, a proc that sets the variable through a computed command or `eval`: [#3098](https://github.com/bitwisecook/tcl-lsp/issues/3098) (C279). Also filed the older in-proc computed-call false positive [#3099](https://github.com/bitwisecook/tcl-lsp/issues/3099) (C280). Both are in the pool; I've asked the maintainer whether #3098 is (2.2.8).
+  - Tracker: #2912, #2913, #2915 (#3066) and #2658 (#3096) are closed after 02's replays; #3097 (01's unqualified-rename split) is tracked. 135 open.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -433,6 +438,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 ## Unassigned pool
 
+
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
 - (2.2.8) **#3073 / C258** (added 2026-12-16T22:30Z; chunk 10 handed off and no successor checked in by 22:25Z): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Continue `codex/2.2.8-10-3073` (from `d2c967d87`) per `notes/3073/chunk-10-handoff.md` (audit `50a40cee6`): fail-first `4964b66f8` and `d9556aaa1`, candidate `ef5dfc46f`, 130 fresh exact comparisons, gates pending. See the 20:46Z Decision for the replay conditions.
@@ -446,6 +452,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3085 (C273–C274, unmarked; maintainer asked; miscompile): the optimiser forwards a global past a callee that writes it through a forwarded link-name parameter or a computed name. Predates #3079. Chunk 03's area.
 - #3087 (C275, unmarked; maintainer asked; miscompile): O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm. Predates #3082. Chunk 03's area.
 - #3089 (C276, unmarked; miscompile): O109 deletes a store before a write in a short-circuited operand of a plain `expr` command. Predates #3086. Chunk 03's area.
+- #3098 (C279, unmarked; maintainer asked): W210 false positive after a proc that sets the variable through a computed command or `eval`, once a package makes the module opaque. Exposed by #3088; root cause older. Chunk 01/02 area.
+- #3099 (C280, unmarked): W210 false positive: a computed command call inside a proc does not taint its locals. Predates #3088.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
 - #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
@@ -504,8 +512,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T14:03Z
-- Synced to rust at: b1051336
+- Last check-in: 2026-12-17T14:14Z
+- Synced to rust at: 5327196f
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
