@@ -456,7 +456,7 @@ fn sinking_never_moves_a_store_past_a_write() {
 }
 
 /// `(name, program, whether `set r 0` stays)`; `None` checks behaviour only.
-const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 13] = [
+const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 15] = [
     (
         "fall-through arm hides the default arm's read",
         "proc p {y} {set r 0; switch -- $y {y - z {set r YZ} default {lappend r d}}; puts $r}\n\
@@ -533,6 +533,18 @@ const OPAQUE_SWITCH_ARM_READS: [(&str, &str, Option<bool>); 13] = [
          {if {$c} continue; set r 1}; set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
         Some(true),
     ),
+    (
+        "if condition writes before the body reads",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {[set r 1]} {puts $r}; \
+         set r 2} default {set r 3}}; puts $r}\np ab 1\np b 1\n",
+        Some(false),
+    ),
+    (
+        "if condition may short-circuit its write",
+        "proc p {y c} {set r 0; puts -nonewline {}; switch -glob -- $y {a* {if {$c || [set r 1]} {puts $r}; \
+         set r 2} default {set r 3}}; puts $r}\np ab 1\np ab 0\np b 1\n",
+        Some(true),
+    ),
 ];
 
 /// #3080: O109 and O126 see a read in every arm of a `switch` the CFG keeps
@@ -553,6 +565,50 @@ fn opaque_switch_arms_read_the_store_before_them() {
                     "tclsh{series} {name}:\n{optimised}"
                 );
             }
+        }
+    }
+}
+
+/// `(name, source, whether `set r 0` must stay)`: a write in a condition operand
+/// Tcl may skip leaves the earlier store observable.
+const SKIPPABLE_CONDITION_WRITES: [(&str, &str, bool); 5] = [
+    (
+        "right of ||",
+        "proc p {c} {set r 0; if {$c || [set r 1]} {puts $r}}\np 1\np 0\n",
+        true,
+    ),
+    (
+        "right of &&",
+        "proc p {c} {set r 0; if {$c && [set r 1]} {puts $r} else {puts $r}}\np 0\np 1\n",
+        true,
+    ),
+    (
+        "ternary branch",
+        "proc p {c} {set r 0; if {$c ? [set r 1] : 1} {puts $r}}\np 0\np 1\n",
+        true,
+    ),
+    (
+        "while condition right of &&",
+        "proc p {c} {set r 0; set i 0; while {$c && [set r [incr i]] < 2} {}; puts $r}\np 0\np 1\n",
+        true,
+    ),
+    (
+        "left of || always runs",
+        "proc p {c} {set r 0; if {[set r 1] || $c} {puts $r}}\np 0\np 1\n",
+        false,
+    ),
+];
+
+#[test]
+fn skippable_condition_writes_keep_the_store_before_them() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, source, kept) in SKIPPABLE_CONDITION_WRITES {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert_eq!(
+                optimised.contains("set r 0"),
+                kept,
+                "tclsh{series} {name}:\n{optimised}"
+            );
         }
     }
 }

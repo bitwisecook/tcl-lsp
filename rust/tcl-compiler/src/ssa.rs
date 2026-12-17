@@ -1792,8 +1792,22 @@ pub fn uses_of_classified(
         // single `Statement::Switch` in the block. Recover the subject + arm /
         // default body reads so a variable read only as the subject or only
         // inside an arm body isn't reported unused.
-        Statement::Switch { .. } => {
-            found.merge(switch_reads(stmt, scanner, registry, &mut reads_own_def));
+        Statement::Switch {
+            subject,
+            arms,
+            default_body,
+            patterns_braced,
+            ..
+        } => {
+            found.merge(switch_reads(
+                subject,
+                arms,
+                default_body.as_ref(),
+                *patterns_braced,
+                scanner,
+                registry,
+                &mut reads_own_def,
+            ));
         }
 
         // Other structured IR statements (If, For, While, …) are flattened by
@@ -2474,8 +2488,7 @@ fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass {
 
 /// Reads of a non-lowered (`-glob`/`-regexp`, or `-exact` with a fall-through
 /// arm) `switch` kept opaque in a CFG block: the subject word, every arm
-/// pattern, and the *free* reads of each arm/default body. `defined` is what
-/// the statement defines on every path ([`free_reads_in_script`]).
+/// pattern, and the *free* reads of each arm/default body.
 ///
 /// The arm bodies are the *only* scripts in the pipeline that reach SSA
 /// un-lowered, so this walk is the one place a `UseClass` would otherwise be
@@ -2484,32 +2497,20 @@ fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass {
 /// [`UseClass::Quoted`] it would carry had the arm been lowered, so
 /// read-before-set skips it while liveness still honours it.
 ///
-/// A name every path through the arms defines is the statement's own
-/// definition, so its reads count only when an arm reads it before its own
-/// write: `default {lappend r d}` reads the `r` the `switch` began with
-/// (#3080). Those names, and the subject's, which is read before any arm
-/// assigns, go to `reads_own_def`.
+/// The subject is read before any arm assigns, and so is every name an arm
+/// reads before its own write ([`arm_entry_reads`]): `default {lappend r d}`
+/// reads the `r` the `switch` began with even when every arm writes `r`
+/// (#3080). Both go to `reads_own_def`, so a name the `switch` defines keeps
+/// those reads.
 fn switch_reads(
-    stmt: &Statement,
+    subject: &str,
+    arms: &[crate::ir::SwitchArm],
+    default_body: Option<&crate::ir::Script>,
+    patterns_braced: bool,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
     reads_own_def: &mut BTreeSet<String>,
 ) -> ClassifiedUses {
-    let Statement::Switch {
-        subject,
-        arms,
-        default_body,
-        patterns_braced,
-        ..
-    } = stmt
-    else {
-        return ClassifiedUses::default();
-    };
-    let patterns_braced = *patterns_braced;
-    let defined: HashSet<String> = defs_of_with_registry(stmt, Some(registry))
-        .into_iter()
-        .collect();
-    let defined = &defined;
     let mut reads = ClassifiedUses {
         substituted: scanner.scan_word(subject, registry),
         quoted: BTreeSet::new(),
@@ -2530,37 +2531,131 @@ fn switch_reads(
         };
         pattern_sink.extend(scanner.scan_word(&arm.pattern, registry));
         if let Some(body) = &arm.body {
-            reads.merge(free_reads_in_script(body, defined, scanner, registry));
+            reads.merge(free_reads_in_script(body, scanner, registry));
         }
     }
     if let Some(db) = default_body {
-        reads.merge(free_reads_in_script(db, defined, scanner, registry));
+        reads.merge(free_reads_in_script(db, scanner, registry));
     }
-    reads_own_def.extend(
-        reads
-            .substituted
-            .iter()
-            .chain(&reads.quoted)
-            .chain(&reads.by_name)
-            .filter(|v| defined.contains(*v))
-            .cloned(),
-    );
+    for body in arms
+        .iter()
+        .filter_map(|arm| arm.body.as_ref())
+        .chain(default_body)
+    {
+        let entry = arm_entry_reads(body, scanner, registry);
+        if entry.is_empty() {
+            continue;
+        }
+        let all = reads_in_script(body, scanner, registry);
+        for name in entry {
+            let sink = if all.substituted.contains(&name) {
+                &mut reads.substituted
+            } else if all.quoted.contains(&name) {
+                &mut reads.quoted
+            } else {
+                &mut reads.by_name
+            };
+            sink.insert(name.clone());
+            reads_own_def.insert(name);
+        }
+    }
     reads
+}
+
+/// The names `body`, run as an opaque `switch` arm, may read before it writes
+/// them: a read whose SSA version may be the one the arm began with, through
+/// φs and the bindings of clobbered versions. The arm is built as its own CFG
+/// and SSA, so conditions, short-circuits, loops and jumps order the reads
+/// exactly as they do everywhere else.
+fn arm_entry_reads(
+    body: &crate::ir::Script,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let func =
+        crate::cfg_builder::build_cfg_function("::__switch_arm", body, true, registry, false);
+    let ssa = build_ssa(&func, registry);
+    let mut phis: HashMap<(Symbol, Version), Vec<Version>> = HashMap::new();
+    for block in ssa.blocks.values() {
+        for phi in &block.phis {
+            phis.insert(
+                (phi.name, phi.version),
+                phi.incoming.values().copied().collect(),
+            );
+        }
+    }
+    let entry = |symbol: Symbol, version: Version| {
+        reaches_entry(&ssa, &phis, symbol, version, &mut HashSet::new())
+    };
+    let mut out = BTreeSet::new();
+    for (id, block) in &ssa.blocks {
+        for statement in &block.statements {
+            for (&symbol, &version) in &statement.uses {
+                if entry(symbol, version) {
+                    out.insert(ssa.var_name(symbol).to_owned());
+                }
+            }
+        }
+        let terminator_reads = match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
+            Some(cfg::Terminator::Branch { condition, .. }) => {
+                scanner.scan_expression(condition, registry)
+            }
+            Some(cfg::Terminator::Return { value, expr, .. }) => {
+                let mut names = value
+                    .as_ref()
+                    .map_or_else(BTreeSet::new, |v| scanner.scan_word(v, registry));
+                if let Some(e) = expr {
+                    names.extend(scanner.scan_expression(e, registry));
+                }
+                names
+            }
+            _ => BTreeSet::new(),
+        };
+        for name in terminator_reads {
+            let version = ssa
+                .var_symbol(&name)
+                .and_then(|symbol| block.exit_versions.get(&symbol))
+                .copied()
+                .unwrap_or(0);
+            if ssa
+                .var_symbol(&name)
+                .is_none_or(|symbol| entry(symbol, version))
+            {
+                out.insert(name);
+            }
+        }
+    }
+    out
+}
+
+/// Whether `version` of `symbol` may be the value the function began with.
+fn reaches_entry(
+    ssa: &SsaFunction,
+    phis: &HashMap<(Symbol, Version), Vec<Version>>,
+    symbol: Symbol,
+    version: Version,
+    seen: &mut HashSet<(Symbol, Version)>,
+) -> bool {
+    let version = ssa.binding_version(symbol, version);
+    if version == 0 {
+        return true;
+    }
+    if !seen.insert((symbol, version)) {
+        return false;
+    }
+    phis.get(&(symbol, version)).is_some_and(|incoming| {
+        incoming
+            .iter()
+            .any(|&v| reaches_entry(ssa, phis, symbol, v, seen))
+    })
 }
 
 /// Reads a collapsed body consumes from the *outer* scope: its reads minus its
 /// own defs (so arm-local temporaries — `set tmp 1; puts $tmp` — aren't seen as
 /// outer reads). The def set is completed with the `for`-init/next and
 /// if/while/for condition command-sub defs that `defs_from_ir_script` omits.
-///
-/// A name in `defined` (one the enclosing statement defines on every path)
-/// has no earlier version the statement reads, so dropping its read must
-/// follow order: it is the body's own only after an earlier statement of the
-/// body surely wrote it. `lappend r d`, `incr r 3` and `puts $r; set r 1` read
-/// the value the statement began with (#3080).
 fn free_reads_in_script(
     script: &crate::ir::Script,
-    defined: &HashSet<String>,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
 ) -> ClassifiedUses {
@@ -2568,19 +2663,20 @@ fn free_reads_in_script(
         .into_iter()
         .collect();
     defs.extend(collapsed_extra_defs(script, registry, 0));
-    defs.retain(|name| !defined.contains(name));
-    let mut written = HashSet::new();
+    let mut reads = reads_in_script(script, scanner, registry);
+    reads.remove_defs(&defs);
+    reads
+}
+
+/// Recursively collect classified variable reads from an un-lowered IR script.
+fn reads_in_script(
+    script: &crate::ir::Script,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> ClassifiedUses {
     let mut reads = ClassifiedUses::default();
     for stmt in &script.statements {
-        let mut own = reads_in_stmt(stmt, defined, scanner, registry);
-        own.remove_defs(&defs);
-        own.remove_defs(&written);
-        reads.merge(own);
-        written.extend(
-            crate::cfg_builder::statement_must_defines(stmt, registry)
-                .into_iter()
-                .filter(|name| defined.contains(name)),
-        );
+        reads.merge(reads_in_stmt(stmt, scanner, registry));
     }
     reads
 }
@@ -2589,11 +2685,6 @@ fn free_reads_in_script(
 /// bodies. Leaf reads come from [`uses_of_classified`] (which resolves a
 /// nested `Statement::Switch` via [`switch_reads`]); structured statements are
 /// walked here because they are not lowered inside an opaque switch arm.
-/// Each nested body goes through [`free_reads_in_script`], so a read that
-/// follows a write of a `defined` name in its own body is not a read of the
-/// value before it; nor is a read after a `for` initialiser that surely
-/// writes the name, of a `foreach` loop variable in its body, or of a `try`
-/// handler's bound variables in that handler.
 ///
 /// Every context this walk adds by hand — an `if`/`while`/`for` condition, a
 /// loop's value word, a nested body — is one the enclosing frame really does
@@ -2601,7 +2692,6 @@ fn free_reads_in_script(
 /// **braced** loop value word, which is literal list text.
 fn reads_in_stmt(
     stmt: &Statement,
-    defined: &HashSet<String>,
     scanner: &mut VarReferenceScanner,
     registry: &CommandRegistry,
 ) -> ClassifiedUses {
@@ -2615,15 +2705,10 @@ fn reads_in_stmt(
                 reads
                     .substituted
                     .extend(scanner.scan_expression(&clause.condition, registry));
-                reads.merge(free_reads_in_script(
-                    &clause.body,
-                    defined,
-                    scanner,
-                    registry,
-                ));
+                reads.merge(reads_in_script(&clause.body, scanner, registry));
             }
             if let Some(eb) = else_body {
-                reads.merge(free_reads_in_script(eb, defined, scanner, registry));
+                reads.merge(reads_in_script(eb, scanner, registry));
             }
         }
         Statement::While {
@@ -2632,7 +2717,7 @@ fn reads_in_stmt(
             reads
                 .substituted
                 .extend(scanner.scan_expression(condition, registry));
-            reads.merge(free_reads_in_script(body, defined, scanner, registry));
+            reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::For {
             init,
@@ -2640,13 +2725,14 @@ fn reads_in_stmt(
             next,
             body,
             ..
-        } => reads.merge(for_reads(
-            [init, next, body],
-            condition,
-            defined,
-            scanner,
-            registry,
-        )),
+        } => {
+            reads.merge(reads_in_script(init, scanner, registry));
+            reads
+                .substituted
+                .extend(scanner.scan_expression(condition, registry));
+            reads.merge(reads_in_script(next, scanner, registry));
+            reads.merge(reads_in_script(body, scanner, registry));
+        }
         Statement::Foreach {
             iterators, body, ..
         } => {
@@ -2664,17 +2750,10 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
-            let mut looped = free_reads_in_script(body, defined, scanner, registry);
-            looped.remove_defs(
-                &iterators
-                    .iter()
-                    .flat_map(|it| it.vars.iter().cloned())
-                    .collect(),
-            );
-            reads.merge(looped);
+            reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::Catch { body, .. } => {
-            reads.merge(free_reads_in_script(body, defined, scanner, registry));
+            reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::Try {
             body,
@@ -2682,60 +2761,16 @@ fn reads_in_stmt(
             finally_body,
             ..
         } => {
-            reads.merge(free_reads_in_script(body, defined, scanner, registry));
+            reads.merge(reads_in_script(body, scanner, registry));
             for handler in handlers {
-                let mut handled = free_reads_in_script(&handler.body, defined, scanner, registry);
-                handled.remove_defs(
-                    &handler
-                        .var_name
-                        .iter()
-                        .chain(&handler.options_var)
-                        .cloned()
-                        .collect(),
-                );
-                reads.merge(handled);
+                reads.merge(reads_in_script(&handler.body, scanner, registry));
             }
             if let Some(fb) = finally_body {
-                reads.merge(free_reads_in_script(fb, defined, scanner, registry));
+                reads.merge(reads_in_script(fb, scanner, registry));
             }
         }
         _ => {}
     }
-    reads
-}
-
-/// [`reads_in_stmt`] for a `for` loop. What the initialiser surely writes
-/// shields the condition, next script and body; what the body surely writes
-/// also shields the next script, unless the body may `continue` past it.
-fn for_reads(
-    [init, next, body]: [&crate::ir::Script; 3],
-    condition: &crate::expr_ast::ExprNode,
-    defined: &HashSet<String>,
-    scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
-) -> ClassifiedUses {
-    let surely_written = |script: &crate::ir::Script| -> HashSet<String> {
-        script
-            .statements
-            .iter()
-            .flat_map(|stmt| crate::cfg_builder::statement_must_defines(stmt, registry))
-            .filter(|name| defined.contains(name))
-            .collect()
-    };
-    let initialised = surely_written(init);
-    let mut reads = free_reads_in_script(init, defined, scanner, registry);
-    let mut looped = ClassifiedUses::default();
-    looped
-        .substituted
-        .extend(scanner.scan_expression(condition, registry));
-    looped.merge(free_reads_in_script(body, defined, scanner, registry));
-    let mut stepped = free_reads_in_script(next, defined, scanner, registry);
-    if !crate::cfg_builder::script_may_jump_loop(body, registry) {
-        stepped.remove_defs(&surely_written(body));
-    }
-    looped.merge(stepped);
-    looped.remove_defs(&initialised);
-    reads.merge(looped);
     reads
 }
 

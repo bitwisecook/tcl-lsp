@@ -1952,7 +1952,11 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             )
         });
-        for name in beside.into_iter().chain(self.protected_writes(&embedded)) {
+        for name in beside
+            .into_iter()
+            .chain(self.protected_writes(&embedded))
+            .chain(self.skippable_condition_writes(condition))
+        {
             if !reads.contains(&name) {
                 reads.push(name);
             }
@@ -1963,6 +1967,26 @@ impl<'a> CfgBuilder<'a> {
             opaque_global,
             unseen: unseen.get(),
         }
+    }
+
+    /// The cells a condition's skippable substitutions write. Tcl may not run
+    /// `[set r 1]` in `$c || [set r 1]`, so the place keeps the value it held:
+    /// the write is observed as a read as well. `proc p {c} {set r 0; if {$c
+    /// || [set r 1]} {puts $r}}` prints `0` for `p 1` on tclsh 8.4–9.1, and
+    /// O109 deleted `set r 0` when the write was taken as certain.
+    fn skippable_condition_writes(&self, condition: &ExprNode) -> Vec<String> {
+        let skipped = crate::ir_helpers::skippable_expression_commands(condition, self.registry);
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            skipped.all_commands(),
+            self.registry,
+        );
+        let mut names = writes.names;
+        names.extend(
+            self.upvar_effects_from_commands(skipped.all_commands())
+                .defs,
+        );
+        names.extend(self.global_effects_from_commands(&skipped.commands).names);
+        names
     }
 
     /// Push the synthetic condition effects and analysis-only barriers.
@@ -4786,27 +4810,6 @@ pub(crate) fn switch_must_defines(
         CfgCommandClasses::from_registry(registry)
     });
     flow_facts_stmt_with_classes(stmt, &command_classes).0
-}
-
-/// The names `stmt` defines on every path through it that completes normally,
-/// by the same definite-assignment facts as [`switch_must_defines`].
-pub(crate) fn statement_must_defines(
-    stmt: &Statement,
-    registry: &CommandRegistry,
-) -> BTreeSet<String> {
-    flow_facts_stmt_with_classes(stmt, &CfgCommandClasses::from_registry(registry)).0
-}
-
-/// Whether a statement of `script`, at any depth, may `break` or `continue`
-/// a loop, or is a barrier whose code may.
-pub(crate) fn script_may_jump_loop(script: &Script, registry: &CommandRegistry) -> bool {
-    let classes = CfgCommandClasses::from_registry(registry);
-    let mut jumps = false;
-    crate::ir::for_each_statement(script, &mut |stmt| {
-        jumps |= matches!(stmt, Statement::Barrier { .. })
-            || flow_facts_stmt_with_classes(stmt, &classes).1 == Completion::LoopJump;
-    });
-    jumps
 }
 
 /// `(can_break, can_continue)` for `break`/`continue` that escape *script* to an
