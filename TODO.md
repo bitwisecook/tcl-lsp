@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**414 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 334 findings.
+**414 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 336 findings.
 
 0 issues have no individual review yet. 99 issues assigned here were open at the latest GitHub check.
 
@@ -374,6 +374,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C270 Tcl 8.4: O126 deletes a store read by an `incr` in a `switch` arm without `--`. [Issue #3080](https://github.com/bitwisecook/tcl-lsp/issues/3080). `proc p {y} {set r 0; switch $y {a {set r A} default {incr r 3}}}; puts [p b]`: tclsh8.4 `3`, optimised `can't read "r"`. 8.5+ hide it through O125. Found by the steward's independent #3072 validation on clean `rust` `13bd4b78`; also present on the first parent `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md)
 - [reproduced] C271 W210 counts `info exists` as a read when nested inside another command substitution. [Issue #3083](https://github.com/bitwisecook/tcl-lsp/issues/3083). `proc p {} {puts [list [info exists zz]]}; p`: tclsh 8.4-9.1 print `0`; `tcl diag` gives W210 at 1:12 on tcl8.4/9.0/9.1 at `rust` `d8f42ef3`, and also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)
 - [reproduced] C272 False W210 after a caller-binding `upvar` helper called inside `catch`. [Issue #3084](https://github.com/bitwisecook/tcl-lsp/issues/3084). `proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}; proc q {} {catch {h {a b} 1}; puts $a}; q`: tclsh 9.1 prints `1`; `tcl diag --dialect tcl9.1` W210 at 2:36 at `rust` `d8f42ef3`; silent at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)
+- [reproduced] C273 Optimiser forwards a global past a call that forwards a link-name parameter to a link-writing callee. [Issue #3085](https://github.com/bitwisecook/tcl-lsp/issues/3085). `proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {wrap ::g}; set g 1; c; puts $g`: tclsh 8.4-9.1 print `2`. `tcl opt` (standard, full, aggressive and default) at `rust` `4adbb261` deletes `set g 1` and emits `puts 1`. Also `c ::g` with `proc c {n} {bump $n}`, two-deep chains, and `upvar 2`. All also fail at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)
+- [reproduced] C274 Optimiser forwards a global past a call whose link name is computed or that runs under `uplevel #0`. [Issue #3085](https://github.com/bitwisecook/tcl-lsp/issues/3085). Inside a proc: `set n ::g; bump $n`, `bump ::[set x g]`, `bump [lindex {::g} 0]` and `uplevel #0 {bump g}` all give `puts 1` where tclsh prints `2` (5 releases; standard, full, aggressive and default profiles) at `rust` `4adbb261`; also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)
 
 ## Added since the initial inventory (146)
 

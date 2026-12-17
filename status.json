@@ -2310,5 +2310,10 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent #3075 (#2960) validation; new with #3075. C272. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
+  },
+  "3085": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent #3079 (#2410) validation; predates #3079 (`d457b2d0`). Miscompile. C273, C274. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
   }
 }

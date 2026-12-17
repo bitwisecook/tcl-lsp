@@ -1,3 +1,4 @@
+3085	Optimiser forwards a global past a callee that writes it through a forwarded or computed link name
 3084	False W210 after a caller-binding upvar helper called inside catch (#3075 regression)
 3083	W210 counts info exists as a read when nested inside another command substitution
 3080	O109/O126 delete a live store read by a switch arm: fall-through '-' arms (8.4-9.1) and 8.4 switch without --

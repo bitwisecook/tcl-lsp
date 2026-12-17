@@ -1,0 +1,4010 @@
+{
+ "binary": "/tmp/claude-0/s/252694261972/scratchpad/tcl-pre3072",
+ "binary_mtime": 1797462523.2402546,
+ "fixtures": 8,
+ "total": 200,
+ "match": 40,
+ "mismatch": 160,
+ "rows": [
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"wrap\" line 1)\n    invoked from within\n\"wrap ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 4)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"wrap\" line 1)\n    invoked from within\n\"wrap ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 4)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"wrap\" line 1)\n    invoked from within\n\"wrap ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 4)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c13-wrapper-passthrough",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc wrap {n} {bump $n}\nproc c {} {wrap ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump g\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel #0 {bump g}\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump g\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel #0 {bump g}\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump g\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel #0 {bump g}\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c15-uplevel0-call",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {uplevel #0 {bump g}}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs $g\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs $g\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs $g\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs $g\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs $g\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c23-param-link-literal-arg",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {n} {bump $n}\nset g 1\nc ::g\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump [lindex {::g} 0]\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump [lindex {::g} 0]\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump [lindex {::g} 0]\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c27-cmdsubst-name",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump [lindex {::g} 0]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"w1\" line 1)\n    invoked from within\n\"w1 $n\"\n    (procedure \"w2\" line 1)\n    invoked from within\n\"w2 ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 5)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"w1\" line 1)\n    invoked from within\n\"w1 $n\"\n    (procedure \"w2\" line 1)\n    invoked from within\n\"w2 ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 5)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"w1\" line 1)\n    invoked from within\n\"w1 $n\"\n    (procedure \"w2\" line 1)\n    invoked from within\n\"w2 ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 5)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "c29-wrapper-via-upvar-passthrough-2deep",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc w1 {n} {bump $n}\nproc w2 {n} {w1 $n}\nproc c {} {w2 ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump $n\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n11-link-name-var-in-proc",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {set n ::g; bump $n}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump ::[set x g]\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump ::[set x g]\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"bump\" line 1)\n    invoked from within\n\"bump ::[set x g]\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 3)\n",
+    "rc": 1
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "n12-computed-name",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc bump {n} {upvar 1 $n v; incr v}\nproc c {} {bump ::[set x g]}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.4",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.4",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.4",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"deep\" line 1)\n    invoked from within\n\"deep $n\"\n    (procedure \"mid\" line 1)\n    invoked from within\n\"mid ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 4)\n",
+    "rc": 1
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.4",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"deep\" line 1)\n    invoked from within\n\"deep $n\"\n    (procedure \"mid\" line 1)\n    invoked from within\n\"mid ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 4)\n",
+    "rc": 1
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.4",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "",
+    "err": "can't read \"v\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr v\"\n    (procedure \"deep\" line 1)\n    invoked from within\n\"deep $n\"\n    (procedure \"mid\" line 1)\n    invoked from within\n\"mid ::g\"\n    (procedure \"c\" line 1)\n    invoked from within\n\"c\"\n    (file \"orig.tcl\" line 4)\n",
+    "rc": 1
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.5",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.5",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.5",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.5",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.5",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.6",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.6",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.6",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.6",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "8.6",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.0",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.0",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.0",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.0",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.0",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.1",
+   "prof": "readability",
+   "ok": true,
+   "rewrites": 0,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs $g\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.1",
+   "prof": "standard",
+   "ok": false,
+   "rewrites": 1,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nset g 1\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.1",
+   "prof": "full",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.1",
+   "prof": "aggressive",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  },
+  {
+   "fx": "w02-upvar2-abs-in-proc",
+   "rel": "9.1",
+   "prof": "default",
+   "ok": false,
+   "rewrites": 2,
+   "opt_rc": 0,
+   "opt_err": "",
+   "exp": {
+    "out": "2\n",
+    "err": "",
+    "rc": 0
+   },
+   "got": {
+    "out": "1\n",
+    "err": "",
+    "rc": 0
+   },
+   "opt_src": "proc deep {n} {upvar 2 $n v; incr v}\nproc mid {n} {deep $n}\nproc c {} {mid ::g}\nc\nputs 1\n\n\n"
+  }
+ ]
+}

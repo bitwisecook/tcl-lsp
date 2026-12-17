@@ -8,7 +8,8 @@ RC = "/home/user/rc/target/debug/tcl"
 PRE = "/tmp/claude-0/s/252694261972/scratchpad/tcl-pre3072"
 REL = ["8.4", "8.5", "8.6", "9.0", "9.1"]
 PROF = ["readability", "standard", "full", "aggressive", "default"]
-pre = "--pre" in sys.argv
+pre = "--pre" in sys.argv or "--pre-all" in sys.argv
+all_ = "--pre-all" in sys.argv
 binary = PRE if pre else RC
 work = tempfile.mkdtemp(prefix="v2410-", dir="/tmp/claude-0/s/252694261972/scratchpad")
 home = os.path.expanduser("~/.local/bin")
@@ -52,7 +53,7 @@ def one(job):
                 exp=dict(out=o[0], err=o[1], rc=o[2]), got=dict(out=n[0], err=nerr, rc=n[2]), opt_src=body)
 
 fxs = sorted(os.path.basename(f)[:-4] for f in glob.glob(f"{HERE}/fx/*.tcl"))
-if pre:
+if pre and not all_:
     prev = json.load(open(f"{HERE}/results.json"))
     bad = sorted({r["fx"] for r in prev["rows"] if not r["ok"]})
     fxs = bad
@@ -63,7 +64,7 @@ with ThreadPoolExecutor(4) as ex:
     rows = list(ex.map(one, jobs))
 res = dict(binary=binary, binary_mtime=os.path.getmtime(binary), fixtures=len(fxs), total=len(rows),
            match=sum(r["ok"] for r in rows), mismatch=sum(not r["ok"] for r in rows), rows=rows)
-name = "results-pre.json" if pre else "results.json"
+name = ("results-pre-all.json" if all_ else "results-pre.json") if pre else "results.json"
 json.dump(res, open(f"{HERE}/{name}", "w"), indent=1)
 print(name, "fixtures", len(fxs), "total", res["total"], "match", res["match"], "mismatch", res["mismatch"])
 for r in rows:

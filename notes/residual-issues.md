@@ -20,6 +20,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3080](https://github.com/bitwisecook/tcl-lsp/issues/3080) | C269, C270 | O109/O126 delete a live store read by a `switch` arm (fall-through `-`; 8.4 without `--`) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
+| [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |
 | [#2327](https://github.com/bitwisecook/tcl-lsp/issues/2327) | — | Reopened: O125 sinks past writes nested in loop, `catch`, `try`, `expr` and inner `switch` bodies |
 | [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) | [Package and import controls](2914/README.md) | Resolve a local procedure installed after a package load or namespace import |
 | [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
