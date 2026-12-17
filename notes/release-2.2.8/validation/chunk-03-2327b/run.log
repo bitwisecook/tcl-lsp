@@ -1,0 +1,17 @@
+fixtures 214
+cells 5350 mismatch 15 O125-fired 1119
+  MISMATCH hand-write-in-switch-subject-and-arm 8.4 full pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.4 aggressive pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.4 default pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.5 full pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.5 aggressive pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.5 default pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.6 full pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.6 aggressive pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 8.6 default pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 9.0 full pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 9.0 aggressive pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 9.0 default pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 9.1 full pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 9.1 aggressive pre_match= False
+  MISMATCH hand-write-in-switch-subject-and-arm 9.1 default pre_match= False

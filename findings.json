@@ -2352,5 +2352,12 @@
     "status": "reproduced",
     "title": "Optimiser forwards a global past a call whose link name is computed or that runs under `uplevel #0`",
     "evidence": "Inside a proc: `set n ::g; bump $n`, `bump ::[set x g]`, `bump [lindex {::g} 0]` and `uplevel #0 {bump g}` all give `puts 1` where tclsh prints `2` (5 releases; standard, full, aggressive and default profiles) at `rust` `4adbb261`; also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
+  },
+  {
+    "key": "C275",
+    "github_issue": 3087,
+    "status": "reproduced",
+    "title": "O125 sinks a store past a write in the condition or subject of a nested `if`/`switch` inside the target arm",
+    "evidence": "`proc p {c} {set x [expr {$c*2}]; if {$c} {if {[incr x] > 5} {puts big} else {puts \"x=$x\"}} else {puts none}}; p 1`: tclsh 8.4-9.1 `x=3`; `tcl opt` (full, aggressive and default) at `rust` `c2241595` moves `set x` into the inner `else`, giving `x=2` (8.4: `can't read \"x\"`). Same at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2327b/REPORT.md)"
   }
 ]

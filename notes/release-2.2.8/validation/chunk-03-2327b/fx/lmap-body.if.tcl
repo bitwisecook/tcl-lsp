@@ -1,0 +1,10 @@
+proc p {c} {
+  set x [expr {$c*2}]
+  if {$c} {
+    lmap v {1 2} {set x $v}
+    puts "x=$x"
+  } else {
+    puts none
+  }
+}
+foreach a {0 1 5} {puts [list $a [catch {p $a} r] $r]}
