@@ -37,6 +37,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
+use crate::naming::normalise_qualified_name;
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -102,6 +103,7 @@ struct Condition {
 struct Reads<'a> {
     analyser: &'a Analyser,
     registry: &'a CommandRegistry,
+    declared_heads: &'a FxHashSet<String>,
     map: &'a SourceMap<'a>,
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
@@ -549,6 +551,11 @@ impl Reads<'_> {
             self.unknown_command(flow);
             return;
         };
+        if is_declared_head(self.declared_heads, &lookup) {
+            // A declaration can write caller places or run a body that this walk cannot model.
+            self.unknown_script(flow);
+            return;
+        }
         let values = arguments(args);
         let invocation_words =
             InvocationWords::structured(InvocationWord::Literal(&lookup), &values);
@@ -1010,6 +1017,7 @@ impl Reads<'_> {
             return false;
         };
         resolved_head(self.analyser, head, 0)
+            .filter(|target| !is_declared_head(self.declared_heads, target))
             .and_then(|target| self.registry.get(&target))
             .is_some_and(|spec| spec.traits.contains(Traits::CONTINUES_LOOP))
     }
@@ -1492,6 +1500,10 @@ fn resolved_head(analyser: &Analyser, word: &WordExpr, base: u32) -> Option<Stri
     Some(target)
 }
 
+fn is_declared_head(declared: &FxHashSet<String>, name: &str) -> bool {
+    !declared.is_empty() && declared.contains(&normalise_qualified_name(name))
+}
+
 fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
     words
         .iter()
@@ -1532,15 +1544,18 @@ enum Projection {
 fn projection(
     analyser: &Analyser,
     registry: &CommandRegistry,
+    declared_heads: &FxHashSet<String>,
     statement: &Statement,
-    head: &WordExpr,
-    args: &[WordExpr],
+    (head, args): (&WordExpr, &[WordExpr]),
     base: u32,
     host_count: &mut usize,
 ) -> Option<Projection> {
     use tcl_registry::hooks::LoweringHookId;
 
     let lookup = resolved_head(analyser, head, base)?;
+    if is_declared_head(declared_heads, &lookup) {
+        return None;
+    }
     let spec = registry.get(&lookup)?;
     let eager_scripts = args.iter().any(WordExpr::may_substitute_command);
     if let Some(select) = spec.ordered_caller_scripts {
@@ -1573,6 +1588,9 @@ fn projection(
         let lookup = analyser
             .head_identities
             .resolve(head, statement.span().start() + base);
+        if is_declared_head(declared_heads, lookup.spec_name()) {
+            return None;
+        }
         let values: Vec<_> = args
             .iter()
             .map(crate::ir_helpers::CommandWord::invocation_word)
@@ -1639,6 +1657,7 @@ struct ProjectionCall<'a> {
 fn projection_calls<'a>(
     analyser: &Analyser,
     registry: &CommandRegistry,
+    declared_heads: &FxHashSet<String>,
     fu: &'a FunctionUnit,
     frame: &ReadFrame<'_>,
     base: u32,
@@ -1667,9 +1686,9 @@ fn projection_calls<'a>(
             let Some(projection) = projection(
                 analyser,
                 registry,
+                declared_heads,
                 statement,
-                head,
-                args,
+                (head, args),
                 base,
                 &mut host_count,
             ) else {
@@ -1725,7 +1744,13 @@ pub(super) fn collect(
     let Ok(base) = u32::try_from(fu.base_offset) else {
         return projected;
     };
-    let (calls, host_count) = projection_calls(analyser, registry, fu, frame, base);
+    let declared_heads = analyser
+        .command_surface(registry)
+        .declared_names()
+        .map(normalise_qualified_name)
+        .collect();
+    let (calls, host_count) =
+        projection_calls(analyser, registry, &declared_heads, fu, frame, base);
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
@@ -1759,6 +1784,7 @@ pub(super) fn collect(
         let mut reads = Reads {
             analyser,
             registry,
+            declared_heads: &declared_heads,
             map: &map,
             entry: &entry,
             first: &mut ordered,

@@ -2780,6 +2780,42 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_checks_eager_reads_around_declared_writes() {
+        let stubs = "# tcl-lsp: stubs-begin\n\
+                     # tcl-lsp: stub fill {out:var ?value?} -frame none\n\
+                     # tcl-lsp: stubs-end\n";
+        for head in ["test", "::tcltest::test"] {
+            for (body, expected) in [
+                ("fill found; list $found", 0),
+                ("::fill found; list $found", 0),
+                ("list $found; fill found", 1),
+                ("fill found $found", 1),
+            ] {
+                let source = format!(
+                    "{stubs}package require tcltest\nnamespace import ::tcltest::test\n{head} declared {{}} -body {{{body}}}\n"
+                );
+                let warnings = of_code(&source, D, "W210");
+                assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
+                assert!(
+                    warnings
+                        .iter()
+                        .all(|(message, _, _)| message.contains("'found'"))
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn tcltest_does_not_project_a_declared_replacement_as_a_builtin() {
+        let source = "# tcl-lsp: stubs-begin\n\
+                      # tcl-lsp: stub ::tcltest::test {name description option data} -frame none\n\
+                      # tcl-lsp: stubs-end\n\
+                      package require tcltest\n\
+                      ::tcltest::test declared {} -body {list $absent}\n";
+        assert!(!fires(source, D, "W210"));
+    }
+
+    #[test]
     fn tcltest_array_writes_invalidate_only_their_own_elements() {
         for head in ["test", "::tcltest::test"] {
             for (tail, expected) in [
