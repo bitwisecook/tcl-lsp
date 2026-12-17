@@ -17217,3 +17217,32 @@ fn jim_shapes_hold_under_jim_only() {
         "E002"
     ));
 }
+
+#[test]
+fn a_procedure_defined_after_a_package_load_or_glob_import_is_seen_issue_2914() {
+    let call = "set q [Make new]\nputs $absent\n";
+    let make = "proc Make {args} {return obj}\n";
+    for prelude in [
+        "",
+        "package require tcltest\n",
+        "package require tcltest\nnamespace import ::tcltest::*\n",
+        "package ifneeded AuditLocal 1.0 {package provide AuditLocal 1.0}\npackage require AuditLocal\n",
+        "namespace eval ::src {proc decoy {} {}; namespace export decoy}\nnamespace import ::src::*\n",
+    ] {
+        let src = format!("{prelude}{make}{call}");
+        assert!(w210_fires_for(&src, "absent"), "{src:?}");
+    }
+    // A package load is no unnameable rebinding: a procedure declared before
+    // it, or reached by the global fallback from a namespace, is still the
+    // one the call runs.
+    for src in [
+        format!("{make}package require tcltest\n{call}"),
+        format!("package require tcltest\n{make}namespace eval n {{Make new}}\nputs $absent\n"),
+    ] {
+        assert!(w210_fires_for(&src, "absent"), "{src:?}");
+    }
+    let unseen = format!(
+        "rename proc ::saved\ninterp alias {{}} [string trim {{ proc }}] {{}} ::saved\n{make}{call}"
+    );
+    assert!(!w210_fires_for(&unseen, "absent"), "{unseen:?}");
+}
