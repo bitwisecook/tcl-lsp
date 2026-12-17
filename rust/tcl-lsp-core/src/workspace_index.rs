@@ -1319,6 +1319,25 @@ struct SettlementDependencies {
     command_retirements: Vec<WorkspaceCommandRetirement>,
 }
 
+/// See [`WorkspaceIndex::retired_command_links`].
+type RetiredLinks = std::collections::HashMap<(String, String), Vec<(u32, u32, String)>>;
+
+/// The target a retired link still gives `name` at a straight-line call of
+/// `inv`'s own document.  A call inside a body runs at a time the index
+/// cannot order against the retirement, so it keeps the final-table answer.
+fn retired_link_at<'r>(retired: &'r RetiredLinks, inv: &WorkspaceInvocation, name: &str) -> Option<&'r str> {
+    if inv.enclosing_body.is_some() || retired.is_empty() {
+        return None;
+    }
+    let at = inv.range.start();
+    retired
+        .get(&(inv.uri.clone(), name.to_owned()))?
+        .iter()
+        .filter(|(from, until, _)| *from <= at && at < *until)
+        .max_by_key(|(from, _, _)| *from)
+        .map(|(_, _, target)| target.as_str())
+}
+
 impl DocumentRecords {
     fn settlement_dependencies(&self) -> SettlementDependencies {
         SettlementDependencies {
@@ -5222,6 +5241,11 @@ impl WorkspaceIndex {
             // only when `SettlementDependencies` proved they changed.
             let defined = self.defined_command_names(follow_links);
             let links = follow_links.then(|| self.command_link_map());
+            let retired = if follow_links {
+                self.retired_command_links()
+            } else {
+                RetiredLinks::new()
+            };
             let wci = WildcardImportIndex::build(self);
             for slot in slots {
                 if let Some(previous) = state.by_document[slot].take() {
@@ -5239,7 +5263,7 @@ impl WorkspaceIndex {
                 let mut contribution = Vec::new();
                 for (idx, inv) in self.docs[slot].invocations.iter().enumerate() {
                     if let Some(resolved) =
-                        self.settle_invocation(inv, &defined, links.as_deref(), &wci)
+                        self.settle_invocation(inv, &defined, links.as_deref(), &retired, &wci)
                     {
                         state
                             .by_target
@@ -5272,6 +5296,7 @@ impl WorkspaceIndex {
         inv: &WorkspaceInvocation,
         defined: &HashSet<String>,
         links: Option<&std::collections::HashMap<String, String>>,
+        retired: &RetiredLinks,
         wci: &WildcardImportIndex<'_>,
     ) -> Option<String> {
         let call = CallSite {
@@ -5295,16 +5320,23 @@ impl WorkspaceIndex {
         if !forced_shadow && let Some(winner) = inv.resolved_user_definition.as_deref() {
             return Some(winner.trim_start_matches("::").to_owned());
         }
-        if !forced_shadow
-            && let Some(winner) = inv
-                .resolution_candidates
-                .iter()
-                .find(|c| defined.contains(c.trim_start_matches("::")))
-        {
-            let winner = winner.trim_start_matches("::");
-            return Some(
-                links.map_or_else(|| winner.to_owned(), |m| Self::follow_links(m, winner)),
-            );
+        if !forced_shadow {
+            for candidate in &inv.resolution_candidates {
+                let candidate = candidate.trim_start_matches("::");
+                if let Some(m) = links
+                    && let Some(target) = retired_link_at(retired, inv, candidate)
+                {
+                    return Some(Self::follow_links(m, target));
+                }
+                if defined.contains(candidate) {
+                    return Some(
+                        links.map_or_else(
+                            || candidate.to_owned(),
+                            |m| Self::follow_links(m, candidate),
+                        ),
+                    );
+                }
+            }
         }
         // No real command or name-link settled this call — try a wildcard
         // `namespace import NS::*` in scope for the call's own namespace
@@ -5317,6 +5349,51 @@ impl WorkspaceIndex {
         links?;
         self.resolve_wildcard_import_indexed(&inv.name, &inv.resolution_candidates, call, wci)
             .map(|resolved| resolved.trim_start_matches("::").to_owned())
+    }
+
+    /// The alias and `rename` links a later statement of the same document
+    /// retires, keyed by `(uri, ::-stripped linked name)`, each with the
+    /// `[link offset, retirement offset)` window in which a straight-line call
+    /// still reaches its `::`-stripped target.  [`Self::live_command_links`]
+    /// answers for the final command table, so without these a call made
+    /// before `rename a {}` would lose the command it really ran.
+    fn retired_command_links(&self) -> RetiredLinks {
+        let deleted: HashSet<&str> = self
+            .command_deletions()
+            .map(|d| d.qualified_name.as_str())
+            .collect();
+        let mut out = RetiredLinks::new();
+        for link in self.command_links() {
+            if link.import_gate.is_some()
+                || link
+                    .lives_with
+                    .as_deref()
+                    .is_some_and(|source| deleted.contains(source))
+            {
+                continue;
+            }
+            let Some(&slot) = self.slots.get(&link.uri) else {
+                continue;
+            };
+            let linked = link.linked_qname.trim_start_matches("::");
+            let Some(until) = self.docs[slot]
+                .command_retirements
+                .iter()
+                .filter(|r| r.qualified_name.trim_start_matches("::") == linked && r.at > link.at)
+                .map(|r| r.at)
+                .min()
+            else {
+                continue;
+            };
+            out.entry((link.uri.clone(), linked.to_owned()))
+                .or_default()
+                .push((
+                    link.at,
+                    until,
+                    link.target_qname.trim_start_matches("::").to_owned(),
+                ));
+        }
+        out
     }
 
     /// The command name-link map (`::`-stripped `linked → immediate target`)
@@ -8550,6 +8627,28 @@ mod tests {
         assert_eq!(index.resolve_command_target("::saved"), "::saved");
         let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
         assert!(!refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_call_made_before_its_alias_is_retired_still_reaches_the_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: the first `a` runs `::target`; after
+        // `rename a {}` the name is gone, so neither the later call nor one in
+        // another document reaches it.
+        let lib = analyse("proc target {} {}\n");
+        let app = analyse("interp alias {} a {} ::target\na\nrename a {}\na\n");
+        let other = analyse("a\n");
+        let index = WorkspaceIndex::from_documents([
+            ("file:///lib.tcl", &lib),
+            ("file:///app.tcl", &app),
+            ("file:///other.tcl", &other),
+        ]);
+        let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
+        let starts: Vec<(&str, u32)> = refs
+            .iter()
+            .map(|r| (r.uri.as_str(), r.range.start()))
+            .collect();
+        assert_eq!(starts, vec![("file:///app.tcl", 30)], "{refs:?}");
+        assert_eq!(index.resolve_command_target("::a"), "::a");
     }
 
     #[test]
