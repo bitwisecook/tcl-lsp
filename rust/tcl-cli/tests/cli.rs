@@ -4756,7 +4756,7 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 
 /// Sources and the expected T100 position (1-based line, column) for
 /// [`diag_follows_taint_through_a_same_frame_alias`].
-const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 21] = [
+const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 24] = [
     (
         "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
         Some((5, 10)),
@@ -4780,7 +4780,7 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 21] = [
     ),
     (
         "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
-        None,
+        Some((5, 10)),
     ),
     (
         "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
@@ -4811,6 +4811,18 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 21] = [
         Some((3, 6)),
     ),
     (
+        "proc p {} {\n    upvar 0 x a\n    set ignored [upvar 0 y a]\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global :x\n    set :x [gets stdin]\n    set ::x clean\n    eval ${:x}\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc upvar args {}\nproc p {} {\n    set x [gets stdin]\n    upvar 0 x y\n    set y clean\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
         "proc p {pair} {\n    upvar 0 x a\n    upvar 0 {*}$pair\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np {y a}\n",
         Some((6, 10)),
     ),
@@ -4828,7 +4840,7 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 21] = [
     ),
     (
         "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
-        None,
+        Some((5, 10)),
     ),
     (
         "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
@@ -4843,10 +4855,11 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 21] = [
 /// A read of a cell another spelling of the same frame wrote carries that
 /// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
 /// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
-/// cell. A write through either spelling replaces the cell's value, so a
-/// clean overwrite clears the taint, a read before the write stays clean, and
-/// an unrelated cell stays clean. tclsh 8.4.20 to 9.1.0 run the input in each
-/// warned case and print `clean` in each quiet one.
+/// cell. A read before the write and a read of an unrelated cell stay clean.
+/// The read's own SSA value always joins, so the warning never drops one
+/// `rust` gives: a clean overwrite through another spelling (two cases)
+/// still warns, as it did before. tclsh 8.4.20 to 9.1.0 run the input in
+/// every other warned case and print `clean` in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {

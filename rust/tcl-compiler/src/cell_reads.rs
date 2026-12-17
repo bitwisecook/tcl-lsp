@@ -30,8 +30,9 @@
 //! every block that spells the class, no statement before the link spells its
 //! local (that name is another cell until the link runs), and no local of the class is linked at
 //! two sites (a second link may retarget it, leaving the first target a cell
-//! of its own); otherwise the write joins the earlier ones, so the answer
-//! never drops a value SSA's own chain carries.
+//! of its own); otherwise the write joins the earlier ones. A kill only drops
+//! writes through other spellings: the read's own SSA version always joins
+//! the view, so the answer never drops a value SSA's own chain carries.
 //!
 //! A link that only binds a name writes no value, but one that also
 //! initialises the cell (`variable x v`, `VariableCellAliasTransition::writes_value`)
@@ -57,11 +58,9 @@ pub struct CellRead {
     /// A version no definition holds, which stands for this read's value
     /// in [`SsaFunction::cell_view`].
     pub view: Version,
-    /// The writes, through any spelling, that may supply the value.
+    /// The writes, through any spelling, that may supply the value. The
+    /// read's own [`Self::version`] supplies it too: a consumer joins both.
     pub sources: Vec<(Symbol, Version)>,
-    /// Whether a path from entry writes no spelling, so the value is the one
-    /// the cell held on entry, which the read's own version carries.
-    pub own: bool,
 }
 
 /// [`CellRead`]s by block and statement index.
@@ -286,7 +285,6 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
                 Source::Entry => None,
             })
             .collect(),
-        own: sources.contains(&Source::Entry),
     })
 }
 

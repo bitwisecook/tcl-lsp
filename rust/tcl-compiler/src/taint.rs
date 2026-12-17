@@ -2017,8 +2017,8 @@ fn propagate_statement_taints(
 }
 
 /// Give each read at statement `index` of `bn` of a cell another spelling
-/// may have written ([`crate::cell_reads`]) the join of the writes that may
-/// supply it, under the read's view version. Returns `true` if any changed.
+/// may have written ([`crate::cell_reads`]) the join of its own SSA value and
+/// the writes that may supply it, under the read's view version. Returns `true` if any changed.
 fn propagate_cell_read_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     ssa: &SsaFunction,
@@ -2031,14 +2031,12 @@ fn propagate_cell_read_taints(
         for source in &read.sources {
             taint = taint.join(taints.get(source).copied().unwrap_or(TaintLattice::clean()));
         }
-        if read.own {
-            taint = taint.join(
-                taints
-                    .get(&(read.symbol, read.version))
-                    .copied()
-                    .unwrap_or(TaintLattice::clean()),
-            );
-        }
+        taint = taint.join(
+            taints
+                .get(&(read.symbol, read.version))
+                .copied()
+                .unwrap_or(TaintLattice::clean()),
+        );
         let key = (read.symbol, read.view);
         let merged = taints.get(&key).map_or(taint, |&old| old.join(taint));
         if taints.get(&key) != Some(&merged) {
