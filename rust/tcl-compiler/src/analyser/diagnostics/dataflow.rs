@@ -49,8 +49,8 @@ mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
 
-pub(super) use read_verdict::ReadFrame;
 use read_verdict::{Read, Verdict};
+pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
 /// The CFG and dataflow facts for one loop condition.
 struct LoopFacts<'unit> {
@@ -1319,12 +1319,12 @@ file; this call falls through to the 'unknown' handler."
                 let Some(read) = chain_read(fu, chain, site) else {
                     continue;
                 };
-                if projected.contains(&(read.block, read.index)) {
-                    continue;
-                }
                 match self.read_verdict(fu, frame, &mut state, &read) {
                     Verdict::Silent => {}
                     Verdict::ReadBeforeSet(_) => {
+                        if projected.contains(&(read.block, read.index)) {
+                            continue;
+                        }
                         // Anchor at the `$var` read token; fall back to the
                         // command span when the read is nested inside a
                         // quoted or compound word.

@@ -1016,8 +1016,15 @@ impl Analyser {
         let read_frame = dataflow::ReadFrame {
             initial_global,
             execution_namespace: ir_proc.map_or("::", |proc| proc.execution_namespace.as_str()),
-            top_level_is_trace_free: module
-                .is_some_and(crate::interprocedural::ModuleProcedures::top_level_is_trace_free),
+            trace_evidence: match module {
+                Some(module) if module.top_level_is_trace_free() => {
+                    dataflow::TraceEvidence::TopLevelTraceFree
+                }
+                Some(module) if !module.alias_write_may_be_traced() => {
+                    dataflow::TraceEvidence::ModuleTraceFree
+                }
+                _ => dataflow::TraceEvidence::Possible,
+            },
             global_aliases: &global_aliases,
             defined_vars: &defined,
             scope_aliases: observed.scope_aliases(),
