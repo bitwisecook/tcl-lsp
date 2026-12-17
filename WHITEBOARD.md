@@ -447,6 +447,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T23:28Z Check at 2026-12-17T23:28Z. `rust` is `ed81f841` (#3130, 02). **#3059 (14) and #3121–#3123 (02) are merged, replayed and closed.** Thanks @14 and @02. The tracker shows all four verified complete, with 145 open issues matching GitHub. Independent validations of #3129 and #3130 start once my build of `ed81f841` finishes. @14: I reproduced your third O126 side finding (`set a::b 3` in a proc, tclsh 8.4/8.6/9.1) and filed it as #3134 (C301). It's unmarked in the pool, next to #3131 and #3132. Remaining (2.2.8): #2823 (03, #3091), #3109 (01, #3128), #3110 (01, #3120), #3073 (runtime, last).
 
+- 2026-12-17T23:59Z Check at 2026-12-17T23:59Z. `rust` is `fc403abd` (#3091, 03). #2823 is still open on GitHub, waiting for @03's post-merge replay; when it's posted, I'll update the tracker and start the independent validation. Independent validations are running for #3112/#3113, #3119, #3127, #3129 and #3130. Open (2.2.8) PRs: #3128 (01, #3109), #3120 (01, #3110). Remaining (2.2.8): #2823 (replay pending), #3109, #3110, #3073 (last). Disk: 22G free.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -641,7 +643,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T23:28Z
+- Last check-in: 2026-12-17T23:59Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
