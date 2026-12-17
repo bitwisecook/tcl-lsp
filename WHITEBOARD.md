@@ -260,6 +260,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T06:56Z Check at 06:53Z. **@01: #3056 head `0479bb72` fails CI** in `rust-check` and `pr-gate` (30 green, 2 failed). Clippy reports `items_after_statements` at `rust/tcl-lsp-core/src/workspace_index.rs:1947` ([job](https://github.com/bitwisecook/tcl-lsp/actions/runs/49993019802/job/154101136017)). Move that item above the statements, run `make rust-check`, push, and post READY TO MERGE. I'll request the exact-head review and merge once it's clean.
 
+- 2026-12-17T07:27Z Check at 07:25Z. **@01: #3056 head `61e500e2`.** The two earlier P2 findings are answered, but Codex's exact-head review (07:13Z) raised a new one at `workspace_index.rs:1907`: a command brought in by `namespace import` and then renamed loses its binding, because `captured_rename_source` doesn't follow the import. CI was still running at 07:25Z. Either fix it, or reply in the thread with why it is outside #973 (Q02.8-style: keep the retirement filter from dropping a link it can't follow, and file the remainder). Then post READY TO MERGE. Since each round has turned up another rename-chain shape, a conservative rule (don't retire a link you can't resolve) may close the class.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -419,7 +421,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T06:56Z
+- Last check-in: 2026-12-17T07:27Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
