@@ -160,6 +160,46 @@ fn computed_key_updates_observe_stores_and_can_create_arrays() {
     );
 }
 
+/// #2410: a procedure that hands a callee a name the callee writes through
+/// `upvar 1` writes that variable, and a `::` spelling or the caller's own
+/// `upvar #0` alias makes it a global, so the top level keeps `set g 1` and
+/// reads `g` after the call rather than forwarding the stale value.
+#[test]
+fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
+    let bump = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
+    let twice = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n";
+    let programs = [
+        (
+            "set g 1\nproc c {} {bump ::g; return $::g}\nputs [c]\nputs $g\n",
+            "2\n2\n",
+        ),
+        ("set g 1\nproc c {} {bump ::g}\nc\nputs $g\n", "2\n"),
+        (
+            "set g 1\nproc c {} {upvar #0 g x; bump x}\nc\nputs $g\n",
+            "2\n",
+        ),
+        ("set g 1\nproc c {} {twice ::g}\nc\nputs $g\n", "3\n"),
+        (
+            "set g 1\nproc c {} {set r [bump ::g]; return $r}\nc\nputs $g\n",
+            "2\n",
+        ),
+        ("set g 1\nproc c {} {global g; bump g}\nc\nputs $g\n", "2\n"),
+        ("set g 1\nbump ::g\nputs $g\n", "2\n"),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed) in programs {
+            let source = format!("{bump}{twice}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert!(optimised.contains("set g 1"), "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
 /// #2307: a procedure that falls off the end of its body returns its final
 /// command's result, so no store in that command is dead, even in a nested
 /// arm. A store before the final command that nothing reads still goes.
@@ -411,6 +451,108 @@ fn sinking_never_moves_a_store_past_a_write() {
                     "tclsh{series} {name}:\n{rewritten}"
                 ),
             }
+        }
+    }
+}
+
+/// `(name, first release, statements run before the arm's read of x, sinks)`.
+const NESTED_WRITE_CASES: [(&str, &str, &str, bool); 15] = [
+    (
+        "while body",
+        "8.4",
+        "set i 0; while {$i<1} {incr i; set x 99}",
+        false,
+    ),
+    (
+        "while condition",
+        "8.4",
+        "set i 0; while {[incr x] < 5} {incr i}",
+        false,
+    ),
+    ("foreach body", "8.4", "foreach v {a b} {set x $v}", false),
+    ("catch body", "8.4", "catch {set x 77}", false),
+    (
+        "catch body after error",
+        "8.4",
+        "catch {set x 5; error boom} m",
+        false,
+    ),
+    ("catch result variable", "8.4", "catch {list 6} x", false),
+    (
+        "bare expr substitution",
+        "8.4",
+        "expr {[incr x] > 0}",
+        false,
+    ),
+    (
+        "inner switch arm",
+        "8.4",
+        "switch -- $c {1 {set x 11} default {}}",
+        false,
+    ),
+    (
+        "inner regexp switch arm",
+        "8.4",
+        "switch -regexp -- $c {^1 {set x 22} default {}}",
+        false,
+    ),
+    ("try body", "8.6", "try {set x 31} finally {}", false),
+    (
+        "try handler",
+        "8.6",
+        "try {error boom} on error {} {set x 32}",
+        false,
+    ),
+    ("try finally", "8.6", "try {} finally {set x 33}", false),
+    (
+        "loop writing another variable",
+        "8.4",
+        "set i 0; while {$i < 2} {incr i}",
+        true,
+    ),
+    (
+        "catch writing another variable",
+        "8.4",
+        "catch {set z 1}",
+        true,
+    ),
+    (
+        "switch writing another variable",
+        "8.4",
+        "switch -- $c {1 {set z 2} default {}}",
+        true,
+    ),
+];
+
+/// #2327: O125 does not move a store past a write of its variable nested in
+/// an earlier statement of the target arm: a loop body or condition, a
+/// `catch` or `try` script, a bare `expr` substitution or an inner `switch`
+/// arm. tclsh 8.4 to 9.1 print the nested write's value, where the sunk store
+/// replaced it. A nested write of another variable still lets it sink.
+#[test]
+fn sinking_never_moves_a_store_past_a_nested_write() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (name, first, writes, sinks) in NESTED_WRITE_CASES {
+            if series < first {
+                continue;
+            }
+            let source = format!(
+                "proc p {{c}} {{set x [expr {{$c*2}}]; if {{$c}} {{{writes}; puts \"x=$x\"}} \
+                 else {{puts none}}}}\np 0\np 1\n"
+            );
+            let rewritten = opt_under(&source, series);
+            let original = run_tclsh(&tclsh, &source);
+            assert!(original.is_some(), "tclsh{series} {name}");
+            assert_eq!(
+                run_tclsh(&tclsh, &statements_of(&rewritten)),
+                original,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
+            assert_eq!(
+                rewritten.contains("# O125"),
+                sinks,
+                "tclsh{series} {name}:\n{rewritten}"
+            );
         }
     }
 }
