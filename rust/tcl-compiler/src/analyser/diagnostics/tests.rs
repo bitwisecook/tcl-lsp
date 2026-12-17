@@ -10365,6 +10365,37 @@ fn namespace_body_object_receiver_checks_method_in_its_own_scope() {
     );
 }
 
+/// A `namespace eval` body reads its namespace's variables, so a body in
+/// `::` sees the top level's receivers and a second body in one namespace
+/// sees the first's. A lambda keeps its own frame.
+#[test]
+fn namespace_bodies_share_their_namespace_receivers() {
+    let src = "oo::class create A { method make {} { ::return [::B new] } }\n\
+               oo::class create B { method greet {} { ::return \"hi\" } }\n\
+               set a [A new]\n\
+               set b [$a make]\n\
+               namespace eval :: {$b greet}\n\
+               namespace eval ::n {set c [::B new]}\n\
+               namespace eval ::n {$c greet}\n\
+               apply {{} {$b greet}}\n";
+    let result = crate::analyser::Analyser::new().analyse(src, "tcl8.6");
+    let facts = &result.object_handle_facts;
+    let at = |needle: &str| u32::try_from(src.find(needle).expect(needle)).expect("offset");
+    let classes = |offset, var| {
+        facts
+            .classes_in_scope(offset, var)
+            .map(|set| set.iter().cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(classes(at("$b greet}\nnamespace"), "b"), Some(vec!["::B".to_owned()]));
+    assert_eq!(classes(at("$c greet"), "c"), Some(vec!["::B".to_owned()]));
+    assert_eq!(classes(at("$b greet}}"), "b"), None);
+    assert_eq!(
+        w30x_codes(&src.replace("{$b greet}\n", "{$b fly}\n")),
+        ["W308"],
+        "the namespace body's receiver is checked against its class"
+    );
+}
+
 #[test]
 fn w308_fires_for_bogus_method_on_method_return_captured_handle() {
     // The positive half of the same edge: once `b` is provably a ::B, an

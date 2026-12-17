@@ -121,6 +121,10 @@ pub struct ObjectHandleFacts {
     /// binary search in [`Self::owner_at`].  One entry per procedure and
     /// method and synthetic body, plus a whole-file entry for the top level.
     pub owner_spans: Vec<OwnerSpan>,
+    /// `namespace eval` body unit → the namespace variable cell its
+    /// variables live in: the top level for `::`, otherwise one shared key
+    /// per namespace. A lambda body is absent, because its frame is its own.
+    pub body_cells: HashMap<String, String>,
     /// [`object_collection_classes`] verbatim: `List`/`Dict` variable → the
     /// classes of its elements.
     pub collections: HashMap<String, HashSet<String>>,
@@ -163,13 +167,18 @@ impl ObjectHandleFacts {
     pub fn classes_in_scope(&self, offset: u32, var: &str) -> Option<&HashSet<String>> {
         let owner = self.owner_at(offset)?;
         self.by_scope
-            .get(&(owner.unit.clone(), var.to_owned()))
+            .get(&(self.owner_cell(&owner.unit).to_owned(), var.to_owned()))
             .or_else(|| {
                 owner
                     .class
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
             })
+    }
+
+    /// The key `unit`'s variables are bound under in [`Self::by_scope`].
+    fn owner_cell<'a>(&'a self, unit: &'a str) -> &'a str {
+        self.body_cells.get(unit).map_or(unit, String::as_str)
     }
 
     /// Carry the analyser's already-resolved constructors into their body
@@ -187,8 +196,9 @@ impl ObjectHandleFacts {
             if let Some(owner) = self.owner_at(at)
                 && cu.body_units.contains_key(&owner.unit)
             {
+                let cell = self.owner_cell(&owner.unit).to_owned();
                 self.by_scope
-                    .entry((owner.unit.clone(), variable))
+                    .entry((cell, variable))
                     .or_default()
                     .insert(class);
             }
@@ -404,6 +414,7 @@ fn build_facts_gated(
     let mut facts = sink.facts;
     if mode == FactMode::Full {
         facts.owner_spans = owners.spans;
+        facts.body_cells = owners.cells;
         facts.returns_object = returns
             .into_iter()
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
@@ -431,6 +442,8 @@ struct OwnerIndex {
     class_instance_vars: HashMap<String, HashSet<String>>,
     /// [`ObjectHandleFacts::owner_spans`], already sorted.
     spans: Vec<OwnerSpan>,
+    /// [`ObjectHandleFacts::body_cells`].
+    cells: HashMap<String, String>,
 }
 
 impl OwnerIndex {
@@ -444,6 +457,7 @@ impl OwnerIndex {
             method_class: HashMap::new(),
             class_instance_vars: HashMap::new(),
             spans: Vec::new(),
+            cells: HashMap::new(),
         })
     }
 
@@ -451,11 +465,13 @@ impl OwnerIndex {
         let mut method_class: HashMap<String, String> = HashMap::new();
         let mut class_instance_vars: HashMap<String, HashSet<String>> = HashMap::new();
         let mut spans: Vec<OwnerSpan> = Vec::new();
+        let mut cells: HashMap<String, String> = HashMap::new();
         if mode == FactMode::AnyScopeOnly {
             return Self {
                 method_class,
                 class_instance_vars,
                 spans,
+                cells,
             };
         }
         for (mqname, m) in &cu.ir_module.methods {
@@ -490,6 +506,14 @@ impl OwnerIndex {
                     unit: unit.clone(),
                     class: None,
                 });
+                if !cu.ir_module.lambda_body_units.contains(unit) {
+                    let cell = if body.execution_namespace == "::" {
+                        crate::cfg::TOP_LEVEL_KEY.to_owned()
+                    } else {
+                        format!("namespace {}", body.execution_namespace)
+                    };
+                    cells.insert(unit.clone(), cell);
+                }
             }
         }
         // The top level owns everything no proc or method body covers.  Its
@@ -521,12 +545,14 @@ impl OwnerIndex {
             method_class,
             class_instance_vars,
             spans,
+            cells,
         }
     }
 
     /// The owner key for `name` as written inside `unit`: the enclosing class
     /// when `name` is one of its instance variables, else the unit itself.
     fn owner_for<'a>(&'a self, unit: &'a str, name: &str) -> &'a str {
+        let unit = self.cells.get(unit).map_or(unit, String::as_str);
         if let Some(class) = self.method_class.get(unit)
             && self
                 .class_instance_vars

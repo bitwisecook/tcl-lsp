@@ -271,6 +271,30 @@ fn clay_define_respects_document_command_bindings() {
     }
 }
 
+/// A definer reached through a proven alias builds the class it names
+/// (tclsh 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 print `ok`).
+#[test]
+fn clay_define_through_an_alias_builds_the_class() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "# tcl-dialect: tcl9.0\n\
+         package require clay\n\
+         interp alias {} makeClass {} ::clay::define\n\
+         makeClass C {method ping {} {return ok}}\n\
+         puts [[C new] ping]\n",
+    );
+    let symbols = top(&mut lsp, &uri);
+    let class = symbols
+        .iter()
+        .find(|symbol| kind(symbol) == CLASS && name(symbol) == "C")
+        .unwrap_or_else(|| panic!("expected class C: {symbols:?}"));
+    let members = children(class);
+    let methods: Vec<&str> = members.iter().map(name).collect();
+    assert_eq!(methods, ["ping"], "methods of C: {class:?}");
+}
+
 #[test]
 fn methods_nested_under_class() {
     let mut lsp = Lsp::tcl();

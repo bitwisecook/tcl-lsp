@@ -4948,8 +4948,9 @@ impl Analyser {
                         );
                     }
                     Hook::OoDefine => {
+                        let definer = self.definer_identity(seg.name(), seg.span.start());
                         self.handle_oo_define_command(
-                            seg.name(),
+                            &definer,
                             args,
                             arg_tokens,
                             arg_single,

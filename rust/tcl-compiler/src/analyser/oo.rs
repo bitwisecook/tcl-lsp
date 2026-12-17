@@ -1227,7 +1227,8 @@ impl Analyser {
         (args, arg_tokens): (&[String], &[Token]),
         expanded: &[bool],
     ) {
-        let Some(grammar) = self.definition_grammar(cmd_name) else {
+        let definer = self.definer_identity(cmd_name, at);
+        let Some(grammar) = self.definition_grammar(&definer) else {
             return;
         };
         let Some(side) = self

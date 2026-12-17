@@ -2056,6 +2056,18 @@ impl Analyser {
     /// definer with a positional name and a `TclOO` definition body. A
     /// spelling the document's command table hands to a user procedure is
     /// not the definer (#1956).
+    /// The registry identity of a definer head `cmd_name` invoked at `at`:
+    /// the command a proven rename, alias or import binds it to, or the
+    /// written spelling when the document states nothing or rebinds it.
+    pub(super) fn definer_identity(&self, cmd_name: &str, at: u32) -> String {
+        let resolved = self.head_identities.head_words(cmd_name, at).resolved;
+        if resolved.is_empty() {
+            cmd_name.to_owned()
+        } else {
+            resolved.to_owned()
+        }
+    }
+
     pub(super) fn defines_positional_tcloo_class(&self, cmd_name: &str, at: u32) -> bool {
         let Some(registry) = self.registry.as_deref() else {
             return false;
@@ -2151,9 +2163,10 @@ impl Analyser {
             // ones), so running them only on the hookless path preserves the
             // dispatch order.
             self.note_pack_definer(cmd_name);
+            let definer = self.definer_identity(cmd_name, cmd_tok.span.start());
             return (self.defines_positional_tcloo_class(cmd_name, cmd_tok.span.start())
                 && self
-                    .handle_oo_define_command(cmd_name, args, arg_tokens, arg_single, scope_path))
+                    .handle_oo_define_command(&definer, args, arg_tokens, arg_single, scope_path))
                 || self.handle_oo_class_command(cmd_name, args, arg_tokens, scope_path, cmd_tok)
                 || self.handle_snit_type_command(cmd_name, args, arg_tokens, scope_path)
                 || self.handle_itcl_class_command(cmd_name, args, arg_tokens, scope_path)
@@ -5283,10 +5296,11 @@ impl Analyser {
                 }
                 None => {
                     self.note_pack_definer(&cmd_name);
+                    let definer = self.definer_identity(&cmd_name, cmd_tok.span.start());
                     let _claimed = (self
                         .defines_positional_tcloo_class(&cmd_name, cmd_tok.span.start())
                         && self.handle_oo_define_command(
-                            &cmd_name, args, arg_tokens, arg_single, scope_path,
+                            &definer, args, arg_tokens, arg_single, scope_path,
                         ))
                         || self.handle_oo_class_command(
                             &cmd_name, args, arg_tokens, scope_path, cmd_tok,
