@@ -19,7 +19,6 @@
 2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
 2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
 2577	False positive T100 diagnostic for numeric comparison in a for loop condition
-2658	W210 and W213 lose a same-frame upvar binding
 2723	Publish versioned non-root CLI images and verify reproducible release builds
 2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
 2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
@@ -43,9 +42,6 @@
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2823	Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100
 2911	W140 misses `interp eval` inside a command substitution
-2912	W210 in a tcltest script is anchored on `test`, not the read
-2913	W210 only checks the first imported tcltest `test` in a file
-2915	W210 never checks scripts of a qualified `::tcltest::test`
 2933	[audit S1] Unify release-specific numeric reads
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2948	[audit P21] Avoid materialising all character units for one string index read
@@ -134,3 +130,6 @@
 3093	Extend source-mapped Tcltest analysis after 2.2.8
 3094	Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100)
 3095	T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823)
+3097	Unqualified rename inside namespace eval is keyed as a global rename
+3098	W210 false positive after a proc that sets the variable through a computed command, once a package is opaque (#3088 exposure)
+3099	W210 false positive: a computed command call inside a proc does not taint its locals

@@ -124,6 +124,29 @@ add("pos_two_differently_named_inproc", P + "proc A {args} {return a}\nproc B {a
 add("pos_redefine_diff_bodies_ns", P + "namespace eval n {proc Make {args} {return a}; proc Make {args} {return b}}\nproc run {} {n::Make; puts $absent}\nrun\n", "W210", "positive-redefine")
 add("pos_redefine_after_rename", P + "proc Make {args} {return a}\nrename Make Old\nproc Make {args} {return b}\nproc run {} {Make; puts $absent}\nrun\n", "W210", "positive-redefine")
 
+
+# ---- adversarial: fix must not create false W210 / must keep real ones --------
+ADV = {
+    # (source after opacity, intent)
+    "deep_computed_cmd_in_body": ("set ::c uplevel\nproc Make {args} {$::c #0 {set absent 1}}\nMake new\nputs $absent\n", "silent-ok"),
+    "deep_eval_in_body": ("set ::code {set ::absent 1}\nproc Make {args} {eval $::code}\nMake new\nputs $absent\n", "silent-ok"),
+    "alias_to_set": ("interp alias {} Mk {} set absent 1\nMk\nputs $absent\n", "silent-ok"),
+    "alias_to_proc_setter": ("proc Impl {args} {global absent; set absent 1}\ninterp alias {} Make {} ::Impl\nMake new\nputs $absent\n", "silent-ok"),
+    "ns_variable_proc_setter": ("namespace eval n {variable absent; proc Make {} {variable absent; set absent 1}}\nn::Make\nputs $n::absent\n", "silent-ok"),
+    "nsupvar_setter": ("namespace eval n {proc Make {} {namespace upvar :: absent a; set a 1}}\nn::Make\nputs $absent\n", "silent-ok"),
+    "proc_in_cond_info": ("if {[info exists env(HOME)]} {proc Make {args} {return obj}}\nMake new\nputs $absent\n", "W210"),
+    "proc_then_unseen_after_read": ("proc Make {args} {return obj}\nMake new\nputs $absent\nset c Make\n$c new\n", "W210"),
+    "ns_proc_call_from_ns": ("namespace eval n {proc Make {args} {return obj}; Make new; puts $absent}\n", "W210"),
+    "proc_in_ns_called_via_global_fallback": ("proc Make {args} {return obj}\nnamespace eval n {Make new; puts $absent}\n", "W210"),
+    "proc_with_catch_call": ("proc Make {args} {return obj}\ncatch {Make new}\nputs $absent\n", "W210"),
+    "proc_call_in_if": ("proc Make {args} {return obj}\nif {1} {Make new}\nputs $absent\n", "W210"),
+    "proc_call_in_foreach": ("proc Make {args} {return obj}\nforeach i {1 2} {Make new}\nputs $absent\n", "W210"),
+    "proc_call_in_while_setter": ("proc Make {args} {global absent; set absent 1}\nset i 0\nwhile {$i < 1} {Make new; incr i}\nputs $absent\n", "silent-ok"),
+}
+for o in ("pkgknown", "importglob", "tcltestimport"):
+    for k, (body, intent) in ADV.items():
+        add(f"adv_{o}_{k}", OPAQUE[o] + body, intent, "adversarial")
+
 # make every fixture ending in newline
 for v in FIX.values():
     if not v["src"].endswith("\n"):

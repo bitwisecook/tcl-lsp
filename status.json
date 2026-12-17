@@ -1839,7 +1839,7 @@
   },
   "2914": {
     "status": "verified complete",
-    "note": "Chunk 01 fix on `claude/2.2.8-01-2914`: a binding transition's own head is judged as `resolve_head` judges it, so module-wide opacity from a package load or glob import no longer makes `proc` an unknown definer. The regression fails first and passes with the fix. The fresh `405a6ac7` replay agrees on 45/45 CLI and settled LSP rows, with W210 at the `$absent` read in all eight positive fixtures, and all 9 fixtures error natively on the 5 pins. Gates and 18,568 tests pass. [PR #3088](https://github.com/bitwisecook/tcl-lsp/pull/3088) [Evidence](notes/2914/README.md) 2026-12-17T11:05Z: #3088 merged at rust ec039233 by the steward (maintainer's instruction); auto-closed and reopened pending chunk 01's clean replay. 2026-12-17: chunk 01 post-merge replay on fresh `rust` `ec039233`: 45/45 CLI and settled LSP rows agree and match the `405a6ac7` receipt row for row (diagnostic order aside); W210 at `$absent` in all 8 positive fixtures, none in the control. Issue closed as completed. [Replay](notes/2914/repros/chunk-01/ec039233-replay.json) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2914#issuecomment-7806439733) 2026-12-17T12:49Z: verified complete. Chunk 01 replayed #3088 at rust ec039233 (45/45 CLI/LSP rows; fresh build, --require-fresh) and closed. Independent validation pending.",
+    "note": "Chunk 01 fix on `claude/2.2.8-01-2914`: a binding transition's own head is judged as `resolve_head` judges it, so module-wide opacity from a package load or glob import no longer makes `proc` an unknown definer. The regression fails first and passes with the fix. The fresh `405a6ac7` replay agrees on 45/45 CLI and settled LSP rows, with W210 at the `$absent` read in all eight positive fixtures, and all 9 fixtures error natively on the 5 pins. Gates and 18,568 tests pass. [PR #3088](https://github.com/bitwisecook/tcl-lsp/pull/3088) [Evidence](notes/2914/README.md) 2026-12-17T11:05Z: #3088 merged at rust ec039233 by the steward (maintainer's instruction); auto-closed and reopened pending chunk 01's clean replay. 2026-12-17: chunk 01 post-merge replay on fresh `rust` `ec039233`: 45/45 CLI and settled LSP rows agree and match the `405a6ac7` receipt row for row (diagnostic order aside); W210 at `$absent` in all 8 positive fixtures, none in the control. Issue closed as completed. [Replay](notes/2914/repros/chunk-01/ec039233-replay.json) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2914#issuecomment-7806439733) 2026-12-17T12:49Z: verified complete. Chunk 01 replayed #3088 at rust ec039233 (45/45 CLI/LSP rows; fresh build, --require-fresh) and closed. Independent validation pending. 2026-12-17T14:10Z: independent validation PARTIAL (Sonnet, notes/release-2.2.8/validation/chunk-01-2914/): 25 fixtures flip FN to TP on all dialects; all 18 top-level negatives stay silent; no setter fixture regressed; 0 CLI/LSP disagreements. One exposure filed as #3098 (C279) and one older false positive as #3099 (C280).",
     "owner": "2.2.8 chunk 01"
   },
   "2915": {
@@ -2325,5 +2325,20 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by chunk 03 while replaying #3080 (#3086); predates #3086 (`c2241595`). Miscompile. C276. The #3086 validation adds `switch -- [expr {$c || [set r 1]}]`, `puts [expr ...]` and `if {[expr ...]}` shapes (comment on #3089)."
+  },
+  "3098": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279."
+  },
+  "3099": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3088 (#2914); predates #3088. C280."
+  },
+  "3097": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 01",
+    "note": "Split from #3081 (#3070) under the 14:03Z Decision: an unqualified `rename moved {}` inside `namespace eval n` is keyed as `::moved`. Predates #3070."
   }
 }

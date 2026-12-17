@@ -1,0 +1,861 @@
+[
+ {
+  "fixture": "ctl_call_in_if.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "ctl_top_pkg_proc.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn1_eval_top.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn1b_eval_top_with_proc.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn2_redefine.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn2b_single_def.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn2c_redefine_other_name_call.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn3_nseval_read_nopkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn3_nseval_read_nopkg_noproc.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn3b.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn4_proc_in_cond_nopkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn4_proc_in_cond_pkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn4b_proc_if1_nopkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fn4b_proc_if1_pkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "fp1_computed_call_sets_caller_local.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp2_computed_set_inproc.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp3_eval_literal_setter.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp4_renamedproc_pkg_tcl_opaque.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp5_deep_computed_cmd_in_proc_body.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp6_deep_eval_in_proc_body.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "fp6_pkg_deep_eval_in_proc_body.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 0,
+    "err": []
+   },
+   "9.1": {
+    "rc": 0,
+    "err": []
+   }
+  }
+ },
+ {
+  "fixture": "pos_top_applylit_pkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 1,
+   "tcl9.1": 1
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "pos_top_applyname_nopkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "pos_top_applyname_pkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "pos_top_tcloo_nopkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ },
+ {
+  "fixture": "pos_top_tcloo_pkg.tcl",
+  "new_ec039233": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "pre_c3039519": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "older_d457b2d0": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "lsp_new": {
+   "tcl8.6": 0,
+   "tcl9.1": 0
+  },
+  "tclsh": {
+   "8.6": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   },
+   "9.1": {
+    "rc": 1,
+    "err": [
+     "can't read \"absent\": no such variable"
+    ]
+   }
+  }
+ }
+]

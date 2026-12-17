@@ -18856,120 +18856,6 @@
   "cli_lsp_agree": true
  },
  {
-  "fixture": "pos_redefine_twice",
-  "dialect": "tcl8.4",
-  "cli": {
-   "w210_1based": [],
-   "suppressed_w210": false,
-   "codes": [],
-   "class": "FN"
-  },
-  "native": {
-   "kind": "read-absent",
-   "rc": 1,
-   "stderr": [
-    "can't read \"absent\": no such variable",
-    "    while executing"
-   ]
-  },
-  "intent": "W210",
-  "group": "positive-shape"
- },
- {
-  "fixture": "pos_redefine_twice",
-  "dialect": "tcl8.5",
-  "cli": {
-   "w210_1based": [],
-   "suppressed_w210": false,
-   "codes": [],
-   "class": "FN"
-  },
-  "native": {
-   "kind": "read-absent",
-   "rc": 1,
-   "stderr": [
-    "can't read \"absent\": no such variable",
-    "    while executing"
-   ]
-  },
-  "intent": "W210",
-  "group": "positive-shape"
- },
- {
-  "fixture": "pos_redefine_twice",
-  "dialect": "tcl8.6",
-  "cli": {
-   "w210_1based": [],
-   "suppressed_w210": false,
-   "codes": [],
-   "class": "FN"
-  },
-  "native": {
-   "kind": "read-absent",
-   "rc": 1,
-   "stderr": [
-    "can't read \"absent\": no such variable",
-    "    while executing"
-   ]
-  },
-  "lsp": {
-   "w210_0based": [],
-   "w210_1based": [],
-   "publish": "settled",
-   "class": "FN"
-  },
-  "intent": "W210",
-  "group": "positive-shape",
-  "cli_lsp_agree": true
- },
- {
-  "fixture": "pos_redefine_twice",
-  "dialect": "tcl9.0",
-  "cli": {
-   "w210_1based": [],
-   "suppressed_w210": false,
-   "codes": [],
-   "class": "FN"
-  },
-  "native": {
-   "kind": "read-absent",
-   "rc": 1,
-   "stderr": [
-    "can't read \"absent\": no such variable",
-    "    while executing"
-   ]
-  },
-  "intent": "W210",
-  "group": "positive-shape"
- },
- {
-  "fixture": "pos_redefine_twice",
-  "dialect": "tcl9.1",
-  "cli": {
-   "w210_1based": [],
-   "suppressed_w210": false,
-   "codes": [],
-   "class": "FN"
-  },
-  "native": {
-   "kind": "read-absent",
-   "rc": 1,
-   "stderr": [
-    "can't read \"absent\": no such variable",
-    "    while executing"
-   ]
-  },
-  "lsp": {
-   "w210_0based": [],
-   "w210_1based": [],
-   "publish": "settled",
-   "class": "FN"
-  },
-  "intent": "W210",
-  "group": "positive-shape",
-  "cli_lsp_agree": true
- },
- {
   "fixture": "pos_two_procs",
   "dialect": "tcl8.4",
   "cli": {
@@ -28868,6 +28754,8803 @@
   },
   "intent": "silent-ok",
   "group": "negative-setter",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_redefine_twice",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_redefine_twice",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-shape",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_redefine_twice",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-shape",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_computedname",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_computedname",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_computedname",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_computedname",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_computedname",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_setcmd",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_setcmd",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_setcmd",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_setcmd",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_setcmd",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_renamedproc",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_renamedproc",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_renamedproc",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_renamedproc",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_renamedproc",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_aliascomputed",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_aliascomputed",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_aliascomputed",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_aliascomputed",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_aliascomputed",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_applyname",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"apply\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_applyname",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_applyname",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_applyname",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_applyname",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_ooset",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"oo::class\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_ooset",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"oo::class\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_ooset",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_pkgknown_ooset",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_pkgknown_ooset",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_computedname",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_computedname",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_computedname",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_computedname",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_computedname",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_setcmd",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_setcmd",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_setcmd",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_setcmd",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_setcmd",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_renamedproc",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_renamedproc",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_renamedproc",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_renamedproc",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_renamedproc",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_aliascomputed",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_aliascomputed",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_aliascomputed",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_aliascomputed",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_aliascomputed",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_applyname",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"apply\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_applyname",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_applyname",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_applyname",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_applyname",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_ooset",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"oo::class\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_ooset",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"oo::class\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_ooset",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_importglob_ooset",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_importglob_ooset",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_computedname",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_computedname",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_computedname",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_computedname",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_computedname",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_setcmd",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_setcmd",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_setcmd",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_setcmd",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_setcmd",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W307"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_renamedproc",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_renamedproc",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_renamedproc",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_renamedproc",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_renamedproc",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_aliascomputed",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_aliascomputed",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_aliascomputed",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_aliascomputed",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_aliascomputed",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_applyname",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002",
+    "W123"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"apply\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_applyname",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_applyname",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_applyname",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_applyname",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W123"
+   ],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_ooset",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"oo::class\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_ooset",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [
+    "W002"
+   ],
+   "class": "IND-silent"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "invalid command name \"oo::class\"",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_ooset",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "negtop_none_ooset",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "negative-top"
+ },
+ {
+  "fixture": "negtop_none_ooset",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "negative-top",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_opaque_after_proc_inproc",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_opaque_after_proc_inproc",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_opaque_after_proc_inproc",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     28
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "positive-shape",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_opaque_after_proc_inproc",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_opaque_after_proc_inproc",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     2,
+     28
+    ]
+   ],
+   "w210_1based": [
+    [
+     3,
+     29
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "positive-shape",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_pkg_inside_proc",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_pkg_inside_proc",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_pkg_inside_proc",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     1,
+     53
+    ]
+   ],
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "positive-shape",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_pkg_inside_proc",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-shape"
+ },
+ {
+  "fixture": "pos_pkg_inside_proc",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     1,
+     53
+    ]
+   ],
+   "w210_1based": [
+    [
+     2,
+     54
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "positive-shape",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice_nopkg",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_nopkg",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_nopkg",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice_nopkg",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_nopkg",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice_top_pkg",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_top_pkg",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_top_pkg",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice_top_pkg",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_top_pkg",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice_top_nopkg",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_top_nopkg",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_top_nopkg",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_twice_top_nopkg",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_twice_top_nopkg",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_pkg_between",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_pkg_between",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_pkg_between",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_pkg_between",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_pkg_between",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_two_differently_named_inproc",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_two_differently_named_inproc",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_two_differently_named_inproc",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     24
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_two_differently_named_inproc",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_two_differently_named_inproc",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     24
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     25
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_diff_bodies_ns",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_diff_bodies_ns",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_diff_bodies_ns",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_diff_bodies_ns",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_diff_bodies_ns",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_after_rename",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_after_rename",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_after_rename",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "pos_redefine_after_rename",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "positive-redefine"
+ },
+ {
+  "fixture": "pos_redefine_after_rename",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "positive-redefine",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_deep_computed_cmd_in_body",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_deep_computed_cmd_in_body",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_deep_computed_cmd_in_body",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_deep_computed_cmd_in_body",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_deep_computed_cmd_in_body",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_deep_eval_in_body",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_deep_eval_in_body",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_deep_eval_in_body",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_deep_eval_in_body",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_deep_eval_in_body",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_set",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_set",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_set",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_set",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_set",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_proc_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_proc_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_proc_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_proc_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_alias_to_proc_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_ns_variable_proc_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_ns_variable_proc_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_ns_variable_proc_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_ns_variable_proc_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_ns_variable_proc_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_nsupvar_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W002",
+    "W210"
+   ],
+   "class": "IND-flagged"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "bad option \"upvar\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_nsupvar_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_nsupvar_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_nsupvar_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_nsupvar_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_cond_info",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_cond_info",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_cond_info",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_cond_info",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_cond_info",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_then_unseen_after_read",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_then_unseen_after_read",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_then_unseen_after_read",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_then_unseen_after_read",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_then_unseen_after_read",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_ns_proc_call_from_ns",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_ns_proc_call_from_ns",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_ns_proc_call_from_ns",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_ns_proc_call_from_ns",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_ns_proc_call_from_ns",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_with_catch_call",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_with_catch_call",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_with_catch_call",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_with_catch_call",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_with_catch_call",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_if",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_if",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_if",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_if",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_if",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_foreach",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_foreach",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_foreach",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_foreach",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_foreach",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     3,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     4,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_while_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_while_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_while_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_while_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_pkgknown_proc_call_in_while_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_deep_computed_cmd_in_body",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_deep_computed_cmd_in_body",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_deep_computed_cmd_in_body",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_deep_computed_cmd_in_body",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_deep_computed_cmd_in_body",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_deep_eval_in_body",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_deep_eval_in_body",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_deep_eval_in_body",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_deep_eval_in_body",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_deep_eval_in_body",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_alias_to_set",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_alias_to_set",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_alias_to_set",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_alias_to_set",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_alias_to_set",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_alias_to_proc_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_alias_to_proc_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_alias_to_proc_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_alias_to_proc_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_alias_to_proc_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_ns_variable_proc_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_ns_variable_proc_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_ns_variable_proc_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_ns_variable_proc_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_ns_variable_proc_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_nsupvar_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W002",
+    "W210"
+   ],
+   "class": "IND-flagged"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "bad option \"upvar\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_nsupvar_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_nsupvar_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_nsupvar_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_nsupvar_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_in_cond_info",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_in_cond_info",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_in_cond_info",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_in_cond_info",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_in_cond_info",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_then_unseen_after_read",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_then_unseen_after_read",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_then_unseen_after_read",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_then_unseen_after_read",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_then_unseen_after_read",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_ns_proc_call_from_ns",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_ns_proc_call_from_ns",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_ns_proc_call_from_ns",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_ns_proc_call_from_ns",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_ns_proc_call_from_ns",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_with_catch_call",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_with_catch_call",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_with_catch_call",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_with_catch_call",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_with_catch_call",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_if",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_if",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_if",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_if",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_if",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_foreach",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_foreach",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_foreach",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_foreach",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_foreach",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_while_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_while_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_while_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_while_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_importglob_proc_call_in_while_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_computed_cmd_in_body",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_computed_cmd_in_body",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_computed_cmd_in_body",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_computed_cmd_in_body",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_computed_cmd_in_body",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_eval_in_body",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_eval_in_body",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_eval_in_body",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_eval_in_body",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_deep_eval_in_body",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W101",
+    "W210"
+   ],
+   "class": "FP"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     5,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     6,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "FP"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_set",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_set",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_set",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_set",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_set",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_proc_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_proc_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_proc_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_proc_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_alias_to_proc_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_variable_proc_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_variable_proc_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_variable_proc_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_variable_proc_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_variable_proc_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_nsupvar_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W002",
+    "W210"
+   ],
+   "class": "IND-flagged"
+  },
+  "native": {
+   "kind": "other-error",
+   "rc": 1,
+   "stderr": [
+    "bad option \"upvar\": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which",
+    "    while executing"
+   ]
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_nsupvar_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_nsupvar_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_nsupvar_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_nsupvar_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_cond_info",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_cond_info",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_cond_info",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_cond_info",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_cond_info",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_then_unseen_after_read",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_then_unseen_after_read",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_then_unseen_after_read",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_then_unseen_after_read",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_then_unseen_after_read",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W307"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_proc_call_from_ns",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_proc_call_from_ns",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_proc_call_from_ns",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_proc_call_from_ns",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_ns_proc_call_from_ns",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_in_ns_called_via_global_fallback",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "FN"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "FN"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_with_catch_call",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_with_catch_call",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_with_catch_call",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_with_catch_call",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_with_catch_call",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "W210",
+    "W302"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_if",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_if",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_if",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_if",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_if",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "I230",
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_foreach",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_foreach",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_foreach",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_foreach",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "intent": "W210",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_foreach",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "suppressed_w210": false,
+   "codes": [
+    "O100",
+    "W210"
+   ],
+   "class": "TP"
+  },
+  "native": {
+   "kind": "read-absent",
+   "rc": 1,
+   "stderr": [
+    "can't read \"absent\": no such variable",
+    "    while executing"
+   ]
+  },
+  "lsp": {
+   "w210_0based": [
+    [
+     4,
+     5
+    ]
+   ],
+   "w210_1based": [
+    [
+     5,
+     6
+    ]
+   ],
+   "publish": "settled",
+   "class": "TP"
+  },
+  "intent": "W210",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_while_setter",
+  "dialect": "tcl8.4",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_while_setter",
+  "dialect": "tcl8.5",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_while_setter",
+  "dialect": "tcl8.6",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
+  "cli_lsp_agree": true
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_while_setter",
+  "dialect": "tcl9.0",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "intent": "silent-ok",
+  "group": "adversarial"
+ },
+ {
+  "fixture": "adv_tcltestimport_proc_call_in_while_setter",
+  "dialect": "tcl9.1",
+  "cli": {
+   "w210_1based": [],
+   "suppressed_w210": false,
+   "codes": [],
+   "class": "TN"
+  },
+  "native": {
+   "kind": "ok",
+   "rc": 0,
+   "stderr": []
+  },
+  "lsp": {
+   "w210_0based": [],
+   "w210_1based": [],
+   "publish": "settled",
+   "class": "TN"
+  },
+  "intent": "silent-ok",
+  "group": "adversarial",
   "cli_lsp_agree": true
  }
 ]

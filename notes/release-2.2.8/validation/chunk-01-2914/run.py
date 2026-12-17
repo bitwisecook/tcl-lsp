@@ -102,7 +102,7 @@ def main():
         fx.mkdir(exist_ok=True)
         files = {}
         for n, v in gen.FIX.items():
-            if a.only in n:
+            if any(s in n for s in a.only.split(",")):
                 (fx / f"{n}.tcl").write_text(v["src"])
                 files[n] = fx / f"{n}.tcl"
         lsp_d = [] if a.no_lsp else a.lsp_dialects.split(",")
