@@ -1,0 +1,468 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Per-cell reaching writes for names one frame spells two ways.
+//!
+//! SSA versions each spelling of a variable on its own, but an `upvar 0`
+//! alias, a `global` link and its `::` spelling, two links to one caller
+//! cell, and the root-frame `x` and `::x` all name one Tcl cell. A write
+//! through any spelling replaces the cell's value, which every other spelling
+//! then reads. [`CellReads`] records, at each read of such a name that a write
+//! through another spelling may reach, the writes that may supply the value
+//! (#2823).
+//!
+//! A write replaces the cell only when every link of its class dominates
+//! every block that spells the class; otherwise the write joins the earlier
+//! ones, so the answer never drops a value SSA's own chain carries.
+
+use std::borrow::Cow;
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+use rustc_hash::FxHashMap;
+use tcl_registry::{CommandRegistry, VariableAliasTarget};
+
+use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::ssa::{SsaFunction, SsaStatement, Symbol, Version};
+
+/// One read of a name whose cell another spelling may have written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CellRead {
+    /// The name read.
+    pub symbol: Symbol,
+    /// The version the statement's own SSA use names.
+    pub version: Version,
+    /// A version no definition holds, which stands for this read's value
+    /// in [`SsaFunction::cell_view`].
+    pub view: Version,
+    /// The writes, through any spelling, that may supply the value.
+    pub sources: Vec<(Symbol, Version)>,
+    /// Whether a path from entry writes no spelling, so the value is the one
+    /// the cell held on entry, which the read's own version carries.
+    pub own: bool,
+}
+
+/// [`CellRead`]s by block and statement index.
+pub type CellReads = HashMap<BlockId, HashMap<usize, Vec<CellRead>>>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Source {
+    Entry,
+    Write(Symbol, Version),
+}
+
+type State = Vec<BTreeSet<Source>>;
+
+struct Classes {
+    of: HashMap<Symbol, usize>,
+    definite: Vec<bool>,
+    links: HashSet<(BlockId, usize)>,
+}
+
+/// Compute the per-cell reads of `ssa`, built from `func`.
+#[must_use]
+pub(crate) fn compute(
+    func: &CfgFunction,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+) -> CellReads {
+    let Some(classes) = classes(func, ssa, registry) else {
+        return CellReads::new();
+    };
+    let preds = func.predecessors_fx();
+    let blocks = rpo(func);
+    let width = classes.definite.len();
+    let mut out: FxHashMap<BlockId, State> = FxHashMap::default();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for &block in &blocks {
+            let mut state = block_entry(block, func.entry, &preds, &out, width);
+            transfer_block(ssa, &classes, block, &mut state, None);
+            if out.get(&block) != Some(&state) {
+                out.insert(block, state);
+                changed = true;
+            }
+        }
+    }
+    let mut next_view = max_version(ssa);
+    let mut reads = CellReads::new();
+    for &block in &blocks {
+        let mut state = block_entry(block, func.entry, &preds, &out, width);
+        let mut found = Vec::new();
+        transfer_block(ssa, &classes, block, &mut state, Some(&mut found));
+        for (index, mut read) in found {
+            next_view += 1;
+            read.view = next_view;
+            reads
+                .entry(block)
+                .or_default()
+                .entry(index)
+                .or_default()
+                .push(read);
+        }
+    }
+    reads
+}
+
+impl SsaFunction {
+    /// `statement`, the one at `index` of `block`, with each read of a cell
+    /// another spelling may have written naming its [`CellRead::view`].
+    #[must_use]
+    pub fn cell_view<'s>(
+        &self,
+        block: BlockId,
+        index: usize,
+        statement: &'s SsaStatement,
+    ) -> Cow<'s, SsaStatement> {
+        let Some(reads) = self
+            .cell_reads
+            .get(&block)
+            .and_then(|reads| reads.get(&index))
+        else {
+            return Cow::Borrowed(statement);
+        };
+        let mut viewed = statement.clone();
+        for read in reads {
+            viewed.uses.insert(read.symbol, read.view);
+        }
+        Cow::Owned(viewed)
+    }
+
+    /// The [`CellRead`]s of the statement at `index` of `block`.
+    #[must_use]
+    pub fn cell_reads_at(&self, block: BlockId, index: usize) -> &[CellRead] {
+        self.cell_reads
+            .get(&block)
+            .and_then(|reads| reads.get(&index))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+fn block_entry(
+    block: BlockId,
+    entry: BlockId,
+    preds: &FxHashMap<BlockId, rustc_hash::FxHashSet<BlockId>>,
+    out: &FxHashMap<BlockId, State>,
+    width: usize,
+) -> State {
+    let mut state: State = vec![BTreeSet::new(); width];
+    if block == entry {
+        for sources in &mut state {
+            sources.insert(Source::Entry);
+        }
+    }
+    for pred in preds.get(&block).into_iter().flatten() {
+        if let Some(pred_out) = out.get(pred) {
+            for (sources, from) in state.iter_mut().zip(pred_out) {
+                sources.extend(from.iter().copied());
+            }
+        }
+    }
+    state
+}
+
+fn transfer_block(
+    ssa: &SsaFunction,
+    classes: &Classes,
+    block: BlockId,
+    state: &mut State,
+    mut found: Option<&mut Vec<(usize, CellRead)>>,
+) {
+    let Some(ssa_block) = ssa.blocks.get(&block) else {
+        return;
+    };
+    for (index, statement) in ssa_block.statements.iter().enumerate() {
+        if let Some(found) = found.as_deref_mut() {
+            for (&symbol, &version) in &statement.uses {
+                if let Some(read) = read_of(classes, state, symbol, version) {
+                    found.push((index, read));
+                }
+            }
+        }
+        if !classes.links.contains(&(block, index)) {
+            for (&symbol, &version) in &statement.defs {
+                let Some(&class) = classes.of.get(&symbol) else {
+                    continue;
+                };
+                if classes.definite[class] && !statement.may_defs.contains(&symbol) {
+                    state[class].clear();
+                }
+                state[class].insert(Source::Write(symbol, version));
+            }
+        }
+        if let Some(versions) = ssa
+            .value_clobbers
+            .get(&block)
+            .and_then(|markers| markers.get(&index))
+        {
+            for (&symbol, &(_, fresh)) in versions {
+                if let Some(&class) = classes.of.get(&symbol) {
+                    state[class].insert(Source::Write(symbol, fresh));
+                }
+            }
+        }
+    }
+}
+
+fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
+    let class = *classes.of.get(&symbol)?;
+    let sources = &state[class];
+    if sources.iter().all(|source| {
+        matches!(source, Source::Entry) || matches!(source, Source::Write(s, _) if *s == symbol)
+    }) {
+        return None;
+    }
+    Some(CellRead {
+        symbol,
+        version,
+        view: 0,
+        sources: sources
+            .iter()
+            .filter_map(|source| match *source {
+                Source::Write(symbol, version) => Some((symbol, version)),
+                Source::Entry => None,
+            })
+            .collect(),
+        own: sources.contains(&Source::Entry),
+    })
+}
+
+/// The classes of scalar names `ssa` spells that share a cell, with the
+/// statements that link them, or `None` when no two names share one.
+fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) -> Option<Classes> {
+    let mut union = Union::default();
+    let mut link_sites: Vec<(String, BlockId, usize)> = Vec::new();
+    for (&block, ssa_block) in &ssa.blocks {
+        for (index, statement) in ssa_block.statements.iter().enumerate() {
+            let Some(facts) =
+                crate::var_escape::helpers::invocation_facts(&statement.statement, registry)
+            else {
+                continue;
+            };
+            let Some(transitions) = facts.state_transitions.declared() else {
+                continue;
+            };
+            for alias in transitions.variable_aliases() {
+                let Some(local) = alias.local.literal() else {
+                    continue;
+                };
+                let Some(key) = cell_key(&alias.target, registry) else {
+                    continue;
+                };
+                union.join(local, &key);
+                link_sites.push((local.to_owned(), block, index));
+            }
+        }
+    }
+    if func.root_frame {
+        for name in ssa.var_names() {
+            if let Some(relative) = name.strip_prefix("::")
+                && is_scalar(relative)
+                && !relative.contains("::")
+                && ssa.var_symbol(relative).is_some()
+            {
+                union.join(relative, name);
+            }
+        }
+    }
+    let mut members: HashMap<String, Vec<Symbol>> = HashMap::new();
+    for name in union.names() {
+        if is_scalar(&name)
+            && let Some(symbol) = ssa.var_symbol(&name)
+        {
+            members.entry(union.find(&name)).or_default().push(symbol);
+        }
+    }
+    let mut roots: Vec<String> = members
+        .iter()
+        .filter(|(_, symbols)| symbols.len() > 1)
+        .map(|(root, _)| root.clone())
+        .collect();
+    if roots.is_empty() {
+        return None;
+    }
+    roots.sort_unstable();
+    let mut of = HashMap::new();
+    for (class, root) in roots.iter().enumerate() {
+        for &symbol in &members[root] {
+            of.insert(symbol, class);
+        }
+    }
+    let mut spelled: Vec<BTreeSet<BlockId>> = vec![BTreeSet::new(); roots.len()];
+    for (&block, ssa_block) in &ssa.blocks {
+        for statement in &ssa_block.statements {
+            for symbol in statement.uses.keys().chain(statement.defs.keys()) {
+                if let Some(&class) = of.get(symbol) {
+                    spelled[class].insert(block);
+                }
+            }
+        }
+    }
+    let mut definite = vec![true; roots.len()];
+    let mut links = HashSet::new();
+    for (local, block, index) in link_sites {
+        let Some(&class) = ssa.var_symbol(&local).and_then(|symbol| of.get(&symbol)) else {
+            continue;
+        };
+        links.insert((block, index));
+        if !spelled[class]
+            .iter()
+            .all(|&other| dominates(ssa, block, other))
+        {
+            definite[class] = false;
+        }
+    }
+    Some(Classes {
+        of,
+        definite,
+        links,
+    })
+}
+
+/// The cell a link's target names, as a spelling of this frame where it has
+/// one: the local itself for the current frame, and the `::` name for the
+/// global one. A cell of another frame or a namespace gets a key no variable
+/// spells, so the locals linked to it share a class without any local of the
+/// same name.
+fn cell_key(target: &VariableAliasTarget, registry: &CommandRegistry) -> Option<String> {
+    match target {
+        VariableAliasTarget::Global { variable } => Some(global_spelling(variable.literal()?)),
+        VariableAliasTarget::CallerSelectedFrame { frame, variable } => {
+            let variable = variable.literal()?;
+            let level = frame.frame_level(registry)?;
+            if level.is_current_frame() {
+                Some(variable.to_owned())
+            } else if level.is_global_frame() {
+                Some(global_spelling(variable))
+            } else if matches!(level, tcl_registry::FrameLevel::Dynamic) {
+                None
+            } else {
+                Some(format!("\0frame {level:?} {variable}"))
+            }
+        }
+        VariableAliasTarget::CurrentNamespace { variable } => {
+            Some(format!("\0namespace {}", variable.literal()?))
+        }
+        VariableAliasTarget::Namespace {
+            namespace,
+            variable,
+        } => Some(format!(
+            "\0namespace {} {}",
+            namespace.literal()?,
+            variable.literal()?
+        )),
+    }
+}
+
+fn global_spelling(variable: &str) -> String {
+    format!("::{}", variable.trim_start_matches(':'))
+}
+
+fn is_scalar(name: &str) -> bool {
+    !name.contains('(')
+}
+
+fn dominates(ssa: &SsaFunction, dominator: BlockId, block: BlockId) -> bool {
+    let mut current = Some(block);
+    while let Some(id) = current {
+        if id == dominator {
+            return true;
+        }
+        current = ssa.idom.get(&id).copied().flatten();
+    }
+    false
+}
+
+fn rpo(func: &CfgFunction) -> Vec<BlockId> {
+    let mut order = Vec::new();
+    let mut seen = HashSet::new();
+    let mut stack = vec![(func.entry, false)];
+    while let Some((block, done)) = stack.pop() {
+        if done {
+            order.push(block);
+            continue;
+        }
+        if !func.blocks.contains_key(&block) || !seen.insert(block) {
+            continue;
+        }
+        stack.push((block, true));
+        for successor in func.block_successors(block) {
+            stack.push((successor, false));
+        }
+    }
+    order.reverse();
+    order
+}
+
+fn max_version(ssa: &SsaFunction) -> Version {
+    let mut max = 0;
+    for block in ssa.blocks.values() {
+        for phi in &block.phis {
+            max = max.max(phi.version);
+        }
+        for statement in &block.statements {
+            max = max
+                .max(statement.defs.values().copied().max().unwrap_or(0))
+                .max(statement.uses.values().copied().max().unwrap_or(0));
+        }
+        max = max
+            .max(block.entry_versions.values().copied().max().unwrap_or(0))
+            .max(block.exit_versions.values().copied().max().unwrap_or(0));
+    }
+    for markers in ssa.value_clobbers.values() {
+        for versions in markers.values() {
+            for &(prior, fresh) in versions.values() {
+                max = max.max(prior).max(fresh);
+            }
+        }
+    }
+    max
+}
+
+#[derive(Default)]
+struct Union {
+    parent: HashMap<String, String>,
+}
+
+impl Union {
+    fn find(&mut self, name: &str) -> String {
+        let parent = self
+            .parent
+            .entry(name.to_owned())
+            .or_insert_with(|| name.to_owned())
+            .clone();
+        if parent == name {
+            return parent;
+        }
+        let root = self.find(&parent);
+        self.parent.insert(name.to_owned(), root.clone());
+        root
+    }
+
+    fn join(&mut self, a: &str, b: &str) {
+        let (a, b) = (self.find(a), self.find(b));
+        if a != b {
+            let (low, high) = if a < b { (a, b) } else { (b, a) };
+            self.parent.insert(high, low);
+        }
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.parent.keys().cloned().collect()
+    }
+}

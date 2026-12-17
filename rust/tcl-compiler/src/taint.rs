@@ -1797,7 +1797,8 @@ pub(crate) fn propagate_taints(
                 continue;
             };
             changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, sccp);
-            changed |= propagate_statement_taints(&mut taints, ssa_block, ctx, ssa, rendered_props);
+            changed |=
+                propagate_statement_taints(&mut taints, ssa_block, *bn, ctx, ssa, rendered_props);
             for versions in ssa
                 .value_clobbers
                 .get(bn)
@@ -1971,12 +1972,15 @@ fn propagate_phi_taints(
 fn propagate_statement_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     ssa_block: &crate::ssa::SsaBlock,
+    bn: BlockId,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
 ) -> bool {
     let mut changed = false;
-    for ssa_stmt in &ssa_block.statements {
+    for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
+        changed |= propagate_cell_read_taints(taints, ssa, bn, index);
+        let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
         let stmt = &ssa_stmt.statement;
         for (&var, &ver) in &ssa_stmt.defs {
             let mut inferred = evaluate_taint_def(stmt, var, &ssa_stmt.uses, &*taints, ctx, ssa);
@@ -2007,6 +2011,39 @@ fn propagate_statement_taints(
                 taints.insert(key, merged);
                 changed = true;
             }
+        }
+    }
+    changed
+}
+
+/// Give each read at statement `index` of `bn` of a cell another spelling
+/// may have written ([`crate::cell_reads`]) the join of the writes that may
+/// supply it, under the read's view version. Returns `true` if any changed.
+fn propagate_cell_read_taints(
+    taints: &mut HashMap<ValueKey, TaintLattice>,
+    ssa: &SsaFunction,
+    bn: BlockId,
+    index: usize,
+) -> bool {
+    let mut changed = false;
+    for read in ssa.cell_reads_at(bn, index) {
+        let mut taint = TaintLattice::clean();
+        for source in &read.sources {
+            taint = taint.join(taints.get(source).copied().unwrap_or(TaintLattice::clean()));
+        }
+        if read.own && !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
+            taint = taint.join(
+                taints
+                    .get(&(read.symbol, read.version))
+                    .copied()
+                    .unwrap_or(TaintLattice::clean()),
+            );
+        }
+        let key = (read.symbol, read.view);
+        let merged = taints.get(&key).map_or(taint, |&old| old.join(taint));
+        if taints.get(&key) != Some(&merged) {
+            taints.insert(key, merged);
+            changed = true;
         }
     }
     changed
@@ -3807,9 +3844,9 @@ fn find_taint_warnings_impl<
             continue;
         };
 
-        for ssa_stmt in &ssa_block.statements {
+        for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
             emit_statement_warnings(
-                ssa_stmt,
+                &ssa.cell_view(bn, index, ssa_stmt),
                 taints,
                 &mut warnings,
                 ssa,
