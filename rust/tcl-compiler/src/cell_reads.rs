@@ -78,11 +78,13 @@ enum Source {
 /// At one point, the cells each spelling may name and the writes each cell
 /// may hold, each with the spellings it is hidden from: a write through a
 /// spelling supplies its later reads, whichever cell it names, until the
-/// spelling is linked again.
+/// spelling is linked again. `same` holds, for each spelling, the others that
+/// surely name the same variable, so such a write supplies their reads too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct State {
     names: Vec<BTreeSet<Cell>>,
     cells: Vec<BTreeMap<Source, BTreeSet<usize>>>,
+    same: Vec<BTreeSet<usize>>,
 }
 
 /// What a link points its local at: the cells a spelling of this frame names
@@ -252,7 +254,9 @@ fn block_entry(
     let mut state = State {
         names: vec![BTreeSet::new(); model.home.len()],
         cells: vec![BTreeMap::new(); model.cell_count],
+        same: vec![BTreeSet::new(); model.home.len()],
     };
+    let mut same: Option<Vec<BTreeSet<usize>>> = None;
     if block == entry {
         for (names, &home) in state.names.iter_mut().zip(&model.home) {
             names.insert(home);
@@ -260,6 +264,18 @@ fn block_entry(
         for cell in &mut state.cells {
             cell.insert(Source::Entry, BTreeSet::new());
         }
+        same = Some(
+            model
+                .home
+                .iter()
+                .enumerate()
+                .map(|(spelling, home)| {
+                    (0..model.home.len())
+                        .filter(|&other| other != spelling && model.home[other] == *home)
+                        .collect()
+                })
+                .collect(),
+        );
     }
     for pred in preds.get(&block).into_iter().flatten() {
         if executable.is_some_and(|edges| !edges.contains(&(*pred, block))) {
@@ -268,6 +284,14 @@ fn block_entry(
         if let Some(pred_out) = out.get(pred) {
             for (names, from) in state.names.iter_mut().zip(&pred_out.names) {
                 names.extend(from);
+            }
+            match &mut same {
+                Some(same) => {
+                    for (partners, from) in same.iter_mut().zip(&pred_out.same) {
+                        partners.retain(|partner| from.contains(partner));
+                    }
+                }
+                None => same = Some(pred_out.same.clone()),
             }
             for (cell, from) in state.cells.iter_mut().zip(&pred_out.cells) {
                 for (source, hidden) in from {
@@ -280,6 +304,9 @@ fn block_entry(
                 }
             }
         }
+    }
+    if let Some(same) = same {
+        state.same = same;
     }
     state
 }
@@ -351,6 +378,7 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
         } else if strong {
             for hidden in state.cells[cell].values_mut() {
                 hidden.insert(spelling);
+                hidden.extend(&state.same[spelling]);
             }
         }
         state.cells[cell].insert(Source::Write(symbol, version), BTreeSet::new());
@@ -358,18 +386,35 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
 }
 
 /// Point `link`'s local at its target's cells. A definite link to a spelling
-/// also hides from the local whatever that spelling's own writes hide.
+/// also hides from the local whatever that spelling's own writes hide, and
+/// joins the local to the spellings that surely name its variable.
 fn apply_link(state: &mut State, link: &Link) {
+    let definite = match link.target {
+        Target::Spelling(spelling) if !link.may_not_run => Some(spelling),
+        _ => None,
+    };
+    if definite == Some(link.local) {
+        return;
+    }
     for cell in &mut state.cells {
         for hidden in cell.values_mut() {
+            let shared = definite.is_some_and(|spelling| hidden.contains(&spelling));
             hidden.remove(&link.local);
-            if !link.may_not_run
-                && let Target::Spelling(spelling) = link.target
-                && hidden.contains(&spelling)
-            {
+            if shared {
                 hidden.insert(link.local);
             }
         }
+    }
+    for partner in std::mem::take(&mut state.same[link.local]) {
+        state.same[partner].remove(&link.local);
+    }
+    if let Some(spelling) = definite {
+        let mut group = state.same[spelling].clone();
+        group.insert(spelling);
+        for &member in &group {
+            state.same[member].insert(link.local);
+        }
+        state.same[link.local] = group;
     }
     let cells = match link.target {
         Target::Spelling(spelling) => state.names[spelling].clone(),
