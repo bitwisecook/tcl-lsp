@@ -2435,6 +2435,12 @@ mod tests {
                 "namespace eval n {namespace import ::lib::format}\ninterp alias {} ::lib::format {} ::format\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
                 vec![7],
             ),
+            // A forced import over the source replaces it in place: the
+            // source's imports now run the forced import.
+            (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval other {interp alias {} ::other::format {} ::format; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![8],
+            ),
             // A renamed import is still an import: deleting its origin deletes it.
             (
                 "namespace eval keep {}\nnamespace eval n {namespace import ::lib::format}\nrename ::n::format ::keep::format\nrename ::lib::format {}\nnamespace eval keep {puts [catch {format %b 5}]} ;# BUILTIN\n",

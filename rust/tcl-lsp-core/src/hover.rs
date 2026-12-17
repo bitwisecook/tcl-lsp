@@ -4798,8 +4798,7 @@ moved 1 2
         let mut analyser = tcl_compiler::analyser::Analyser::new();
         let analysis = analyser.analyse(source, "tcl8.6");
         let value = hover(source, 2, 50, &analysis, None)
-            .map(|h| h.value)
-            .unwrap_or_default();
+            .map_or_default(|h| h.value);
         assert!(!value.contains("{old}"), "{value}");
         let lines: Vec<u32> = crate::definition::definition(source, 2, 50, &analysis)
             .iter()

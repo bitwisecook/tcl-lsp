@@ -1523,7 +1523,8 @@ impl ImportScan {
 
     /// A command rebound in place by a `proc` or an alias keeps every import
     /// of it, and each import now runs the new command: it takes the identity
-    /// just recorded for its origin.
+    /// just recorded for its origin. A forced import that replaces a command
+    /// does the same ([`Self::import`]).
     fn refresh_imports_of(
         &self,
         map: &mut CommandBindingRealm,
@@ -1544,13 +1545,17 @@ impl ImportScan {
                 .and_then(|written| command_slot(alias_namespace(namespace, written), written)),
             _ => None,
         };
-        let Some(origin) = origin else {
-            return;
-        };
+        if let Some(origin) = origin {
+            self.refresh_dependents(map, &origin, at);
+        }
+    }
+
+    /// Every import of `origin` takes the identity just recorded for it.
+    fn refresh_dependents(&self, map: &mut CommandBindingRealm, origin: &(String, String), at: u32) {
         let mut dependents: Vec<&(String, String)> = self
             .imported
             .iter()
-            .filter(|(_, from)| **from == origin)
+            .filter(|(_, from)| *from == origin)
             .map(|(key, _)| key)
             .collect();
         if dependents.is_empty() {
@@ -1676,10 +1681,13 @@ impl ImportScan {
                 if let Some(binding) = binding {
                     map.record(&tail, binding, at);
                 }
-                self.imported.insert(
-                    (destination.to_owned(), tail.clone()),
-                    (source.clone(), tail),
-                );
+                let slot = (destination.to_owned(), tail.clone());
+                self.imported.insert(slot.clone(), (source.clone(), tail));
+                // A forced import replaces the command in place, so the
+                // imports of the command it replaced now run the import.
+                if force {
+                    self.refresh_dependents(map, &slot, at);
+                }
             }
         }
     }

@@ -288,7 +288,7 @@ namespace leaves the import, and `namespace forget` of the new location
 removes it. Deleting that command (`rename SOURCE {}`) deletes every import
 of it, including one a `rename` has moved to another name. A `proc` or an
 alias that rebinds that command in place keeps its imports, which then run the
-new command. A later `namespace eval` of the same name starts with
+new command, and so does a `namespace import -force` that replaces it. A later `namespace eval` of the same name starts with
 an empty table, so bare heads fall back to the global table (#3070).
 
 Hover and go-to-definition follow a `rename` whose destination a call reaches
