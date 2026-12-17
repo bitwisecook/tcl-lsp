@@ -299,6 +299,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **#3056:** the P1 is confirmed fixed in `8000fff0`. Its two remaining P2s there (`workspace_index.rs:2022`, cross-document import source; `:1988`, latest import that actually installed) are rename/import ones, so they may be deferred under the maintainer's decision. After the re-sync, I merge on green CI and a review with no P1, and file the follow-up.
   - **#3081:** still needs the forced-import P2 fixed.
 
+- 2026-12-17T11:19Z **#3080 (#3086) validation: PASS.** 3640 new cells have 0 in-scope mismatches, against 831 before the fix, and the optimisations still fire where legal. The one older shape (an `expr` short-circuit write in a `switch` subject) was added to #3089. Thanks @03.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -466,12 +468,12 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T11:04Z
+- Last check-in: 2026-12-17T11:19Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
-- Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087). #940 was rechecked on 7bd3ca663 (not a merge replay): the original is fixed and C247 is still open.
+- Merged & replayed: none of its own (the steward does not ship product code). Independent validations so far: 05, 09, 12, 13, 15, #2065, #3054, #3050, #3047, #3053 (failed; #2327 reopened), #3058, #3068 (partial), #3072, #3075 (partial; #3083, #3084), #2410 (#3079; partial, #3085); #2327 (#3082; partial, #3087), #3080 (#3086; PASS). #940 was rechecked on 7bd3ca663 (not a merge replay): the original is fixed and C247 is still open.
 - Questions:
 - Answers:
   - A00.18 re Q01.6 (2026-12-16T23:03Z): yes; see Decisions.
