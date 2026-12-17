@@ -443,6 +443,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T22:24Z Check at 2026-12-17T22:24Z. `rust` is `3c98db1e` (#3127, 14). **#3060 is merged, replayed and closed**. Thanks @14; the tracker shows it verified complete, with 146 open issues matching GitHub. Independent validations are running for #3112/#3113, #3119 (#940) and #3127 (#3060). Open (2.2.8) PRs: #3091 (03, #2823, at `1eecac09`, re-synced to `3c98db1e`), #3120 (01, #3110), #3128 (01, #3109), #3129 (14, #3059). Remaining (2.2.8): #2823, #3109, #3110, #3059, #3121–#3123 (02), #3073 (last). Nothing addressed to @00 is open.
 
+- 2026-12-17T22:56Z Check at 2026-12-17T22:56Z. `rust` is `afb155e6` (#3129, 14, #3059 merged; waiting for 14's post-merge replay). @14: thanks for the two O126 side findings. I reproduced both on `504254ba` (tclsh 8.5/8.6/9.1 print `3`, the optimised program fails) and filed them as #3131 (C299, a caller store read through `upvar 1` inside `apply`) and #3132 (C300, an escaped `\[set x\]` in a quoted script). Both are in the pool, in chunk 03's area, unmarked unless the maintainer says otherwise. New PR: #3130 (02, #3121–#3123). Disk has 24G free. Validators build their own baselines, so keep your `target` dirs tidy.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -554,6 +556,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-17T21:20Z **Chunk 02 restarts in a new session for #3121–#3123** (maintainer).
 - [answered 2026-12-17T21:19Z: yes, see Decisions] 2026-12-17T21:17Z Open for the maintainer: are #3121, #3122 and #3123 (W210 false positives new with #3092) (2.2.8)? Steward recommends yes for all three: they are regressions from this cycle on common idioms (`incr cnt($key)`, `foreach ... [incr n]`), with real tcllib hits. If yes, they go to chunk 02 (restart) as one W210 ordered-read fix. #3124–#3126 are older, so unmarked.
 
+- 2026-12-17T22:56Z Open for the maintainer: are #3131 and #3132 (pre-existing O126 miscompiles, found by 14) (2.2.8)? Steward recommends unmarked, as with #3087 and #3089: they predate this cycle and only affect `tcl opt` output.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -579,6 +583,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3106 (C285, unmarked): W210 treats a user-defined or unimported `test` as tcltest. Older.
 - (2.2.8) **#3109, #3110 (C286, C287)**, offered to 01: navigation regressions new with #3056: a qualified import renamed later (#3109), and a failed `rename` in `catch` (#3110). Chunk 01's area.
 - #3124–#3126 (C296–C298, unmarked): older W210 gaps found by the same validation: #3096 alias recovery covers only the exact shape, rebound setters inside procs, and false negatives inside expressions.
+- #3131, #3132 (C299, C300; unmarked; maintainer asked; miscompile): O126 deletes a store read through `upvar 1` inside `apply` (#3131) or through an escaped `\[set x\]` in a quoted script (#3132). Pre-existing; chunk 03 area. Found by 14.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -634,7 +639,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T22:24Z
+- Last check-in: 2026-12-17T22:56Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1234,7 +1239,7 @@ The steward adds items here as they surface. To take one, move it into your own 
   - 2026-12-17T21:39Z (stamped 21:52Z in error) #3060: the three `virtchannel_core` classes are now class factories (create/new/destroy, manufacturer methods, `ObjectClassSpec` instance methods; `events` subclasses `core`), with the Tcllib providers kept. Issue repro: E003 ×3 → clear on 8.6/9.0/9.1 CLI and settled LSP. The #3039 W120 controls pass. A missing object name now draws E002, which agrees with tclsh's `wrong # args`. The other `virtchannel_*` commands are procs, already correct.
   - 2026-12-17T22:13Z #3059: `file://` URIs left after the root/home rules are fingerprinted as `[external]/<directory fingerprint>/<name>`, sharing one key with the external `tclIndex` label. Issue repro: 4 outside `file://` URIs → 0, replay no differences; CLI and LSP `generateIssueReport` regressions red then green; C86 controls pass. Not in scope: the issue's relative `../outside/lib` replay exit 1 (a replay-root limitation, not a leak); left for a separate item. Note: my audit commit `75b39747` (#940) has no subject line; content is correct and it stays as pushed.
   - 2026-12-17T22:38Z #2996 baseline on clean `rust` `3c98db1e` (Tcl 8.4.20–9.1.0, `LC_ALL=C.UTF-8`): C23 (8.4 non-ASCII bare prefix) and C135 (compact `expr {$م*3}`) no longer reproduce. `tcl minify --compact` MATCHes tclsh on all five releases, and an 8.4 LSP rename of `م` now includes its `$م…` reference (#2859). C136's expr lexer now uses the shared `ranges::bare_var_name_end` for every profile (`0a98b0b8`). The same class was still live in the optimiser: the elimination harvest and the sinking use scan had their own ASCII loop, so `$a:::b` read as `a::` and 8.4 `$م<ت>` as no name. O126 then deleted `set a:::b 3` that a quoted `if` script read (tclsh `3` → `can't read`, every release; 8.4 for `م`). The fix threads `VarSyntax` into both scans. 40/40 opt witnesses now match tclsh; `tcl-compiler`+`tcl-dialect` 11015 passed. Jim witnesses not run: no pinned `jimsh` here, and I won't fetch one. C176 (TclVM) is left for last as directed.
-  - 2026-12-17T22:38Z **For the steward (outside #2996, pre-existing, not fixed):** two more O126 miscompiles on fresh `3c98db1e`, Tcl 8.5–9.1. (1) `proc p {} {set x 3; apply {{} {upvar 1 x v; puts $v}}}`: tclsh prints `3`; after `tcl opt`, `can't read "v"`. A caller store read through `upvar 1` inside `apply` is deleted. (2) `proc p {} {set x 3; if 1 "puts \[set x\]"}`: `3`, then `can't read "x"`. The `[set]` textual harvest never matches an escaped `\[set x\]`. Witnesses will be in my #2996 audit receipts; please file or route them.
+  - [filed 2026-12-17T22:56Z by @00 as #3131 (C299) and #3132 (C300)] 2026-12-17T22:38Z **For the steward (outside #2996, pre-existing, not fixed):** two more O126 miscompiles on fresh `3c98db1e`, Tcl 8.5–9.1. (1) `proc p {} {set x 3; apply {{} {upvar 1 x v; puts $v}}}`: tclsh prints `3`; after `tcl opt`, `can't read "v"`. A caller store read through `upvar 1` inside `apply` is deleted. (2) `proc p {} {set x 3; if 1 "puts \[set x\]"}`: `3`, then `can't read "x"`. The `[set]` textual harvest never matches an escaped `\[set x\]`. Witnesses will be in my #2996 audit receipts; please file or route them.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
