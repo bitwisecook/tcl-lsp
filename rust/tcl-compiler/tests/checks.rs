@@ -2780,6 +2780,28 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_array_writes_invalidate_only_their_own_elements() {
+        for head in ["test", "::tcltest::test"] {
+            for (tail, expected) in [
+                ("array set a {k 2}; list $a(k)", 0),
+                ("list $a(k); array set a {k 2}", 1),
+                ("array set b {k 2}; list $a(k)", 1),
+            ] {
+                let source = format!(
+                    "package require tcltest\nnamespace import ::tcltest::test\n{head} array-write {{}} -body {{set a(k) 1; unset a(k); {tail}}}\n"
+                );
+                let warnings = of_code(&source, D, "W210");
+                assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
+                assert!(
+                    warnings
+                        .iter()
+                        .all(|(message, _, _)| message.contains("'a(k)'"))
+                );
+            }
+        }
+    }
+
+    #[test]
     fn tcltest_widens_computed_writes_after_eager_reads() {
         for (body, expected) in [
             ("set key k; set a($key) 1; list $a(k)", 0),

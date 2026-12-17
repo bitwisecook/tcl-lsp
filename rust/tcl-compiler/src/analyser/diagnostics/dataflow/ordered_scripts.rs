@@ -1325,7 +1325,7 @@ impl Reads<'_> {
                 facts.write(name, bound);
             } else {
                 let prior = self.at(facts, &name);
-                facts.places.insert(
+                facts.write(
                     name,
                     if prior == Existence::Pending {
                         prior

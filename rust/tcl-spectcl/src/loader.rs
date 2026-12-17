@@ -5624,6 +5624,11 @@ pub const SHIPPED_DEFINITION_BODIES: &[(&str, &DefinitionBodyGrammar)] = &[
         "tcloo-configurable",
         &tcl_registry::definer::TCLOO_CONFIGURABLE_GRAMMAR,
     ),
+    (
+        "tcloo-dialect",
+        &tcl_registry::definer::TCLOO_DIALECT_GRAMMAR,
+    ),
+    ("tool", &tcl_registry::definer::TOOL_GRAMMAR),
     ("snit", &tcl_registry::definer::SNIT_GRAMMAR),
     ("snit-widget", &tcl_registry::definer::SNIT_WIDGET_GRAMMAR),
     ("itcl", &tcl_registry::definer::ITCL_GRAMMAR),
