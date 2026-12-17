@@ -896,14 +896,11 @@ fn link_transitions(
     out
 }
 
-/// The cell a link's target names, as a spelling of this frame where it has
-/// one: the local itself for the current frame, and the qualified name for the
-/// global one or for a variable of an absolute namespace. A cell of another
-/// frame or of a relative namespace gets a key no variable spells, so the
-/// locals linked to it share a class without any local of the same name.
-/// The key of the cell `target` names. `namespace` is the body's execution
-/// namespace, which a bare `variable x` resolves against; unknown, that
-/// variable gets a cell no spelling of the frame names.
+/// The key of the cell `target` names: the local itself for the current
+/// frame, and the qualified name for a global or namespace variable. A cell of
+/// another frame, or one that cannot be resolved, gets a key no variable
+/// spells. `namespace` is the body's execution namespace, which `variable x`
+/// and a relative `namespace upvar` resolve against.
 fn cell_key(
     target: &VariableAliasTarget,
     registry: &CommandRegistry,
@@ -932,12 +929,24 @@ fn cell_key(
             Some(current_namespace_key(namespace, variable.literal()?))
         }
         VariableAliasTarget::Namespace {
-            namespace,
+            namespace: target,
             variable,
         } => Some(namespace_cell_key(
-            namespace.literal()?,
+            &target_namespace(namespace, target.literal()?),
             variable.literal()?,
         )),
+    }
+}
+
+/// The namespace `namespace upvar` names: a relative one resolves under the
+/// body's namespace only (Tcl has no global fallback here), and stays
+/// relative, so opaque, while that namespace is unknown.
+fn target_namespace(namespace: Option<&str>, target: &str) -> String {
+    match namespace {
+        Some(namespace) if !target.starts_with("::") && namespace.starts_with("::") => {
+            format!("{}::{target}", namespace.trim_end_matches(':'))
+        }
+        _ => target.to_owned(),
     }
 }
 
