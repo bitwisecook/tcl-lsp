@@ -1,0 +1,245 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/target/debug/tcl",
+    "mtime": "2026-12-17T21:44:40Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs",
+    "newest_source_mtime": "2026-12-17T21:43:43Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coro_auto.tcl /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coroutine.tcl /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl /Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl",
+      "exit_code": 1,
+      "files": [
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coro_auto.tcl",
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coroutine.tcl",
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl",
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl",
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl",
+        "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 195,
+      "col1": 11,
+      "line0": 194,
+      "col0": 10,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'chan' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 209,
+      "col1": 32,
+      "line0": 208,
+      "col0": 31,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'm' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 279,
+      "col1": 11,
+      "line0": 278,
+      "col0": 10,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'chan' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 293,
+      "col1": 2,
+      "line0": 292,
+      "col0": 1,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'q' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 632,
+      "col1": 29,
+      "line0": 631,
+      "col0": 28,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'm' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 632,
+      "col1": 32,
+      "line0": 631,
+      "col0": 31,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'line' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 737,
+      "col1": 5,
+      "line0": 736,
+      "col0": 4,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'q' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "line1": 737,
+      "col1": 30,
+      "line0": 736,
+      "col0": 29,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'line' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl",
+      "dialect": "tcl8.6",
+      "line1": 115,
+      "col1": 48,
+      "line0": 114,
+      "col0": 47,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'test1' is read before it is set; did you mean 'test'?",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl",
+      "dialect": "tcl8.6",
+      "line1": 119,
+      "col1": 47,
+      "line0": 118,
+      "col0": 46,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'test' is read before it is set; did you mean 'test1'?",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coro_auto.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 10,
+      "suppressed": 8,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coroutine.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 16,
+      "suppressed": 7,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 16,
+      "suppressed": 3,
+      "shown_after_filter": 8
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 14,
+      "suppressed": 5,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 23,
+      "suppressed": 3,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 12,
+      "suppressed": 3,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/Users/jimd/src/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 9,
+      "suppressed": 4,
+      "shown_after_filter": 2
+    }
+  ],
+  "oracle": []
+}
