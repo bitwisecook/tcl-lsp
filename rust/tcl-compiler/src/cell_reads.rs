@@ -403,10 +403,13 @@ fn classes(
         }
     }
     let spelled = spellings(ssa, &of, roots.len());
+    let repeats = repeated_links(ssa, &link_sites);
     let mut sites_of: HashMap<String, usize> = HashMap::new();
     let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
-    for site in &link_sites {
-        *sites_of.entry(site.local.clone()).or_default() += 1;
+    for (site, &repeated) in link_sites.iter().zip(&repeats) {
+        if !repeated {
+            *sites_of.entry(site.local.clone()).or_default() += 1;
+        }
         if site.writes_value {
             writing.insert((site.block, site.index));
         }
@@ -421,34 +424,23 @@ fn classes(
     let mut links = HashSet::new();
     let mut bound = HashSet::new();
     let mut relinked: HashMap<(BlockId, usize), Vec<Symbol>> = HashMap::new();
-    for LinkSite {
-        local,
-        block,
-        index,
-        writes_value,
-        embedded,
-    } in link_sites
-    {
-        let Some(symbol) = ssa.var_symbol(&local) else {
+    for (site, repeated) in link_sites.iter().zip(repeats) {
+        let (block, index) = (site.block, site.index);
+        let Some(symbol) = ssa.var_symbol(&site.local) else {
             continue;
         };
         let Some(&class) = of.get(&symbol) else {
             continue;
         };
         relinked.entry((block, index)).or_default().push(symbol);
-        if !embedded && !writing.contains(&(block, index)) {
-            links.insert((block, index));
-        } else if !writes_value {
-            bound.insert((block, index, symbol));
+        if !site.embedded {
+            if !writing.contains(&(block, index)) {
+                links.insert((block, index));
+            } else if !site.writes_value {
+                bound.insert((block, index, symbol));
+            }
         }
-        if sites_of[&local] > 1
-            || !spelled[class].iter().all(|&(other, at, spelling)| {
-                if spelling == symbol && other == block {
-                    at >= index
-                } else {
-                    dominates(ssa, block, other)
-                }
-            })
+        if !repeated && (sites_of[&site.local] > 1 || !precedes(ssa, &spelled[class], site, symbol))
         {
             definite[class] = false;
         }
@@ -499,9 +491,48 @@ fn spellings(
     spelled
 }
 
+/// Whether the link `site` makes for `symbol` comes before every spelling of
+/// its class: it dominates them, and no earlier statement of its block spells
+/// the local.
+fn precedes(
+    ssa: &SsaFunction,
+    spelled: &BTreeSet<(BlockId, usize, Symbol)>,
+    site: &LinkSite,
+    symbol: Symbol,
+) -> bool {
+    spelled.iter().all(|&(block, at, spelling)| {
+        if spelling == symbol && block == site.block {
+            at >= site.index
+        } else {
+            dominates(ssa, site.block, block)
+        }
+    })
+}
+
+/// For each site, whether an earlier link of its local to the same cell
+/// dominates it: linking a name again to its own cell changes nothing.
+fn repeated_links(ssa: &SsaFunction, sites: &[LinkSite]) -> Vec<bool> {
+    sites
+        .iter()
+        .map(|site| {
+            sites.iter().any(|earlier| {
+                earlier.local == site.local
+                    && earlier.key == site.key
+                    && if earlier.block == site.block {
+                        earlier.index < site.index
+                    } else {
+                        dominates(ssa, earlier.block, site.block)
+                    }
+            })
+        })
+        .collect()
+}
+
 /// A literal local a statement links.
 struct LinkSite {
     local: String,
+    /// The cell it links to, as `cell_key` names it.
+    key: String,
     block: BlockId,
     index: usize,
     /// The link also writes a value (`variable x v`).
@@ -539,6 +570,7 @@ fn link_sites(
                     union.join(local, &key);
                     sites.push(LinkSite {
                         local: local.to_owned(),
+                        key,
                         block,
                         index,
                         writes_value: alias.writes_value,
