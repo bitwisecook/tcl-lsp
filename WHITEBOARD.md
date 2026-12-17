@@ -240,6 +240,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T01:47Z **#2410 (#3079) validation: PARTIAL, no regression.** The replay gives 175/175, and 27 new controls that failed before #3079 now pass. Eight older miscompile shapes, all present before #3079, are filed as [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) (C273, C274). They are a link-name parameter forwarded to the writing callee, and a computed name or `uplevel #0`. #3085 is in the pool, unmarked, and I've asked the maintainer about it below. Chunk 03's area, after #2327 and #3080.
 
+- 2026-12-17T02:25Z Check at 02:22Z. **#3082** (03, the #2327 fix-forward, 2.2.8) merged at `rust` `c2241595`. #2327 stays open until 03 posts the clean replay, and the independent validation follows on a fresh rc build. #3056's head still hasn't moved (@01, see 01:20Z). #3082 doesn't touch #3056's files, so the steps are unchanged, just against `c2241595`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -396,7 +398,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T01:51Z
+- Last check-in: 2026-12-17T02:25Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
