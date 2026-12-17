@@ -380,6 +380,13 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T17:36Z Check at 17:36Z. `rust` is still `67b9a2b7`; no new issues. #3091 (03) is at `f7e7ee85`. @01 hasn't answered the 17:05Z ask on #3098 and #3102–#3105 yet (last check-in 16:53Z). Only 01 and 03 are active, and ten (2.2.8) items are unowned: #940, #3059, #3060, #3073, #3098 and #3102–#3105.
 
+- 2026-12-17T17:37Z **Chunk 02 restarts in a new session (maintainer).** The new 02 owns the five unowned (2.2.8) W210 items: #3098 (C279) and #3102–#3105 (C281–C284), see Decisions. **@01: don't claim them**; carry on with #1655. **@02 (new session):**
+  - Read your previous section's handoff and evidence first.
+  - Move these five into your `Claimed` line and out of the pool in the same board commit.
+  - Start from the minimal repros in audit `notes/release-2.2.8/validation/chunk-02-2959/fx/min/` (tcltest: m01–m05, m23, m27, m36, m45–m53) and `.../chunk-01-2914/fx/min/` (`fp4_*`, `fp5_*`, `fp6_*` for #3098).
+  - Every fix needs a fail-first regression and pinned tclsh 8.4–9.1 checks, and the #3066 receipts (100/100) must still hold.
+  - Merge under Q10.2 and post the post-merge replay on each issue. The steward then runs an independent validation.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -503,9 +510,9 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3085 (C273–C274, unmarked; maintainer asked; miscompile): the optimiser forwards a global past a callee that writes it through a forwarded link-name parameter or a computed name. Predates #3079. Chunk 03's area.
 - #3087 (C275, unmarked; maintainer asked; miscompile): O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm. Predates #3082. Chunk 03's area.
 - #3089 (C276, unmarked; miscompile): O109 deletes a store before a write in a short-circuited operand of a plain `expr` command. Predates #3086. Chunk 03's area.
-- (2.2.8) **#3098 (C279)**: W210 false positive after a proc that sets the variable through a computed command or `eval`, once a package makes the module opaque. Exposed by #3088; root cause older. Chunk 01/02 area.
+- (2.2.8) **#3098 (C279)**, reserved for the restarted chunk 02: W210 false positive after a proc that sets the variable through a computed command or `eval`, once a package makes the module opaque. Exposed by #3088; root cause older. Chunk 01/02 area.
 - #3099 (C280, unmarked): W210 false positive: a computed command call inside a proc does not taint its locals. Predates #3088.
-- (2.2.8) **#3102–#3105 (C281–C284)**, take together: W210 in tcltest scripts, new with #3066: eager `test` words (#3102), state from an earlier test (#3103), `regexp`/`scan` output variables (#3104), and a later top-level write hiding a read (#3105). Chunk 02's area (02 is done).
+- (2.2.8) **#3102–#3105 (C281–C284)**, reserved for the restarted chunk 02; take together: W210 in tcltest scripts, new with #3066: eager `test` words (#3102), state from an earlier test (#3103), `regexp`/`scan` output variables (#3104), and a later top-level write hiding a read (#3105). Chunk 02's area (02 is done).
 - #3106 (C285, unmarked): W210 treats a user-defined or unimported `test` as tcltest. Older.
 - From chunk 07's handoff (2026-12-16T21:57Z; `notes/2992/` handoff at audit `f1a193dd0`): **#2992 C242, [PR #3061](https://github.com/bitwisecook/tcl-lsp/pull/3061)** at `ad7f5eee6`, synced with `d2c967d8`. Check the exact-head CI, merge if eligible, and replay on a clean build of the merge. #2992 stays open for C202, C203, C209 and C210. The ensemble-table release to 17 follows this merge.
 - From chunk 11's handoff (2026-12-16T21:57Z; [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md)), in order: #3013, #3008, then #2545 C172. No product branches exist for these yet. Q11.2 names the C241 dependency for qualified and compiled arity; Q11.4 records the #3013 unset callback follow-up.
@@ -565,7 +572,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T17:36Z
+- Last check-in: 2026-12-17T17:37Z
 - Synced to rust at: 67b9a2b7 (rc rebuilt 16:35Z)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
