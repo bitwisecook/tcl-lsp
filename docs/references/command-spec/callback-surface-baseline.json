@@ -130,6 +130,10 @@
       "location": "arg[1]"
     },
     {
+      "owner": "clay::define",
+      "location": "dynamic-arg-role"
+    },
+    {
       "owner": "command",
       "location": "dynamic-arg-role"
     },
@@ -1216,6 +1220,10 @@
     {
       "owner": "tk_getSaveFile",
       "location": "option -command value"
+    },
+    {
+      "owner": "tool::define",
+      "location": "dynamic-arg-role"
     },
     {
       "owner": "trace add",

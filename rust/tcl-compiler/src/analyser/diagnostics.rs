@@ -439,7 +439,12 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
-        self.result.object_handle_facts = crate::object_types::object_handle_facts(cu, registry);
+        let mut facts = crate::object_types::object_handle_facts(cu, registry);
+        facts.add_body_constructors(
+            cu,
+            std::mem::take(&mut self.positioned_variable_constructors),
+        );
+        self.result.object_handle_facts = facts;
     }
 
     /// The variables the package loader sets before a `pkgIndex.tcl` body runs.

@@ -2793,6 +2793,36 @@ pub const TCLOO_CONFIGURABLE_GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGram
     ..TCLOO_GRAMMAR
 };
 
+/// Clay dialects supply an implicit base class and can install methods from
+/// their metadata during class definition.
+pub const TCLOO_DIALECT_GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
+    dynamic_method_dispatch: true,
+    ..TCLOO_GRAMMAR
+};
+
+const fn tool_members() -> [MemberSpec; TCLOO_MEMBERS.len()] {
+    let mut members = [TCLOO_MEMBERS[0]; TCLOO_MEMBERS.len()];
+    let mut index = 0;
+    while index < members.len() {
+        let member = TCLOO_MEMBERS[index];
+        members[index] = match member.keyword.as_bytes() {
+            b"property" => MemberSpec::flat("property", &[], MemberEffect::Configuration)
+                .words(Arity::new(2, 3)),
+            b"variable" => MemberSpec::flat("variable", VAR0_ROLES, state(StateScope::PerInstance))
+                .words(Arity::new(1, 2)),
+            _ => member,
+        };
+        index += 1;
+    }
+    members
+}
+
+/// Tool supplies its own metadata property and variable-default declarations.
+pub const TOOL_GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
+    members: &tool_members(),
+    ..TCLOO_DIALECT_GRAMMAR
+};
+
 /// `TclOO`'s class-command manufacturers — see
 /// [`DefinitionBodyGrammar::manufacturers`].
 ///
