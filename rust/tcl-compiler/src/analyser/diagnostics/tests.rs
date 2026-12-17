@@ -10386,7 +10386,10 @@ fn namespace_bodies_share_their_namespace_receivers() {
             .classes_in_scope(offset, var)
             .map(|set| set.iter().cloned().collect::<Vec<_>>())
     };
-    assert_eq!(classes(at("$b greet}\nnamespace"), "b"), Some(vec!["::B".to_owned()]));
+    assert_eq!(
+        classes(at("$b greet}\nnamespace"), "b"),
+        Some(vec!["::B".to_owned()])
+    );
     assert_eq!(classes(at("$c greet"), "c"), Some(vec!["::B".to_owned()]));
     assert_eq!(classes(at("$b greet}}"), "b"), None);
     assert_eq!(

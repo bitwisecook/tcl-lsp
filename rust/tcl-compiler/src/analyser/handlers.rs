@@ -4950,11 +4950,7 @@ impl Analyser {
                     Hook::OoDefine => {
                         let definer = self.definer_identity(seg.name(), seg.span.start());
                         self.handle_oo_define_command(
-                            &definer,
-                            args,
-                            arg_tokens,
-                            arg_single,
-                            scope_path,
+                            &definer, args, arg_tokens, arg_single, scope_path,
                         );
                     }
                     Hook::OoObjdefine => {
