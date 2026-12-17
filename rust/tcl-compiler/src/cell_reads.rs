@@ -31,6 +31,11 @@
 //! two sites (a second link may retarget it, leaving the first target a cell
 //! of its own); otherwise the write joins the earlier ones, so the answer
 //! never drops a value SSA's own chain carries.
+//!
+//! A link that only binds a name writes no value, but one that also
+//! initialises the cell (`variable x v`, `VariableCellAliasTransition::writes_value`)
+//! is a write. A function unit recomputes the reads over SCCP's executable
+//! edges before taint runs ([`restrict_to_edges`]).
 
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -72,7 +77,11 @@ type State = Vec<BTreeSet<Source>>;
 struct Classes {
     of: HashMap<Symbol, usize>,
     definite: Vec<bool>,
+    /// Link statements that write no value: their defs bind names, not values.
     links: HashSet<(BlockId, usize)>,
+    /// The locals a link statement that also writes a value (`variable x v`)
+    /// only binds.
+    bound: HashSet<(BlockId, usize, Symbol)>,
 }
 
 /// Compute the per-cell reads of `ssa`, built from `func`.
@@ -81,6 +90,30 @@ pub(crate) fn compute(
     func: &CfgFunction,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
+) -> CellReads {
+    compute_on(func, ssa, registry, None)
+}
+
+/// Recompute `ssa`'s per-cell reads over the `executable` CFG edges only
+/// (SCCP's), so a write on a bypass SCCP proves dead reaches no read, as
+/// taint's φ join already does.
+pub(crate) fn restrict_to_edges(
+    func: &CfgFunction,
+    ssa: &mut SsaFunction,
+    registry: &CommandRegistry,
+    executable: &HashSet<(BlockId, BlockId)>,
+) {
+    if ssa.cell_reads.is_empty() {
+        return;
+    }
+    ssa.cell_reads = compute_on(func, ssa, registry, Some(executable));
+}
+
+fn compute_on(
+    func: &CfgFunction,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+    executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> CellReads {
     let Some(classes) = classes(func, ssa, registry) else {
         return CellReads::new();
@@ -93,7 +126,7 @@ pub(crate) fn compute(
     while changed {
         changed = false;
         for &block in &blocks {
-            let mut state = block_entry(block, func.entry, &preds, &out, width);
+            let mut state = block_entry(block, func.entry, &preds, &out, width, executable);
             transfer_block(ssa, &classes, block, &mut state, None);
             if out.get(&block) != Some(&state) {
                 out.insert(block, state);
@@ -104,7 +137,7 @@ pub(crate) fn compute(
     let mut next_view = max_version(ssa);
     let mut reads = CellReads::new();
     for &block in &blocks {
-        let mut state = block_entry(block, func.entry, &preds, &out, width);
+        let mut state = block_entry(block, func.entry, &preds, &out, width, executable);
         let mut found = Vec::new();
         transfer_block(ssa, &classes, block, &mut state, Some(&mut found));
         found.sort_by_key(|(index, read)| (*index, read.symbol.0));
@@ -162,6 +195,7 @@ fn block_entry(
     preds: &FxHashMap<BlockId, rustc_hash::FxHashSet<BlockId>>,
     out: &FxHashMap<BlockId, State>,
     width: usize,
+    executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> State {
     let mut state: State = vec![BTreeSet::new(); width];
     if block == entry {
@@ -170,6 +204,9 @@ fn block_entry(
         }
     }
     for pred in preds.get(&block).into_iter().flatten() {
+        if executable.is_some_and(|edges| !edges.contains(&(*pred, block))) {
+            continue;
+        }
         if let Some(pred_out) = out.get(pred) {
             for (sources, from) in state.iter_mut().zip(pred_out) {
                 sources.extend(from.iter().copied());
@@ -201,6 +238,7 @@ fn transfer_block(
             let writes: Vec<(usize, Symbol, Version)> = statement
                 .defs
                 .iter()
+                .filter(|&(&symbol, _)| !classes.bound.contains(&(block, index, symbol)))
                 .filter_map(|(&symbol, &version)| {
                     Some((*classes.of.get(&symbol)?, symbol, version))
                 })
@@ -255,29 +293,7 @@ fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -
 /// statements that link them, or `None` when no two names share one.
 fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) -> Option<Classes> {
     let mut union = Union::default();
-    let mut link_sites: Vec<(String, BlockId, usize)> = Vec::new();
-    for (&block, ssa_block) in &ssa.blocks {
-        for (index, statement) in ssa_block.statements.iter().enumerate() {
-            let Some(facts) =
-                crate::var_escape::helpers::invocation_facts(&statement.statement, registry)
-            else {
-                continue;
-            };
-            let Some(transitions) = facts.state_transitions.declared() else {
-                continue;
-            };
-            for alias in transitions.variable_aliases() {
-                let Some(local) = alias.local.literal() else {
-                    continue;
-                };
-                let Some(key) = cell_key(&alias.target, registry) else {
-                    continue;
-                };
-                union.join(local, &key);
-                link_sites.push((local.to_owned(), block, index));
-            }
-        }
-    }
+    let link_sites = link_sites(ssa, registry, &mut union);
     if func.root_frame {
         for name in ssa.var_names() {
             if let Some(relative) = name.strip_prefix("::")
@@ -323,16 +339,28 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
         }
     }
     let mut sites_of: HashMap<String, usize> = HashMap::new();
-    for (local, _, _) in &link_sites {
+    let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
+    for (local, block, index, writes_value) in &link_sites {
         *sites_of.entry(local.clone()).or_default() += 1;
+        if *writes_value {
+            writing.insert((*block, *index));
+        }
     }
     let mut definite = vec![true; roots.len()];
     let mut links = HashSet::new();
-    for (local, block, index) in link_sites {
-        let Some(&class) = ssa.var_symbol(&local).and_then(|symbol| of.get(&symbol)) else {
+    let mut bound = HashSet::new();
+    for (local, block, index, writes_value) in link_sites {
+        let Some(symbol) = ssa.var_symbol(&local) else {
             continue;
         };
-        links.insert((block, index));
+        let Some(&class) = of.get(&symbol) else {
+            continue;
+        };
+        if !writing.contains(&(block, index)) {
+            links.insert((block, index));
+        } else if !writes_value {
+            bound.insert((block, index, symbol));
+        }
         if sites_of[&local] > 1
             || !spelled[class]
                 .iter()
@@ -345,7 +373,41 @@ fn classes(func: &CfgFunction, ssa: &SsaFunction, registry: &CommandRegistry) ->
         of,
         definite,
         links,
+        bound,
     })
+}
+
+/// Each literal local a statement links, with the statement and whether the
+/// link also writes a value; every local joins its target's class in `union`.
+fn link_sites(
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+    union: &mut Union,
+) -> Vec<(String, BlockId, usize, bool)> {
+    let mut sites = Vec::new();
+    for (&block, ssa_block) in &ssa.blocks {
+        for (index, statement) in ssa_block.statements.iter().enumerate() {
+            let Some(facts) =
+                crate::var_escape::helpers::invocation_facts(&statement.statement, registry)
+            else {
+                continue;
+            };
+            let Some(transitions) = facts.state_transitions.declared() else {
+                continue;
+            };
+            for alias in transitions.variable_aliases() {
+                let Some(local) = alias.local.literal() else {
+                    continue;
+                };
+                let Some(key) = cell_key(&alias.target, registry) else {
+                    continue;
+                };
+                union.join(local, &key);
+                sites.push((local.to_owned(), block, index, alias.writes_value));
+            }
+        }
+    }
+    sites
 }
 
 /// The cell a link's target names, as a spelling of this frame where it has

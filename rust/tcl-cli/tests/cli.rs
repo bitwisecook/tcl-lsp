@@ -4763,7 +4763,7 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 /// warned case and print `clean` in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
-    let cases: [(&str, Option<(u64, u64)>); 13] = [
+    let cases: [(&str, Option<(u64, u64)>); 16] = [
         (
             "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
             Some((5, 10)),
@@ -4812,6 +4812,18 @@ fn diag_follows_taint_through_a_same_frame_alias() {
         (
             "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set x {puts clean}\n    eval $x\n}\np\n",
             None,
+        ),
+        (
+            "set ::x clean\nvariable x [gets stdin]\neval $x\n",
+            Some((3, 6)),
+        ),
+        (
+            "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
+            None,
+        ),
+        (
+            "proc p {c} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {$c} {set x {puts clean}}\n    eval $x\n}\np 0\n",
+            Some((6, 10)),
         ),
     ];
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
