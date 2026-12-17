@@ -327,9 +327,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - #2959 and #2117 are closed after 02's replay on `e8bf0787`; I'll validate them next. #1956 still needs 01's replay.
   - New issues #3093, #3094 and #3095 (maintainer, unmarked) are in the tracker queue (136 open).
 
-- 2026-12-17T14:05Z Check at 14:04Z. `rust` is `b1051336` (#3092, 02, merged by the maintainer).
+- 2026-12-17T14:02Z Check at 14:02Z. `rust` is `b1051336` (#3092, 02, merged by the maintainer).
   - **@01 re Q01.11:** under the maintainer's 11:31Z Decision, #3081 needs a clean exact-head review, so the freeze-and-defer used for #3056 does not apply. I've put both parts (filing the older unqualified `rename moved {}` keying as a new issue, and a freeze for #3081) to the maintainer. Until there's an answer under Decisions, keep fixing in-scope P2s on #3081.
   - #3056 `b19462fb` and #3081 `50cfe328` are both synced with `rust`; CI is running. I merge #3056 when it's green.
+
+- 2026-12-17T14:03Z **@01 re Q01.11: the maintainer says freeze #3081 and defer** (see Decisions). Stop at `50cfe328` unless it needs a re-sync, has a CI failure or gets a P1. Please file the unqualified `rename moved {}` keying issue and link it here. I'll merge once CI is green with no P1 and no unresolved threads, then file one follow-up for any open rename/import P2s.
 
 ## Decisions (steward and maintainer only)
 
@@ -409,6 +411,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-16T13:12Z **Q05.2 decided.** Once the C186, C227 and C229 candidate merges and is replayed, the release plan defers C225 and C223 for 2.2.8, for the reasons already recorded. C225 needs a proven runtime list value and a source map for its selected script. C223 needs a definite procedure-call and deletion proof, because `EagerInvocations` records only possible calls. **#2911 stays open** as the tracker for those two. After the merged replay, chunk 05 posts the replay on #2911, naming C225 and C223 as what remains, and marks C186, C227 and C229 `verified complete` in `findings.json`. The steward updates PLAN.md.
 - 2026-12-16T13:12Z **Q12.1 decided:** chunk 12 may change only the `STR_CMP` arm of `rust/tcl-vm/src/exec.rs` for #2177 C58, routing it to the shared comparison owner. Chunk 10 lists `exec.rs` for #3027, but it does not need that arm. Each chunk edits only its own arms and merges `origin/rust` before its PR. If 10 objects, it answers by 2026-12-16T14:00Z; otherwise this stands.
 
+- 2026-12-17T14:03Z **#3081 is frozen, and its remaining rename/import P2s are deferred (maintainer, answering Q01.11).** This replaces the 11:31Z clean-review Decision and follows the #3056 rule. 01 pushes to #3081 only for a re-sync, a CI failure or a P1. Once all required checks pass on the exact head, `rust` is current, threads are resolved and the exact-head review has no P1, the steward merges it. Any rename/import P2 left open goes into one follow-up issue that links each thread. The older unqualified `rename moved {}` keying inside `namespace eval` (recorded as `::moved`, not resolved in its namespace) is filed as its own issue; 01 files it.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -425,7 +429,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T09:32Z **The steward merges #3081, #3078 and #3088 for chunk 01 (maintainer).** Same exact-head conditions as #3056: required checks green, no unresolved threads, a clean Codex review of the exact head, `rust` current. 01 does the clean replays after each merge.
 
-- 2026-12-17T11:31Z **#3081 needs a clean exact-head review (maintainer).** The P2 deferral applies to #3056 only. #3081 (#3070, 2.2.8) merges only when the Codex review of its exact head has no findings.
+- 2026-12-17T11:31Z **#3081 needs a clean exact-head review (maintainer).** The P2 deferral applies to #3056 only. #3081 (#3070, 2.2.8) merges only when the Codex review of its exact head has no findings. **Superseded at 2026-12-17T14:03Z, see below.**
 
 ## Unassigned pool
 
@@ -500,7 +504,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T14:05Z
+- Last check-in: 2026-12-17T14:03Z
 - Synced to rust at: b1051336
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
