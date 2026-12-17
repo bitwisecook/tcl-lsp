@@ -1274,7 +1274,7 @@ ensure_sums() {
     [ "${TCL_LSP_NO_VERIFY:-0}" = "1" ] && return 1
     sums_src="${1:-tcl}"
     case "$sums_src" in
-        f5q) ensure_f5q_tag; sums_tag="$F5Q_RESOLVED_TAG"; sums_tmp="$WORKDIR/SHA256SUMS.f5q" ;;
+        f5q) ensure_f5q_tag; sums_tag="$F5Q_RESOLVED_TAG"; mkdir -p "$WORKDIR/f5q"; sums_tmp="$WORKDIR/f5q/SHA256SUMS" ;;
         *)   ensure_tag; sums_tag="$RESOLVED_TAG"; sums_tmp="$WORKDIR/SHA256SUMS" ;;
     esac
     SUMS_PATH="$sums_tmp"
