@@ -4780,6 +4780,362 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
 }
 
+/// Sources and the expected T100 position (1-based line, column) for
+/// [`diag_follows_taint_through_a_same_frame_alias`].
+const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
+    (
+        "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global g\n    set g clean\n    set ::g [gets stdin]\n    eval $g\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global g\n    set ::g clean\n    set g [gets stdin]\n    eval $::g\n}\np\n",
+        Some((5, 10)),
+    ),
+    ("set x clean\nset ::x [gets stdin]\neval $x\n", Some((3, 6))),
+    (
+        "set x clean\nset ::x [gets stdin]\neval $::x\n",
+        Some((3, 6)),
+    ),
+    (
+        "proc p {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a [gets stdin]\n    eval $b\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 z y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 1 c a\n    set a [gets stdin]\n    set c {puts clean}\n    eval $c\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set y clean\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    upvar 0 y a\n    set a [gets stdin]\n    eval $y\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set x {puts clean}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "set ::x clean\nvariable x [gets stdin]\neval $x\n",
+        Some((3, 6)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set ignored [upvar 0 y a]\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global :x\n    set :x [gets stdin]\n    set ::x clean\n    eval ${:x}\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc upvar args {}\nproc p {} {\n    set x [gets stdin]\n    upvar 0 x y\n    set y clean\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {c} {\n    if {$c} {upvar 0 x y}\n    set x {puts clean}\n    set y [gets stdin]\n    eval $x\n}\np 1\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set ignored [upvar 0 x y]\n    set x {puts clean}\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    namespace upvar :: q x\n    set x {puts clean}\n    set ::q [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "namespace eval ns {}\nproc p {} {\n    namespace upvar ::ns q x\n    set x {puts clean}\n    set ::ns::q [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval ns {}\nproc p {} {\n    namespace upvar ::ns q x\n    set x {puts clean}\n    set ::ns::r [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set script {$x}\n    upvar 0 z a\n    set z clean\n    [eval $script] $a\n}\np\n",
+        Some((6, 5)),
+    ),
+    (
+        "proc p {pair} {\n    upvar 0 x a\n    upvar 0 {*}$pair\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np {y a}\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {t} {\n    upvar 0 x a\n    upvar 0 $t a\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np y\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set n 1\n    set x [gets stdin]\n    if {$n > 5} {upvar 0 x y}\n    set y {puts clean}\n    eval $y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set a clean\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {$c} {set x {puts clean}}\n    eval $x\n}\np 0\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set z [gets stdin]\n    set a {puts clean}\n    upvar 0 z a\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "set x [gets stdin]\nset script {$x}\nset ::script {$x}\n[eval $script]\n",
+        Some((4, 1)),
+    ),
+    (
+        "proc p {} {\n    set y [list puts clean]\n    set x [gets stdin]\n    eval $y\n    unset y\n    upvar 0 x y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a [gets stdin]\n    set x \"puts clean[upvar 0 x a]\"\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a [gets stdin]\n    set a \"puts clean[upvar 0 x a]\"\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    set a {puts clean}\n    upvar 0 x a\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set a [gets stdin]\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set a {puts clean}\n    unset a\n    upvar 0 x a\n    eval $a\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set a [gets stdin]\n    unset a\n    upvar 0 x a\n    upvar 0 a b\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    set a [gets stdin]\n    eval $b\n    unset a\n    upvar 0 x a\n}\np\n",
+        Some((4, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set a [gets stdin]\n    unset a\n    upvar 0 x a\n    upvar 0 a b\n    eval $b\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set y [list puts clean]\n    set x [gets stdin]\n    upvar 0 x a\n    eval $y\n    unset y\n    upvar 0 x y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    set b [gets stdin]\n    eval $a\n    unset a\n    upvar 0 x a\n}\np\n",
+        Some((4, 10)),
+    ),
+    (
+        "set x [list puts clean]\nset ::x [list puts clean]\nset a [gets stdin]\nunset a\nupvar 0 x a\neval $::x\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    upvar 0 z a\n    set a [gets stdin]\n    eval $x\n    unset z\n    upvar 0 x z\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a y b[upvar 0 z a]\n    set a [gets stdin]\n    eval $z\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a y b[upvar 0 z a]\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a\n    set ignored [catch {error stop; upvar 0 z a}]\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((7, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a\n    set ignored [catch {upvar 0 z a}]\n    set a [gets stdin]\n    eval $z\n}\np\n",
+        Some((7, 10)),
+    ),
+    (
+        "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    set a {puts clean}\n    upvar 0 a b\n    eval $b\n}\np 1\np 0\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [gets stdin]\n    upvar 0 x a\n    eval \"[upvar 0 y a]$a\"\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    upvar 0 a b\n    set a {puts clean}\n    eval $b\n}\np 1\np 0\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    set x [gets stdin]\n    set z [list puts clean]\n    if {$c} {upvar 0 x a} else {upvar 0 z a}\n    set a {puts clean}\n    upvar 0 a a\n    eval $a\n}\np 1\np 0\n",
+        None,
+    ),
+    (
+        "set y [gets stdin]\nset z [list puts clean]\nupvar 0 y x\nupvar 0 z ::x\neval $x\n",
+        None,
+    ),
+    (
+        "set y [list puts clean]\nset z [gets stdin]\nupvar 0 y x\nupvar 0 z ::x\neval $x\n",
+        Some((5, 6)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x [gets stdin]\n    variable x\n    set x {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    variable x\n    set x [gets stdin]\n    eval $::x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval n {}\nproc n::p {} {\n    variable x\n    set x [gets stdin]\n    eval $::n::x\n}\nn::p\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x [gets stdin]\n    variable ::x\n    set x {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    variable ::x\n    set x [gets stdin]\n    eval $::x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    variable n::x\n    set x [gets stdin]\n    eval $::n::x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [gets stdin]\n    set z [list puts clean]\n    upvar 0 x a\n    eval \"[upvar 0 y a]$a[upvar 0 z a]\"\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [list puts clean]\n    upvar 0 x a\n    list [set a [gets stdin]] [upvar 0 y a]\n    eval $y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set y [list puts clean]\n    upvar 0 x a\n    list [set a [gets stdin]] [upvar 0 y a]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    global x\n    set x [gets stdin]\n    upvar 1 ::x a\n    set a {puts clean}\n    eval $::x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global x\n    set x {puts clean}\n    upvar 1 ::x a\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "set x {puts clean}\nupvar 0 x a\nset a [gets stdin]\nupvar #0 x a\nset a {puts clean}\neval $x\n",
+        None,
+    ),
+    (
+        "set x {puts clean}\nupvar 0 x a\nset a {puts clean}\nupvar #0 x a\nset a [gets stdin]\neval $x\n",
+        Some((6, 6)),
+    ),
+    (
+        "proc p {} {\n    global :x\n    set :x {puts clean}\n    set ::x [gets stdin]\n    eval ${:x}\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    global :x\n    upvar #0 :x a\n    set a [gets stdin]\n    eval ${:x}\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "set :x {puts clean}\nset :::x [gets stdin]\neval ${:x}\n",
+        None,
+    ),
+    (
+        "set :x {puts clean}\nupvar #0 :x a\nset a [gets stdin]\neval ${:x}\n",
+        Some((4, 6)),
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x [gets stdin]\n    namespace upvar n x b\n    set b {puts clean}\n    eval $::n::x\n}\np\n",
+        None,
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x {puts clean}\n    namespace upvar n x b\n    set b [gets stdin]\n    eval $::n::x\n}\np\n",
+        Some((7, 10)),
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x [gets stdin]\n    upvar 0 n::x a\n    set a {puts clean}\n    eval $::n::x\n}\np\n",
+        None,
+    ),
+    (
+        "namespace eval n {}\nproc p {} {\n    global n::x\n    set x {puts clean}\n    upvar 0 n::x a\n    set a [gets stdin]\n    eval $::n::x\n}\np\n",
+        Some((7, 10)),
+    ),
+];
+
+/// A read of a cell another spelling of the same frame wrote carries that
+/// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
+/// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
+/// cell. A read before the write and a read of an unrelated cell stay clean.
+/// The read's own SSA value always joins, so the warning never drops one
+/// `rust` gives: a clean overwrite through another spelling (two cases)
+/// still warns, as it did before. tclsh 8.4.20 to 9.1.0 run the input in
+/// every other warned case and print `clean` in each quiet one.
+#[test]
+fn diag_follows_taint_through_a_same_frame_alias() {
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, expected) in SAME_FRAME_ALIAS_CASES {
+            if dialect == "tcl8.4" && (source.contains("{*}") || source.contains("namespace upvar"))
+            {
+                continue;
+            }
+            let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+                "diag",
+                "--json",
+                "--dialect",
+                dialect,
+                "--source",
+                source,
+            ]));
+            let taints: Vec<_> = rows
+                .iter()
+                .filter(|(_, code, _, _)| code == "T100")
+                .map(|(_, _, line, column)| (*line, *column))
+                .collect();
+            assert_eq!(
+                taints,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{dialect} {source:?}: {rows:?}"
+            );
+        }
+    }
+}
+
 /// A read in an opaque `switch` arm that may see the value from before the
 /// `switch` keeps that store live (#3080) as a liveness-only use: the guards,
 /// conditions and completions that decide whether it can see an unset cell are
