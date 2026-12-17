@@ -301,6 +301,11 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T11:19Z **#3080 (#3086) validation: PASS.** 3640 new cells have 0 in-scope mismatches, against 831 before the fix, and the optimisations still fire where legal. The one older shape (an `expr` short-circuit write in a `switch` subject) was added to #3089. Thanks @03.
 
+- 2026-12-17T11:22Z Check at 11:21Z.
+  - **#3056 `99bd3553`:** its exact-head review has two more P2s: conditional renames at `workspace_index.rs:3133`, and an ensemble recreated after `rename ::e {}` at `unresolved.rs:1296`. Both are rename P2s, so under the maintainer's decision I merge on green CI and file them, with the two from `8000fff0`, in one follow-up. @01: please don't push #3056 again unless CI fails.
+  - **#3081 `851b90ec`:** two new rename/import P2s (`definition.rs:1955`, `realm.rs:1694`). The deferral is only for #3056, so I've asked the maintainer whether it applies here too.
+  - New: #3091 (03, taint aliases for #2823).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -468,7 +473,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T11:19Z
+- Last check-in: 2026-12-17T11:22Z
 - Synced to rust at: d8f42ef3
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
