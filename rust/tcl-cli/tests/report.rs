@@ -304,7 +304,9 @@ fn replay_keeps_the_identity_of_an_outside_autoload_target() {
 fn rewritten_strings<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
     match value {
         Value::String(text) if !matches!(key, "text" | "written") => out.push(text),
-        Value::Array(items) => items.iter().for_each(|item| rewritten_strings(item, key, out)),
+        Value::Array(items) => items
+            .iter()
+            .for_each(|item| rewritten_strings(item, key, out)),
         Value::Object(map) => map
             .iter()
             .for_each(|(key, item)| rewritten_strings(item, key, out)),
@@ -328,7 +330,10 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
     scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
     scratch.write(
         "ws/main.tcl",
-        format!("lappend auto_path {{{}}}\nexternal_probe\n", outside.display()),
+        format!(
+            "lappend auto_path {{{}}}\nexternal_probe\n",
+            outside.display()
+        ),
     );
     let (text, bundle) = scratch.report(&["main.tcl:2:1", "--root", "."]);
     let outside = outside.to_str().expect("UTF-8 fixture path");

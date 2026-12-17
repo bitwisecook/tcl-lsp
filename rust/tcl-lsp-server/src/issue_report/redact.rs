@@ -153,8 +153,7 @@ fn external_path(path: &Path) -> String {
     let digest = crate::sha256_hex(directory.as_os_str().as_encoded_bytes());
     let name = path
         .file_name()
-        .map(|name| name.to_string_lossy())
-        .unwrap_or_default();
+        .map_or_else(Default::default, |name| name.to_string_lossy());
     format!("[external]/{digest}/{name}")
 }
 
@@ -172,7 +171,8 @@ fn external_uris(text: &str) -> String {
         let tail = &rest[at..];
         let end = tail
             .find(|c: char| {
-                c.is_whitespace() || matches!(c, '"' | '\'' | '`' | '<' | '>' | '(' | ')' | '[' | ']')
+                c.is_whitespace()
+                    || matches!(c, '"' | '\'' | '`' | '<' | '>' | '(' | ')' | '[' | ']')
             })
             .unwrap_or(tail.len());
         out.push_str(&external_uri(&tail[..end]));
@@ -333,7 +333,9 @@ mod tests {
         assert_eq!(named, format!("{basis}/out.tcl"));
         assert!(!named.contains("customer-a"));
         assert_eq!(
-            r.string("see file:///private/customer-a/lib/out.tcl#L3 and file:///home/ada/work/proj/a.tcl"),
+            r.string(
+                "see file:///private/customer-a/lib/out.tcl#L3 and file:///home/ada/work/proj/a.tcl"
+            ),
             format!("see {basis}/out.tcl#L3 and a.tcl")
         );
         assert_ne!(

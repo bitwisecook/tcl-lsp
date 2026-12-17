@@ -167,7 +167,9 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
 fn rewritten_strings<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
     match value {
         Value::String(text) if !matches!(key, "text" | "written") => out.push(text),
-        Value::Array(items) => items.iter().for_each(|item| rewritten_strings(item, key, out)),
+        Value::Array(items) => items
+            .iter()
+            .for_each(|item| rewritten_strings(item, key, out)),
         Value::Object(map) => map
             .iter()
             .for_each(|(key, item)| rewritten_strings(item, key, out)),
@@ -208,13 +210,16 @@ fn the_editor_report_keeps_no_outside_definition_path() {
     let leaked: Vec<_> = strings.iter().filter(|s| s.contains(outside)).collect();
     assert!(leaked.is_empty(), "{leaked:?}");
     let markdown = answer["markdown"].as_str().expect("markdown");
-    assert!(!markdown.contains(&format!("file://{outside}")), "{markdown}");
+    assert!(
+        !markdown.contains(&format!("file://{outside}")),
+        "{markdown}"
+    );
     assert!(
         answer["bundle"]["outputs"]["references"]
             .as_array()
-            .is_some_and(|refs| refs
-                .iter()
-                .any(|r| r["uri"].as_str().is_some_and(|u| u.starts_with("[external]/")))),
+            .is_some_and(|refs| refs.iter().any(|r| r["uri"]
+                .as_str()
+                .is_some_and(|u| u.starts_with("[external]/")))),
         "{answer:#}"
     );
 }
