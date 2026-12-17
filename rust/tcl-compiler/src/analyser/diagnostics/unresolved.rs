@@ -1293,7 +1293,10 @@ impl Analyser {
         let opaque = !retired_before_call
             || self.offset_is_inside_definition_body(call_off)
             || known.stub_names.contains(name)
-            || known.ensemble_cmds.contains(name)
+            || self
+                .ensemble_namespaces
+                .iter()
+                .any(|ns| crate::naming::normalise_qualified_name(ns) == name)
             || self.extra_commands.contains(name)
             || self.result.created_instance_commands.contains(name)
             || self

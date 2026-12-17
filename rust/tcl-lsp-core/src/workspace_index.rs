@@ -1911,10 +1911,11 @@ impl DocumentRecords {
                 at,
                 import_gate: None,
             });
-            // A rename written in a definition body runs only if that body is
-            // called.  It introduces the same conditional link above but is
-            // not evidence that the load-level name has gone away.
-            if !nested && captured.retires {
+            // A rename written in a definition or control-flow body runs only
+            // if that body does.  It introduces the same conditional link
+            // above but is not evidence that the load-level name has gone
+            // away, so only a retirement the analyser recorded counts.
+            if !nested && captured.retires && rename_retired_source(analysis, old, at) {
                 self.command_retirements.push(WorkspaceCommandRetirement {
                     uri: uri.to_owned(),
                     qualified_name: normalise_qualified_name(old),
@@ -1923,6 +1924,24 @@ impl DocumentRecords {
             }
         }
     }
+}
+
+/// Whether the analyser recorded the `rename old …` at `at` as retiring `old`.
+/// It records only straight-line, load-level renames, at the end of the
+/// rename's own `old` word, the first reference to `old` after `at`: `if {0}
+/// {rename a b}` leaves `a` callable.
+fn rename_retired_source(analysis: &AnalysisResult, old: &str, at: u32) -> bool {
+    let Some(retired) = analysis.retired_commands.get(old) else {
+        return false;
+    };
+    analysis
+        .command_invocations
+        .iter()
+        .filter(|inv| {
+            inv.range.start() > at && inv.resolved_qualified_name.as_deref() == Some(old)
+        })
+        .min_by_key(|inv| inv.range.start())
+        .is_some_and(|inv| retired.contains(&inv.range.end()))
 }
 
 /// The command `old` denoted when a `rename old …` at `at` ran: a load-level
@@ -8461,6 +8480,19 @@ mod tests {
         assert_eq!(index.resolve_command_target("::a"), "::a");
         let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
         assert!(refs.iter().any(|r| r.name == "b"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_conditional_rename_keeps_the_alias_it_may_move_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: the `if {0}` rename never runs, so `a`
+        // still runs `target` and `b` does not exist.
+        let lib = analyse("proc target {} {}\ninterp alias {} a {} target\nif {0} {rename a b}\n");
+        let app = analyse("a\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::a"), "::target");
+        let refs = index.linked_invocations_of("::target", "file:///lib.tcl");
+        assert!(refs.iter().any(|r| r.name == "a"), "{refs:?}");
     }
 
     #[test]

@@ -12027,6 +12027,21 @@ fn w123_fires_at_a_vacated_absolute_name_issue_973() {
 }
 
 #[test]
+fn w123_spares_a_recreated_ensemble_issue_973() {
+    // tclsh 8.5.19 to 9.1.0 print `p`: `namespace ensemble create` makes the
+    // `::e` command again after `rename ::e {}`.
+    let src = "namespace eval e {proc p {} {return p}; namespace export p; namespace ensemble create}\n\
+               rename ::e {}\nnamespace eval e {namespace ensemble create}\nputs [::e p]\n";
+    let mut a = Analyser::new();
+    let r = a.analyse(src, "tcl9.0");
+    assert!(
+        !r.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+        "{:?}",
+        r.diagnostics
+    );
+}
+
+#[test]
 fn w123_reads_the_alias_or_rename_in_effect_at_the_call_issue_973() {
     // tclsh 8.4.20 to 9.1.0 print `ok`, `u`, `v`: each call follows a
     // recreation that a later rebinding of the same name supersedes.
