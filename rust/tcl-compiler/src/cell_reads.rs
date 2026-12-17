@@ -556,7 +556,7 @@ fn model(
             .chain(std::iter::once(func.entry))
             .collect()
     });
-    let (sites, writes, weak) = link_sites(
+    let (mut sites, writes, weak) = link_sites(
         ssa,
         registry,
         reached.as_ref(),
@@ -568,6 +568,16 @@ fn model(
         Vec::new()
     };
     let spelled = |name: &str| is_scalar(name).then(|| ssa.var_symbol(name)).flatten();
+    if func.root_frame {
+        for site in &mut sites {
+            if spelled(&site.key).is_none()
+                && let Some(twin) = root_twin(&site.key)
+                && spelled(&twin).is_some()
+            {
+                site.key = twin;
+            }
+        }
+    }
     let mut index: HashMap<Symbol, usize> = HashMap::new();
     let mut names: Vec<&str> = Vec::new();
     for name in sites
@@ -672,6 +682,16 @@ fn place_writes<'a>(
                 may_not_run: site.may_not_run,
                 last: site.last,
             });
+    }
+}
+
+/// The other spelling of a root-frame variable: `x` for `::x`, and back.
+fn root_twin(name: &str) -> Option<String> {
+    match name.strip_prefix("::") {
+        Some(relative) => {
+            (!relative.is_empty() && !relative.contains("::")).then(|| relative.to_owned())
+        }
+        None => (!name.contains("::")).then(|| format!("::{name}")),
     }
 }
 
