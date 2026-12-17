@@ -1,0 +1,19 @@
+# Clean-build replay of merged rust c2241595 (PR #3082, #2327 fix-forward)
+binary: /home/user/wt-replay/target/debug/tcl (clean debug build of c2241595, built 2026-12-17T02:09Z)
+
+## validator notes/release-2.2.8/validation/chunk-03/run.py (all fixtures, every release 8.4.20-9.1.0, every profile)
+2952 cells 750 mismatch 0 rewritten-cells 70 missed-expect 30
+2327 cells 825 mismatch 0 rewritten-cells 170 missed-expect 15
+
+## legal-sinking controls: cells with O125 (of 25; 15 = the three profiles that run O125 x 5 releases)
+control-sink-plain               15/25
+control-sink-other-var-write     15/25
+control-sink-switch              15/25
+control-sink-switch-regexp       15/25
+control-sink-while-other-var     15/25
+control-sink-cond-other-var       0/25
+control-sink-catch-other-var     15/25
+control-nested-second-store      15/25
+
+## notes/2327/replay.sh (#3053 witnesses, 4 x 5 releases x 5 profiles)
+total=100 changed=0
