@@ -7333,12 +7333,7 @@ impl Analyser {
         let actuals: Vec<Option<String>> = seg.args().iter().cloned().map(Some).collect();
         let bound = bind_proc_formals(&proc_def.params, &actuals, self.word_rules())?;
         let fixed = proc_def.params.len()
-            - usize::from(
-                proc_def
-                    .params
-                    .last()
-                    .is_some_and(|param| param.name == "args"),
-            );
+            - usize::from(crate::signature_scan::arity::is_variadic(&proc_def.params));
         let mut formals: FormalValues = bound
             .into_iter()
             .enumerate()
