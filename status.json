@@ -2297,9 +2297,9 @@
     "note": "Filed by the steward from the independent chunk 11 validation; all predate #3068. C265–C268. Unmarked. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
   },
   "3080": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "chunk 03",
-    "note": "Filed by the steward from the independent #3072 validation; predates #3072. Miscompile. C269, C270. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-17. 2026-12-17T00:44Z: claimed by chunk 03 (claude/vibrant-bell-rjvyhf-3080). 2026-12-17T03:05Z: PR #3086 open."
+    "note": "Filed by the steward from the independent #3072 validation; predates #3072. Miscompile. C269, C270. [Report](notes/release-2.2.8/validation/chunk-03-2307/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-17. 2026-12-17T00:44Z: claimed by chunk 03 (claude/vibrant-bell-rjvyhf-3080). 2026-12-17T03:05Z: PR #3086 open. 2026-12-17T09:44Z: verified complete. #3086 merged at rust 7dfa1a15; replay 100/100 and the #2307 validator 555/555; closed. Follow-up #3089 (C276). Independent validation pending."
   },
   "3083": {
     "status": "reproduced",
@@ -2320,5 +2320,10 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent #3082 (#2327) validation; predates #3082 (`d457b2d0`). Miscompile. C275. [Report](notes/release-2.2.8/validation/chunk-03-2327b/REPORT.md)"
+  },
+  "3089": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by chunk 03 while replaying #3080 (#3086); predates #3086 (`c2241595`). Miscompile. C276."
   }
 }

@@ -1,8 +1,8 @@
+3089	O109 deletes a store before a write in a short-circuited operand of a plain expr command
 3087	O125 sinks a store past a write in the condition or subject of a nested if/switch inside the target arm
 3085	Optimiser forwards a global past a callee that writes it through a forwarded or computed link name
 3084	False W210 after a caller-binding upvar helper called inside catch (#3075 regression)
 3083	W210 counts info exists as a read when nested inside another command substitution
-3080	O109/O126 delete a live store read by a switch arm: fall-through '-' arms (8.4-9.1) and 8.4 switch without --
 3077	array parity: names/get order, 8.4 bad-option wording, TclVM 9.x subcommand list, unset trace name via eval
 3076	A failed array element lookup must end active array searches (both runtimes)
 3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
