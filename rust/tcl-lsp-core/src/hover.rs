@@ -4717,6 +4717,32 @@ namespace eval n {catch {fmt2 %b 7}}
         assert!(crate::definition::definition(source, 8, 25, &analysis).is_empty());
     }
 
+    /// A procedure declared on a rename destination replaces what the
+    /// rename moved there (#3070).
+    #[test]
+    fn a_procedure_declared_over_a_rename_destination_wins_issue_3070() {
+        let source = "\
+proc original {old} {}
+rename original moved
+proc moved {new extra} {}
+moved 1 2
+";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let hover = hover(source, 3, 1, &analysis, None).expect("hover on the redeclared name");
+        assert!(
+            hover.value.contains("proc ::moved {new extra}"),
+            "{}",
+            hover.value
+        );
+        let targets = crate::definition::definition(source, 3, 1, &analysis);
+        assert_eq!(
+            targets.iter().map(|r| r.start_line).collect::<Vec<_>>(),
+            [2],
+            "definition is the later declaration"
+        );
+    }
+
     #[test]
     fn hover_uses_effective_registry_identity_after_rename_and_alias() {
         let renamed = "rename format local_format\nlocal_format {%Y}\n";

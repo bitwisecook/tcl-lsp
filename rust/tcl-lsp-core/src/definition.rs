@@ -523,6 +523,14 @@ fn indirect_definition_target(
     cursor_off: u32,
     word: &str,
 ) -> Option<tcl_lexer::Span> {
+    let key = tcl_syntax::naming::normalise_qualified_name(word);
+    if analysis
+        .rename_offsets
+        .get(&key)
+        .is_some_and(|&at| rename_destination_replaced(analysis, &key, at, cursor_off))
+    {
+        return None;
+    }
     let Some(hop) = command_indirection(analysis, word, cursor_off) else {
         let namespace = namespace_context_at(
             &analysis.global_scope,
@@ -1937,20 +1945,38 @@ fn namespaced_rename_hop(
         if let Some(&at) = analysis.rename_offsets.get(&key)
             && indirection::in_effect(analysis, at, call_off)
         {
-            // A later load-level deletion empties the slot again.
-            let deleted = analysis
-                .destroyed_commands
-                .get(&key)
-                .is_some_and(|&gone| gone > at && indirection::in_effect(analysis, gone, call_off));
-            return (!deleted)
-                .then(|| command_indirection(analysis, &key, call_off).map(|hop| (key, hop)))
-                .flatten();
+            if rename_destination_replaced(analysis, &key, at, call_off) {
+                return None;
+            }
+            return command_indirection(analysis, &key, call_off).map(|hop| (key, hop));
         }
         if analysis.all_procs.contains_key(&key) {
             return None;
         }
     }
     None
+}
+
+/// Whether a load-level deletion or procedure declaration of `key` after the
+/// rename onto it at `at` is in effect at `call_off`: the rename no longer
+/// decides what the name runs.
+fn rename_destination_replaced(
+    analysis: &AnalysisResult,
+    key: &str,
+    at: u32,
+    call_off: u32,
+) -> bool {
+    analysis
+        .destroyed_commands
+        .get(key)
+        .copied()
+        .into_iter()
+        .chain(
+            analysis
+                .proc_declarations(key)
+                .map(|proc_def| proc_def.name_span.start()),
+        )
+        .any(|later| later > at && indirection::in_effect(analysis, later, call_off))
 }
 
 /// What a `namespace import` makes of a qualified command name at a call.
