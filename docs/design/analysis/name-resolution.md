@@ -661,6 +661,21 @@ riding the same rails `external_call_sites` already uses; an empty index is
 stored as `None` so a workspace with no metaclass never moves the input off
 its default.
 
+A creation whose name word interpolates a procedure parameter
+(`oo::class create ::${NSPACE}::class`) becomes a class, and a factory, only
+at a load-time call that proves the name, and only when control certainly
+reaches that call: every earlier statement must complete normally. A call
+to a document procedure is proved by walking its body with its formals bound
+to the call's words. `return` completes normally, its operands' substitutions
+included (C246), and an `if` or `switch` condition's substitutions run before
+any arm. `eval $formal` runs the formal's value in the procedure's frame: an
+empty script falls through, a script the call spells as one word is walked as
+part of the body (its `return` returns the procedure), and a value Tcl cannot
+parse, or one with no source to walk, abstains. A statement the registry
+projects as writing the formal, a frame-reaching command such as `upvar`, or
+a procedure call forgets the value. This is how Tcllib's `::clay::class`
+factory is proved through `::clay::PROC`'s guarded `eval $ninja` (#1655).
+
 `DefinitionBodyGrammar::manufacturers` and command-level
 `manufacturer_methods` carry each method's name, visibility, instance-name
 position, definition-body position, and constructor-payload start; consumers
