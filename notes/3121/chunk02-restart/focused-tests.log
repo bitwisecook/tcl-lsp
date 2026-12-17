@@ -1,0 +1,34 @@
+   Compiling tcl-compiler v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-diagram v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-spec-hooks v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling bigip-conf-tree v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-bigip v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/f5-xc)
+   Compiling tcl-explorer v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-spec-studio v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-lsp-server v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3121/tcl-lsp/rust/tcl-cli)
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `tcl-cli` (bin "tcl") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 45.44s
+     Running tests/value_transfers_cli_diag.rs (target/debug/build/tcl-cli/82040b0bc56ce1b1/out/value_transfers_cli_diag-82040b0bc56ce1b1)
+
+running 3 tests
+test w210_ordered_reads_keep_channel_binding_after_callback_3123 ... ok
+test w210_ordered_reads_keep_bound_array_indices_3121 ... ok
+test w210_ordered_reads_keep_reaching_bindings_3122 has been running for over 60 seconds
+test w210_ordered_reads_keep_reaching_bindings_3122 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 75.52s

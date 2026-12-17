@@ -2426,18 +2426,18 @@
   },
   "3121": {
     "status": "reproduced",
-    "owner": "2.2.8 pool (offered to chunk 02)",
-    "note": "Filed by the steward from the independent validation of #3092 and #3096. C293. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02."
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C293. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/."
   },
   "3122": {
     "status": "reproduced",
-    "owner": "2.2.8 pool (offered to chunk 02)",
-    "note": "Filed by the steward from the independent validation of #3092 and #3096. C294. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02."
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C294. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/."
   },
   "3123": {
     "status": "reproduced",
-    "owner": "2.2.8 pool (offered to chunk 02)",
-    "note": "Filed by the steward from the independent validation of #3092 and #3096. C295. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02."
+    "owner": "2.2.8 chunk 02",
+    "note": "Filed by the steward from the independent validation of #3092 and #3096. C295. New with #3092; 2026-12-17: (2.2.8) by the maintainer; offered to a restarted chunk 02. Chunk 02 claimed all three for one ordered-read change. Fail-first acf200214c and baseline receipts in notes/3121/chunk02-restart/."
   },
   "3124": {
     "status": "reproduced",

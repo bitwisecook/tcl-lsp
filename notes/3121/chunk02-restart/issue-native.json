@@ -1,0 +1,1054 @@
+{
+  "tcl02-3121-min": [
+    {
+      "release": "8.4.20",
+      "fixture": "channel_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_before_write.tcl\" line 6)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "channel_opaque_missing_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "bad option \"coroutine\": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars\n    while executing\n\"info coroutine\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_opaque_missing_control.tcl\" line 9)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "idx_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"set a($k) 1\"\n    invoked from within\n\"puts [set a($k) 1]\"\n    (file \"/tmp/tcl02-3121-min/idx_before_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "idx_same_command_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"list $k [set a($k) 1] [set k 1]\"\n    invoked from within\n\"puts [list $k [set a($k) 1] [set k 1]]\"\n    (file \"/tmp/tcl02-3121-min/idx_same_command_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02a-foreach-var-incr.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"n\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr n\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p {x y}\"\n    (file \"/tmp/tcl02-3121-min/n02a-foreach-var-incr.tcl\" line 6)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02b-binaryscan-incr.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"n\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr n\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p 0123456789abcdef0123456789abcdef\"\n    (file \"/tmp/tcl02-3121-min/n02b-binaryscan-incr.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02c-regexp-set-self.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02d-foreach-toplevel.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"j\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr j\"\n    (\"foreach\" body line 2)\n    invoked from within\n\"foreach i $all {\n    puts \"x.[incr j] $i\"\n}\"\n    (file \"/tmp/tcl02-3121-min/n02d-foreach-toplevel.tcl\" line 2)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02e-scan-incr.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"n\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr n\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abcd\"\n    (file \"/tmp/tcl02-3121-min/n02e-scan-incr.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02f-set-control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"n\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr n\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abcd\"\n    (file \"/tmp/tcl02-3121-min/n02f-set-control.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n02g-foreach-literal-control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"n\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr n\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/n02g-foreach-literal-control.tcl\" line 6)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "n03-chan-event.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "bad option \"coroutine\": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars\n    while executing\n\"info coroutine\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/n03-chan-event.tcl\" line 8)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01-idx-set-puts.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01b-idx-incr-proc.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"cnt(a)\": no such variable\n    while executing\n\"incr cnt($key)\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/r01b-idx-incr-proc.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01c-idx-lappend-host.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"cnt(a)\": no such variable\n    while executing\n\"incr cnt($key)\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/r01c-idx-lappend-host.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01d-idx-foreach-key.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"cnt(a)\": no such variable\n    while executing\n\"incr cnt($key)\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/r01d-idx-foreach-key.tcl\" line 6)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01e-idx-dq.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01f-idx-param-control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"cnt(a)\": no such variable\n    while executing\n\"incr cnt($key)\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p a\"\n    (file \"/tmp/tcl02-3121-min/r01f-idx-param-control.tcl\" line 4)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01g-idx-return-control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"cnt(a)\": no such variable\n    while executing\n\"incr cnt($key)\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/r01g-idx-return-control.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01h-idx-set-host-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01i-idx-lit-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01j-idx-v-both.tcl",
+      "exit": 0,
+      "stdout": "x\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "r01k-global-array.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"::cnt(a)\": no such variable\n    (reading value of variable to increment)\n    invoked from within\n\"incr ::cnt($key)\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/r01k-global-array.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "read_before_writer.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"a\": no such variable\n    while executing\n\"list $a [incr n]\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/read_before_writer.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "regexp_after_branch.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"puts $start\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval {if {[regexp {(a)} $line -> start]} {}; puts $start}\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_after_branch.tcl\" line 4)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "regexp_capture_trace_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_capture_trace_control.tcl\" line 12)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "regexp_disjunction_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b 1\"\n    (file \"/tmp/tcl02-3121-min/regexp_disjunction_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "regexp_inverted_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_inverted_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "regexp_other_missing.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"other\": no such variable\n    while executing\n\"list $start $other\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_other_missing.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.4.20",
+      "fixture": "regexp_rebound_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_rebound_control.tcl\" line 10)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "channel_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_before_write.tcl\" line 6)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "channel_opaque_missing_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "unknown or ambiguous subcommand \"coroutine\": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars\n    while executing\n\"info coroutine\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_opaque_missing_control.tcl\" line 9)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "idx_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"set a($k) 1\"\n    invoked from within\n\"puts [set a($k) 1]\"\n    (file \"/tmp/tcl02-3121-min/idx_before_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "idx_same_command_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"list $k [set a($k) 1] [set k 1]\"\n    invoked from within\n\"puts [list $k [set a($k) 1] [set k 1]]\"\n    (file \"/tmp/tcl02-3121-min/idx_same_command_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02a-foreach-var-incr.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02b-binaryscan-incr.tcl",
+      "exit": 0,
+      "stdout": "30313233343536373839616263646566 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02c-regexp-set-self.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02d-foreach-toplevel.tcl",
+      "exit": 0,
+      "stdout": "x.1 0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02e-scan-incr.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02f-set-control.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n02g-foreach-literal-control.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "n03-chan-event.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "unknown or ambiguous subcommand \"coroutine\": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars\n    while executing\n\"info coroutine\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/n03-chan-event.tcl\" line 8)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01-idx-set-puts.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01b-idx-incr-proc.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01c-idx-lappend-host.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01d-idx-foreach-key.tcl",
+      "exit": 0,
+      "stdout": "1\n1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01e-idx-dq.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01f-idx-param-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01g-idx-return-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01h-idx-set-host-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01i-idx-lit-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01j-idx-v-both.tcl",
+      "exit": 0,
+      "stdout": "x\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "r01k-global-array.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "read_before_writer.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"a\": no such variable\n    while executing\n\"list $a [incr n]\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/read_before_writer.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "regexp_after_branch.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"puts $start\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval {if {[regexp {(a)} $line -> start]} {}; puts $start}\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_after_branch.tcl\" line 4)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "regexp_capture_trace_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_capture_trace_control.tcl\" line 12)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "regexp_disjunction_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b 1\"\n    (file \"/tmp/tcl02-3121-min/regexp_disjunction_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "regexp_inverted_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_inverted_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "regexp_other_missing.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"other\": no such variable\n    while executing\n\"list $start $other\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_other_missing.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.5.19",
+      "fixture": "regexp_rebound_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_rebound_control.tcl\" line 10)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "channel_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_before_write.tcl\" line 6)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "channel_opaque_missing_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_opaque_missing_control.tcl\" line 9)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "idx_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"set a($k) 1\"\n    invoked from within\n\"puts [set a($k) 1]\"\n    (file \"/tmp/tcl02-3121-min/idx_before_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "idx_same_command_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"list $k [set a($k) 1] [set k 1]\"\n    invoked from within\n\"puts [list $k [set a($k) 1] [set k 1]]\"\n    (file \"/tmp/tcl02-3121-min/idx_same_command_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02a-foreach-var-incr.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02b-binaryscan-incr.tcl",
+      "exit": 0,
+      "stdout": "30313233343536373839616263646566 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02c-regexp-set-self.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02d-foreach-toplevel.tcl",
+      "exit": 0,
+      "stdout": "x.1 0\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02e-scan-incr.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02f-set-control.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n02g-foreach-literal-control.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "n03-chan-event.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01-idx-set-puts.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01b-idx-incr-proc.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01c-idx-lappend-host.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01d-idx-foreach-key.tcl",
+      "exit": 0,
+      "stdout": "1\n1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01e-idx-dq.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01f-idx-param-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01g-idx-return-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01h-idx-set-host-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01i-idx-lit-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01j-idx-v-both.tcl",
+      "exit": 0,
+      "stdout": "x\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "r01k-global-array.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "read_before_writer.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"a\": no such variable\n    while executing\n\"list $a [incr n]\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/read_before_writer.tcl\" line 5)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "regexp_after_branch.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"puts $start\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval {if {[regexp {(a)} $line -> start]} {}; puts $start}\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_after_branch.tcl\" line 4)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "regexp_capture_trace_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_capture_trace_control.tcl\" line 12)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "regexp_disjunction_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b 1\"\n    (file \"/tmp/tcl02-3121-min/regexp_disjunction_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "regexp_inverted_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_inverted_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "regexp_other_missing.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"other\": no such variable\n    while executing\n\"list $start $other\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_other_missing.tcl\" line 7)\n"
+    },
+    {
+      "release": "8.6.18",
+      "fixture": "regexp_rebound_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_rebound_control.tcl\" line 10)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "channel_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_before_write.tcl\" line 6)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "channel_opaque_missing_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_opaque_missing_control.tcl\" line 9)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "idx_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"set a($k) 1\"\n    invoked from within\n\"puts [set a($k) 1]\"\n    (file \"/tmp/tcl02-3121-min/idx_before_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "idx_same_command_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"list $k [set a($k) 1] [set k 1]\"\n    invoked from within\n\"puts [list $k [set a($k) 1] [set k 1]]\"\n    (file \"/tmp/tcl02-3121-min/idx_same_command_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02a-foreach-var-incr.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02b-binaryscan-incr.tcl",
+      "exit": 0,
+      "stdout": "30313233343536373839616263646566 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02c-regexp-set-self.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02d-foreach-toplevel.tcl",
+      "exit": 0,
+      "stdout": "x.1 0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02e-scan-incr.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02f-set-control.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n02g-foreach-literal-control.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "n03-chan-event.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01-idx-set-puts.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01b-idx-incr-proc.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01c-idx-lappend-host.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01d-idx-foreach-key.tcl",
+      "exit": 0,
+      "stdout": "1\n1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01e-idx-dq.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01f-idx-param-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01g-idx-return-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01h-idx-set-host-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01i-idx-lit-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01j-idx-v-both.tcl",
+      "exit": 0,
+      "stdout": "x\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "r01k-global-array.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "read_before_writer.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"a\": no such variable\n    while executing\n\"list $a [incr n]\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/read_before_writer.tcl\" line 5)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "regexp_after_branch.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"puts $start\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval {if {[regexp {(a)} $line -> start]} {}; puts $start}\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_after_branch.tcl\" line 4)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "regexp_capture_trace_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_capture_trace_control.tcl\" line 12)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "regexp_disjunction_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b 1\"\n    (file \"/tmp/tcl02-3121-min/regexp_disjunction_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "regexp_inverted_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_inverted_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "regexp_other_missing.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"other\": no such variable\n    while executing\n\"list $start $other\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_other_missing.tcl\" line 7)\n"
+    },
+    {
+      "release": "9.0.5",
+      "fixture": "regexp_rebound_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_rebound_control.tcl\" line 10)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "channel_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_before_write.tcl\" line 6)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "channel_opaque_missing_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"s\": no such variable\n    while executing\n\"chan configure $s -connecting\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/channel_opaque_missing_control.tcl\" line 9)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "idx_before_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"set a($k) 1\"\n    invoked from within\n\"puts [set a($k) 1]\"\n    (file \"/tmp/tcl02-3121-min/idx_before_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "idx_same_command_write.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"k\": no such variable\n    while executing\n\"list $k [set a($k) 1] [set k 1]\"\n    invoked from within\n\"puts [list $k [set a($k) 1] [set k 1]]\"\n    (file \"/tmp/tcl02-3121-min/idx_same_command_write.tcl\" line 1)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02a-foreach-var-incr.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02b-binaryscan-incr.tcl",
+      "exit": 0,
+      "stdout": "30313233343536373839616263646566 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02c-regexp-set-self.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02d-foreach-toplevel.tcl",
+      "exit": 0,
+      "stdout": "x.1 0\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02e-scan-incr.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02f-set-control.tcl",
+      "exit": 0,
+      "stdout": "abcd 1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n02g-foreach-literal-control.tcl",
+      "exit": 0,
+      "stdout": "x 1\ny 2\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "n03-chan-event.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01-idx-set-puts.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01b-idx-incr-proc.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01c-idx-lappend-host.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01d-idx-foreach-key.tcl",
+      "exit": 0,
+      "stdout": "1\n1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01e-idx-dq.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01f-idx-param-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01g-idx-return-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01h-idx-set-host-control.tcl",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01i-idx-lit-control.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01j-idx-v-both.tcl",
+      "exit": 0,
+      "stdout": "x\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "r01k-global-array.tcl",
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "read_before_writer.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"a\": no such variable\n    while executing\n\"list $a [incr n]\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p\"\n    (file \"/tmp/tcl02-3121-min/read_before_writer.tcl\" line 5)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "regexp_after_branch.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"puts $start\"\n    (\"eval\" body line 1)\n    invoked from within\n\"eval {if {[regexp {(a)} $line -> start]} {}; puts $start}\"\n    (procedure \"p\" line 2)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_after_branch.tcl\" line 4)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "regexp_capture_trace_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 4)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_capture_trace_control.tcl\" line 12)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "regexp_disjunction_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b 1\"\n    (file \"/tmp/tcl02-3121-min/regexp_disjunction_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "regexp_inverted_guard.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p b\"\n    (file \"/tmp/tcl02-3121-min/regexp_inverted_guard.tcl\" line 7)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "regexp_other_missing.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"other\": no such variable\n    while executing\n\"list $start $other\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_other_missing.tcl\" line 7)\n"
+    },
+    {
+      "release": "9.1.0",
+      "fixture": "regexp_rebound_control.tcl",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "can't read \"start\": no such variable\n    while executing\n\"lindex $start 0\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p abc\"\n    (file \"/tmp/tcl02-3121-min/regexp_rebound_control.tcl\" line 10)\n"
+    }
+  ]
+}
