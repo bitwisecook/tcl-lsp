@@ -566,7 +566,7 @@ issue	github_state	state_reason	labels	audit_status
 3094	open			reproduced
 3095	open			reproduced
 3097	open			reproduced
-3098	open		bug,compiler	reproduced
+3098	closed	completed		verified complete
 3099	open		bug,compiler	reproduced
 3100	open		bug,compiler	reproduced
 3101	open		bug,compiler	reproduced
