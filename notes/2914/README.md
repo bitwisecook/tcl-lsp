@@ -24,3 +24,7 @@ python3 .claude/skills/tcl-probe/tcl_probe.py diag "$fixture" \
 ```
 
 The dedicated `codex/audit-2914-import-proc` worktree starts at `rust` `f95c03d89`. Its fresh baseline also covers the report's direct call, exact import, no-export glob import and declaration-before-import variants. The affected proof is the command binding at the call following the literal `proc` definition. [GitHub report](https://github.com/bitwisecook/tcl-lsp/issues/2914)
+
+## Chunk 01 fix (PR #3088)
+
+`claude/2.2.8-01-2914` judges a binding transition's own head the way `resolve_head` judges a call. Module-wide opacity from a package load or glob import had made `proc` an unknown definer, so the state before `proc Make` was joined in and the call also reached `::unknown Make new`. The regression `248adf9b` fails first on the package-only prelude; fix `6ca96f01`. Three new fixtures are in [`repros/chunk-01/`](repros/chunk-01/): a procedure declared before the package load and a namespace call through the global fallback (both warn), and a computed `interp alias` definer, a negative control that stays unseen. All 9 fixtures exit 1 with `can't read "absent"` on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. On `405a6ac7`, the fresh replay ([`405a6ac7-replay.json`](repros/chunk-01/405a6ac7-replay.json)) agrees on 45/45 CLI and settled LSP rows. W210 is at the `$absent` read in all eight positive fixtures and absent from the control. Gates and suites pass (18,568 tests).

@@ -1,0 +1,1477 @@
+[
+ {
+  "case": "before-package",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "before-package",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "before-package",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "before-package",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "before-package",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "before-package",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/before-package.tcl\" line 4)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/before-package.tcl\" line 4)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/before-package.tcl\" line 4)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/before-package.tcl\" line 4)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/before-package.tcl\" line 4)\n"
+   }
+  }
+ },
+ {
+  "case": "builtin-substitution",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "builtin-substitution",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "builtin-substitution",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "builtin-substitution",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "builtin-substitution",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "builtin-substitution",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/builtin-substitution.tcl\" line 5)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/builtin-substitution.tcl\" line 5)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/builtin-substitution.tcl\" line 5)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/builtin-substitution.tcl\" line 5)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/builtin-substitution.tcl\" line 5)\n"
+   }
+  }
+ },
+ {
+  "case": "computed-definer",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "computed-definer",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "computed-definer",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "computed-definer",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "computed-definer",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "lsp": [
+   [
+    "W123",
+    2,
+    0
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "computed-definer",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/computed-definer.tcl\" line 5)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/computed-definer.tcl\" line 5)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/computed-definer.tcl\" line 5)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/computed-definer.tcl\" line 5)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/computed-definer.tcl\" line 5)\n"
+   }
+  }
+ },
+ {
+  "case": "import-only",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "import-only",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "import-only",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "import-only",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "import-only",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "import-only",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/import-only.tcl\" line 5)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/import-only.tcl\" line 5)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/import-only.tcl\" line 5)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/import-only.tcl\" line 5)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/import-only.tcl\" line 5)\n"
+   }
+  }
+ },
+ {
+  "case": "literal-registered-package",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "literal-registered-package",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "literal-registered-package",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "literal-registered-package",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "literal-registered-package",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "literal-registered-package",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/literal-registered-package.tcl\" line 5)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/literal-registered-package.tcl\" line 5)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/literal-registered-package.tcl\" line 5)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/literal-registered-package.tcl\" line 5)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/literal-registered-package.tcl\" line 5)\n"
+   }
+  }
+ },
+ {
+  "case": "local-only",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "local-only",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "local-only",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "local-only",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "local-only",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    1,
+    4
+   ],
+   [
+    "W210",
+    2,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "local-only",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/local-only.tcl\" line 3)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/local-only.tcl\" line 3)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/local-only.tcl\" line 3)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/local-only.tcl\" line 3)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/local-only.tcl\" line 3)\n"
+   }
+  }
+ },
+ {
+  "case": "namespace-fallback",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "namespace-fallback",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "namespace-fallback",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "namespace-fallback",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "namespace-fallback",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "namespace-fallback",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/namespace-fallback.tcl\" line 4)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/namespace-fallback.tcl\" line 4)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/namespace-fallback.tcl\" line 4)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/namespace-fallback.tcl\" line 4)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/namespace-fallback.tcl\" line 4)\n"
+   }
+  }
+ },
+ {
+  "case": "original",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    3,
+    4
+   ],
+   [
+    "W210",
+    4,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "original",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/original.tcl\" line 5)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/original.tcl\" line 5)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/original.tcl\" line 5)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/original.tcl\" line 5)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/original.tcl\" line 5)\n"
+   }
+  }
+ },
+ {
+  "case": "package-only",
+  "profile": "tcl8.4",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "package-only",
+  "profile": "tcl8.5",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "package-only",
+  "profile": "tcl8.6",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "package-only",
+  "profile": "tcl9.0",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "package-only",
+  "profile": "tcl9.1",
+  "cli": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "lsp": [
+   [
+    "W211",
+    2,
+    4
+   ],
+   [
+    "W210",
+    3,
+    5
+   ]
+  ],
+  "agree": true
+ },
+ {
+  "case": "package-only",
+  "native": {
+   "8.4.20": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/package-only.tcl\" line 4)\n"
+   },
+   "8.5.19": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/package-only.tcl\" line 4)\n"
+   },
+   "8.6.18": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/package-only.tcl\" line 4)\n"
+   },
+   "9.0.5": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/package-only.tcl\" line 4)\n"
+   },
+   "9.1.0": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "can't read \"absent\": no such variable\n    while executing\n\"puts $absent\"\n    (file \"/tmp/claude-0/s/365664772203/scratchpad/n2914/package-only.tcl\" line 4)\n"
+   }
+  }
+ }
+]
