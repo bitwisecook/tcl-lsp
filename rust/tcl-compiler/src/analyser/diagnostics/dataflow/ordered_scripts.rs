@@ -1328,7 +1328,7 @@ impl Reads<'_> {
         &self,
         call: &ResolvedInvocation<'_, '_>,
         args: &[WordExpr],
-    ) -> Option<FxHashMap<String, Existence>> {
+    ) -> Option<Vec<String>> {
         use tcl_registry::value_transfer::{
             Budget, EvalAnswer, LiteralInputs, OperandId, StoreOutcome,
         };
@@ -1368,17 +1368,50 @@ impl Reads<'_> {
         if !outcome.completion.is_normal() {
             return None;
         }
-        let mut names = FxHashMap::default();
+        let mut names = Vec::new();
         for store in outcome.ordered_stores {
-            let name = (*texts.get(store.target().0.0)?).to_owned();
-            let fact = match store {
-                StoreOutcome::Write { .. } => Existence::Bound(BindingKind::Either),
-                StoreOutcome::Preserve { .. } => continue,
+            let name = *texts.get(store.target().0.0)?;
+            match store {
+                StoreOutcome::Write { .. } => names.push(name.to_owned()),
+                StoreOutcome::WriteElement { key, .. } => names.push(format!("{name}({key})")),
+                StoreOutcome::Preserve { .. } => {}
                 _ => return None,
-            };
-            names.insert(name, fact);
+            }
         }
         Some(names)
+    }
+
+    fn write_outputs(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        names: Vec<String>,
+        must_write: bool,
+        facts: &mut Facts,
+    ) {
+        if !must_write
+            && !names.is_empty()
+            && let Some(exact) = self.literal_output_writes(call, args)
+        {
+            for name in exact {
+                facts.write(name, Existence::Bound(BindingKind::Either));
+            }
+            return;
+        }
+        for name in names {
+            let bound = Existence::Bound(BindingKind::Scalar);
+            let fact = if must_write {
+                bound
+            } else {
+                let prior = self.at(facts, &name);
+                if prior == Existence::Pending {
+                    prior
+                } else {
+                    prior.join(bound)
+                }
+            };
+            facts.write(name, fact);
+        }
     }
 
     fn effects(
@@ -1432,31 +1465,7 @@ impl Reads<'_> {
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;
-        let literal_writes = (!must_write && !writes.literal_names.is_empty())
-            .then(|| self.literal_output_writes(call, args))
-            .flatten();
-        for name in writes.literal_names {
-            if let Some(exact) = &literal_writes {
-                if let Some(&fact) = exact.get(&name) {
-                    facts.write(name, fact);
-                }
-                continue;
-            }
-            let bound = Existence::Bound(BindingKind::Scalar);
-            if must_write {
-                facts.write(name, bound);
-            } else {
-                let prior = self.at(facts, &name);
-                facts.write(
-                    name,
-                    if prior == Existence::Pending {
-                        prior
-                    } else {
-                        prior.join(bound)
-                    },
-                );
-            }
-        }
+        self.write_outputs(call, args, writes.literal_names, must_write, facts);
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
                 Existence::Pending
@@ -1977,14 +1986,10 @@ pub(super) fn collect(
         };
         if let Some(flow) = call.replay(&mut reads, base) {
             for (name, span) in ordered {
-                first
-                    .entry(name)
-                    .and_modify(|prior| {
-                        if span.start() < prior.start() {
-                            *prior = span;
-                        }
-                    })
-                    .or_insert(span);
+                let prior = first.entry(name).or_insert(span);
+                if span.start() < prior.start() {
+                    *prior = span;
+                }
             }
             projected.insert((block, index));
             if let Projection::Phases(phases) = projection {

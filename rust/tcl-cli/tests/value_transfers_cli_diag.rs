@@ -120,6 +120,11 @@ fn w210_tcltest_sees_bindings_from_prior_tests_3103() {
         "test t1 {d} -body {set a(k) 1}\ntest t2 {d} -body {puts $a(z)}",
         &[(4, 25)],
     );
+    check_tcltest_reads(
+        "test t1 {d} -setup {array set a {k 1}} -body {puts $a(z)}\n\
+         test t2 {d} -body {puts $a(k)}",
+        &[],
+    );
 }
 
 #[test]
