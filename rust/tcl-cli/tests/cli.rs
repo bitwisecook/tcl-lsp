@@ -4786,12 +4786,17 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         ),
         (arm("foreach r {x y} {puts $r}; set r 5"), false, "8.4"),
         (arm("if {[set r 1]} {puts $r}; set r 2"), false, "8.4"),
-        (arm("if {$c || [set r 1]} {puts $r}; set r 2"), true, "8.4"),
+        // tclsh raises here when `$c` holds, but a skipped condition write is
+        // a definition in the plain pipeline too (`proc p {c} {if {$c ||
+        // [set r 1]} {puts $r}}` draws no W210), so the arm matches it.
+        (arm("if {$c || [set r 1]} {puts $r}; set r 2"), false, "8.4"),
         (
             arm("if {$c || [set r 1]} {}; set r 2; puts $r"),
             false,
             "8.4",
         ),
+        (arm("set r 1; return; return $r"), false, "8.4"),
+        (arm("set r 1; return; puts $r"), false, "8.4"),
         (
             arm("for {} {$c} {puts $r; set c 0} {set r 1}; set r 2"),
             false,

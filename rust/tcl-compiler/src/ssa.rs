@@ -2643,7 +2643,8 @@ fn arm_entry_reads(
         reaches_entry(&ssa, &phis, symbol, version, &mut HashSet::new())
     };
     let mut out: BTreeMap<String, bool> = BTreeMap::new();
-    for (id, block) in &ssa.blocks {
+    let reachable = func.reachable_blocks();
+    for (id, block) in ssa.blocks.iter().filter(|(id, _)| reachable.contains(*id)) {
         for statement in &block.statements {
             let synthetic = is_synthetic_statement(&statement.statement);
             for (&symbol, &version) in &statement.uses {
