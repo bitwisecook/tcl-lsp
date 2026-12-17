@@ -4404,6 +4404,29 @@ mod tests {
     /// command name and never reached the real body's own calls, which
     /// would have made `helper` look like dead code (O124) despite being
     /// reachable only from inside the lambda.
+    /// #3010 C149: a `[cmd …]` substitution in an ordinary command's argument
+    /// is a call site, exactly as in an assigned value: `puts [helper]` calls
+    /// `helper`. A braced argument is not substituted and records nothing.
+    #[test]
+    fn call_in_a_command_argument_substitution_is_a_direct_call() {
+        let ia = build(
+            "proc ::helper {} { return 1 }\n\
+             proc ::other {} { return 2 }\n\
+             proc ::f {} { puts [helper]; puts {[other]} }\n",
+        );
+        let s = ia.procedures.get("::f").expect("::f summary");
+        assert!(
+            s.direct_calls.iter().any(|c| c == "::helper"),
+            "expected a direct_calls edge to ::helper; got {:?}",
+            s.direct_calls
+        );
+        assert!(
+            !s.direct_calls.iter().any(|c| c == "::other"),
+            "a braced word is not a call site; got {:?}",
+            s.direct_calls
+        );
+    }
+
     #[test]
     fn call_inside_apply_lambda_body_is_a_direct_call() {
         let ia = build(

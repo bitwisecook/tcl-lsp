@@ -255,6 +255,21 @@ fn elimination_keeps_a_store_read_in_a_later_event_condition() {
     }
 }
 
+/// #3010 C149: O124 must not comment out a proc reached by `call` inside a
+/// command substitution in an event's command argument. The `set v [call …]`
+/// form is the control.
+#[test]
+fn unused_procs_keeps_a_proc_called_inside_an_argument_substitution() {
+    let argument = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n";
+    let assigned = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    set v [call echo [HTTP::uri]]\n    log local0. $v\n}\n";
+    for src in [argument, assigned] {
+        assert!(!opt_fires(src, IR, "O124"), "{src}: {:?}", opt_codes(src, IR));
+    }
+    // Control: with no call at all the proc is still reported.
+    let uncalled = "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n";
+    assert!(opt_fires(uncalled, IR, "O124"));
+}
+
 #[test]
 fn elimination_namespace_upvar_and_variable_alias_suppress() {
     // `namespace upvar ns caller local` binds `local` to another scope — a write
