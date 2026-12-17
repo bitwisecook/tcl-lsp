@@ -50,10 +50,8 @@ fn testssl_projection_matches_golden() {
 
 #[test]
 fn x509_projection_matches_golden() {
-    let certificates = parse_certificates(include_bytes!(
-        "../../tcl-bigip-query/tests/fixtures/x509_example.pem"
-    ))
-    .expect("fixture must parse");
+    let certificates = parse_certificates(include_bytes!("fixtures/x509_example.pem"))
+        .expect("fixture must parse");
     let certificate = &certificates[0];
     let actual = format!(
         concat!(

@@ -41,13 +41,13 @@
 //! The `run_rename_partition` LSP *wrapper* drives the F5 query engine's
 //! `rename_partition` builtin cascade to build the `WorkspaceEdit` (cascade +
 //! Common-refusal + name validation + reparse guard). The engine itself lives
-//! in the *separate* `tcl-bigip-query` crate
+//! in the *separate* `f5q-query` crate (f5q-rs)
 //! (`builtins/rename.rs::bi_rename_partition` — name validation "partition
 //! names must match [A-Za-z0-9_.-]+" and both-direction `/Common` refusal),
-//! covered by `f5-cli/tests/query_mutation_parity.rs`. The LSP *glue*
+//! covered by `tcl-lsp-server/tests/e2e/bigip.rs`. The LSP *glue*
 //! (`run_rename_partition`: JSON-quote args → `run_query` → reparse guard →
 //! single-file `WorkspaceEdit`) belongs in `tcl-lsp-server` (it would force
-//! `tcl-lsp-core` to depend on `tcl-bigip-query`), not in a minimal
+//! `tcl-lsp-core` to depend on `f5q-query`), not in a minimal
 //! `code_actions.rs` arm — see the notes near the end of this file.
 //!
 //! Presentation vs semantic split
@@ -319,16 +319,16 @@ fn cursor_inside_multiline_stanza_resolves_object() {
 // Not covered here: `run_rename_partition`, the LSP wrapper that builds a
 // WorkspaceEdit by running the `rename_partition(old, new)` query-DSL
 // expression through the F5 query engine. That wrapper has no
-// `tcl-lsp-core` home: it would force a dependency on the `tcl-bigip-query`
+// `tcl-lsp-core` home: it would force a dependency on the `f5q-query`
 // crate and reproduce the JSON-quote → `run_query` → reparse-guard →
 // WorkspaceEdit glue, which is LSP-server territory, not a
 // `code_actions.rs` arm.
 //
 // The underlying engine is implemented and tested elsewhere:
-//   * `tcl-bigip-query/src/builtins/rename.rs::bi_rename_partition` performs
+//   * f5q-rs's `f5q-query/src/builtins/rename.rs::bi_rename_partition` performs
 //     name validation ("partition names must match [A-Za-z0-9_.-]+")
 //     and both-direction `/Common` refusal.
-//   * `f5-cli/tests/query_mutation_parity.rs` covers the cascade rewrite.
+//   * `tcl-lsp-server/tests/e2e/bigip.rs` covers the cascade rewrite.
 //
 // The LSP layer does not drive a rename through the query engine itself:
 // the `run_rename_partition` wrapper (DSL build + run_query + reparse

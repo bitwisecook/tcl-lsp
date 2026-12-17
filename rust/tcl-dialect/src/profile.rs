@@ -581,7 +581,7 @@ static CATALOG: [DialectProfile; 19] = [
     // pack, no Tcl runtime (behaviour axis inert — §11.1), and no expr
     // grammar. It is first-class as *identity only*: the bare
     // the `bigip` surface keys the profile and its versioned schema
-    // library — BIG-IP config documents route to the tcl-bigip validator,
+    // library — BIG-IP config documents route to the bigip-conf validator,
     // never the Tcl analyser, so this is not a Tcl-availability surface.
     DialectProfile {
         name: "f5-bigip",
@@ -2205,7 +2205,7 @@ mod tests {
             SurfaceQuery::core(Family::Tcl, "8.4").with_packages(&[PackageFloor::named("tmsh")])
         );
         // f5-bigip: identity only — a config parser with no Tcl surface;
-        // BIG-IP documents route to the tcl-bigip validator, never the Tcl
+        // BIG-IP documents route to the bigip-conf validator, never the Tcl
         // analyser.
         assert_eq!(
             DialectProfile::find("f5-bigip")

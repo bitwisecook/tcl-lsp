@@ -22,7 +22,7 @@
 //! under `rust/tcl-irule-test/tcl/`, which run an iRule inside a Tcl interpreter
 //! on [`tcl-vm`](https://docs.rs). This crate provides the Rust-side glue:
 //!
-//! * [`topology`] — turn a parsed BIG-IP config ([`tcl_bigip`]) into the
+//! * [`topology`] — turn a parsed BIG-IP config ([`bigip_conf`]) into the
 //!   `::orch::` setup commands that configure the orchestrator for a virtual
 //!   server (profiles, VIP, pools, data-groups, attached iRules). Usable today.
 //! * [`session`] — the driver that bootstraps the orchestrator Tcl on the VM

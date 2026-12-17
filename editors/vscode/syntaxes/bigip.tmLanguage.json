@@ -230,7 +230,7 @@
       "name": "constant.numeric.bigip"
     },
     "monitor-expression": {
-      "comment": "`monitor` takes an expression, not merely a reference: `default`, `none`, `M1 and M2`, or `min N of { M1 M2 }` (see rust/tcl-bigip/src/value/monitor_expression.rs). The plain `monitor <ref>` rule scoped the next word as the monitor object, which paints `min` — and `default`/`none` — as a monitor name. The server types the *whole* expression as `monitor`, keywords and the count included, so this does too: less specific than the server is fine, differently coloured is not.",
+      "comment": "`monitor` takes an expression, not merely a reference: `default`, `none`, `M1 and M2`, or `min N of { M1 M2 }` (see bigip-conf-tree-rs crates/bigip-conf-tree/src/value/monitor_expression.rs). The plain `monitor <ref>` rule scoped the next word as the monitor object, which paints `min` — and `default`/`none` — as a monitor name. The server types the *whole* expression as `monitor`, keywords and the count included, so this does too: less specific than the server is fine, differently coloured is not.",
       "begin": "(?<=^|\\s)(monitor)(?=\\s|$)",
       "beginCaptures": {
         "1": {

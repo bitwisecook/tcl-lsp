@@ -3,9 +3,13 @@
 # re-derives this list from the locked workspace graph, so a new local path
 # dependency cannot silently skip the archive and its three consumers.
 runtime/rust
+rust/.deps/bigip-archive-rs/crates/bigip-archive
+rust/.deps/bigip-archive-rs/crates/bigip-archive-input
+rust/.deps/bigip-conf-rs/crates/bigip-conf
+rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-object
+rust/.deps/f5q-rs/crates/f5q-query
 rust/f5-xc
-rust/tcl-bigip
-rust/tcl-bigip-query
 rust/tcl-bytecode
 rust/tcl-cache
 rust/tcl-cmd-core
@@ -36,5 +40,3 @@ rust/tcl-userdirs
 rust/tcl-version
 rust/tcl-vm
 rust/vendor/unicode-segmentation
-rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
-rust/.deps/bigip-conf-tree-rs/crates/bigip-object

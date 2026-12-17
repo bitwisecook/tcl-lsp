@@ -28,8 +28,10 @@
 #   TCL_LSP_OS          forced detection (e.g. debian) — set if the
 #                       installer can't read /etc/os-release in your
 #                       environment
-#   TCL_LSP_INSTALLER_URL / TCL_LSP_SUMS_URL
+#   TCL_LSP_INSTALLER_URL / TCL_LSP_SUMS_URL / TCL_LSP_F5Q_SUMS_URL
 #                       override published assets (fixture testing only)
+#   TCL_LSP_F5Q_VERSION f5-query release the installer selects
+#                       (default: f5q-rs's latest release)
 #   KEEP_PREFIX=1       retain the isolated home, log, and install prefix
 #                       when poking at a failure
 #   MIN_SKILLS          floor on count of Claude skills the installer
@@ -67,6 +69,18 @@ PREFIX="${TCL_LSP_PREFIX:-$SMOKE_ROOT/prefix}"
 MIN_SKILLS="${MIN_SKILLS:-22}"
 SUMS_URL="${TCL_LSP_SUMS_URL:-https://github.com/$OWNER_REPO/releases/download/$tag/SHA256SUMS}"
 INSTALLER_URL="${TCL_LSP_INSTALLER_URL:-https://github.com/$OWNER_REPO/releases/download/$tag/install.sh}"
+# `f5` comes from the f5-query release, not this one.
+F5Q_REPO="bitwisecook/f5q-rs"
+f5q_tag="${TCL_LSP_F5Q_VERSION:-}"
+if [ -z "$f5q_tag" ]; then
+    f5q_tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+        "https://github.com/$F5Q_REPO/releases/latest" 2>/dev/null) || f5q_tag=""
+    case "$f5q_tag" in
+        */releases/tag/*) f5q_tag="${f5q_tag##*/tag/}" ;;
+        *) echo "smoke_installer: could not resolve the latest $F5Q_REPO release" >&2; exit 2 ;;
+    esac
+fi
+F5Q_SUMS_URL="${TCL_LSP_F5Q_SUMS_URL:-https://github.com/$F5Q_REPO/releases/download/$f5q_tag/SHA256SUMS}"
 LOG="$SMOKE_ROOT/smoke-installer.log"
 
 FAILED=0
@@ -107,7 +121,8 @@ if (
         | env $installer_env HOME="$SMOKE_HOME" \
               XDG_CONFIG_HOME="$SMOKE_CONFIG" ZDOTDIR="$SMOKE_HOME" \
               PATH="$SMOKE_PATH" \
-              TCL_LSP_VERSION="$tag" TCL_LSP_PREFIX="$PREFIX" \
+              TCL_LSP_VERSION="$tag" TCL_LSP_F5Q_VERSION="$f5q_tag" \
+              TCL_LSP_PREFIX="$PREFIX" \
               TCL_LSP_ASSUME_YES=1 TCL_LSP_NO_CODEX=1 \
               TCL_LSP_NO_GEMINI=1 TCL_LSP_NO_COPILOT=1 \
               TCL_LSP_NO_OPENCODE=1 TCL_LSP_NO_HERMES=1 \
@@ -124,24 +139,31 @@ fi
 
 # ---------------------------------------------------------------- 1. hashes
 
-hdr "Hashing installed binaries against $SUMS_URL"
+hdr "Hashing installed binaries against $SUMS_URL and $F5Q_SUMS_URL"
 if ! sums=$(curl -fsSL "$SUMS_URL" 2>/dev/null); then
     fail "could not fetch SHA256SUMS"
+elif ! f5q_sums=$(curl -fsSL "$F5Q_SUMS_URL" 2>/dev/null); then
+    fail "could not fetch the f5-query SHA256SUMS"
 else
     found=0
     # The installer downloads prebuilt native per-triple binaries
-    # (tcl-<triple>, f5-query-<triple>, tcl-mcp-<triple>) and renames them to
-    # bare names (tcl, f5, tcl-mcp). Rather than reconstruct the host triple,
-    # match each installed file's hash against any entry in SHA256SUMS.
+    # (tcl-<triple>, tcl-mcp-<triple>, and f5-query-<triple> from the
+    # f5-query release) and renames them to bare names (tcl, tcl-mcp, f5).
+    # Rather than reconstruct the host triple, match each installed file's
+    # hash against any entry in its release's SHA256SUMS.
     for f in "$PREFIX/tcl" "$PREFIX/f5" "$PREFIX/tcl-mcp"; do
         [ -e "$f" ] || continue
         found=$((found + 1))
         base=$(basename "$f")
+        case "$base" in
+            f5) manifest=$f5q_sums; label="$F5Q_REPO $f5q_tag SHA256SUMS" ;;
+            *)  manifest=$sums; label="SHA256SUMS" ;;
+        esac
         actual_sum=$(sha256sum "$f" | awk '{print $1}')
-        if printf '%s\n' "$sums" | awk -v h="$actual_sum" '$1 == h {ok=1} END{exit !ok}'; then
-            pass "$base sha256 present in SHA256SUMS"
+        if printf '%s\n' "$manifest" | awk -v h="$actual_sum" '$1 == h {ok=1} END{exit !ok}'; then
+            pass "$base sha256 present in $label"
         else
-            fail "$base sha256 $actual_sum not found in SHA256SUMS"
+            fail "$base sha256 $actual_sum not found in $label"
         fi
     done
     [ "$found" -gt 0 ] || fail "no installed binaries found under $PREFIX"
@@ -153,14 +175,18 @@ fi
 
 hdr "tcl / f5 binaries"
 for bin in tcl f5; do
+    case "$bin" in
+        f5) want="${f5q_tag#v}" ;;
+        *)  want="$expected" ;;
+    esac
     if [ ! -x "$PREFIX/$bin" ]; then
         fail "$bin: missing or not executable at $PREFIX/$bin"
         continue
     fi
     if ver=$("$PREFIX/$bin" --version 2>&1); then
         case "$ver" in
-            *"$expected"*) pass "$bin --version reports $expected" ;;
-            *)             fail "$bin --version did not include $expected
+            *"$want"*) pass "$bin --version reports $want" ;;
+            *)         fail "$bin --version did not include $want
         got: $ver" ;;
         esac
     else

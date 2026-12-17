@@ -18675,7 +18675,7 @@ impl Backend {
     ///
     /// The offsets are byte offsets into the configuration document, which is
     /// what the clients send straight back on a write.
-    fn rule_info(rule: &tcl_bigip::rule_extract::EmbeddedRule, uri: &str) -> serde_json::Value {
+    fn rule_info(rule: &bigip_conf::rule_extract::EmbeddedRule, uri: &str) -> serde_json::Value {
         serde_json::json!({
             "name": rule.name,
             "fullPath": rule.full_path,
@@ -18707,7 +18707,7 @@ impl Backend {
         let Some(doc) = self.read_local_document(&uri).await else {
             return Ok(None);
         };
-        let rules = tcl_bigip::rule_extract::find_embedded_rules(&doc.text);
+        let rules = bigip_conf::rule_extract::find_embedded_rules(&doc.text);
         let uri_owned = uri_str.to_owned();
         Ok(Some(serde_json::Value::Array(
             rules
@@ -18740,7 +18740,7 @@ impl Backend {
         };
         let offset = usize::try_from(offset).unwrap_or(usize::MAX);
         Ok(
-            tcl_bigip::rule_extract::find_rule_at_offset(&doc.text, offset)
+            bigip_conf::rule_extract::find_rule_at_offset(&doc.text, offset)
                 .map(|rule| Self::rule_info(&rule, uri_str)),
         )
     }
@@ -18910,7 +18910,7 @@ impl Backend {
     /// `sourceOrigin` is always null: the clients read the field, but the
     /// graph does not track how a stanza reached the file, and inventing a
     /// value would be worse than saying nothing.
-    fn linked_object_node(node: &tcl_bigip::graph::ObjectNode, depth: u64) -> serde_json::Value {
+    fn linked_object_node(node: &bigip_conf::graph::ObjectNode, depth: u64) -> serde_json::Value {
         serde_json::json!({
             "id": node.node_id,
             "uri": node.uri,
@@ -18937,8 +18937,8 @@ impl Backend {
     /// both ends are present.
     fn walk_linked_objects<'a>(
         root_ids: &[&'a str],
-        outgoing: &HashMap<&'a str, Vec<&'a tcl_bigip::graph::ObjectEdge>>,
-        by_id: &HashMap<&'a str, &'a tcl_bigip::graph::ObjectNode>,
+        outgoing: &HashMap<&'a str, Vec<&'a bigip_conf::graph::ObjectEdge>>,
+        by_id: &HashMap<&'a str, &'a bigip_conf::graph::ObjectNode>,
         max_depth: u64,
         max_nodes: usize,
     ) -> (Vec<&'a str>, HashMap<&'a str, u64>) {
@@ -18982,21 +18982,21 @@ impl Backend {
         max_depth: u64,
         max_nodes: usize,
     ) -> Option<serde_json::Value> {
-        let ctx = tcl_bigip::graph::GraphContext::new();
-        let parsed: Vec<(String, tcl_bigip::parser::driver::BigipConfig)> = sources
+        let ctx = bigip_conf::graph::GraphContext::new();
+        let parsed: Vec<(String, bigip_conf::parser::driver::BigipConfig)> = sources
             .iter()
             .map(|(uri, text)| {
                 (
                     uri.clone(),
-                    tcl_bigip::parser::driver::parse_bigip_conf(text, "Common"),
+                    bigip_conf::parser::driver::parse_bigip_conf(text, "Common"),
                 )
             })
             .collect();
-        let configs: Vec<(String, &tcl_bigip::parser::driver::BigipConfig)> =
+        let configs: Vec<(String, &bigip_conf::parser::driver::BigipConfig)> =
             parsed.iter().map(|(u, c)| (u.clone(), c)).collect();
-        let graph = tcl_bigip::graph::build_bigip_object_graph(sources, &configs, &ctx);
+        let graph = bigip_conf::graph::build_bigip_object_graph(sources, &configs, &ctx);
 
-        let nodes: Vec<&tcl_bigip::graph::ObjectNode> = graph
+        let nodes: Vec<&bigip_conf::graph::ObjectNode> = graph
             .nodes_by_uri
             .iter()
             .flat_map(|(_uri, ns)| ns.iter())
@@ -19018,14 +19018,14 @@ impl Backend {
             .collect();
         let first_root = *root_ids.first()?;
 
-        let mut outgoing: HashMap<&str, Vec<&tcl_bigip::graph::ObjectEdge>> = HashMap::new();
+        let mut outgoing: HashMap<&str, Vec<&bigip_conf::graph::ObjectEdge>> = HashMap::new();
         for edge in &graph.edges {
             outgoing
                 .entry(edge.source_id.as_str())
                 .or_default()
                 .push(edge);
         }
-        let by_id: HashMap<&str, &tcl_bigip::graph::ObjectNode> =
+        let by_id: HashMap<&str, &bigip_conf::graph::ObjectNode> =
             nodes.iter().map(|n| (n.node_id.as_str(), *n)).collect();
 
         let (order, depth_of) =
@@ -19089,7 +19089,7 @@ impl Backend {
         &self,
         args: Vec<serde_json::Value>,
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        use tcl_bigip::vex::{self, Coverage, Rules};
+        use bigip_conf::vex::{self, Coverage, Rules};
 
         let invalid = |message: String| jsonrpc::Error {
             code: jsonrpc::ErrorCode::InvalidParams,
@@ -19183,26 +19183,26 @@ impl Backend {
         }
 
         let value = crate::rt::spawn_blocking(move || {
-            let ctx = tcl_bigip::graph::GraphContext::new();
-            let parsed: Vec<(String, tcl_bigip::parser::driver::BigipConfig)> = sources
+            let ctx = bigip_conf::graph::GraphContext::new();
+            let parsed: Vec<(String, bigip_conf::parser::driver::BigipConfig)> = sources
                 .iter()
                 .map(|(uri, text)| {
                     (
                         uri.clone(),
-                        tcl_bigip::parser::driver::parse_bigip_conf(text, "Common"),
+                        bigip_conf::parser::driver::parse_bigip_conf(text, "Common"),
                     )
                 })
                 .collect();
-            let configs: Vec<(String, &tcl_bigip::parser::driver::BigipConfig)> =
+            let configs: Vec<(String, &bigip_conf::parser::driver::BigipConfig)> =
                 parsed.iter().map(|(u, c)| (u.clone(), c)).collect();
-            let graph = tcl_bigip::graph::build_bigip_object_graph(&sources, &configs, &ctx);
+            let graph = bigip_conf::graph::build_bigip_object_graph(&sources, &configs, &ctx);
 
             let mut uri_list: Vec<String> = sources.iter().map(|(u, _)| u.clone()).collect();
             uri_list.sort();
-            let report = tcl_bigip::cleanup::compute_cleanup(&graph, &uri_list, &keep_paths, &[]);
+            let report = bigip_conf::cleanup::compute_cleanup(&graph, &uri_list, &keep_paths, &[]);
             // The crate already renders this report in the shape the clients
             // read, so it is parsed rather than rebuilt field by field.
-            serde_json::from_str::<serde_json::Value>(&tcl_bigip::cleanup::report_to_json(&report))
+            serde_json::from_str::<serde_json::Value>(&bigip_conf::cleanup::report_to_json(&report))
                 .ok()
         })
         .await
@@ -19366,10 +19366,10 @@ impl Backend {
         }
         let query = format!(r#"rename_partition("{current}", "{new_name}")"#);
         let sources = vec![(uri.to_owned(), source.to_owned())];
-        let options = tcl_bigip_query::runner::QueryOptions::default();
+        let options = f5q_query::runner::QueryOptions::default();
 
-        let result = tcl_bigip_query::runner::run_query(&query, &sources, &options)
-            .map_err(|e| e.to_string())?;
+        let result =
+            f5q_query::runner::run_query(&query, &sources, &options).map_err(|e| e.to_string())?;
         let Some((_, applied)) = result.edits_per_file.into_iter().next() else {
             return Err(format!("no partition named '{current}' in this file"));
         };
@@ -19379,8 +19379,8 @@ impl Backend {
 
         // A rewrite the parser can no longer read is a corrupt file, and the
         // client applies this edit without review.
-        let reparsed = tcl_bigip::parser::driver::parse_bigip_conf(&applied.new_source, "Common");
-        let original = tcl_bigip::parser::driver::parse_bigip_conf(source, "Common");
+        let reparsed = bigip_conf::parser::driver::parse_bigip_conf(&applied.new_source, "Common");
+        let original = bigip_conf::parser::driver::parse_bigip_conf(source, "Common");
         if reparsed.objects.len() != original.objects.len() {
             return Err("the rename changed how the file parses and was not applied".to_owned());
         }
@@ -27040,14 +27040,14 @@ impl LanguageServer for Backend {
             return Ok(None);
         };
         // BIG-IP `.conf`/`.scf`: a reference is every identifier-bounded
-        // occurrence of the TMSH path token at the cursor (tcl-bigip::refs),
+        // occurrence of the TMSH path token at the cursor (bigip_conf::refs),
         // a textual search the Tcl symbol analyser can't perform on a
         // non-Tcl config. Same-document only — cross-file references await a
         // workspace config index.
         if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
             let bigip_ranges = crate::rt::spawn_blocking(move || {
-                tcl_bigip::refs::references_at(&text, pos.line, pos.character, include_decl)
+                bigip_conf::refs::references_at(&text, pos.line, pos.character, include_decl)
             })
             .await
             .map_err(|err| jsonrpc::Error {
@@ -28108,7 +28108,7 @@ impl LanguageServer for Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
             let bigip_links =
-                crate::rt::spawn_blocking(move || tcl_bigip::links::document_links(&text))
+                crate::rt::spawn_blocking(move || bigip_conf::links::document_links(&text))
                     .await
                     .map_err(|err| jsonrpc::Error {
                         code: jsonrpc::ErrorCode::InternalError,
@@ -29523,12 +29523,12 @@ fn lift_code_actions(
         .collect()
 }
 
-/// Lift a [`tcl_bigip::Range`] (UTF-16 columns, **inclusive** end — the last
+/// Lift a [`bigip_conf::Range`] (UTF-16 columns, **inclusive** end — the last
 /// covered code unit) to an LSP [`Range`] (exclusive end). BIG-IP object
 /// stanzas and reference spans are single-line tokens, so the exclusive end
 /// column is `end.character + 1` (the same convention
 /// [`lift_config_diagnostic`] uses for validator ranges).
-fn lift_bigip_range(r: tcl_bigip::Range) -> Range {
+fn lift_bigip_range(r: bigip_conf::Range) -> Range {
     Range {
         start: Position {
             line: r.start.line,
@@ -30833,12 +30833,12 @@ fn bigip_config_findings(text: &str, bigip_version: Option<&str>) -> Vec<core_po
 /// APL sources, so the gate is always satisfied — see [`is_apl_source`]).
 fn apl_presentation_findings(
     text: &str,
-    impl_var_refs: Option<&[tcl_bigip::apl::IappVarRef]>,
+    impl_var_refs: Option<&[bigip_conf::apl::IappVarRef]>,
 ) -> Vec<core_policy::Finding> {
-    let model = tcl_bigip::apl::parse_apl(text);
+    let model = bigip_conf::apl::parse_apl(text);
     model_findings(
         text,
-        &tcl_bigip::apl::validate_iapp_presentation(
+        &bigip_conf::apl::validate_iapp_presentation(
             &model,
             impl_var_refs,
             tcl_lsp_core::profile_for_dialect(IAPPS_DIALECT),
@@ -30878,7 +30878,7 @@ async fn find_sibling_impl_vars(
     uri: &Uri,
     documents: &DocumentStore,
     store: &dyn vfs::SourceStore,
-) -> Option<Vec<tcl_bigip::apl::IappVarRef>> {
+) -> Option<Vec<bigip_conf::apl::IappVarRef>> {
     let path = uri.to_file_path()?;
     let dir = path.parent()?.to_path_buf();
     let is_impl_name = |p: &Path| {
@@ -30909,7 +30909,7 @@ async fn find_sibling_impl_vars(
                 continue;
             }
             if is_impl_name(&doc_path) {
-                return Some(tcl_bigip::apl::extract_iapp_var_refs(&doc.text));
+                return Some(bigip_conf::apl::extract_iapp_var_refs(&doc.text));
             }
         }
     }
@@ -30921,7 +30921,7 @@ async fn find_sibling_impl_vars(
     if store.is_file(&impl_path)
         && let Ok(content) = store.read_to_string(&impl_path)
     {
-        return Some(tcl_bigip::apl::extract_iapp_var_refs(&content));
+        return Some(bigip_conf::apl::extract_iapp_var_refs(&content));
     }
     let mut ext_candidates: Vec<PathBuf> = store
         .read_dir(&dir)
@@ -30941,7 +30941,7 @@ async fn find_sibling_impl_vars(
     ext_candidates.sort();
     for cand in ext_candidates {
         if let Ok(content) = store.read_to_string(&cand) {
-            return Some(tcl_bigip::apl::extract_iapp_var_refs(&content));
+            return Some(bigip_conf::apl::extract_iapp_var_refs(&content));
         }
     }
     None
@@ -36390,7 +36390,7 @@ mod tests {
     /// implementation surfaces `IAPP7002`.
     #[test]
     fn apl_presentation_findings_surface_codes() {
-        let refs = tcl_bigip::apl::extract_iapp_var_refs("set x $::basic__addr");
+        let refs = bigip_conf::apl::extract_iapp_var_refs("set x $::basic__addr");
         let src = "section basic {\n  string addr\n  string port\n}\n";
         let findings = apl_presentation_findings(src, Some(&refs));
         assert!(
@@ -36417,24 +36417,24 @@ mod tests {
         assert!(!is_apl_source(&plain, "tcl"));
     }
 
-    /// A `tcl_bigip` validator range carries an *inclusive* end; the
+    /// A `bigip_conf` validator range carries an *inclusive* end; the
     /// conversion to a finding makes it exclusive, so the wire range ends
     /// one past the last character.
     #[test]
     fn a_model_finding_lifts_with_an_exclusive_end() {
         let src = "ltm rule /Common/r {\n  x\n}\n";
         // `x` is byte 23: line 1, character 2.
-        let at_x = tcl_bigip::Position {
+        let at_x = bigip_conf::Position {
             line: 1,
             character: 2,
             offset: 23,
         };
-        let d = tcl_bigip::validator::ConfigDiagnostic {
+        let d = bigip_conf::validator::ConfigDiagnostic {
             code: "BIGIP6002".to_owned(),
             message: "x".to_owned(),
-            severity: tcl_bigip::validator::DiagSeverity::Warning,
-            subject: tcl_bigip::validator::ConfigDiagnosticSubject::IRule,
-            range: tcl_bigip::Range {
+            severity: bigip_conf::validator::DiagSeverity::Warning,
+            subject: bigip_conf::validator::ConfigDiagnosticSubject::IRule,
+            range: bigip_conf::Range {
                 start: at_x,
                 end: at_x,
             },

@@ -3,19 +3,21 @@
 # the five packages excluded from its nextest invocation, so this manifest is
 # the union of the nextest and doctest closures.
 runtime/rust
-rust/bigip-report-gen/rust
+rust/.deps/bigip-archive-rs/crates/bigip-archive
+rust/.deps/bigip-archive-rs/crates/bigip-archive-input
+rust/.deps/bigip-conf-rs/crates/bigip-conf
+rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-object
+rust/.deps/f5q-rs/crates/f5q-cli
+rust/.deps/f5q-rs/crates/f5q-query
 rust/bpf-tcl
 rust/bpf-tcl-codegen
 rust/bpf-tcl-ir
-rust/f5-cli
 rust/f5-xc
-rust/tcl-bigip
-rust/tcl-bigip-io
-rust/tcl-bigip-query
 rust/tcl-bytecode
+rust/tcl-cache
 rust/tcl-cli
 rust/tcl-cli-support
-rust/tcl-cache
 rust/tcl-cmd-core
 rust/tcl-compiler
 rust/tcl-core-types
@@ -27,7 +29,6 @@ rust/tcl-engine-api
 rust/tcl-engine-tclvm
 rust/tcl-engine-wasm
 rust/tcl-explorer
-rust/tcl-f5mku
 rust/tcl-fuzz
 rust/tcl-host-native
 rust/tcl-irule-test
@@ -54,15 +55,5 @@ rust/tcl-userdirs
 rust/tcl-version
 rust/tcl-vm
 rust/tcl-vm-cli
-rust/xtask
 rust/vendor/unicode-segmentation
-rust/.deps/bigip-archive-rs/crates/bigip-archive
-rust/.deps/bigip-archive-rs/crates/bigip-archive-input
-rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
-rust/.deps/bigip-conf-tree-rs/crates/bigip-object
-rust/.deps/bigip-control-rs/crates/bigip-control
-rust/.deps/bigip-control-rs/crates/bigip-device
-rust/.deps/bigip-control-rs/crates/bigip-journal
-rust/.deps/bigip-control-rs/crates/bigip-model
-rust/.deps/bigip-control-rs/crates/bigip-orchestrator
-rust/.deps/bigip-control-rs/crates/bigip-profiler
+rust/xtask
