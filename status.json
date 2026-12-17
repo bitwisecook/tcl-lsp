@@ -2329,7 +2329,7 @@
   "3098": {
     "status": "reproduced",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279. 2026-12-17T14:34Z: (2.2.8) by the maintainer; offered to chunk 02."
+    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279. 2026-12-17T14:34Z: (2.2.8) by the maintainer; offered to chunk 02. 2026-12-17T18:27Z: chunk 02 opened PR #3112."
   },
   "3099": {
     "status": "reproduced",
@@ -2378,12 +2378,12 @@
   },
   "3109": {
     "status": "reproduced",
-    "owner": "unassigned",
+    "owner": "2.2.8 chunk 01",
     "note": "Filed by the steward from the independent validation of #3056. C286. New with #3056. 2026-12-17: (2.2.8) by the maintainer; offered to chunk 01."
   },
   "3110": {
     "status": "reproduced",
-    "owner": "unassigned",
+    "owner": "2.2.8 chunk 01",
     "note": "Filed by the steward from the independent validation of #3056. C287. New with #3056. 2026-12-17: (2.2.8) by the maintainer; offered to chunk 01."
   },
   "3111": {
