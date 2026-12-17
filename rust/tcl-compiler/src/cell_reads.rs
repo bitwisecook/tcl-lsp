@@ -548,18 +548,14 @@ pub(crate) fn linked_names(
     Some(names)
 }
 
-/// The declared state transitions of `statement` and of each command it
-/// substitutes (`set ignored [upvar 0 y a]` links `a` too), the latter flagged.
+/// The declared state transitions of each command `statement` substitutes
+/// (`set ignored [upvar 0 y a]` links `a` too), flagged, then of `statement`
+/// itself: Tcl runs the substitutions before the command.
 fn link_transitions(
     statement: &crate::ir::Statement,
     registry: &CommandRegistry,
 ) -> Vec<(tcl_registry::StateTransitions, bool)> {
     let mut out = Vec::new();
-    if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
-        && let Some(transitions) = facts.state_transitions.declared()
-    {
-        out.push((transitions.clone(), false));
-    }
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
     for words in embedded.all_commands() {
         let Some(head) = words.first() else {
@@ -570,6 +566,11 @@ fn link_transitions(
             crate::alias::command_table_transitions(registry, &head.text, &args),
             true,
         ));
+    }
+    if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
+        && let Some(transitions) = facts.state_transitions.declared()
+    {
+        out.push((transitions.clone(), false));
     }
     out
 }
