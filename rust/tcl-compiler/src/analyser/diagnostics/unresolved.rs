@@ -496,19 +496,87 @@ impl Analyser {
         let Some(&del_off) = self.deleted_commands.get(qualified) else {
             return true;
         };
+        if !self.offset_is_inside_definition_body(call_off) {
+            return self.load_level_fact_live_at(qualified, fact_off, call_off);
+        }
         if del_off <= fact_off {
             return true;
         }
         if self.offset_is_inside_definition_body(del_off) {
             return true;
         }
-        if !self.offset_is_inside_definition_body(call_off) {
-            return call_off <= del_off;
-        }
         self.result
             .enclosing_definition_qualified_name(call_off)
             .and_then(|qn| self.reachable_call_offsets.get(qn))
             .is_some_and(|&t| t < del_off)
+    }
+
+    /// [`Self::fact_live_for_call`] for a call at load level: the latest
+    /// unconditional deletion of `qualified` before the call must be
+    /// followed by the establishing fact, itself before the call. A name
+    /// deleted and only re-established after the call is gone at the call
+    /// (tclsh 8.4.20 to 9.1.0: `invalid command name` between a
+    /// `rename NAME {}` and a later `proc NAME`).
+    fn load_level_fact_live_at(&self, qualified: &str, fact_off: u32, call_off: u32) -> bool {
+        let latest_deletion = self
+            .result
+            .retired_commands
+            .get(qualified)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+            .max();
+        latest_deletion.is_none_or(|deleted_at| deleted_at < fact_off && fact_off < call_off)
+    }
+
+    /// Record that an alias, a rename or a class established `qualified`
+    /// at `at`, keeping its earlier establishments.
+    pub(in crate::analyser) fn record_command_establishment(&mut self, qualified: &str, at: u32) {
+        self.command_establishments
+            .entry(qualified.to_owned())
+            .or_default()
+            .push(at);
+    }
+
+    /// The establishment of `qualified` in effect at `call_off`, in
+    /// execution order as [`AnalysisResult::proc_def_in_effect_at`] reads a
+    /// declaration: at load level the latest one before the call; in a
+    /// procedure body the latest one that body already ran, else the last
+    /// one outside it, which the load installs before the body can run.
+    /// `latest` when none is recorded.
+    ///
+    /// [`AnalysisResult::proc_def_in_effect_at`]: crate::analyser::AnalysisResult::proc_def_in_effect_at
+    fn establishment_in_effect_at(&self, qualified: &str, call_off: u32, latest: u32) -> u32 {
+        let Some(offsets) = self.command_establishments.get(qualified) else {
+            return latest;
+        };
+        let Some(body) = self.result.innermost_definition_body_span(call_off) else {
+            return offsets
+                .iter()
+                .copied()
+                .filter(|&at| at < call_off)
+                .max()
+                .unwrap_or(latest);
+        };
+        let in_body = |at: u32| body.start() <= at && at < body.end();
+        offsets
+            .iter()
+            .copied()
+            .filter(|&at| in_body(at) && at < call_off)
+            .max()
+            .or_else(|| offsets.iter().copied().filter(|&at| !in_body(at)).max())
+            .unwrap_or(latest)
+    }
+
+    /// Record a deletion of `qualified` at `at`, keeping its earlier ones.
+    pub(in crate::analyser) fn record_command_deletion(&mut self, qualified: String, at: u32) {
+        self.result
+            .retired_commands
+            .entry(qualified.clone())
+            .or_default()
+            .push(at);
+        self.deleted_commands.insert(qualified, at);
     }
 
     /// The tail set for a "known command" map whose own fact is still
@@ -913,19 +981,28 @@ impl Analyser {
         qualified_candidates: Option<&[String]>,
     ) -> Option<BindingKnowledge> {
         let mut live: Vec<BindingTarget> = Vec::new();
-        for defs_by_tail in [
-            &known.proc_defs_by_tail,
-            &known.class_defs_by_tail,
-            &known.alias_defs_by_tail,
-            &known.rename_defs_by_tail,
+        for (defs_by_tail, procedures) in [
+            (&known.proc_defs_by_tail, true),
+            (&known.class_defs_by_tail, false),
+            (&known.alias_defs_by_tail, false),
+            (&known.rename_defs_by_tail, false),
         ] {
             let targets = defs_by_tail
                 .get(name)
                 .into_iter()
                 .flatten()
                 .filter(|(qualified, fact_off)| {
+                    // A redefined procedure is established by the
+                    // declaration in effect at the call, not the last one.
+                    let fact_off = if procedures {
+                        self.result
+                            .proc_def_in_effect_at(qualified, call_off)
+                            .map_or(*fact_off, |def| def.name_span.start())
+                    } else {
+                        self.establishment_in_effect_at(qualified, call_off, *fact_off)
+                    };
                     qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
-                        && self.fact_live_for_call(qualified, *fact_off, call_off)
+                        && self.fact_live_for_call(qualified, fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -1117,7 +1194,7 @@ impl Analyser {
         // abstention); `$`-interpolated / `[…]`-substituted heads are
         // W307 / W308's domain — neither is provable here.
         if name.contains("::") || name.starts_with('$') || name.starts_with('[') {
-            return BindingKnowledge::Unknown;
+            return self.vacated_absolute_command_knowledge(known, name, range.start());
         }
         if let Some(knowledge) =
             self.live_user_definition_knowledge(known, name, range.start(), None)
@@ -1161,12 +1238,7 @@ impl Analyser {
         // deleted away, with no later re-establishment, must not resolve
         // here either.
         let absolute = format!("::{name}");
-        if self.result.all_procs.get(&absolute).is_some_and(|def| {
-            self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-        }) || self.result.all_classes.get(&absolute).is_some_and(|def| {
-            !def.via_define
-                && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
-        }) {
+        if self.global_definition_live_for_call(&absolute, range.start()) {
             return BindingKnowledge::Must(BindingTarget::document(&absolute));
         }
         // A bareword `link` installed in the enclosing object's namespace.
@@ -1190,6 +1262,74 @@ impl Analyser {
         }
         // No path resolves the head: proved absent — W123's verdict.
         BindingKnowledge::Absent
+    }
+
+    /// An absolute head `::ns::name` called at load level after an
+    /// unconditional deletion or rename of that exact name: the call
+    /// reaches it only through a definition, alias or rename target
+    /// re-established in between. tclsh 8.4.20 to 9.1.0 raise `invalid
+    /// command name` at `rename ::saved ::current; ::saved` and at
+    /// `rename ::Sample {}; ::Sample new` before the class is recreated
+    /// (#973). Any other qualified head stays unknown.
+    fn vacated_absolute_command_knowledge(
+        &self,
+        known: &KnownNameTiers,
+        name: &str,
+        call_off: u32,
+    ) -> BindingKnowledge {
+        if !name.starts_with("::") {
+            return BindingKnowledge::Unknown;
+        }
+        let tail = tcl_syntax::naming::key_tail(name);
+        let retired_before_call = self
+            .result
+            .retired_commands
+            .get(name)
+            .is_some_and(|offsets| {
+                offsets
+                    .iter()
+                    .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+            });
+        let opaque = !retired_before_call
+            || self.offset_is_inside_definition_body(call_off)
+            || known.stub_names.contains(name)
+            || self
+                .ensemble_namespaces
+                .iter()
+                .any(|ns| crate::naming::normalise_qualified_name(ns) == name)
+            || self.extra_commands.contains(name)
+            || self
+                .result
+                .created_instance_commands
+                .iter()
+                .any(|created| tcl_syntax::naming::key_tail(created) == tail)
+            || self
+                .result
+                .unknown_proc_info
+                .as_ref()
+                .is_some_and(|info| info.dispatch_targets.contains(name))
+            || known
+                .import_pattern_tails
+                .iter()
+                .any(|pattern| tcl_syntax::glob::string_match(pattern, tail));
+        if opaque {
+            return BindingKnowledge::Unknown;
+        }
+        self.live_user_definition_knowledge(known, tail, call_off, Some(&[name.to_owned()]))
+            .unwrap_or(BindingKnowledge::Absent)
+    }
+
+    /// Whether the global procedure or class `absolute` is live for a call
+    /// at `call_off`, read from the procedure declaration in effect there.
+    fn global_definition_live_for_call(&self, absolute: &str, call_off: u32) -> bool {
+        self.result
+            .proc_def_in_effect_at(absolute, call_off)
+            .is_some_and(|def| self.fact_live_for_call(absolute, def.name_span.start(), call_off))
+            || self.result.all_classes.get(absolute).is_some_and(|def| {
+                let created =
+                    self.establishment_in_effect_at(absolute, call_off, def.name_span.start());
+                !def.via_define && self.fact_live_for_call(absolute, created, call_off)
+            })
     }
 
     /// Walk every recorded command invocation, record the ones the oracle

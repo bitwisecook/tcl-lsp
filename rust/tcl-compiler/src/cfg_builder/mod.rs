@@ -703,7 +703,7 @@ impl<'a> CfgBuilder<'a> {
                 ..tcl_registry::VariableWriteProjection::default()
             };
         };
-        self.command_bindings
+        self.bindings_before_call(stmt.span())
             .variable_write_projection(stmt, self.registry, namespace)
     }
 
@@ -3630,6 +3630,7 @@ pub type CfgContext = (
 /// The tuple [`CfgContext`] remains the public compatibility boundary.
 pub(crate) struct PreparedCfgContext {
     pub(crate) context: CfgContext,
+    pub(crate) alias_trace: bool,
     command_classes: CfgCommandClasses,
 }
 
@@ -3728,6 +3729,7 @@ pub(crate) fn prepare_cfg_context_bundle(
             global_write_procs,
             command_bindings,
         ),
+        alias_trace,
         command_classes: CfgCommandClasses::from_registry(registry),
     }
 }

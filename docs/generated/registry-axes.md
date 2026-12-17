@@ -80,9 +80,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3219` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1143` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1145` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1147` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1149` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:103` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:104` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:272` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
@@ -92,7 +92,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
-| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:482` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
+| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:598` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
 | options | option effects describe class results | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/datagroup_prefix.rs:82` | site | restrict advice to the measured value-returning form |
 | subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 

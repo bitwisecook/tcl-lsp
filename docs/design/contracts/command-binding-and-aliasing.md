@@ -104,6 +104,25 @@ Renaming a command does **not** chase existing
 `interp alias` targets — an alias stores the target *name*, so after a rename
 the stored name simply stops resolving (matches C).
 
+Static analysis keeps every load-level retirement of a name in source order
+(`AnalysisResult::retired_commands`: `rename OLD …` for `OLD`, `rename OLD
+{}`, and a destroying `interp alias {} NAME {}`). A top-level call is live
+only when the name's establishing fact lies between the latest retirement
+before the call and the call itself, so a call in the gap before a later
+recreation is unresolved (W123). An absolute head (`::saved`, `::Sample`) is
+judged the same way once a load-level retirement of that exact name precedes
+the call; any other qualified head stays unknown. The rename/alias chase
+(`analyser::indirection::walk`) stops at a slot emptied after its binding. An
+alias, rename target or class is judged by its establishment in effect at the
+call, not its last one. The workspace index retires a `rename`/alias link
+after its own offset in the same document. A `rename` link records the command
+its source denoted when it ran, so `rename helper saved; rename saved current`
+still sends `current` to `helper` once `saved` retires. The index's cross-file
+W123 settlement counts only other documents' definitions, because the analyser
+has already placed the document's own at the call. Go-to-definition at such a
+retired call answers none of the document's own declarations, whichever tier
+asks (#973).
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
@@ -252,6 +271,13 @@ nobody can see?).
 | `Rebound { key, resolvable: false }` | a target nobody can name, or any head once a rebinding moved an unnameable subject | no | yes |
 | `Unknown` | a relative head in a runtime-selected frame, or a spelling nothing binds (the unknown handler runs) | no | yes |
 | `Computed` | a substituted head that may name any command, `rename` included | no | yes |
+
+A command that transitions bindings (`proc`, `rename`, `interp alias`) takes
+effect unless its own head could be something else: an unnameable rebinding
+ran, or this spelling's own binding is unknown. Module-wide opacity alone, as
+after a package load or a glob import, withdraws trust but not the transition,
+so a literal `proc Make` after `package require tcltest` defines `::Make`, and
+a later `Make new` is `Rebound { resolvable: true }`, a seen call (#2914).
 
 The realm keeps one command table per namespace, keyed by the namespace's
 fully-qualified name. A `proc`, `rename` target or alias is recorded in the

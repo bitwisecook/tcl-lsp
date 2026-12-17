@@ -50,11 +50,21 @@ use crate::ir::Statement;
 use crate::ssa::{UseClass, Version};
 use crate::unseen_effects::UnseenView;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::analyser::diagnostics) enum TraceEvidence {
+    Possible,
+    ModuleTraceFree,
+    TopLevelTraceFree,
+}
+
 /// What the verdict reads about one function's frame, built once per
 /// function by the dispatcher.
 pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// The body runs in the document's initial global frame.
     pub initial_global: bool,
+    /// Namespace used by bare command names in this frame.
+    pub execution_namespace: &'a str,
+    pub trace_evidence: TraceEvidence,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
     /// Every name the function assigns, for the "did you mean" suffix.
@@ -78,6 +88,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// Whole-module dispatch and trace facts for the exact alias replay.
+    pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
 
 /// One read put to the verdict.
@@ -161,6 +173,37 @@ struct StartupReadFacts {
 }
 
 impl Analyser {
+    /// The caller's place fact before one invocation's eager words run.
+    /// A name used only by a projected script may have no SSA symbol.
+    pub(super) fn script_entry_existence(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        block: BlockId,
+        index: i32,
+        name: &str,
+    ) -> Existence {
+        use tcl_registry::value_transfer::BindingKind;
+        if frame.params.contains(name)
+            || frame.extra_known_defined.contains(name)
+            || self.startup_read_facts(frame, name, 0, false).readable
+        {
+            return Existence::Bound(BindingKind::Either);
+        }
+        if name.contains("::")
+            || frame.scope_aliases.contains(name)
+            || frame.supp.suppresses(name)
+            || frame.unseen.ran_before_must(&fu.ssa, block, index)
+        {
+            return Existence::Pending;
+        }
+        match place_fact_at(fu, block, index, name) {
+            FactView::Domain(DomainFact::Existence(fact)) => fact,
+            FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
+            _ => Existence::Pending,
+        }
+    }
+
     /// The per-function state for [`Self::read_verdict`].
     pub(in crate::analyser::diagnostics) fn read_state<'a>(
         &self,
@@ -174,6 +217,7 @@ impl Analyser {
                 &frame.params,
                 frame.extra_known_defined,
                 &self.head_identities,
+                (&self.source, frame.ordered_alias_mutations),
             )
         } else {
             same_frame_links::ReadFacts::default()
@@ -204,6 +248,9 @@ impl Analyser {
         read: &Read<'_>,
     ) -> Verdict {
         if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
+            return Verdict::Silent;
+        }
+        if self.rebound_name_read(fu, read) {
             return Verdict::Silent;
         }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
@@ -247,6 +294,12 @@ impl Analyser {
         {
             return destroy_verdict(args, facts, read, fact());
         }
+        if state
+            .links
+            .ordered_bound(read.block_name, read.index, read.name)
+        {
+            return Verdict::Silent;
+        }
         if use_site_safe_initialises(read.statement, read.name)
             || embedded_cell_update_read(read.statement, read.name)
             || facts.startup.readable
@@ -254,6 +307,35 @@ impl Analyser {
             return Verdict::Silent;
         }
         fact().map_or(Verdict::Silent, Verdict::ReadBeforeSet)
+    }
+
+    /// The registry's by-name role belongs to the command the head reaches.
+    /// A substitution in the written argv still runs when the head is rebound.
+    fn rebound_name_read(&self, fu: &FunctionUnit, read: &Read<'_>) -> bool {
+        if read.class != UseClass::Name {
+            return false;
+        }
+        let Some(statement) = read.statement else {
+            return false;
+        };
+        if fu.cfg.rebound_command_bindings.contains(&statement.span()) {
+            return true;
+        }
+        let Statement::Call { command, .. } = statement else {
+            return false;
+        };
+        if self
+            .head_identities
+            .verdict_at(command, read.span.start())
+            .trusted()
+            || super::destroys_variable(self.registry.as_deref(), command)
+        {
+            return false;
+        }
+        // A named read from an eager nested command shares this SSA site.
+        // Keep it when the invocation includes code the direct role cannot
+        // account for.
+        !self.substitutes_a_command(read.span)
     }
 
     /// The facts of the read's `(name, version)`, or `None` where its
@@ -462,10 +544,44 @@ fn read_path_writes(
         || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
         || (facts.kill.is_none()
             && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
-        || (read.version == 0
+        || (unseen_may_supply_entry(fu, frame, facts, read)
             && frame
                 .unseen
                 .ran_before_must(&fu.ssa, read.block, read.index))
+}
+
+/// Code that runs after a merge can supply its missing entry binding. A
+/// local unbind or opaque definition is still a possible missing origin.
+fn unseen_may_supply_entry(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    facts: NameFacts,
+    read: &Read<'_>,
+) -> bool {
+    if read.version == 0 {
+        return true;
+    }
+    if facts.kill.is_some() {
+        return false;
+    }
+    let Some(symbol) = fu.ssa.var_symbol(read.name) else {
+        return false;
+    };
+    let origin = fu.ssa.binding_version(symbol, read.version);
+    if origin == 0 {
+        return true;
+    }
+    let key = (read.name.to_owned(), origin);
+    let Some(phi) = frame.supp.phi_def.get(&key) else {
+        return false;
+    };
+    phi.incoming.values().all(|version| {
+        let version = fu.ssa.binding_version(symbol, *version);
+        let incoming = (read.name.to_owned(), version);
+        !frame.supp.killed.contains(&incoming)
+            && !frame.supp.may_defs.contains_key(&incoming)
+            && !frame.supp.phi_def.contains_key(&incoming)
+    })
 }
 
 /// W213's verdict on a destroying read: definite on an unbound place, "may

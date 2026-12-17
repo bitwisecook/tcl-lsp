@@ -12,4 +12,4 @@ registrations 1
 notices 1
 notice command switch 50 presentation names a lowering hook: this changes how the compiler translates the command, not just what the editor knows about it
 commands 1
-command switch line 10 overrides false degraded false spec 86ff5cb880bb6cdf hooks d36a5176f7bccda9 grammar 715ea0deb6f6f5f9
+command switch line 10 overrides false degraded false spec e7a87f1b3dea6416 hooks d36a5176f7bccda9 grammar 715ea0deb6f6f5f9

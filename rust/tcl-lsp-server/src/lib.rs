@@ -14605,9 +14605,14 @@ impl Backend {
         }
         // Cross-document fallback: resolve a proc / class
         // defined in a sibling document via the workspace index.
-        let cross = self
+        let mut cross = self
             .cross_document_definition(uri, &doc.text, pos, &analysis)
             .await?;
+        // The analyser has already judged this document's own declarations
+        // at a call it proved retired (#973); only other documents remain.
+        if core_definition::retired_command_head(&doc.text, pos.line, pos.character, &analysis) {
+            cross.retain(|loc| loc.uri != *uri);
+        }
         if !cross.is_empty() {
             return Ok(cross);
         }
