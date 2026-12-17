@@ -57,6 +57,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub initial_global: bool,
     /// The module has neither recorded traces nor separate procedure bodies.
     pub top_level_is_trace_free: bool,
+    /// A variable or execution trace may run in this module.
+    pub module_trace_possible: bool,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
     /// Every name the function assigns, for the "did you mean" suffix.

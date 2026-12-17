@@ -352,10 +352,12 @@ pub(crate) struct RerunStance<'s> {
 }
 
 impl<'a> ModuleProcedures<'a> {
+    pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
+        self.mutations.alias_write_may_be_traced()
+    }
+
     pub(crate) fn top_level_is_trace_free(&self) -> bool {
-        self.procedures.is_empty()
-            && !self.has_body_units
-            && !self.mutations.alias_write_may_be_traced()
+        self.procedures.is_empty() && !self.has_body_units && !self.alias_write_may_be_traced()
     }
 
     /// The module's procedures with their summaries computed: a procedure

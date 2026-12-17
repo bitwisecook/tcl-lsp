@@ -107,6 +107,7 @@ struct Reads<'a> {
     first: &'a mut std::collections::HashMap<String, Span>,
     complete: bool,
     may_have_trace: bool,
+    can_prove_unbind_completion: bool,
     work_left: usize,
 }
 
@@ -1193,7 +1194,7 @@ impl Reads<'_> {
         let facts = flow
             .normal
             .as_ref()
-            .filter(|facts| !facts.dispatch_uncertain)?;
+            .filter(|facts| !facts.dispatch_uncertain && !facts.opaque)?;
         let args = call.words.arguments();
         let texts = (0..args.exact_argv_len()?)
             .map(|index| args.literal_at(index))
@@ -1237,7 +1238,8 @@ impl Reads<'_> {
         flow: &mut Flow,
     ) {
         let traits = call.semantics.traits;
-        if traits.contains(Traits::DESTROYS_VARIABLE)
+        if self.can_prove_unbind_completion
+            && traits.contains(Traits::DESTROYS_VARIABLE)
             && let Some(failed) = self.unbind_error(call, flow)
         {
             flow.normal = None;
@@ -1274,9 +1276,12 @@ impl Reads<'_> {
         };
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
-        self.may_have_trace |= transitions.facts().iter().any(|fact| {
+        let establishes_trace = transitions.facts().iter().any(|fact| {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
+        self.may_have_trace |= establishes_trace;
+        self.can_prove_unbind_completion &=
+            !establishes_trace && transitions.variable_aliases().next().is_none();
         facts.dispatch_uncertain |=
             transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
         if writes.opaque_variable_frame {
@@ -1316,6 +1321,15 @@ impl Reads<'_> {
                 facts.write(name, Existence::Unbound);
             }
         }
+        self.finish_invocation(call, flow, dispatch_uncertain);
+    }
+
+    fn finish_invocation(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        flow: &mut Flow,
+        dispatch_uncertain: bool,
+    ) {
         let terminal = match self.registry.invocation_completion_knowledge(
             call.canonical_command,
             call.words.arguments(),
@@ -1332,7 +1346,11 @@ impl Reads<'_> {
             }
             Some(InvocationCompletionKnowledge::Dynamic) => None,
             Some(_) => Some(None),
-            None => traits.contains(Traits::TERMINATES_BLOCK).then_some(None),
+            None => call
+                .semantics
+                .traits
+                .contains(Traits::TERMINATES_BLOCK)
+                .then_some(None),
         };
         if let Some(code) = terminal {
             if dispatch_uncertain {
@@ -1721,6 +1739,9 @@ pub(super) fn collect(
             first: &mut ordered,
             complete: true,
             may_have_trace,
+            can_prove_unbind_completion: matches!(projection, Projection::Invocation)
+                && !frame.module_trace_possible
+                && host_count == 0,
             work_left,
         };
         let mut flow = Flow::continuing(Facts::default());
