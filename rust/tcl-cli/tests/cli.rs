@@ -4937,7 +4937,8 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 48] = [
     (
         "proc p {} {\n    upvar 0 a b\n    set b [gets stdin]\n    eval $a\n    unset a\n    upvar 0 x a\n}\np\n",
         Some((4, 10)),
-    ),    (
+    ),
+    (
         "set x [list puts clean]\nset ::x [list puts clean]\nset a [gets stdin]\nunset a\nupvar 0 x a\neval $::x\n",
         None,
     ),
