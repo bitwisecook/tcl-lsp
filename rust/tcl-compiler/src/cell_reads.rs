@@ -93,14 +93,23 @@ enum Target {
     Cell(Cell),
 }
 
+/// A link of `local` to `target`. One that `may_not_run` (it sits in an
+/// expression or a protected script) adds the target's cells to the local's.
+#[derive(Clone, Copy)]
+struct Link {
+    local: usize,
+    target: Target,
+    may_not_run: bool,
+}
+
 struct Model {
     /// Each spelling a link or the root frame ties to another cell.
     index: HashMap<Symbol, usize>,
     /// The cell each spelling names at entry.
     home: Vec<Cell>,
     cell_count: usize,
-    /// The links each statement makes, in order: local and target.
-    links_at: HashMap<(BlockId, usize), Vec<(usize, Target)>>,
+    /// The links each statement makes, in order.
+    links_at: HashMap<(BlockId, usize), Vec<Link>>,
     /// Link statements that write no value: their defs bind names, not values.
     binding_only: HashSet<(BlockId, usize)>,
     /// The locals a link statement that also writes a value (`variable x v`)
@@ -290,16 +299,26 @@ fn transfer_block(
                 }
             }
         }
-        for &(local, target) in model.links_at.get(&(block, index)).into_iter().flatten() {
+        for &Link {
+            local,
+            target,
+            may_not_run,
+        } in model.links_at.get(&(block, index)).into_iter().flatten()
+        {
             for cell in &mut state.cells {
                 for hidden in cell.values_mut() {
                     hidden.remove(&local);
                 }
             }
-            state.names[local] = match target {
+            let cells = match target {
                 Target::Spelling(spelling) => state.names[spelling].clone(),
                 Target::Cell(cell) => BTreeSet::from([cell]),
             };
+            if may_not_run {
+                state.names[local].extend(cells);
+            } else {
+                state.names[local] = cells;
+            }
         }
         if !model.binding_only.contains(&(block, index)) {
             for (&symbol, &version) in &statement.defs {
@@ -449,7 +468,11 @@ fn model(
             })),
         };
         let at = (site.block, site.index);
-        model.links_at.entry(at).or_default().push((local, target));
+        model.links_at.entry(at).or_default().push(Link {
+            local,
+            target,
+            may_not_run: site.may_not_run,
+        });
         if !site.embedded {
             if !writing.contains(&at) {
                 model.binding_only.insert(at);
@@ -486,6 +509,9 @@ struct LinkSite {
     writes_value: bool,
     /// A command the statement substitutes makes the link, not the statement.
     embedded: bool,
+    /// That command sits in an expression or a protected script, so the link
+    /// may not run.
+    may_not_run: bool,
 }
 
 /// Each literal local a statement in a `reached` block links, in statement
@@ -504,7 +530,9 @@ fn link_sites(
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
-            for (transitions, embedded) in link_transitions(&statement.statement, registry) {
+            for (transitions, embedded, may_not_run) in
+                link_transitions(&statement.statement, registry)
+            {
                 unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
                 for alias in transitions.variable_aliases() {
                     let (Some(local), Some(key)) =
@@ -520,6 +548,7 @@ fn link_sites(
                         index,
                         writes_value: alias.writes_value,
                         embedded,
+                        may_not_run,
                     });
                 }
             }
@@ -536,7 +565,7 @@ pub(crate) fn linked_names(
     registry: &CommandRegistry,
 ) -> Option<Vec<String>> {
     let mut names = Vec::new();
-    for (transitions, _) in link_transitions(statement, registry) {
+    for (transitions, _, _) in link_transitions(statement, registry) {
         if transitions.widens(StateTransitionDomain::VariableCells) {
             return None;
         }
@@ -549,15 +578,16 @@ pub(crate) fn linked_names(
 }
 
 /// The declared state transitions of each command `statement` substitutes
-/// (`set ignored [upvar 0 y a]` links `a` too), flagged, then of `statement`
-/// itself: Tcl runs the substitutions before the command.
+/// (`set ignored [upvar 0 y a]` links `a` too), flagged as embedded and, for
+/// one in an expression or protected script, as one that may not run; then of
+/// `statement` itself: Tcl runs the substitutions before the command.
 fn link_transitions(
     statement: &crate::ir::Statement,
     registry: &CommandRegistry,
-) -> Vec<(tcl_registry::StateTransitions, bool)> {
+) -> Vec<(tcl_registry::StateTransitions, bool, bool)> {
     let mut out = Vec::new();
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
-    for words in embedded.all_commands() {
+    for (words, in_frame) in embedded.all_commands_flagging_in_frame() {
         let Some(head) = words.first() else {
             continue;
         };
@@ -565,12 +595,13 @@ fn link_transitions(
         out.push((
             crate::alias::command_table_transitions(registry, &head.text, &args),
             true,
+            in_frame,
         ));
     }
     if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
-        out.push((transitions.clone(), false));
+        out.push((transitions.clone(), false, false));
     }
     out
 }
