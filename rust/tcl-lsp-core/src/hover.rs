@@ -375,6 +375,16 @@ fn command_declaration_hover_at(
         cursor_offset,
         &analysis.namespace_overrides,
     );
+    if let Some((name, proc_def)) = crate::definition::renamed_procedure_at(
+        analysis,
+        source,
+        &namespace,
+        word,
+        cursor_offset,
+        ctx,
+    ) {
+        return Some(Hover::markdown(proc_hover_text_named(proc_def, &name)));
+    }
     let proc_def = crate::definition::resolve_called_proc(
         analysis,
         source,
@@ -2682,6 +2692,11 @@ fn braced_var_around(line_text: &str, cursor: usize, config: LexerConfig) -> Opt
 }
 
 fn proc_hover_text(proc_def: &ProcDef) -> String {
+    proc_hover_text_named(proc_def, &proc_def.qualified_name)
+}
+
+/// [`proc_hover_text`] under the command name the call reaches.
+fn proc_hover_text_named(proc_def: &ProcDef, name: &str) -> String {
     let params: Vec<String> = proc_def
         .params
         .iter()
@@ -2694,11 +2709,7 @@ fn proc_hover_text(proc_def: &ProcDef) -> String {
             }
         })
         .collect();
-    let sig = format!(
-        "proc {} {{{}}} {{...}}",
-        proc_def.qualified_name,
-        params.join(" ")
-    );
+    let sig = format!("proc {name} {{{}}} {{...}}", params.join(" "));
     let mut parts = vec![format!("```tcl\n{sig}\n```")];
     if !proc_def.doc.is_empty() {
         // Render `@param` / `@return` /
@@ -4661,6 +4672,198 @@ puts [catch {format %b 4}]
         let after =
             hover(source, 8, 12, &analysis, None).expect("local procedure after alias delete");
         assert!(after.value.contains("proc ::n::format"), "{}", after.value);
+    }
+
+    /// A procedure moved by a qualified `rename` is shown under the name the
+    /// call reaches (#3070).
+    #[test]
+    fn hover_names_the_renamed_procedure_by_its_new_name_issue_3070() {
+        let source = "\
+namespace eval n {}
+proc ::n::format args {return local}
+namespace eval n {puts [format %b 5]}
+rename ::n::format ::n::fmt2
+namespace eval n {puts [catch {format %b 5}]}
+namespace eval n {puts [fmt2 %b 5]}
+puts [n::fmt2 %b 6]
+rename ::n::fmt2 {}
+namespace eval n {catch {fmt2 %b 7}}
+";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let before = hover(source, 2, 25, &analysis, None).expect("hover before the rename");
+        assert!(
+            before.value.contains("proc ::n::format {args}"),
+            "{}",
+            before.value
+        );
+        for (line, character) in [(5, 25), (6, 9)] {
+            let after = hover(source, line, character, &analysis, None).unwrap_or_else(|| {
+                panic!("no hover on the renamed procedure at {line}:{character}")
+            });
+            assert!(
+                after.value.contains("proc ::n::fmt2 {args}"),
+                "{line}:{character}: {}",
+                after.value
+            );
+            let targets = crate::definition::definition(source, line, character, &analysis);
+            assert_eq!(
+                targets.iter().map(|r| r.start_line).collect::<Vec<_>>(),
+                [1],
+                "{line}:{character}: definition is the header the call runs"
+            );
+        }
+        assert!(hover(source, 8, 25, &analysis, None).is_none());
+        assert!(crate::definition::definition(source, 8, 25, &analysis).is_empty());
+    }
+
+    /// A procedure declared on a rename destination replaces what the
+    /// rename moved there (#3070).
+    #[test]
+    fn a_procedure_declared_over_a_rename_destination_wins_issue_3070() {
+        let source = "\
+proc original {old} {}
+rename original moved
+proc moved {new extra} {}
+moved 1 2
+";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let hover = hover(source, 3, 1, &analysis, None).expect("hover on the redeclared name");
+        assert!(
+            hover.value.contains("proc ::moved {new extra}"),
+            "{}",
+            hover.value
+        );
+        let targets = crate::definition::definition(source, 3, 1, &analysis);
+        assert_eq!(
+            targets.iter().map(|r| r.start_line).collect::<Vec<_>>(),
+            [2],
+            "definition is the later declaration"
+        );
+    }
+
+    #[test]
+    fn a_forced_import_over_a_rename_destination_wins_issue_3070() {
+        // tclsh 8.4.20 to 9.1.0: `-force` replaces the renamed command and
+        // `moved 1 2` runs `::lib::moved`; without `-force` the import fails
+        // with `already exists` and the renamed `original` keeps the name.
+        let lib = "namespace eval lib {proc moved {new extra} {}; namespace export moved}\n";
+        let check = |source: &str, line: u32, col: u32| {
+            let mut analyser = tcl_compiler::analyser::Analyser::new();
+            let analysis = analyser.analyse(source, "tcl8.6");
+            let hover = hover(source, line, col, &analysis, None).expect("hover");
+            let targets = crate::definition::definition(source, line, col, &analysis);
+            (
+                hover.value,
+                targets.iter().map(|r| r.start_line).collect::<Vec<_>>(),
+            )
+        };
+        let forced = format!(
+            "{lib}proc original {{old}} {{}}\nrename original moved\n\
+             namespace import -force ::lib::moved\nmoved 1 2\n"
+        );
+        let (value, lines) = check(&forced, 4, 1);
+        assert!(
+            value.contains("{new extra}") && !value.contains("{old}"),
+            "{value}"
+        );
+        assert_eq!(lines, [0], "definition is the imported procedure");
+
+        let in_namespace = format!(
+            "{lib}namespace eval n {{\n    proc original {{old}} {{}}\n    rename original moved\n    \
+             namespace import -force ::lib::moved\n    moved 1 2\n}}\n"
+        );
+        let (value, lines) = check(&in_namespace, 5, 5);
+        assert!(!value.contains("{old}"), "{value}");
+        assert!(
+            !lines.contains(&2),
+            "definition is not the renamed original: {lines:?}"
+        );
+
+        let unforced = format!(
+            "{lib}proc original {{old}} {{}}\nrename original moved\n\
+             catch {{namespace import ::lib::moved}}\nmoved 1\n"
+        );
+        let (value, _) = check(&unforced, 4, 1);
+        assert!(value.contains("{old}"), "{value}");
+    }
+
+    #[test]
+    fn a_builtin_on_the_namespace_path_ahead_of_a_rename_destination_wins_issue_3070() {
+        // tclsh 8.5.19 to 9.1.0 print `5`: `abs` in `n` runs
+        // `::tcl::mathfunc::abs` through the namespace path, not the global
+        // rename destination `::abs`.
+        let source = "proc original {old} {}\nrename original abs\nnamespace eval n {namespace path ::tcl::mathfunc; abs -5}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 2, 50, &analysis, None).map_or_default(|h| h.value);
+        assert!(!value.contains("{old}"), "{value}");
+        let lines: Vec<u32> = crate::definition::definition(source, 2, 50, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert!(
+            !lines.contains(&0),
+            "definition is not the renamed original: {lines:?}"
+        );
+    }
+
+    #[test]
+    fn a_deleted_procedure_ahead_of_a_global_rename_destination_is_skipped_issue_3070() {
+        // tclsh 8.4.20 to 9.1.0 print `orig`: once `::n::moved` is deleted,
+        // `moved 1` in `n` reaches the global rename destination.
+        let source = "proc original {old} {return orig}\nrename original moved\nnamespace eval n {proc moved {new extra} {}; rename ::n::moved {}; moved 1}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 2, 67, &analysis, None).map_or_default(|h| h.value);
+        assert!(value.contains("{old}"), "{value}");
+        let lines: Vec<u32> = crate::definition::definition(source, 2, 67, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert_eq!(lines, vec![0], "definition is the renamed original");
+    }
+
+    #[test]
+    fn a_class_ahead_of_a_global_rename_destination_wins_issue_3070() {
+        // tclsh 8.6.18 to 9.1.0 print `::n::moved`: `moved new` in `n` runs
+        // the local class, not the global rename destination.
+        let source = "proc original {old} {}\nrename original moved\nnamespace eval n {oo::class create moved {}; moved new}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 2, 45, &analysis, None).map_or_default(|h| h.value);
+        assert!(!value.contains("{old}"), "{value}");
+        let lines: Vec<u32> = crate::definition::definition(source, 2, 45, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert!(
+            !lines.contains(&0),
+            "definition is not the renamed original: {lines:?}"
+        );
+    }
+
+    #[test]
+    fn a_live_import_ahead_of_a_global_rename_destination_wins_issue_3070() {
+        // tclsh 8.4.20 to 9.1.0: in `n` the imported `::n::moved` is found
+        // before the global rename destination, so `moved 1 2` runs
+        // `::lib::moved` and `namespace origin moved` is `::lib::moved`.
+        let source = "proc original {old} {}\nrename original moved\n\
+                      namespace eval lib {proc moved {new extra} {}; namespace export moved}\n\
+                      namespace eval n {\n    namespace import ::lib::*\n    moved 1 2\n}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 5, 5, &analysis, None).expect("hover").value;
+        assert!(
+            value.contains("{new extra}") && !value.contains("{old}"),
+            "{value}"
+        );
+        let lines: Vec<u32> = crate::definition::definition(source, 5, 5, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert_eq!(lines, [2], "definition is the imported procedure");
     }
 
     #[test]

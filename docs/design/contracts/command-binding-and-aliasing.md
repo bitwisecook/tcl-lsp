@@ -104,6 +104,25 @@ Renaming a command does **not** chase existing
 `interp alias` targets — an alias stores the target *name*, so after a rename
 the stored name simply stops resolving (matches C).
 
+Static analysis keeps every load-level retirement of a name in source order
+(`AnalysisResult::retired_commands`: `rename OLD …` for `OLD`, `rename OLD
+{}`, and a destroying `interp alias {} NAME {}`). A top-level call is live
+only when the name's establishing fact lies between the latest retirement
+before the call and the call itself, so a call in the gap before a later
+recreation is unresolved (W123). An absolute head (`::saved`, `::Sample`) is
+judged the same way once a load-level retirement of that exact name precedes
+the call; any other qualified head stays unknown. The rename/alias chase
+(`analyser::indirection::walk`) stops at a slot emptied after its binding. An
+alias, rename target or class is judged by its establishment in effect at the
+call, not its last one. The workspace index retires a `rename`/alias link
+after its own offset in the same document. A `rename` link records the command
+its source denoted when it ran, so `rename helper saved; rename saved current`
+still sends `current` to `helper` once `saved` retires. The index's cross-file
+W123 settlement counts only other documents' definitions, because the analyser
+has already placed the document's own at the call. Go-to-definition at such a
+retired call answers none of the document's own declarations, whichever tier
+asks (#973).
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
@@ -253,6 +272,13 @@ nobody can see?).
 | `Unknown` | a relative head in a runtime-selected frame, or a spelling nothing binds (the unknown handler runs) | no | yes |
 | `Computed` | a substituted head that may name any command, `rename` included | no | yes |
 
+A command that transitions bindings (`proc`, `rename`, `interp alias`) takes
+effect unless its own head could be something else: an unnameable rebinding
+ran, or this spelling's own binding is unknown. Module-wide opacity alone, as
+after a package load or a glob import, withdraws trust but not the transition,
+so a literal `proc Make` after `package require tcltest` defines `::Make`, and
+a later `Make new` is `Rebound { resolvable: true }`, a seen call (#2914).
+
 The realm keeps one command table per namespace, keyed by the namespace's
 fully-qualified name. A `proc`, `rename` target or alias is recorded in the
 table its name selects: a qualified `proc ::n::format` writes `::n`'s table
@@ -263,6 +289,36 @@ namespace, and a `namespace eval` that implicitly creates a parent (`::n` for
 `namespace eval` (`Tcl_CreateObjCommand` in `TclAliasCreate`). An unqualified
 head looks in the current namespace's table before the global one, so a later
 deletion of the local slot restores the global fallback (#2065).
+
+A literal `namespace import` installs each matching exported command into the
+importing namespace's table. The candidates are the registry's exported
+commands and the document's own commands whose names match the source
+namespace's `namespace export` patterns at the time of the import. An imported
+document command takes the identity its source has: the registry command a
+proven alias or import chain names, or a takeover of the name it lands on.
+Without `-force`, an import that would replace a defined command or a builtin
+in the destination installs nothing, and neither do the patterns after it, as
+in `Tcl_Import`. An export pattern the scan cannot read leaves the namespace's
+exports unknown, so a later import from it states nothing. `namespace delete`
+deletes every command in the deleted tree, and every import of one of them
+into another namespace. An import runs the command it was made from wherever a
+later `rename` moves that command, so deleting or forgetting the old source
+namespace leaves the import, and `namespace forget` of the new location
+removes it. Deleting that command (`rename SOURCE {}`) deletes every import
+of it, including one a `rename` has moved to another name. A `proc` or an
+alias that rebinds that command in place keeps its imports, which then run the
+new command, and so does a `namespace import -force` that replaces it. A later `namespace eval` of the same name starts with
+an empty table, so bare heads fall back to the global table (#3070).
+
+Hover and go-to-definition follow a `rename` whose destination a call reaches
+through its namespace (`fmt2` in `::n` after `rename ::n::format ::n::fmt2`).
+Hover shows the procedure under the name the call reaches, and definition
+returns the declaration the call runs. As in Tcl's lookup, the first
+candidate name that holds a procedure, a live import or a builtin the
+document has not destroyed decides, so an import
+into the call's namespace wins over a global rename destination. Neither
+resolves after a later load-level deletion, procedure declaration or forced
+import of the destination.
 
 The builtins that depend on a rebound implementation command (the ensemble
 of `proc ::tcl::dict::size`) are a projection's concern, `untrusted_names_for`,

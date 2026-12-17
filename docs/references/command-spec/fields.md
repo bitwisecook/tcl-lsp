@@ -990,6 +990,12 @@ TclOO fine print: keyword words whose value is fixed by the enclosing method fra
 
 For a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`'s `-returnCodes -body`). When the codes admit an error, the script's own failures are what the test checks, so they are reported as hints.
 
+### `ordered_caller_scripts` — Ordered caller scripts
+
+*command only* — Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.
+
+A native resolver identifies which source arguments a command evaluates as setup, body and cleanup in its caller's frame. For tcltest the option positions may vary and the whole test may be skipped. The caller evaluates ordinary arguments before running the selected scripts. This field is available in a Rust command spec.
+
 ### `self_receiver_words` — TclOO self-receiver words
 
 *command only* — Argument-0 closed words for which a bracketed `[cmd ?word?]` dispatch head denotes the current TclOO receiving object, same target as `my` (e.g. `self`'s `object`).
@@ -1512,6 +1518,8 @@ The definition-body grammars the registry ships and a pack may name: `TclOO`'s c
 |---|---|
 | `tcloo` | the shipped TclOo grammar (20 members) |
 | `tcloo-configurable` | the shipped TclOo grammar (20 members) |
+| `tcloo-dialect` | the shipped TclOo grammar (20 members) |
+| `tool` | the shipped TclOo grammar (20 members) |
 | `snit` | the shipped Snit grammar (15 members) |
 | `snit-widget` | the shipped Snit grammar (15 members) |
 | `itcl` | the shipped Itcl grammar (10 members) |

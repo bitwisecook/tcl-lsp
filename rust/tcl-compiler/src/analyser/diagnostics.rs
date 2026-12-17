@@ -439,7 +439,12 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
-        self.result.object_handle_facts = crate::object_types::object_handle_facts(cu, registry);
+        let mut facts = crate::object_types::object_handle_facts(cu, registry);
+        facts.add_body_constructors(
+            cu,
+            std::mem::take(&mut self.positioned_variable_constructors),
+        );
+        self.result.object_handle_facts = facts;
     }
 
     /// The variables the package loader sets before a `pkgIndex.tcl` body runs.
@@ -1010,6 +1015,16 @@ impl Analyser {
         );
         let read_frame = dataflow::ReadFrame {
             initial_global,
+            execution_namespace: ir_proc.map_or("::", |proc| proc.execution_namespace.as_str()),
+            trace_evidence: match module {
+                Some(module) if module.top_level_is_trace_free() => {
+                    dataflow::TraceEvidence::TopLevelTraceFree
+                }
+                Some(module) if !module.alias_write_may_be_traced() => {
+                    dataflow::TraceEvidence::ModuleTraceFree
+                }
+                _ => dataflow::TraceEvidence::Possible,
+            },
             global_aliases: &global_aliases,
             defined_vars: &defined,
             scope_aliases: observed.scope_aliases(),
@@ -1019,6 +1034,12 @@ impl Analyser {
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
+            ordered_alias_mutations: function_unit
+                .cfg
+                .declared_frame_effects
+                .is_empty()
+                .then(|| module.and_then(|m| m.ordered_alias_mutations(&function_unit.cfg.name)))
+                .flatten(),
         };
         self.emit_read_before_set_diagnostics(function_unit, &read_frame);
         self.emit_branch_fact_diagnostics(function_unit);
