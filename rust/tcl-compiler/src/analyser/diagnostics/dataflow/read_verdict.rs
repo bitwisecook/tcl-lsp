@@ -204,6 +204,61 @@ impl Analyser {
         }
     }
 
+    /// The ordered caller-script projection can read a place that the
+    /// host statement does not name in SSA, or that its opaque body makes
+    /// may-bound. Use the reaching binding before the host's own effects.
+    pub(super) fn projected_entry_existence(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        block: BlockId,
+        index: i32,
+        name: &str,
+    ) -> Existence {
+        let fact = self.script_entry_existence(fu, frame, block, index, name);
+        let (Some(symbol), Some(body), Ok(index)) = (
+            fu.ssa.var_symbol(name),
+            fu.ssa.blocks.get(&block),
+            usize::try_from(index),
+        ) else {
+            return fact;
+        };
+        let version = body.statements[..index]
+            .iter()
+            .rev()
+            .find_map(|statement| statement.defs.get(&symbol).copied())
+            .or_else(|| body.entry_versions.get(&symbol).copied())
+            .unwrap_or_default();
+        let binding = fu.ssa.binding_version(symbol, version);
+        let key = (name.to_owned(), binding);
+        match fact {
+            Existence::MayBound
+                if binding != 0
+                    && !frame.supp.can_undef.contains(&key)
+                    && !frame.supp.killed.contains(&key)
+                    && !frame.supp.may_defs.contains_key(&key) =>
+            {
+                Existence::Bound(tcl_registry::value_transfer::BindingKind::Either)
+            }
+            Existence::Pending
+                if version == 0
+                    && !name.contains("::")
+                    && !frame.scope_aliases.contains(name)
+                    && !frame.supp.suppresses(name)
+                    && !frame.unseen.ran_before_must(
+                        &fu.ssa,
+                        block,
+                        i32::try_from(index).unwrap_or_default(),
+                    ) =>
+            {
+                fu.sccp
+                    .existence_at(block, (symbol, version))
+                    .unwrap_or(fact)
+            }
+            _ => fact,
+        }
+    }
+
     /// The per-function state for [`Self::read_verdict`].
     pub(in crate::analyser::diagnostics) fn read_state<'a>(
         &self,
