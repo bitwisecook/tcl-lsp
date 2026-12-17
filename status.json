@@ -2260,8 +2260,8 @@
     "owner": "2.2.8 chunk 01, claude/2.2.8-01-973"
   },
   "3059": {
-    "status": "reproduced",
-    "note": "Tracks C248. Found by the steward's independent validation of chunk 15. [Repro](notes/3059/README.md)",
+    "status": "verified complete",
+    "note": "Tracks C248. Found by the steward's independent validation of chunk 15. [Repro](notes/3059/README.md) 2026-12-17 chunk 14: PR #3129 merged at `rust` `afb155e6` after green CI and a clean exact-head review. On a clean merged build the repro's definition and reference URIs read `[external]/<fingerprint>/out.tcl`, sharing the `tclIndex` fingerprint; neither report holds a `file://` URI or the outside path outside verbatim source, and both replay with no differences. The LSP Generate Issue Report e2e and the C86 controls pass. The relative `auto_path` replay exit is left out of scope. [Merged replay](notes/3059/merged-afb155e6/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3059#issuecomment-7823975601). Closed.",
     "owner": "2.2.8 chunk 14"
   },
   "3060": {

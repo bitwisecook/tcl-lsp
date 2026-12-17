@@ -1,0 +1,15 @@
+R=<scratch>/3059/merged; binary target/debug/tcl mtime 2026-12-17T22:52:31Z from clean build of afb155e6
+pos: outside-path matches=2 file://=0
+nopos: outside-path matches=2 file://=0
+161:    "uri": "[external]/9086b128d637a132283ddc24567e461135798f33a452a7ac75f6264cf66510c5/out.tcl"
+174:    "uri": "main.tcl"
+194:    "uri": "[external]/9086b128d637a132283ddc24567e461135798f33a452a7ac75f6264cf66510c5/out.tcl"
+372:        "targetBase": "tclIndex",
+373:        "tclIndex": "[external]/9086b128d637a132283ddc24567e461135798f33a452a7ac75f6264cf66510c5/tclIndex",
+405:        "uri": "[external]/9086b128d637a132283ddc24567e461135798f33a452a7ac75f6264cf66510c5/out.tcl"
+427:        "uri": "[external]/9086b128d637a132283ddc24567e461135798f33a452a7ac75f6264cf66510c5/out.tcl"
+440:        "uri": "main.tcl"
+replay pos: no differences (rc 0); replay nopos: no differences (rc 0)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 643 filtered out; finished in 0.19s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1888 filtered out; finished in 5.42s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.87s

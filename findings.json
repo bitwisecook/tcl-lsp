@@ -2167,9 +2167,9 @@
   {
     "key": "C248",
     "github_issue": 3059,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Issue reports keep the absolute definition URI of a file outside the workspace and home",
-    "evidence": "The independent chunk 15 validation on clean `rust` `3cc1251d` found it, and the steward reproduced it. `tcl report main.tcl:2:7` on a call that autoloads from an external `tclIndex` leaves four raw `file://` URIs of the outside file in the Definition and References sections and in `outputs.definition` and `outputs.references`. Without a position, the index is fingerprinted and no outside path appears. C86 remains verified complete for the index path itself. [Repro](notes/3059/README.md) [Validation](notes/release-2.2.8/validation/chunk-15/REPORT.md)"
+    "evidence": "The independent chunk 15 validation on clean `rust` `3cc1251d` found it, and the steward reproduced it. `tcl report main.tcl:2:7` on a call that autoloads from an external `tclIndex` leaves four raw `file://` URIs of the outside file in the Definition and References sections and in `outputs.definition` and `outputs.references`. Without a position, the index is fingerprinted and no outside path appears. C86 remains verified complete for the index path itself. [Repro](notes/3059/README.md) [Validation](notes/release-2.2.8/validation/chunk-15/REPORT.md) 2026-12-17 chunk 14: PR #3129 merged at `rust` `afb155e6` after green CI and a clean exact-head review. On a clean merged build the repro's definition and reference URIs read `[external]/<fingerprint>/out.tcl`, sharing the `tclIndex` fingerprint; neither report holds a `file://` URI or the outside path outside verbatim source, and both replay with no differences. The LSP Generate Issue Report e2e and the C86 controls pass. The relative `auto_path` replay exit is left out of scope. [Merged replay](notes/3059/merged-afb155e6/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3059#issuecomment-7823975601). Closed."
   },
   {
     "key": "C249",
