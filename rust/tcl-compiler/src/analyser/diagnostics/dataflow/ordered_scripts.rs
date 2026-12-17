@@ -46,6 +46,7 @@ use crate::tcl_expr_eval::{ConditionReading, EdgeFacts, PlaceFact, condition_edg
 #[derive(Clone, Default)]
 struct Facts {
     places: FxHashMap<String, Existence>,
+    written: FxHashSet<String>,
     opaque: bool,
     dispatch_uncertain: bool,
 }
@@ -53,6 +54,7 @@ struct Facts {
 impl Facts {
     fn widen_places(&mut self) {
         self.places.clear();
+        self.written.clear();
         self.opaque = true;
     }
 
@@ -68,6 +70,7 @@ impl Facts {
                 split_element_ref(element).is_none_or(|(array, _)| array != name)
             });
         }
+        self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
 }
@@ -206,8 +209,10 @@ impl Reads<'_> {
                 (name.clone(), fact)
             })
             .collect();
+        current.written.extend(incoming.written);
         *current = Facts {
             places,
+            written: std::mem::take(&mut current.written),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
         };
@@ -599,7 +604,7 @@ impl Reads<'_> {
             } else {
                 self.unplanned_invocation(&call, args, base, flow, depth)
             };
-        self.effects(&call, writes, initialises, flow);
+        self.effects(&call, args, writes, initialises, flow);
         if opaque_body {
             self.unknown_script(flow);
         }
@@ -1121,9 +1126,6 @@ impl Reads<'_> {
         call: &ResolvedInvocation<'_, '_>,
         plan: &tcl_registry::ClausePlan,
     ) -> Option<bool> {
-        if !call.semantics.traits.contains(Traits::LOOP_LIST_HEADER) {
-            return None;
-        }
         let words = call.words.arguments();
         let escapes = self.analyser.lexer_config().escapes;
         let mut groups = plan
@@ -1139,14 +1141,25 @@ impl Reads<'_> {
             .peekable();
         groups.peek()?;
         groups.try_fold(false, |runs, (names, values)| {
+            let dict_header = self
+                .registry
+                .arg_type_hint(
+                    call.canonical_command,
+                    &[words.literal_at(0).unwrap_or_default()],
+                    values,
+                )
+                .is_some_and(|hint| hint.expected == Some(tcl_registry::TclType::Dict));
             let values =
                 tcl_syntax::list::split_list_in(words.literal_at(values)?, escapes).ok()?;
+            if dict_header && !values.len().is_multiple_of(2) {
+                return None;
+            }
             let Some(names) = words.literal_at(names) else {
                 // An empty value list adds no iterations even with computed names.
                 return values.is_empty().then_some(runs);
             };
             let names = tcl_syntax::list::split_list_in(names, escapes).ok()?;
-            if names.is_empty() {
+            if names.is_empty() || (dict_header && names.len() != 2) {
                 return None;
             }
             Some(runs || !values.is_empty())
@@ -1310,9 +1323,125 @@ impl Reads<'_> {
         );
     }
 
+    fn literal_output_writes(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+    ) -> Option<Vec<String>> {
+        use tcl_registry::value_transfer::{
+            Budget, EvalAnswer, LiteralInputs, OperandId, StoreOutcome,
+        };
+
+        let effective: Vec<_> = args
+            .iter()
+            .map(|word| {
+                effective_invocation_word(
+                    word,
+                    &self.analyser.lexer_config(),
+                    self.analyser.word_rules(),
+                )
+            })
+            .collect();
+        let texts = effective
+            .iter()
+            .map(|word| word.as_registry_word().literal())
+            .collect::<Option<Vec<_>>>()?;
+        let subcommand = call
+            .subcommand
+            .resolved()
+            .map(|subcommand| subcommand.canonical_name);
+        let mut inputs = LiteralInputs::new(
+            call.canonical_command,
+            subcommand,
+            &texts[usize::from(subcommand.is_some())..],
+            self.registry.profile(),
+        );
+        for (index, role) in call.arg_roles()? {
+            inputs = inputs.with_role(OperandId(index), role);
+        }
+        let semantics = call.semantics.value.semantics()?;
+        let EvalAnswer::Evaluated(outcome) = semantics.evaluate(&inputs, &mut Budget::evaluation())
+        else {
+            return None;
+        };
+        if !outcome.completion.is_normal() {
+            return None;
+        }
+        let mut names = Vec::new();
+        for store in outcome.ordered_stores {
+            let name = *texts.get(store.target().0.0)?;
+            match store {
+                StoreOutcome::Write { .. } => names.push(name.to_owned()),
+                StoreOutcome::WriteElement { key, .. } => names.push(format!("{name}({key})")),
+                StoreOutcome::Preserve { .. } => {}
+                _ => return None,
+            }
+        }
+        Some(names)
+    }
+
+    fn scalar_output_conflicts(&self, facts: &Facts, name: &str) -> bool {
+        if let Some((base, _)) = crate::naming::split_element_ref(name) {
+            self.at(facts, base) == Existence::Bound(BindingKind::Scalar)
+        } else {
+            self.at(facts, name) == Existence::Bound(BindingKind::Array)
+        }
+    }
+
+    fn write_outputs(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        names: Vec<String>,
+        must_write: bool,
+        facts: &mut Facts,
+    ) {
+        if !must_write
+            && !names.is_empty()
+            && let Some(exact) = self.literal_output_writes(call, args)
+        {
+            use crate::naming::split_element_ref;
+            let destinations: FxHashSet<&str> = exact.iter().map(String::as_str).collect();
+            // The literal outcome assumes compatible destinations. A clash
+            // can prevent the remaining stores and later reads from running.
+            let compatible = !facts.dispatch_uncertain
+                && exact.iter().all(|name| {
+                    !self.scalar_output_conflicts(facts, name)
+                        && split_element_ref(name)
+                            .is_none_or(|(base, _)| !destinations.contains(base))
+                });
+            let kind = if compatible {
+                BindingKind::Scalar
+            } else {
+                BindingKind::Either
+            };
+            for name in exact {
+                if !self.scalar_output_conflicts(facts, &name) {
+                    facts.write(name, Existence::Bound(kind));
+                }
+            }
+            return;
+        }
+        for name in names {
+            let bound = Existence::Bound(BindingKind::Scalar);
+            let fact = if must_write {
+                bound
+            } else {
+                let prior = self.at(facts, &name);
+                if prior == Existence::Pending {
+                    prior
+                } else {
+                    prior.join(bound)
+                }
+            };
+            facts.write(name, fact);
+        }
+    }
+
     fn effects(
         &mut self,
         call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
         writes: tcl_registry::VariableWriteProjection,
         initialises: bool,
         flow: &mut Flow,
@@ -1360,22 +1489,7 @@ impl Reads<'_> {
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;
-        for name in writes.literal_names {
-            let bound = Existence::Bound(BindingKind::Scalar);
-            if must_write {
-                facts.write(name, bound);
-            } else {
-                let prior = self.at(facts, &name);
-                facts.write(
-                    name,
-                    if prior == Existence::Pending {
-                        prior
-                    } else {
-                        prior.join(bound)
-                    },
-                );
-            }
-        }
+        self.write_outputs(call, args, writes.literal_names, must_write, facts);
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
                 Existence::Pending
@@ -1451,6 +1565,8 @@ impl Reads<'_> {
         if let Some(index) = phases.cleanup {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
+        self.observe_completion(&mut scripts);
+        flow.normal = scripts.normal;
     }
 }
 
@@ -1577,6 +1693,7 @@ fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
     }
 }
 
+#[derive(Clone, Copy)]
 enum Projection {
     Phases(OrderedCallerScripts),
     Invocation,
@@ -1695,6 +1812,47 @@ struct ProjectionCall<'a> {
     prelude: std::ops::Range<usize>,
 }
 
+impl ProjectionCall<'_> {
+    fn trace_evidence(
+        &self,
+        trace_possible: bool,
+        frame_trace: TraceEvidence,
+        host_count: usize,
+    ) -> (bool, UnbindEvidence) {
+        let may_have_trace = match self.projection {
+            Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
+            Projection::Invocation => true,
+        };
+        let selected = matches!(self.projection, Projection::Phases(_));
+        let unbind = if frame_trace == TraceEvidence::Possible || host_count > usize::from(selected)
+        {
+            UnbindEvidence::TracePossible
+        } else if selected {
+            UnbindEvidence::TraceFree
+        } else {
+            UnbindEvidence::ExactCompletion
+        };
+        (may_have_trace, unbind)
+    }
+
+    fn replay(&self, reads: &mut Reads<'_>, base: u32) -> Option<Flow> {
+        let mut flow = Flow::continuing(Facts::default());
+        match self.projection {
+            Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
+            Projection::Invocation => reads.command(
+                &self.tokens.word_exprs,
+                InvocationTokens::Cfg(self.tokens, base),
+                &mut flow,
+                0,
+            ),
+        }
+        // Unmapped scripts and resolution changes leave the CFG verdict in use.
+        (reads.complete
+            && (matches!(self.projection, Projection::Phases(_)) || flow.dispatch_is_certain()))
+        .then_some(flow)
+    }
+}
+
 fn projection_calls<'a>(
     analyser: &Analyser,
     registry: &CommandRegistry,
@@ -1790,25 +1948,42 @@ pub(super) fn collect(
         .declared_names()
         .map(|name| qualify("::", name))
         .collect();
-    let (calls, host_count) =
+    let (mut calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base);
+    calls.sort_unstable_by_key(|call| (call.block, call.index));
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
         || host_count != 1;
     let map = analyser.cached_source_map();
-    for ProjectionCall {
-        block,
-        index,
-        tokens,
-        args,
-        projection,
-        prelude,
-    } in calls
-    {
+    let mut previous = None;
+    for call in calls {
+        let ProjectionCall {
+            block,
+            index,
+            args,
+            projection,
+            ref prelude,
+            ..
+        } = call;
+        let selected_script = matches!(projection, Projection::Phases(_));
+        let inherited = previous
+            .as_ref()
+            .filter(|_| selected_script)
+            .map_or_else(FxHashSet::default, |prior| {
+                prior_script_writes(analyser, fu, registry, (block, index), prior)
+            });
         let entry = |name: &str| {
-            let point = eager_entry_index(fu, block, name, index, &prelude);
-            analyser.script_entry_existence(fu, frame, block, point, name)
+            let point = eager_entry_index(fu, block, name, index, prelude);
+            if !selected_script {
+                return analyser.script_entry_existence(fu, frame, block, point, name);
+            }
+            let fact = analyser.projected_entry_existence(fu, frame, block, point, name);
+            if fact == Existence::Unbound && inherited.contains(name) {
+                Existence::Pending
+            } else {
+                fact
+            }
         };
         let mut ordered = std::collections::HashMap::new();
         // Charge every traversal of a source script, including replays
@@ -1818,20 +1993,8 @@ pub(super) fn collect(
             .map(|word| word.source().span.as_range().len())
             .sum::<usize>()
             .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
-        let may_have_trace = match projection {
-            Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
-            Projection::Invocation => true,
-        };
-        let selected_script = matches!(projection, Projection::Phases(_));
-        let unbind_evidence = if frame.trace_evidence == TraceEvidence::Possible
-            || host_count > usize::from(selected_script)
-        {
-            UnbindEvidence::TracePossible
-        } else if selected_script {
-            UnbindEvidence::TraceFree
-        } else {
-            UnbindEvidence::ExactCompletion
-        };
+        let (may_have_trace, unbind_evidence) =
+            call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
         let mut reads = Reads {
             analyser,
             registry,
@@ -1845,32 +2008,87 @@ pub(super) fn collect(
             unbind_evidence,
             work_left,
         };
-        let mut flow = Flow::continuing(Facts::default());
-        match projection {
-            Projection::Phases(phases) => reads.phases(args, base, phases, &mut flow),
-            Projection::Invocation => reads.command(
-                &tokens.word_exprs,
-                InvocationTokens::Cfg(tokens, base),
-                &mut flow,
-                0,
-            ),
-        }
-        // Unmapped scripts and resolution changes leave the CFG verdict in use.
-        if reads.complete
-            && (matches!(projection, Projection::Phases(_)) || flow.dispatch_is_certain())
-        {
+        if let Some(flow) = call.replay(&mut reads, base) {
             for (name, span) in ordered {
-                first
-                    .entry(name)
-                    .and_modify(|prior| {
-                        if span.start() < prior.start() {
-                            *prior = span;
-                        }
-                    })
-                    .or_insert(span);
+                let prior = first.entry(name).or_insert(span);
+                if span.start() < prior.start() {
+                    *prior = span;
+                }
             }
             projected.insert((block, index));
+            if let Projection::Phases(phases) = projection {
+                previous = flow
+                    .normal
+                    .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
+                    .map(|facts| {
+                        (
+                            block,
+                            index,
+                            completed_script_writes(inherited, facts, phases),
+                        )
+                    });
+            }
+        } else if selected_script {
+            previous = None;
         }
     }
     projected
+}
+
+/// The ordered scripts can supply a place to a later call in the same
+/// block. An intervening write supersedes the earlier script's effect.
+fn prior_script_writes(
+    analyser: &Analyser,
+    fu: &FunctionUnit,
+    registry: &CommandRegistry,
+    (block, index): (BlockId, i32),
+    (prior_block, prior_index, names): &(BlockId, i32, FxHashSet<String>),
+) -> FxHashSet<String> {
+    if block != *prior_block {
+        return FxHashSet::default();
+    }
+    let from = usize::try_from(prior_index + 1).expect("projection index");
+    let to = usize::try_from(index).expect("projection index");
+    let between = &fu.ssa.blocks[&block].statements[from..to];
+    names
+        .iter()
+        .filter(|name| {
+            let base =
+                crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
+            between.iter().all(|statement| {
+                !statement.defs.keys().any(|&symbol| {
+                    let written = fu.ssa.var_name(symbol);
+                    written == *name || written == base
+                }) && !crate::sccp::may_clobber_existence(
+                    &statement.statement,
+                    (&fu.ssa, &fu.cfg),
+                    registry,
+                    analyser.lexer_config(),
+                    (name, Existence::Bound(BindingKind::Either)),
+                )
+            })
+        })
+        .cloned()
+        .collect()
+}
+
+fn completed_script_writes(
+    mut earlier: FxHashSet<String>,
+    facts: Facts,
+    phases: OrderedCallerScripts,
+) -> FxHashSet<String> {
+    earlier.retain(|name| {
+        !facts.written.contains(name)
+            && crate::naming::split_element_ref(name)
+                .is_none_or(|(array, _)| !facts.written.contains(array))
+    });
+    if !phases.guarded {
+        earlier.extend(
+            facts
+                .written
+                .into_iter()
+                .filter(|name| matches!(facts.places.get(name), Some(Existence::Bound(_)))),
+        );
+    }
+    earlier
 }
