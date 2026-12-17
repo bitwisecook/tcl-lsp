@@ -171,6 +171,16 @@ fn w210_tcltest_counts_script_output_variables_3104() {
 }
 
 #[test]
+fn w210_tcltest_literal_output_establishes_scalar_kind_3104() {
+    check_tcltest_reads(
+        "test t1 {d} -body {set m 0; regexp {a} a m; puts $m(k)}",
+        &[(3, 49)],
+    );
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m; puts $m(k)}", &[(3, 40)]);
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m(k); puts $m(k)}", &[]);
+}
+
+#[test]
 fn w210_tcltest_does_not_read_future_bindings_3105() {
     check_tcltest_reads("test t1 {d} -body {puts $x}\nset x 1", &[(3, 25)]);
     check_tcltest_reads("set x 1\ntest t1 {d} -body {puts $x}", &[]);
