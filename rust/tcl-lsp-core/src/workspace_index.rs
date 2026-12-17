@@ -1932,6 +1932,8 @@ impl DocumentRecords {
 /// hands over its target: `interp alias {} a {} target; rename a b` leaves
 /// `b` running `target` once `a` is gone.
 fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> String {
+    use tcl_syntax::naming::normalise_qualified_name;
+
     let mut source = old.to_owned();
     let mut horizon = at;
     let mut seen = std::collections::HashSet::new();
@@ -1944,7 +1946,6 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
         horizon = renamed_at;
         source.clone_from(previous);
     }
-    use tcl_syntax::naming::normalise_qualified_name;
     let normalised = normalise_qualified_name(&source);
     analysis
         .command_aliases
