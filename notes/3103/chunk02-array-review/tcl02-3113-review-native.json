@@ -1,0 +1,72 @@
+[
+  {
+    "release": "8.4.20",
+    "fixture": "sibling-write.test",
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+  },
+  {
+    "release": "8.4.20",
+    "fixture": "whole-unset.test",
+    "rc": 0,
+    "stdout": "\n==== t3  FAILED\n==== Contents of test case:\nputs $a(k)\n---- Test generated error; Return code was: 1\n---- Return code should have been one of: 0 2\n---- errorInfo: can't read \"a(k)\": no such variable\n    while executing\n\"puts $a(k)\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 $script\"\n---- errorCode: NONE\n==== t3 FAILED\n\n",
+    "stderr": "error reading package index file /usr/local/lib/tdbcodbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/thread3.0.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcodbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.5/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcmysql1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/itcl4.3.4/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.50.4/pkgIndex.tcl: expected version number but got \"9.0-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.13/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbcpostgres1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/tdbc1.1.12/pkgIndex.tcl: expected version number but got \"8.6-\"\nerror reading package index file /usr/local/lib/sqlite3.51.0/pkgIndex.tcl: expected version number but got \"9.0-\"\n"
+  },
+  {
+    "release": "8.5.19",
+    "fixture": "sibling-write.test",
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "release": "8.5.19",
+    "fixture": "whole-unset.test",
+    "rc": 0,
+    "stdout": "\n\n==== t3  FAILED\n==== Contents of test case:\nputs $a(k)\n---- Test generated error; Return code was: 1\n---- Return code should have been one of: 0 2\n---- errorInfo: can't read \"a(k)\": no such variable\n    while executing\n\"puts $a(k)\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 $script\"\n---- errorCode: NONE\n==== t3 FAILED\n\n",
+    "stderr": ""
+  },
+  {
+    "release": "8.6.18",
+    "fixture": "sibling-write.test",
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "release": "8.6.18",
+    "fixture": "whole-unset.test",
+    "rc": 0,
+    "stdout": "\n\n==== t3  FAILED\n==== Contents of test case:\nputs $a(k)\n---- Test generated error; Return code was: 1\n---- Return code should have been one of: 0 2\n---- errorInfo: can't read \"a(k)\": no such variable\n    while executing\n\"puts $a(k)\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 $script\"\n---- errorCode: TCL LOOKUP VARNAME a\n==== t3 FAILED\n\n",
+    "stderr": ""
+  },
+  {
+    "release": "9.0.5",
+    "fixture": "sibling-write.test",
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "release": "9.0.5",
+    "fixture": "whole-unset.test",
+    "rc": 0,
+    "stdout": "\n\n==== t3  FAILED\n==== Contents of test case:\nputs $a(k)\n---- Test generated error; Return code was: 1\n---- Return code should have been one of: 0 2\n---- errorInfo: can't read \"a(k)\": no such variable\n    while executing\n\"puts $a(k)\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 $script\"\n---- errorCode: TCL LOOKUP VARNAME a\n==== t3 FAILED\n\n",
+    "stderr": ""
+  },
+  {
+    "release": "9.1.0",
+    "fixture": "sibling-write.test",
+    "rc": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "release": "9.1.0",
+    "fixture": "whole-unset.test",
+    "rc": 0,
+    "stdout": "\n\n==== t3  FAILED\n==== Contents of test case:\nputs $a(k)\n---- Test generated error; Return code was: 1\n---- Return code should have been one of: 0 2\n---- errorInfo: can't read \"a(k)\": no such variable\n    while executing\n\"puts $a(k)\"\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 $script\"\n---- errorCode: TCL LOOKUP VARNAME a\n==== t3 FAILED\n\n",
+    "stderr": ""
+  }
+]

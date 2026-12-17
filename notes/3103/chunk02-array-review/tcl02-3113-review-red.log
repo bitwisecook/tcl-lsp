@@ -1,0 +1,48 @@
+   Compiling ring v0.17.14
+   Compiling tcl-version v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-version)
+   Compiling x509-parser v0.18.1
+   Compiling tcl-sslictcl v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/f5-xc)
+   Compiling tcl-spec-studio v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/Users/jimd/.codex/worktrees/chunk02-3102/tcl-lsp/rust/tcl-cli)
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `tcl-cli` (bin "tcl") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.27s
+     Running tests/value_transfers_cli_diag.rs (target/debug/build/tcl-cli/82040b0bc56ce1b1/out/value_transfers_cli_diag-82040b0bc56ce1b1)
+
+running 1 test
+test w210_tcltest_whole_array_unset_invalidates_earlier_element_3103 ... FAILED
+
+failures:
+
+---- w210_tcltest_whole_array_unset_invalidates_earlier_element_3103 stdout ----
+
+thread 'w210_tcltest_whole_array_unset_invalidates_earlier_element_3103' (51187509) panicked at rust/tcl-cli/tests/value_transfers_cli_diag.rs:82:9:
+assertion `left == right` failed: tcl8.4: package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {set a(k) 1} -result 1
+test t2 {d} -body {unset -nocomplain a}
+test t3 {d} -body {puts $a(k)}
+
+  left: []
+ right: [(5, 25)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    w210_tcltest_whole_array_unset_invalidates_earlier_element_3103
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 5.20s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli_diag`
