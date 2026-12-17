@@ -1,0 +1,8 @@
+package require tcltest
+namespace import ::tcltest::test
+test after-body-unset {} -body {
+    set d {}
+    dict with d {set found 1}
+    unset -nocomplain absent
+    list $absent
+} -returnCodes error -match glob -result {can't read "absent": no such variable}

@@ -1,0 +1,74 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T12:12:04Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-17T11:57:43Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-49a37a58-full.pLqgxK/final-review",
+  "file": "prior-host.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 4,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "prior-host.test",
+        "line0": 1,
+        "col0": 17,
+        "end_line0": 1,
+        "end_col0": 20,
+        "text": "cmd",
+        "line1": 2,
+        "col1": 18,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'cmd' of proc '::stop_after' is unused"
+      },
+      {
+        "file": "prior-host.test",
+        "line0": 1,
+        "col0": 21,
+        "end_line0": 1,
+        "end_col0": 23,
+        "text": "op",
+        "line1": 2,
+        "col1": 22,
+        "severity": "hint",
+        "code": "W214",
+        "message": "Parameter 'op' of proc '::stop_after' is unused"
+      },
+      {
+        "file": "prior-host.test",
+        "line0": 9,
+        "col0": 10,
+        "end_line0": 9,
+        "end_col0": 12,
+        "text": "{1",
+        "line1": 10,
+        "col1": 11,
+        "severity": "warning",
+        "code": "W241",
+        "message": "while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+      },
+      {
+        "file": "prior-host.test",
+        "line0": 10,
+        "col0": 9,
+        "end_line0": 10,
+        "end_col0": 17,
+        "text": "$missing",
+        "line1": 11,
+        "col1": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}

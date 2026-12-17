@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T12:12:04Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-17T11:57:43Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-49a37a58-full.pLqgxK/final-review",
+  "file": "reachable-break.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "reachable-break.test",
+        "line0": 1,
+        "col0": 0,
+        "end_line0": 1,
+        "end_col0": 145,
+        "text": "::tcltest::test exits {} -body {while {1} {break}; list $missing} -returnCodes error -match glob -result {can't read \"missing\": no such variable}",
+        "line1": 2,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (145 characters)"
+      },
+      {
+        "file": "reachable-break.test",
+        "line0": 1,
+        "col0": 56,
+        "end_line0": 1,
+        "end_col0": 64,
+        "text": "$missing",
+        "line1": 2,
+        "col1": 57,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}

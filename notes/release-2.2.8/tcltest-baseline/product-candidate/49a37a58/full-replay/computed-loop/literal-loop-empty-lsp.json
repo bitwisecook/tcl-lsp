@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T12:12:04Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-17T11:57:43Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-49a37a58-full.pLqgxK/computed-loop",
+  "file": "literal-loop-empty.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "literal-loop-empty.test",
+        "line0": 3,
+        "col0": 9,
+        "end_line0": 3,
+        "end_col0": 11,
+        "text": "$x",
+        "line1": 4,
+        "col1": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'x' is read before it is set"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+package require tcltest
+namespace import ::tcltest::test
+test computed-loop-early {} -body {
+    set names x
+    list $x
+    foreach $names {1} {list $x}
+    set x 2
+} -returnCodes error -match glob -result {can't read "x": no such variable}
+::tcltest::cleanupTests

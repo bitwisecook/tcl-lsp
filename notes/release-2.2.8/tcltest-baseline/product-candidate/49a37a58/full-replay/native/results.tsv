@@ -1,0 +1,76 @@
+patchlevel	fixture	exit_status	total	passed	skipped	failed	missing_reads	verdict
+8.4.20	2117-imported	0	1	1	0	0		match
+8.4.20	2117-qualified	0	1	1	0	0		match
+8.4.20	2117-missing	0	1	0	0	1	test1=missing	match
+8.4.20	2117-imported-early	0	1	0	0	1	test1=err	match
+8.4.20	2117-qualified-early	0	1	0	0	1	test1=err	match
+8.4.20	2912-exact	0	1	0	0	1	anchor-1=absent	match
+8.4.20	2912-proc	1					missing	match
+8.4.20	2913-exact	0	2	1	0	1	second-1=absent	match
+8.4.20	2913-first-removed	0	1	0	0	1	second-1=absent	match
+8.4.20	2915-exact	0	1	0	0	1	qualified-1=absent	match
+8.4.20	2915-imported	0	1	0	0	1	qualified-1=absent	match
+8.4.20	2959-order-imported	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+8.4.20	2959-order-qualified	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+8.4.20	2959-nested-setup-imported	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+8.4.20	2959-nested-setup-qualified	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+8.5.19	2117-imported	0	1	1	0	0		match
+8.5.19	2117-qualified	0	1	1	0	0		match
+8.5.19	2117-missing	0	1	0	0	1	test1=missing	match
+8.5.19	2117-imported-early	0	1	0	0	1	test1=err	match
+8.5.19	2117-qualified-early	0	1	0	0	1	test1=err	match
+8.5.19	2912-exact	0	1	0	0	1	anchor-1=absent	match
+8.5.19	2912-proc	1					missing	match
+8.5.19	2913-exact	0	2	1	0	1	second-1=absent	match
+8.5.19	2913-first-removed	0	1	0	0	1	second-1=absent	match
+8.5.19	2915-exact	0	1	0	0	1	qualified-1=absent	match
+8.5.19	2915-imported	0	1	0	0	1	qualified-1=absent	match
+8.5.19	2959-order-imported	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+8.5.19	2959-order-qualified	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+8.5.19	2959-nested-setup-imported	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+8.5.19	2959-nested-setup-qualified	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+8.6.18	2117-imported	0	1	1	0	0		match
+8.6.18	2117-qualified	0	1	1	0	0		match
+8.6.18	2117-missing	0	1	0	0	1	test1=missing	match
+8.6.18	2117-imported-early	0	1	0	0	1	test1=err	match
+8.6.18	2117-qualified-early	0	1	0	0	1	test1=err	match
+8.6.18	2912-exact	0	1	0	0	1	anchor-1=absent	match
+8.6.18	2912-proc	1					missing	match
+8.6.18	2913-exact	0	2	1	0	1	second-1=absent	match
+8.6.18	2913-first-removed	0	1	0	0	1	second-1=absent	match
+8.6.18	2915-exact	0	1	0	0	1	qualified-1=absent	match
+8.6.18	2915-imported	0	1	0	0	1	qualified-1=absent	match
+8.6.18	2959-order-imported	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+8.6.18	2959-order-qualified	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+8.6.18	2959-nested-setup-imported	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+8.6.18	2959-nested-setup-qualified	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+9.0.5	2117-imported	0	1	1	0	0		match
+9.0.5	2117-qualified	0	1	1	0	0		match
+9.0.5	2117-missing	0	1	0	0	1	test1=missing	match
+9.0.5	2117-imported-early	0	1	0	0	1	test1=err	match
+9.0.5	2117-qualified-early	0	1	0	0	1	test1=err	match
+9.0.5	2912-exact	0	1	0	0	1	anchor-1=absent	match
+9.0.5	2912-proc	1					missing	match
+9.0.5	2913-exact	0	2	1	0	1	second-1=absent	match
+9.0.5	2913-first-removed	0	1	0	0	1	second-1=absent	match
+9.0.5	2915-exact	0	1	0	0	1	qualified-1=absent	match
+9.0.5	2915-imported	0	1	0	0	1	qualified-1=absent	match
+9.0.5	2959-order-imported	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+9.0.5	2959-order-qualified	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+9.0.5	2959-nested-setup-imported	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+9.0.5	2959-nested-setup-qualified	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+9.1.0	2117-imported	0	1	1	0	0		match
+9.1.0	2117-qualified	0	1	1	0	0		match
+9.1.0	2117-missing	0	1	0	0	1	test1=missing	match
+9.1.0	2117-imported-early	0	1	0	0	1	test1=err	match
+9.1.0	2117-qualified-early	0	1	0	0	1	test1=err	match
+9.1.0	2912-exact	0	1	0	0	1	anchor-1=absent	match
+9.1.0	2912-proc	1					missing	match
+9.1.0	2913-exact	0	2	1	0	1	second-1=absent	match
+9.1.0	2913-first-removed	0	1	0	0	1	second-1=absent	match
+9.1.0	2915-exact	0	1	0	0	1	qualified-1=absent	match
+9.1.0	2915-imported	0	1	0	0	1	qualified-1=absent	match
+9.1.0	2959-order-imported	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+9.1.0	2959-order-qualified	0	4	2	0	2	same-command-before=sameBefore,skipped-branch=skipped	match
+9.1.0	2959-nested-setup-imported	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match
+9.1.0	2959-nested-setup-qualified	0	2	1	0	1	cleanup-does-not-seed-body=cleanupOnly	match

@@ -1,0 +1,22 @@
+   Compiling tcl-version v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/workspace/tcl-lsp-chunk02-candidate/rust/tcl-cli)
+    Finished `dev` profile [unoptimized] target(s) in 31.40s
+/tmp/chunk02-3066-49a37a58-full.pLqgxK/native/results.tsv — 0 mismatches or unavailable pins
+8.4.20 matched
+8.5.19 matched
+8.6.18 matched
+9.0.5 matched
+9.1.0 matched
+100 rows, 100 expected-position matches, 100 CLI/LSP start-position matches, 0 rows with suppressed W210
+65 rows changed from the archived baseline across 13 fixtures
+Changed fixtures: 2117-imported-early (5), 2117-qualified-early (5), 2117-missing (5), 2912-exact (5), 2913-exact (5), 2913-first-removed (5), 2915-exact (5), 2915-imported (5), 2959-order-imported (5), 2959-order-qualified (5), 2959-nested-setup-imported (5), 2959-nested-setup-qualified (5), 2286-m1 (5)
+planned-input.test: 4 pinned native, 4 fresh CLI, 1 settled LSP
+array-restore.test: 5 pinned native, 5 fresh CLI, 1 settled LSP
+array-before.test: 5 pinned native, 5 fresh CLI, 1 settled LSP
+array-other.test: 5 pinned native, 5 fresh CLI, 1 settled LSP
+15 pinned native runs, 15 fresh CLI and three settled LSP comparisons matched, with zero suppressed W210.
+10 pinned native namespace runs, 10 fresh CLI and two settled LSP comparisons matched, with zero suppressed W210.
+Five pinned native runs, five fresh CLI and one settled LSP empty-name comparisons matched.
+20 pinned native runs, 20 fresh CLI and four settled LSP comparisons matched, with zero suppressed W210.
+40 CLI and 10 settled LSP comparisons match, with zero suppressed W210.

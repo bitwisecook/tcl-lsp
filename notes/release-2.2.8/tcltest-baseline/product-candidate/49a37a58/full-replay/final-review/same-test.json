@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T12:12:04Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-17T11:57:43Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-49a37a58-full.pLqgxK/final-review",
+  "file": "same-test.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "same-test.test",
+        "line0": 5,
+        "col0": 10,
+        "end_line0": 5,
+        "end_col0": 12,
+        "text": "{1",
+        "line1": 6,
+        "col1": 11,
+        "severity": "warning",
+        "code": "W241",
+        "message": "while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+      },
+      {
+        "file": "same-test.test",
+        "line0": 6,
+        "col0": 9,
+        "end_line0": 6,
+        "end_col0": 17,
+        "text": "$missing",
+        "line1": 7,
+        "col1": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}
