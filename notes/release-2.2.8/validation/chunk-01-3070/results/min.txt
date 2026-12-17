@@ -1,0 +1,70 @@
+### m01-reexport.tcl
+  tclsh8.4: S=0|U|::lib::format
+  tclsh8.5: S=0|U|::lib::format
+  tclsh8.6: S=0|U|::lib::format
+  tclsh9.0: S=0|U|::lib::format
+  tclsh9.1: S=0|U|::lib::format
+  fixed tcl8.5: W138@4:24
+  fixed tcl8.6: (none)
+  base  tcl8.5: W138@4:24
+  base  tcl8.6: (none)
+### m02-catch-import.tcl
+  tclsh8.4: S=0|U|::lib::format
+  tclsh8.5: S=0|U|::lib::format
+  tclsh8.6: S=0|U|::lib::format
+  tclsh9.0: S=0|U|::lib::format
+  tclsh9.1: S=0|U|::lib::format
+  fixed tcl8.5: W138@3:24
+  fixed tcl8.6: (none)
+  base  tcl8.5: W138@3:24
+  base  tcl8.6: (none)
+### m03-path.tcl
+  tclsh8.4: bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which while executing "namespace path ::lib" (in namespace eval "::n" script line 1) invoked from within "namespace eval n {namespace path ::lib puts "S=[catch {format %b 5} v]|$v|[namespace origin format]"}" (file "/home/user/audit/notes/release-2.2.8/validation/chunk-01-3070/fx/min/m03-path.tcl" line 2)
+  tclsh8.5: S=0|U|::lib::format
+  tclsh8.6: S=0|U|::lib::format
+  tclsh9.0: S=0|U|::lib::format
+  tclsh9.1: S=0|U|::lib::format
+  fixed tcl8.5: W138@3:24
+  fixed tcl8.6: (none)
+  base  tcl8.5: W138@3:24
+  base  tcl8.6: (none)
+### m04-delete-catch.tcl
+  tclsh8.4: S=1|bad field specifier "b"|::format
+  tclsh8.5: S=1|bad field specifier "b"|::format
+  tclsh8.6: S=0|101|::format
+  tclsh9.0: S=0|101|::format
+  tclsh9.1: S=0|101|::format
+  fixed tcl8.5: (none)
+  fixed tcl8.6: (none)
+  base  tcl8.5: W138@4:42
+  base  tcl8.6: (none)
+### m05-if-import.tcl
+  tclsh8.4: S=0|U|::lib::format
+  tclsh8.5: S=0|U|::lib::format
+  tclsh8.6: S=0|U|::lib::format
+  tclsh9.0: S=0|U|::lib::format
+  tclsh9.1: S=0|U|::lib::format
+  fixed tcl8.5: W138@3:24
+  fixed tcl8.6: (none)
+  base  tcl8.5: W138@3:24
+  base  tcl8.6: (none)
+### m06-w123-leaf.tcl
+  tclsh8.4: S=1|invalid command name "other"
+  tclsh8.5: S=1|invalid command name "other"
+  tclsh8.6: S=1|invalid command name "other"
+  tclsh9.0: S=1|invalid command name "other"
+  tclsh9.1: S=1|invalid command name "other"
+  fixed tcl8.5: (none)
+  fixed tcl8.6: (none)
+  base  tcl8.5: (none)
+  base  tcl8.6: (none)
+### p01-proc-body-before-import.tcl
+  tclsh8.4: U
+  tclsh8.5: U
+  tclsh8.6: U
+  tclsh9.0: U
+  tclsh9.1: U
+  fixed tcl8.5: W138@3:32
+  fixed tcl8.6: (none)
+  base  tcl8.5: W138@3:32
+  base  tcl8.6: (none)

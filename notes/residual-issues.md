@@ -31,6 +31,10 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3109](https://github.com/bitwisecook/tcl-lsp/issues/3109) | C286 | (2.2.8) Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056) |
 | [#3110](https://github.com/bitwisecook/tcl-lsp/issues/3110) | C287 | (2.2.8) A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (new with #3056) |
 | [#3111](https://github.com/bitwisecook/tcl-lsp/issues/3111) | C288 | Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older) |
+| [#3114](https://github.com/bitwisecook/tcl-lsp/issues/3114) | C289 | W138 missed: namespace delete, forget or rename inside a body is not applied to imports (new with #3081) |
+| [#3115](https://github.com/bitwisecook/tcl-lsp/issues/3115) | C290 | False W138: re-export, imports inside catch/if/proc, namespace path and proc-before-import are not followed (older) |
+| [#3116](https://github.com/bitwisecook/tcl-lsp/issues/3116) | C291 | Hover and definition ignore the realm after import deletion and qualified renames (older) |
+| [#3117](https://github.com/bitwisecook/tcl-lsp/issues/3117) | C292 | W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it (older) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |

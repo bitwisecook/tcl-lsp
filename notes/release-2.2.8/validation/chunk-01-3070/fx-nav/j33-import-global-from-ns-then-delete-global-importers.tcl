@@ -1,0 +1,12 @@
+namespace eval lib {
+    proc format args {return U} ;# D ::lib::format
+    proc other args {return O} ;# D ::lib::other
+    proc priv args {return P} ;# D ::lib::priv
+    namespace export format other
+}
+namespace import -force ::lib::*
+namespace eval n {proc go {} {puts [join [list S1 [catch {format %b 5} v] $v [catch {namespace origin format} o] $o] |]
+puts [join [list T2 [catch {other} v] $v [catch {namespace origin other} o] $o] |]}}
+n::go
+rename ::other {}
+n::go

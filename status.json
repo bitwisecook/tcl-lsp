@@ -2268,7 +2268,7 @@
   },
   "3070": {
     "status": "verified complete",
-    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Marked (2.2.8) by the maintainer on 2026-12-16. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md) Claimed by chunk 01 at 21:40Z (branch `claude/2.2.8-01-3070`). Chunk 01 fix: [PR #3081](https://github.com/bitwisecook/tcl-lsp/pull/3081). The realm imports exported document commands, tracks `namespace export`, and empties a deleted namespace tree and its imports. Hover names `::n::fmt2`, and definition stays on the header the call runs (Q01.6). Both regressions fail first. Fresh `967bd5c5` replay: #2065 15/15 and 40/40 unchanged, own controls 0 findings, 50/50 CLI = LSP. Gates pass and 17,076 tests pass. [Evidence](notes/3070/README.md) 2026-12-17T16:18Z: #3081 merged at rust `67b9a2b7` by the steward (maintainer instruction; frozen with rename/import P2s deferred under the 14:03Z Decision). Auto-closed and reopened pending chunk 01's clean post-merge replay. Deferred P2s: #3101; older unqualified-rename keying: #3097. 2026-12-17: #3081 merged at `rust` `67b9a2b7`. Chunk 01 post-merge replay on a fresh build: the 10 regression fixtures give 50/50 CLI = settled LSP, identical to the `967bd5c5` receipt; 17 review-round fixtures give 85/85 with W138 only where tclsh 8.4/8.5 fail; the #2065 validator gives 55/55 CLI = LSP (move control now agrees through #973), 95/95 clean natives and 0 own findings. Deferred P2s are in #3101 and #3097. Issue closed as completed. [Evidence](notes/3070/README.md#post-merge-replay-on-rust-67b9a2b7) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719)",
+    "note": "Filed by the steward from the independent #2065 post-merge validation on `rust` `8fd3a919`. C250: false W138 on a call that resolves to a `namespace import`ed procedure (CLI 7:18, Tcl 8.4/8.5). C251: missing W138 after `namespace delete` (CLI 5:25). C252: hover and definition show `::n::format` after `rename ::n::format ::n::fmt2`. tclsh 8.4.20–9.1.0 are the reference. Marked (2.2.8) by the maintainer on 2026-12-16. [Fixtures](notes/release-2.2.8/validation/chunk-01-2065/REPORT.md) Claimed by chunk 01 at 21:40Z (branch `claude/2.2.8-01-3070`). Chunk 01 fix: [PR #3081](https://github.com/bitwisecook/tcl-lsp/pull/3081). The realm imports exported document commands, tracks `namespace export`, and empties a deleted namespace tree and its imports. Hover names `::n::fmt2`, and definition stays on the header the call runs (Q01.6). Both regressions fail first. Fresh `967bd5c5` replay: #2065 15/15 and 40/40 unchanged, own controls 0 findings, 50/50 CLI = LSP. Gates pass and 17,076 tests pass. [Evidence](notes/3070/README.md) 2026-12-17T16:18Z: #3081 merged at rust `67b9a2b7` by the steward (maintainer instruction; frozen with rename/import P2s deferred under the 14:03Z Decision). Auto-closed and reopened pending chunk 01's clean post-merge replay. Deferred P2s: #3101; older unqualified-rename keying: #3097. 2026-12-17: #3081 merged at `rust` `67b9a2b7`. Chunk 01 post-merge replay on a fresh build: the 10 regression fixtures give 50/50 CLI = settled LSP, identical to the `967bd5c5` receipt; 17 review-round fixtures give 85/85 with W138 only where tclsh 8.4/8.5 fail; the #2065 validator gives 55/55 CLI = LSP (move control now agrees through #973), 95/95 clean natives and 0 own findings. Deferred P2s are in #3101 and #3097. Issue closed as completed. [Evidence](notes/3070/README.md#post-merge-replay-on-rust-67b9a2b7) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3070#issuecomment-7813237719) 2026-12-17T19:00Z: independent validation of #3081 PARTIAL (notes/release-2.2.8/validation/chunk-01-3070/): part 1 50/50; W138 false positives 225 -> 50, hover improved on 21 sites, no navigation regression; new #3114 (missed W138, low severity); older #3115-#3117.",
     "owner": "2.2.8 chunk 01"
   },
   "3071": {
@@ -2395,5 +2395,25 @@
     "status": "investigating",
     "owner": "unassigned",
     "note": "Filed by chunk 01 while working #1655 (PR #3107); predates it on rust 67b9a2b7. Unmarked."
+  },
+  "3114": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3081. C289. New with #3081."
+  },
+  "3115": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3081. C290. Predates #3081."
+  },
+  "3116": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3081. C291. Predates #3081."
+  },
+  "3117": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3081. C292. Predates #3081."
   }
 }

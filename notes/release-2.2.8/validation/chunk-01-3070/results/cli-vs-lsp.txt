@@ -1,0 +1,13 @@
+fixed fixtures with CLI!=LSP (tcl8.5, code+line): 4 of 209
+   ('g01-info-commands-guard', [('W111', 9), ('W111', 10)])
+   ('g02-info-commands-forget', [('W111', 10)])
+   ('j01-proc-defined-before-import-called-after', [('W138', 8)])
+   ('j03-proc-body-site-before-import-called-after', [('W138', 8)])
+base fixtures with CLI!=LSP (tcl8.5, code+line): 7 of 209
+   ('g01-info-commands-guard', [('W111', 9), ('W111', 10)])
+   ('g02-info-commands-forget', [('W111', 10)])
+   ('j01-proc-defined-before-import-called-after', [('W138', 8)])
+   ('j02-proc-body-site-after-import', [('W138', 9)])
+   ('j03-proc-body-site-before-import-called-after', [('W138', 8)])
+   ('j04-proc-body-site-delete-between', [('W138', 9)])
+   ('j33-import-global-from-ns-then-delete-global-importers', [('W138', 8)])

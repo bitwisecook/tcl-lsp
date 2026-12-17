@@ -1,0 +1,6 @@
+namespace eval a::b {proc format args {return U} ;# D ::a::b::format
+ namespace export format}
+namespace eval a {namespace import ::a::b::format
+puts "S1=[catch {format %b 5} v]|$v|[catch {namespace origin format} o]|$o"}
+namespace delete ::a::b
+namespace eval a {puts "S2=[catch {format %b 5} v]|$v|[catch {namespace origin format} o]|$o"}

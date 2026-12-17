@@ -1,0 +1,14 @@
+fixed 4:32   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+fixed 5:14   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+base  4:32   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+base  5:14   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+fixed 3:14   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+base  3:14   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+fixed 3:19   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+fixed 2:19   def=[1] hover=```tcl proc ::n::bar {} {...} ```
+base  3:19   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+base  2:19   def=[1] hover=```tcl proc ::n::foo {} {...} ```
+fixed 3:25   def=[1] hover=```tcl proc ::lib::format {args} {...} ```
+base  3:25   def=[1] hover=```tcl proc ::lib::format {args} {...} ```
+fixed 2:7    def=[1] hover=```tcl proc ::lib::format {args} {...} ```
+base  2:7    def=[1] hover=```tcl proc ::lib::format {args} {...} ```

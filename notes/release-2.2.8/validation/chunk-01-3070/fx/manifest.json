@@ -1,0 +1,3961 @@
+[
+ {
+  "name": "a01-exact-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 10
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a02-exact-global-nocollide",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a03-exact-global-force",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a04-glob-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 10
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "priv",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a05-glob-global-force",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 9
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "priv",
+    "line1": 10
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a06-unexported-explicit",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "priv",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a07-nonexistent-source",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "nosuch",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a08-local-before-noforce",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 8
+  }
+ },
+ {
+  "name": "a09-local-before-force",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 8
+  }
+ },
+ {
+  "name": "a10-local-after-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 9
+  }
+ },
+ {
+  "name": "a11-relative-pattern",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::p::lib::format": 1
+  }
+ },
+ {
+  "name": "a12-deep-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a13-two-args",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a14-glob-partial",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a15-glob-question",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a16-glob-nomatch",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a17-import-twice",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a18-import-noargs",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a19-import-force-dashdash",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a20-import-force-after-name",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a21-eval-list",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a22-eval-string",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a23-inscope",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a24-var-pattern",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a25-var-pattern-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a26-import-builtin-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 2
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "a27-import-from-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "helper",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::helper": 1,
+   "::n::format": 2
+  }
+ },
+ {
+  "name": "a28-import-global-exports",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::format2": 1
+  }
+ },
+ {
+  "name": "a29-lib-unexported-glob-force",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "priv",
+    "line1": 8
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "a30-qualified-call-after-import",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::lib::format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b01-import-before-export",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::lib::format": 1
+  }
+ },
+ {
+  "name": "b02-export-clear",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b03-export-star",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 7
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "priv",
+    "line1": 8
+   }
+  },
+  "tags": {
+   "::lib::format": 1,
+   "::lib::priv": 2
+  }
+ },
+ {
+  "name": "b04-export-after-import-keeps",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b05-reexport",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 14
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b06-noreexport",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b07-reexport-global-force",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b08-export-nonexistent",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "b09-export-pattern-late-proc",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::lib::format": 2
+  }
+ },
+ {
+  "name": "b10-export-clear-then-glob",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-redefine-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 13
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 14
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-redefine-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-same-ns-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 13
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 14
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-same-ns-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-global-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 13
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 14
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-global-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-other-ns-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 14
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 15
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-other-ns-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-delete-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 13
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 14
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-delete-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-delete-then-redefine-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 14
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 15
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::lib::format}": 11
+  }
+ },
+ {
+  "name": "c-delete-then-redefine-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::lib::format}": 9
+  }
+ },
+ {
+  "name": "c-rename-then-back-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 14
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 15
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-then-back-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-to-builtin-name-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 14
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "format2",
+    "line1": 15
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-to-builtin-name-g",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-chain-delete-root",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 21
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 24
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 27
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-chain-delete-mid",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 20
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 23
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 26
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 29
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-chain-rename-root",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 18
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 21
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-chain-rename-mid",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 20
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 21
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 24
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-chain-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 15
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-delete-importer",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 15
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 18
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-importer",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt2",
+    "line1": 13
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-importer-to-other-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 16
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-importer-to-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmtglobal",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-rename-builtin-away",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 2
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt_builtin",
+    "line1": 3
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::format": 4
+  }
+ },
+ {
+  "name": "c-rename-builtin-then-restore",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 3
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "c-delete-builtin",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 2
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 3
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "c-delete-builtin-imp",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-shadow-global-user-format",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 2
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 3
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::format": 1
+  }
+ },
+ {
+  "name": "c-import-over-global-proc-force",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::format": 1,
+   "::lib::format": 3,
+   "::lib::other": 4,
+   "::lib::priv": 5
+  }
+ },
+ {
+  "name": "c-import-over-global-proc-noforce",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::format": 1,
+   "::lib::format": 3,
+   "::lib::other": 4,
+   "::lib::priv": 5
+  }
+ },
+ {
+  "name": "c-import-force-over-builtin-n",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "c-redefine-source-as-builtin-alias",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d01-forget-exact",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d02-forget-glob",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d03-forget-glob-partial",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d04-forget-not-imported",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d05-forget-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d06-forget-then-reimport",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d07-forget-multiple",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d08-forget-in-other-ns-noeffect",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d09-forget-relative",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d10-forget-chain-mid",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 18
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 21
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d11-forget-then-local-proc",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 10
+  }
+ },
+ {
+  "name": "d12-forget-restores-builtin-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d13-forget-after-source-delete",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d14-forget-wrong-ns-pattern",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "d15-forget-relative-pattern",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e01-delete-source",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e02-delete-source-qualified",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e03-delete-dest",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 15
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e04-delete-dest-recreate-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e05-delete-parent",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e06-delete-parent-of-source",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::a::lib::format": 1
+  }
+ },
+ {
+  "name": "e07-delete-child-only",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::a::b::format": 1
+  }
+ },
+ {
+  "name": "e08-delete-multiple",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::k::format": 10
+  }
+ },
+ {
+  "name": "e09-delete-nonexistent-aborts",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e10-delete-recreate-with-proc",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e11-delete-global-imported-source",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e12-delete-sibling",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::s::format": 10
+  }
+ },
+ {
+  "name": "e13-delete-in-proc-called",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::killer": 10
+  }
+ },
+ {
+  "name": "e14-delete-in-proc-never-called",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::killer": 10
+  }
+ },
+ {
+  "name": "e15-delete-conditional-true",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e16-delete-conditional-false",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e17-delete-conditional-dynamic",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e18-delete-catch",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e19-delete-after-forget",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e20-delete-rename-away-first",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmtkeep",
+    "line1": 15
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e21-delete-ns-with-local-shadow",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 7
+  }
+ },
+ {
+  "name": "e22-delete-nested-grandparent-imports",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e23-delete-ns-then-global-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e24-delete-wildcard-arg",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e25-delete-var-arg",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e26-delete-relative-from-eval",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "e27-delete-global-ns-rel-name",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   }
+  },
+  "tags": {
+   "::n::format": 1
+  }
+ },
+ {
+  "name": "e28-delete-other-rel-import-target",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f01-path-basic",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 10
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "priv",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f02-path-then-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f03-path-delete-path-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f04-path-local-wins",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 9
+  }
+ },
+ {
+  "name": "f05-path-rename-source",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f06-path-nonexistent",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 3
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "f07-path-to-import-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f08-path-to-import-ns-forget",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f09-path-reset",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f10-path-chain-two",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::lib2::format": 7
+  }
+ },
+ {
+  "name": "f11-path-then-delete-then-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "f12-path-global-import-wins-over-builtin",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g01-info-commands-guard",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g02-info-commands-forget",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g03-origin-direct",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g04-origin-then-call-var",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g05-info-procs-vs-commands",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g06-namespace-which",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g07-namespace-which-after-delete",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "g08-info-imports-style",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "h01-ensemble-map-imported",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "n",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "h02-ensemble-exports",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::e::format": 1,
+   "::e::other": 2
+  }
+ },
+ {
+  "name": "h03-ensemble-map-builtin",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 2
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "h04-ensemble-map-after-delete",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "h05-ensemble-in-ns-from-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "h06-ensemble-unknown-subcmd",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::e::format": 1
+  }
+ },
+ {
+  "name": "h07-ensemble-then-delete-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::e::format": 1
+  }
+ },
+ {
+  "name": "h08-ensemble-prefix-map",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "i-same-ns",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "bar",
+    "line1": 6
+   },
+   "T4": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "i-cross-ns",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::m::foo",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 6
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 7
+   },
+   "T4": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 8
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::m::foo": 1
+  }
+ },
+ {
+  "name": "i-to-global",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::foo": 1
+  }
+ },
+ {
+  "name": "i-global-to-ns",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::foo": 1,
+   "::n::foo": 1
+  }
+ },
+ {
+  "name": "i-delete",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1
+  }
+ },
+ {
+  "name": "i-chain",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::baz",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 6
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1,
+   "::n::baz": 1
+  }
+ },
+ {
+  "name": "i-swap-away-and-back",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 6
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "i-redefine-old-after-rename",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "i-relative-rename-in-eval",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "bar",
+    "line1": 3
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 4
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "i-rename-in-proc-called",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1,
+   "::doit": 3
+  }
+ },
+ {
+  "name": "i-rename-in-proc-uncalled",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::doit": 3
+  }
+ },
+ {
+  "name": "i-rename-conditional-true",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "i-rename-conditional-false",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1
+  }
+ },
+ {
+  "name": "i-rename-over-existing",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 2
+  }
+ },
+ {
+  "name": "i-rename-ns-missing-target",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::nosuchns::bar",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1
+  }
+ },
+ {
+  "name": "i-rename-relative-names-global",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "n::bar",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "n::foo",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "i-rename-unqualified-global-proc",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "bar",
+    "line1": 3
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 4
+   }
+  },
+  "tags": {
+   "::foo": 1,
+   "::bar": 1
+  }
+ },
+ {
+  "name": "i-rename-qualified-then-ns-delete",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::m::bar",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::m::bar": 1
+  }
+ },
+ {
+  "name": "i-rename-qualified-then-dest-delete",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::m::bar",
+    "line1": 6
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::m::bar": 1
+  }
+ },
+ {
+  "name": "i-rename-builtin-qualified",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 3
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "::n::format",
+    "line1": 5
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "i-rename-imported-qualified",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::fmt",
+    "line1": 11
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::format",
+    "line1": 12
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 14
+   },
+   "S4": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 15
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "i-rename-and-import-new-name",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 10
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "::n::fmt",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "i-rename-deep",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::a::c::foo",
+    "line1": 5
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::a::b::foo",
+    "line1": 6
+   },
+   "T3": {
+    "kind": "T",
+    "cmd": "foo",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::a::b::foo": 1,
+   "::a::c::foo": 1
+  }
+ },
+ {
+  "name": "i-rename-loop-twice",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::n::bar",
+    "line1": 4
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::n::foo",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::foo": 1,
+   "::n::bar": 1
+  }
+ },
+ {
+  "name": "j01-proc-defined-before-import-called-after",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::go": 8
+  }
+ },
+ {
+  "name": "j02-proc-body-site-after-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::go": 9
+  }
+ },
+ {
+  "name": "j03-proc-body-site-before-import-called-after",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::go": 8
+  }
+ },
+ {
+  "name": "j04-proc-body-site-delete-between",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::go": 9
+  }
+ },
+ {
+  "name": "j05-import-in-proc",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::setup": 8
+  }
+ },
+ {
+  "name": "j06-import-in-proc-uncalled",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::setup": 8
+  }
+ },
+ {
+  "name": "j07-import-in-proc-eval-global",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::setup": 7
+  }
+ },
+ {
+  "name": "j08-import-in-if-true",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j09-import-in-if-false",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j10-import-in-if-dynamic",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j11-import-in-foreach",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j12-import-in-catch",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j13-import-in-switch",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j14-import-in-try",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j15-import-in-while-once",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j16-import-both-branches-diff",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::lib2::format": 7
+  }
+ },
+ {
+  "name": "j17-uplevel-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::doit": 7
+  }
+ },
+ {
+  "name": "j18-interp-alias-format",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "myfmt",
+    "line1": 2
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "j19-alias-as-import-source",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   }
+  },
+  "tags": {}
+ },
+ {
+  "name": "j20-import-source-is-oo",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::n::format": 2
+  }
+ },
+ {
+  "name": "j21-import-then-class-same-name",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j22-two-importers-delete-one-source",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 15
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 18
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j23-import-same-name-two-libs-force",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::lib2::format": 7
+  }
+ },
+ {
+  "name": "j24-import-wild-then-delete-one",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 13
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j25-import-lib-into-lib2-chain-delete-end",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j26-importer-defines-proc-with-source-name-qualified",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 15
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4,
+   "::n::format": 10
+  }
+ },
+ {
+  "name": "j27-source-redefined-then-importer-forgets",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j28-nested-eval-import",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j29-import-relative-from-parent",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   }
+  },
+  "tags": {
+   "::a::b::format": 1
+  }
+ },
+ {
+  "name": "j30-import-with-colons-global",
+  "sites": {
+   "T1": {
+    "kind": "T",
+    "cmd": "::format",
+    "line1": 8
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "::lib::format",
+    "line1": 9
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j31-source-script-file-order",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 12
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j32-rename-source-then-import-new",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "fmt",
+    "line1": 11
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j33-import-global-from-ns-then-delete-global-importers",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j34-parallel-names-prefix",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 11
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 14
+   },
+   "S3": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 17
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j35-delete-ns-substring-name",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j36-delete-ns-prefix-sibling",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 8
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ },
+ {
+  "name": "j37-import-qualified-pattern-nested",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 4
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::a::b::format": 1
+  }
+ },
+ {
+  "name": "j38-force-global-then-delete-importer-ns-global-proc",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 5
+   },
+   "S2": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 7
+   }
+  },
+  "tags": {
+   "::format": 1,
+   "::lib::format": 2
+  }
+ },
+ {
+  "name": "j39-force-global-over-user-then-forget",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 6
+   }
+  },
+  "tags": {
+   "::format": 1,
+   "::lib::format": 2
+  }
+ },
+ {
+  "name": "j40-import-glob-force-over-builtin-and-delete-src-ns",
+  "sites": {
+   "S1": {
+    "kind": "S",
+    "cmd": "format",
+    "line1": 9
+   },
+   "T2": {
+    "kind": "T",
+    "cmd": "other",
+    "line1": 10
+   }
+  },
+  "tags": {
+   "::lib::format": 2,
+   "::lib::other": 3,
+   "::lib::priv": 4
+  }
+ }
+]

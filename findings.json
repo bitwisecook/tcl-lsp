@@ -2451,5 +2451,33 @@
     "status": "reproduced",
     "title": "Retired-name navigation gaps: class and alias hover, namespace path, rename into a namespace, cross-document (older)",
     "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). Six shapes predating #3056 (m04, m05, m24, m06/m06b, m07, m21_cross_doc)."
+  },
+  {
+    "key": "C289",
+    "github_issue": 3114,
+    "status": "reproduced",
+    "title": "W138 missed: namespace delete, forget or rename inside a body is not applied to imports (new with #3081)",
+    "evidence": "Found by the independent validation of #3081 (notes/release-2.2.8/validation/chunk-01-3070/). `catch {namespace delete ::lib}` after `namespace import ::lib::format`: eb43eccf reports W138 at 4:42 under tcl8.5, 67b9a2b7 does not; tclsh 8.4/8.5 runs the builtin. 24/24 operation x container cells missed. Verified by hand by the steward (CLI tcl8.5, tclsh 8.5 and 9.1)."
+  },
+  {
+    "key": "C290",
+    "github_issue": 3115,
+    "status": "reproduced",
+    "title": "False W138: re-export, imports inside catch/if/proc, namespace path and proc-before-import are not followed (older)",
+    "evidence": "Found by the independent validation of #3081 (notes/release-2.2.8/validation/chunk-01-3070/). m01 re-export, m02 catch import, m03 namespace path: W138 on eb43eccf and 67b9a2b7 under tcl8.5; tclsh runs the user command. Verified by hand by the steward (CLI tcl8.5, tclsh 8.5 and 9.1)."
+  },
+  {
+    "key": "C291",
+    "github_issue": 3116,
+    "status": "reproduced",
+    "title": "Hover and definition ignore the realm after import deletion and qualified renames (older)",
+    "evidence": "Found by the independent validation of #3081 (notes/release-2.2.8/validation/chunk-01-3070/). n01-n08 in the #3081 validation."
+  },
+  {
+    "key": "C292",
+    "github_issue": 3117,
+    "status": "reproduced",
+    "title": "W123 ignores namespace visibility: a proc of the same name in any namespace suppresses it (older)",
+    "evidence": "Found by the independent validation of #3081 (notes/release-2.2.8/validation/chunk-01-3070/). `namespace eval lib {proc other {} {}}; namespace eval n {catch {other}}`: no W123 on either build; tclsh invalid command name."
   }
 ]
