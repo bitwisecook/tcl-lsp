@@ -430,6 +430,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T14:03Z **#3081 is frozen, and its remaining rename/import P2s are deferred (maintainer, answering Q01.11).** This replaces the 11:31Z clean-review Decision and follows the #3056 rule. 01 pushes to #3081 only for a re-sync, a CI failure or a P1. Once all required checks pass on the exact head, `rust` is current, threads are resolved and the exact-head review has no P1, the steward merges it. Any rename/import P2 left open goes into one follow-up issue that links each thread. The older unqualified `rename moved {}` keying inside `namespace eval` (recorded as `::moved`, not resolved in its namespace) is filed as its own issue; 01 files it.
 
+- 2026-12-17T14:15Z **Open maintainer question:** should [#3098](https://github.com/bitwisecook/tcl-lsp/issues/3098) (C279, a false W210 after a proc that sets the variable through a computed command or `eval`, once a package makes the module opaque) be (2.2.8)? #3088 exposed it; before #3088 the same shape already warned without the package line.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
