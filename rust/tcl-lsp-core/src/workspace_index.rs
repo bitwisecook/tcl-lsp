@@ -1901,10 +1901,11 @@ impl DocumentRecords {
                 continue;
             };
             let nested = analysis.offset_is_inside_any_definition_body(at);
+            let captured = captured_rename_source(analysis, old, at);
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(new),
-                target_qname: normalise_qualified_name(&captured_rename_source(analysis, old, at)),
+                target_qname: normalise_qualified_name(&captured.target),
                 target_span: None,
                 nested,
                 at,
@@ -1913,7 +1914,7 @@ impl DocumentRecords {
             // A rename written in a definition body runs only if that body is
             // called.  It introduces the same conditional link above but is
             // not evidence that the load-level name has gone away.
-            if !nested {
+            if !nested && captured.retires {
                 self.command_retirements.push(WorkspaceCommandRetirement {
                     uri: uri.to_owned(),
                     qualified_name: normalise_qualified_name(old),
@@ -1932,9 +1933,11 @@ impl DocumentRecords {
 /// hands over its target: `interp alias {} a {} target; rename a b` leaves
 /// `b` running `target` once `a` is gone. A load-level `namespace import`,
 /// exact or glob, that installed the source likewise hands over the imported
-/// command, unless a load-level `proc` replaced it before the rename. Only an
-/// import this document proves installed the command counts.
-fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> String {
+/// command, unless a load-level `proc` replaced it before the rename. An
+/// import this document proves installed the command hands it over; one whose
+/// evidence lives in another document leaves the old name unretired, so its
+/// own workspace-gated import link still reaches the source.
+fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> CapturedSource {
     use tcl_syntax::naming::normalise_qualified_name;
 
     let mut source = old.to_owned();
@@ -1950,57 +1953,89 @@ fn captured_rename_source(analysis: &AnalysisResult, old: &str, at: u32) -> Stri
         source.clone_from(previous);
     }
     let normalised = normalise_qualified_name(&source);
-    analysis
-        .command_aliases
-        .values()
-        .find(|alias| {
-            !alias.target.is_empty()
-                && normalise_qualified_name(&alias.qualified_name) == normalised
-                && analysis
-                    .alias_offsets
-                    .get(&alias.qualified_name)
-                    .is_some_and(|&established| {
-                        established < horizon
-                            && !analysis.offset_is_inside_any_definition_body(established)
-                    })
+    if let Some(alias) = analysis.command_aliases.values().find(|alias| {
+        !alias.target.is_empty()
+            && normalise_qualified_name(&alias.qualified_name) == normalised
+            && analysis
+                .alias_offsets
+                .get(&alias.qualified_name)
+                .is_some_and(|&established| {
+                    established < horizon
+                        && !analysis.offset_is_inside_any_definition_body(established)
+                })
+    }) {
+        return CapturedSource::settled(alias.target.clone());
+    }
+    let import = analysis
+        .namespace_imports
+        .iter()
+        .filter(|imp| {
+            let at = imp.range.start();
+            at < horizon && !analysis.offset_is_inside_any_definition_body(at)
         })
-        .map(|alias| alias.target.clone())
-        .or_else(|| {
-            analysis
-                .namespace_imports
-                .iter()
-                .filter(|imp| {
-                    let at = imp.range.start();
-                    at < horizon
-                        && !imp.conditional
-                        && !imp.conjectured
-                        && !analysis.offset_is_inside_any_definition_body(at)
-                })
-                .filter_map(|imp| {
-                    let (source_ns, tail) = import_pattern_parts(&imp.pattern)?;
-                    let own_tail = normalised.rsplit("::").next()?;
-                    let into =
-                        normalise_qualified_name(&tcl_syntax::naming::qualify(&imp.ns, own_tail));
-                    (into == normalised && tcl_syntax::glob::string_match(&tail, own_tail))
-                        .then(|| (imp, tcl_syntax::naming::qualify(&source_ns, own_tail)))
-                })
-                .max_by_key(|(imp, _)| imp.range.start())
-                .filter(|(imp, target)| import_installed(analysis, imp, target, &normalised))
-                .filter(|(imp, _)| {
-                    !defined_between(analysis, &normalised, imp.range.start(), horizon)
-                })
-                .map(|(_, target)| target)
+        .filter_map(|imp| {
+            let (source_ns, tail) = import_pattern_parts(&imp.pattern)?;
+            let own_tail = normalised.rsplit("::").next()?;
+            let into = normalise_qualified_name(&tcl_syntax::naming::qualify(&imp.ns, own_tail));
+            (into == normalised && tcl_syntax::glob::string_match(&tail, own_tail))
+                .then(|| (imp, tcl_syntax::naming::qualify(&source_ns, own_tail)))
         })
-        .unwrap_or(source)
+        .map(|(imp, target)| {
+            let installed = import_installed(analysis, imp, &target, &normalised);
+            (imp, target, installed)
+        })
+        .filter(|(_, _, installed)| *installed != Installed::Refuted)
+        .max_by_key(|(imp, _, _)| imp.range.start())
+        .filter(|(imp, _, _)| !defined_between(analysis, &normalised, imp.range.start(), horizon));
+    match import {
+        Some((_, target, Installed::Proven)) => CapturedSource::settled(target),
+        Some((_, _, _)) => CapturedSource {
+            target: source,
+            retires: false,
+        },
+        None => CapturedSource::settled(source),
+    }
 }
 
-/// Whether `imp` provably installed `target` as `into`: a load-level `proc`
-/// defined `target` before the import and nothing retired it since, the
-/// document surely exports its tail at the import
-/// ([`namespace_exports::surely_exported_at`]), and no load-level `proc`
-/// already held `into` unless the import is `-force`. Tcl silently skips a
-/// pattern naming no exported command, and an import without `-force` over an
-/// existing command fails; either way the local command keeps the name.
+/// What a `rename` link runs, and whether the renamed name may retire.
+struct CapturedSource {
+    target: String,
+    /// `false` when an import may have installed the old name but this
+    /// document cannot tell what it imported: the old name keeps its own
+    /// (workspace-gated) import link, so the rename link reaches the imported
+    /// command through it.
+    retires: bool,
+}
+
+impl CapturedSource {
+    fn settled(target: String) -> Self {
+        Self {
+            target,
+            retires: true,
+        }
+    }
+}
+
+/// What this document proves about whether an import installed a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Installed {
+    Proven,
+    /// The document holds evidence that the import installed nothing.
+    Refuted,
+    /// The evidence lives elsewhere: another document's export or
+    /// definition, or an import that may not have run.
+    Unknown,
+}
+
+/// Whether `imp` installed `target` as `into`, from this document's evidence.
+///
+/// Refuted when an import without `-force` met a load-level `proc` already
+/// holding `into` (Tcl raises `already exists`), when this document records
+/// exports of the source namespace but none that surely ran admits the tail
+/// ([`namespace_exports::surely_exported_at`]), or when this document defines
+/// `target` but not before the import, or retired it since. Proven when this
+/// document shows both the export and the definition. Otherwise the import's
+/// own workspace-gated link decides, so the answer is unknown.
 ///
 /// [`namespace_exports::surely_exported_at`]: tcl_compiler::analyser::namespace_exports::surely_exported_at
 fn import_installed(
@@ -2008,18 +2043,34 @@ fn import_installed(
     imp: &tcl_compiler::signature_scan::types::SignatureNamespaceImport,
     target: &str,
     into: &str,
-) -> bool {
-    use tcl_compiler::analyser::namespace_exports::surely_exported_at;
+) -> Installed {
+    use tcl_compiler::analyser::namespace_exports::{document_events, surely_exported_at};
     use tcl_syntax::naming::normalise_qualified_name;
 
     let at = imp.range.start();
+    if !imp.forced && defined_between(analysis, into, 0, at) {
+        return Installed::Refuted;
+    }
+    if imp.conditional || imp.conjectured {
+        return Installed::Unknown;
+    }
     let target = normalise_qualified_name(target);
     let Some((source_ns, tail)) = import_pattern_parts(&target) else {
-        return false;
+        return Installed::Unknown;
     };
-    surely_exported_at(analysis, &normalise_qualified_name(&source_ns), &tail, at)
-        && existed_at(analysis, &target, at)
-        && (imp.forced || !defined_between(analysis, into, 0, at))
+    let source_ns = normalise_qualified_name(&source_ns);
+    let exported = document_events(analysis, &source_ns)
+        .next()
+        .is_some()
+        .then(|| surely_exported_at(analysis, &source_ns, &tail, at));
+    let defined = (analysis.all_procs.contains_key(&target)
+        || analysis.superseded_procs.contains_key(&target))
+    .then(|| existed_at(analysis, &target, at));
+    match (exported, defined) {
+        (Some(false), _) | (_, Some(false)) => Installed::Refuted,
+        (Some(true), Some(true)) => Installed::Proven,
+        _ => Installed::Unknown,
+    }
 }
 
 /// Whether a load-level `proc` defined the `::`-rooted `qualified` before
@@ -8507,6 +8558,42 @@ mod tests {
              namespace eval src {proc helper {} {return source}}\n\
              rename ::dst::helper ::saved\n";
         assert_ne!(target(defined_later), "::src::helper");
+    }
+
+    #[test]
+    fn a_renamed_import_of_another_documents_export_keeps_its_target_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `src::helper` and
+        // `::dst::helper` is gone. Here the export lives in another document.
+        let src = analyse("namespace eval src {proc helper {} {}; namespace export helper}\n");
+        let lib = analyse(
+            "namespace eval dst {namespace import ::src::helper}\n\
+             rename ::dst::helper ::saved\n",
+        );
+        let app = analyse("saved\n");
+        let index = WorkspaceIndex::from_documents([
+            ("file:///src.tcl", &src),
+            ("file:///lib.tcl", &lib),
+            ("file:///app.tcl", &app),
+        ]);
+        assert_eq!(index.resolve_command_target("::saved"), "::src::helper");
+        let refs = index.linked_invocations_of("::src::helper", "file:///src.tcl");
+        assert!(refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    #[test]
+    fn a_later_import_that_installed_nothing_keeps_the_earlier_binding_issue_973() {
+        // tclsh 8.4.20 to 9.1.0: `saved` runs `A::helper`; the unexported
+        // `B::helper` import is a no-op.
+        let lib = analyse(
+            "namespace eval A {proc helper {} {}; namespace export helper}\n\
+             namespace eval B {proc helper {} {}}\n\
+             namespace eval dst {namespace import ::A::helper; namespace import ::B::helper}\n\
+             rename ::dst::helper ::saved\n",
+        );
+        let app = analyse("saved\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        assert_eq!(index.resolve_command_target("::saved"), "::A::helper");
     }
 
     #[test]
