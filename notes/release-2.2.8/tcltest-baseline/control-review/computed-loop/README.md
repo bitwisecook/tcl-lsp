@@ -1,0 +1,5 @@
+Exact review of `5b668ca7` reproduced a false W210 at the foreach body read after a computed variable list has bound `x`. The successful test returns 2 on all five pinned Tcl releases. The before-write, literal empty-loop and computed empty-loop controls fail on their intended read on the same pins, so all 20 pinned native controls pass.
+
+Fresh CLI and settled Tcl 8.6 LSP agree on the false body warning and preserve the true before-write and literal empty-loop reads. For a computed binder with empty values, the previous projection places W210 inside the unreachable body. The real read occurs after the loop. The raw diagnostics identify both positions.
+
+The narrow repair widens names when the binder cannot be recovered, after eager substitutions and only on the entered branch. Empty literal value lists still exclude a body with computed binders from the continuing path. The correction retains existing parser and argument-role owners, skips empty handler placeholders as before, and keeps the early eager and explicit-unset controls. The regression and correction are separate patches.

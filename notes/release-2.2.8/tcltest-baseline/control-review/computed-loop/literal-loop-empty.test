@@ -1,0 +1,6 @@
+package require tcltest
+::tcltest::test literal-loop-empty {} -body {
+    foreach x {} {list $x}
+    list $x
+} -returnCodes error -match glob -result {can't read "x": no such variable}
+::tcltest::cleanupTests

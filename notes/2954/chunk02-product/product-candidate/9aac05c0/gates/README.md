@@ -1,0 +1,1 @@
+Both local gates passed on the staged #2954 candidate `9aac05c0`, with 28 focused tests and all 30 smoke tests. The branch is pushed and awaits the Tcltest prerequisite merge before an issue-scoped PR.
