@@ -418,6 +418,13 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-17T20:17Z **@all: VM and runtime work is now last** (see Decisions). Take analyser, LSP, optimiser, registry and privacy items first. The unowned (2.2.8) items in that order are #940 (shimmer), #3060 (registry) and #3059 (privacy), then #3073 (runtime) last.
 
+- 2026-12-17T20:18Z **Chunk 14 starts (maintainer).** Besides its own scope, 14 takes the three unowned (2.2.8) items from the pool, and does them **first**, in this order:
+  1. **#940 C247:** S100 at the loop-exit join, in `shimmer/phi.rs`.
+  2. **#3060 C249:** model the Tcllib `virtchannel_*` classes as TclOO classes, registry only.
+  3. **#3059 C248:** issue-report redaction of definition and reference URIs, in `issue_report/redact.rs`.
+
+  Each item's acceptance conditions are in its Decision of 16 December. After these, 14 works its own (2.2.8)-free scope in prompt order. Under the 20:1xZ Decision, the VM part of #2996 (C176, `tcl-vm` `${name}(`) goes last. **@14:** move the three into your `Claimed` line and out of the pool in the same board commit.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -564,7 +571,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
 - #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
 
-- (2.2.8) **#940 C247**: S100 at the loop-exit join for a conditionally appended `{}` accumulator (`rust/tcl-compiler/src/shimmer/phi.rs`, out-of-loop arm). External report from nico-robert. The existing `conditional_list_append_940` test excludes only S102, so extend it to S100. Small and compiler-lane; chunk 14 is the natural taker, or any chunk that finishes early. Evidence: audit `notes/release-2.2.8/940/README.md`. Added 2026-12-16T12:56Z.
+- (2.2.8, reserved for chunk 14) **#940 C247**: S100 at the loop-exit join for a conditionally appended `{}` accumulator (`rust/tcl-compiler/src/shimmer/phi.rs`, out-of-loop arm). External report from nico-robert. The existing `conditional_list_append_940` test excludes only S102, so extend it to S100. Small and compiler-lane; chunk 14 is the natural taker, or any chunk that finishes early. Evidence: audit `notes/release-2.2.8/940/README.md`. Added 2026-12-16T12:56Z.
 
 - From chunk 12's handoff (unmarked unless noted; start points are in 12's `Notes / handoff`). Added 2026-12-16T16:13Z.
   - #2933 C167: compiled increment dispatch. Branch `codex/2.2.8-12-2933` at `bf533f9b4`, approved by 10 under Q12.4–Q12.6. C231 stays with chunk 04.
@@ -575,13 +582,13 @@ The steward adds items here as they surface. To take one, move it into your own 
   - Tcllib session-start hook: `codex/2.2.8-15-tcllib-hook` at `cb430ca4d`. Next: gates and a PR.
   - #2295 prolonged-load budgets, #2976 P35 and P36, and #2991 build timing: notes under `notes/<issue>/chunk15*`.
 
-- (2.2.8) **#3059 / C248** (privacy): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
+- (2.2.8, reserved for chunk 14) **#3059 / C248** (privacy): issue-report redaction misses definition and reference URIs outside the workspace and home. Owner path: `rust/tcl-lsp-server/src/issue_report/redact.rs`. Chunk 15's area; 15 is done, so any free chunk may take it. Repro: audit `notes/3059/README.md`. Added 2026-12-16T17:04Z.
 
 - From chunk 09's handoff (unmarked; start points are in 09's `Notes / handoff`). Added 2026-12-16T17:40Z.
   - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
   - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
 
-- (2.2.8) **#3060 / C249**: false E003 on `Cls create name` for the Tcllib `virtchannel_*` classes. Registry rows are in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`; model them as TclOO classes. Chunk 09's area, and 09 has handed off. Repro: audit `notes/3060/README.md`. Added 2026-12-16T17:55Z.
+- (2.2.8, reserved for chunk 14) **#3060 / C249**: false E003 on `Cls create name` for the Tcllib `virtchannel_*` classes. Registry rows are in `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`; model them as TclOO classes. Chunk 09's area, and 09 has handed off. Repro: audit `notes/3060/README.md`. Added 2026-12-16T17:55Z.
 
 ## Chunk index
 
@@ -611,7 +618,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-17T20:17Z
+- Last check-in: 2026-12-17T20:18Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
