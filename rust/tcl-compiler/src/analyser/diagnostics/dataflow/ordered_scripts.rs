@@ -37,7 +37,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
-use crate::naming::{bareword_resolution_candidates, normalise_qualified_name};
+use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -1398,7 +1398,7 @@ pub(super) fn collect(
     let declared_heads = analyser
         .command_surface(registry)
         .declared_names()
-        .map(normalise_qualified_name)
+        .map(|name| qualify("::", name))
         .collect();
     let mut calls = Vec::new();
     let mut host_count = 0;
