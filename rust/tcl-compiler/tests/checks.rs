@@ -2794,6 +2794,24 @@ mod undescribed_script_word_bindings_no_false_w210 {
     }
 
     #[test]
+    fn tcltest_reads_dictionary_before_its_body() {
+        for (setup, name, expected) in [("set d {k 1};", "d", None), ("", "d", Some("d"))] {
+            let source = format!(
+                "package require tcltest\n::tcltest::test dict-input {{}} -body {{{setup} dict update {name} k item {{unset -nocomplain {name}}}; list ok}}\n"
+            );
+            let warnings = of_code(&source, D, "W210");
+            assert_eq!(
+                warnings.len(),
+                usize::from(expected.is_some()),
+                "{source}: {warnings:?}"
+            );
+            if let Some(name) = expected {
+                assert!(warnings[0].0.contains(&format!("'{name}'")), "{warnings:?}");
+            }
+        }
+    }
+
+    #[test]
     fn tcltest_dictionary_bindings_without_key_facts_stay_unknown() {
         for (dictionary, early, expected) in [
             ("{k 1}", "", 0),
