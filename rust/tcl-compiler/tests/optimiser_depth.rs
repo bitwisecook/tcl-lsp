@@ -234,6 +234,24 @@ fn elimination_trace_variable_suppresses_dead_store() {
     );
 }
 
+/// #3010 C141: an iRules value written in one event and read only in a later
+/// event's `if` condition is live; neither write may be removed. The same
+/// program reading `$mode` in a `log` statement is the control.
+#[test]
+fn elimination_keeps_a_store_read_in_a_later_event_condition() {
+    let condition = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    let statement = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n";
+    for src in [condition, statement] {
+        assert!(
+            !opt_fires(src, IR, "O126") && !opt_fires(src, IR, "O109"),
+            "{src}: {:?}",
+            opt_codes(src, IR)
+        );
+        let out = optimised(src, IR);
+        assert!(out.contains("set mode 1") && out.contains("set mode 2"), "{out}");
+    }
+}
+
 #[test]
 fn elimination_namespace_upvar_and_variable_alias_suppress() {
     // `namespace upvar ns caller local` binds `local` to another scope — a write
