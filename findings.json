@@ -132,7 +132,7 @@
     "github_issue": 2960,
     "status": "verified complete",
     "title": "Losing the helper-created variable still silences W210",
-    "evidence": "2026-12-16: verified on clean merged rust d8f42ef360ebf7ad21a0b610b485fb35a543c12b (PR #3075). All ten original a0/a3 native Tcl 8.4.20 through 9.1.0 runs and all ten fresh CLI/settled LSP pairs matched. Only a3 warns at the actual $msg read (CLI 18:12, zero-based LSP 17:11), with zero suppressed W210. Ten paired duplicate-formal checks, five corrected legacy CLI checks and twenty supplemental native checks passed. See notes/2960/chunk02-product/merged-d8f42ef3/README.md and [the issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2960#issuecomment-7789484576)."
+    "evidence": "2026-12-16: verified on clean merged rust d8f42ef360ebf7ad21a0b610b485fb35a543c12b (PR #3075). All ten original a0/a3 native Tcl 8.4.20 through 9.1.0 runs and all ten fresh CLI/settled LSP pairs matched. Only a3 warns at the actual $msg read (CLI 18:12, zero-based LSP 17:11), with zero suppressed W210. Ten paired duplicate-formal checks, five corrected legacy CLI checks and twenty supplemental native checks passed. See notes/2960/chunk02-product/merged-d8f42ef3/README.md and [the issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2960#issuecomment-7789484576). 2026-12-17 independent validation reproduced the original and legacy controls. The duplicate-formal comparison also reproduces a pre-existing nested existence-query false W210, so it only establishes CLI/LSP parity; #3083 tracks that diagnostic. #3084 tracks a new false W210 after a caught helper call and a separate literal-value precision gap. See notes/release-2.2.8/validation/chunk-02-2960/REPORT.md."
   },
   {
     "key": "P11",
