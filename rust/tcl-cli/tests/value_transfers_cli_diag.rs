@@ -70,6 +70,131 @@ fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
         .collect()
 }
 
+fn check_tcltest_reads(body: &str, expected: &[(u64, u64)]) {
+    let source = format!("package require tcltest\nnamespace import ::tcltest::*\n{body}\n");
+    let qualified = source.replace("test t", "::tcltest::test t");
+    let qualified_expected: Vec<_> = expected
+        .iter()
+        .map(|&(line, column)| (line, column + 11))
+        .collect();
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        assert_eq!(
+            w210_positions(&source, &dialect),
+            expected,
+            "{dialect}: {source}"
+        );
+        assert_eq!(
+            w210_positions(&qualified, &dialect),
+            qualified_expected,
+            "{dialect}: {qualified}"
+        );
+    }
+}
+
+#[test]
+fn w210_tcltest_checks_eager_words_at_the_call_3102() {
+    check_tcltest_reads("set n 5\ntest t$n {d} -body {}", &[]);
+    check_tcltest_reads("foreach i {1 2} {\n    test t$i {d} -body {}\n}", &[]);
+    check_tcltest_reads("test t$n {d} -body {}\nset n 5", &[(3, 7)]);
+}
+
+#[test]
+fn w210_tcltest_sees_bindings_from_prior_tests_3103() {
+    for first in ["-body {set x 1} -result 1", "-setup {set x 1} -body {}"] {
+        check_tcltest_reads(
+            &format!("test t1 {{d}} {first}\ntest t2 {{d}} -body {{puts $x}}"),
+            &[],
+        );
+    }
+    check_tcltest_reads(
+        "test t1 {d} -constraints {neverRegistered} -body {set x 1}\n\
+         test t2 {d} -body {puts $x}",
+        &[(4, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set x 1}\nunset x\ntest t2 {d} -body {puts $x}",
+        &[(5, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1}\ntest t2 {d} -body {puts $a(z)}",
+        &[(4, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -setup {array set a {k 1}} -body {error stopped} -returnCodes error\n\
+         test t2 {d} -body {puts $a(k)}",
+        &[],
+    );
+}
+
+#[test]
+fn w210_tcltest_whole_array_unset_invalidates_earlier_element_3103() {
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1} -result 1\n\
+         test t2 {d} -body {unset -nocomplain a}\n\
+         test t3 {d} -body {puts $a(k)}",
+        &[(5, 25)],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1} -result 1\n\
+         test t2 {d} -body {set a(j) 2} -result 2\n\
+         test t3 {d} -body {puts $a(k)}",
+        &[],
+    );
+}
+
+#[test]
+fn w210_tcltest_counts_script_output_variables_3104() {
+    for body in [
+        "test t1 {d} -body {regexp {a} a m; puts $m}",
+        "test t1 {d} -setup {regexp {a} a m} -body {puts $m}",
+        "test t1 {d} -setup {scan 12 %d m} -body {puts $m}",
+        "test t1 {d} -body {binary scan a c m; puts $m}",
+        "test t1 {d} -body {regexp {a} a m} -cleanup {puts $m}",
+    ] {
+        check_tcltest_reads(body, &[]);
+    }
+    check_tcltest_reads("test t1 {d} -body {regexp {a} b m; puts $m}", &[(3, 41)]);
+    for release in &RELEASES[1..] {
+        let dialect = format!("tcl{release}");
+        for (dictionary, expected) in [("a 1", vec![]), ("", vec![(2, 58)])] {
+            let source = format!(
+                "package require tcltest\n::tcltest::test t1 {{d}} -body {{dict for {{k v}} {{{dictionary}}} {{}}; puts $v}}\n"
+            );
+            assert_eq!(
+                w210_positions(&source, &dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn w210_tcltest_literal_output_establishes_scalar_kind_3104() {
+    check_tcltest_reads(
+        "test t1 {d} -body {set m 0; regexp {a} a m; puts $m(k)}",
+        &[(3, 50)],
+    );
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m; puts $m(k)}", &[(3, 41)]);
+    check_tcltest_reads("test t1 {d} -body {regexp {a} a m(k); puts $m(k)}", &[]);
+    check_tcltest_reads(
+        "test t1 {d} -body {set m(k) 0; regexp {a} a m; puts $m(k)}",
+        &[],
+    );
+    check_tcltest_reads(
+        "test t1 {d} -body {set a(k) 1; regexp {(a)} a a m; puts $m(k)}",
+        &[],
+    );
+    check_tcltest_reads("test t1 {d} -body {regexp {(a)} a m(k) m; puts $m(j)}", &[]);
+}
+
+#[test]
+fn w210_tcltest_does_not_read_future_bindings_3105() {
+    check_tcltest_reads("test t1 {d} -body {puts $x}\nset x 1", &[(3, 25)]);
+    check_tcltest_reads("set x 1\ntest t1 {d} -body {puts $x}", &[]);
+}
+
 #[test]
 fn w210_accounts_for_opaque_procedure_effects_3098() {
     for release in RELEASES {
