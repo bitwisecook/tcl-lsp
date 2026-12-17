@@ -1,0 +1,6 @@
+Exact candidate b941dd8df4f340ee9bd4bb653393db2cabce93dc.
+cargo test --locked -p tcl-compiler -p tcl-registry --lib
+test result: ok. 7215 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 66.43s
+test result: ok. 1091 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.15s
+cargo test --locked -p tcl-cli --test value_transfers_cli_diag
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 210.88s
