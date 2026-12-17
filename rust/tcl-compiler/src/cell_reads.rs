@@ -107,6 +107,17 @@ struct Link {
     embedded: bool,
 }
 
+/// A write of `symbol` by a command the statement substitutes, made after the
+/// statement's first `after` links. `last` when the statement's own command
+/// may write it again once its substitutions have run.
+#[derive(Clone, Copy)]
+struct EmbeddedWrite {
+    after: usize,
+    symbol: Symbol,
+    may_not_run: bool,
+    last: bool,
+}
+
 struct Model {
     /// Each spelling a link or the root frame ties to another cell.
     index: HashMap<Symbol, usize>,
@@ -115,6 +126,9 @@ struct Model {
     cell_count: usize,
     /// The links each statement makes, in order.
     links_at: HashMap<(BlockId, usize), Vec<Link>>,
+    /// The values the commands a statement substitutes write, each placed
+    /// after the statement's links that run before it.
+    embedded_writes: HashMap<(BlockId, usize), Vec<EmbeddedWrite>>,
     /// Link statements that write no value: their defs bind names, not values.
     binding_only: HashSet<(BlockId, usize)>,
     /// The locals a link statement that also writes a value (`variable x v`)
@@ -331,18 +345,38 @@ fn transfer_block(
             .iter()
             .filter_map(|(&symbol, &version)| read_of(model, state, symbol, version))
             .collect();
-        for link in links {
+        let early = model
+            .embedded_writes
+            .get(&(block, index))
+            .map_or(&[][..], Vec::as_slice);
+        let mut pending = early.iter().peekable();
+        let mut written_early: HashSet<Symbol> = HashSet::new();
+        let mut write_early = |state: &mut State, upto: usize| {
+            while let Some(early) = pending.next_if(|early| early.after <= upto) {
+                if let Some(&version) = statement.defs.get(&early.symbol) {
+                    let strong = !early.may_not_run && !statement.may_defs.contains(&early.symbol);
+                    write(model, state, early.symbol, version, strong);
+                    if !early.last {
+                        written_early.insert(early.symbol);
+                    }
+                }
+            }
+        };
+        for (position, link) in links.iter().enumerate() {
+            write_early(state, position);
             apply_link(model, state, link);
             if link.embedded && found.is_some() {
                 reads = join_reads(reads, statement, model, state);
             }
         }
+        write_early(state, links.len());
         if let Some(found) = found.as_deref_mut() {
             found.extend(reads.into_iter().map(|read| (index, read)));
         }
         if !model.binding_only.contains(&(block, index)) {
             for (&symbol, &version) in &statement.defs {
-                if model.bound.contains(&(block, index, symbol)) {
+                if model.bound.contains(&(block, index, symbol)) || written_early.contains(&symbol)
+                {
                     continue;
                 }
                 let strong = !statement.may_defs.contains(&symbol);
@@ -522,7 +556,7 @@ fn model(
             .chain(std::iter::once(func.entry))
             .collect()
     });
-    let (sites, weak) = link_sites(
+    let (sites, writes, weak) = link_sites(
         ssa,
         registry,
         reached.as_ref(),
@@ -574,11 +608,14 @@ fn model(
         home,
         cell_count: 0,
         links_at: HashMap::new(),
+        embedded_writes: HashMap::new(),
         binding_only: HashSet::new(),
         bound: HashSet::new(),
         weak,
     };
-    for site in &sites {
+    let mut writes = writes.iter().peekable();
+    for (position, site) in sites.iter().enumerate() {
+        place_writes(&mut model, &mut writes, position, &spelled);
         let Some(local_symbol) = spelled(&site.local) else {
             continue;
         };
@@ -605,8 +642,37 @@ fn model(
             }
         }
     }
+    place_writes(&mut model, &mut writes, sites.len(), &spelled);
     model.cell_count = cell_count;
     Some(model)
+}
+
+/// Place each embedded write made before the `position`th link site after
+/// the links its statement has so far.
+fn place_writes<'a>(
+    model: &mut Model,
+    writes: &mut std::iter::Peekable<impl Iterator<Item = &'a WriteSite>>,
+    position: usize,
+    spelled: &impl Fn(&str) -> Option<Symbol>,
+) {
+    while let Some(site) = writes.next_if(|site| site.before_site <= position) {
+        let Some(symbol) = spelled(&site.name).filter(|symbol| model.index.contains_key(symbol))
+        else {
+            continue;
+        };
+        let at = (site.block, site.index);
+        let after = model.links_at.get(&at).map_or(0, Vec::len);
+        model
+            .embedded_writes
+            .entry(at)
+            .or_default()
+            .push(EmbeddedWrite {
+                after,
+                symbol,
+                may_not_run: site.may_not_run,
+                last: site.last,
+            });
+    }
 }
 
 /// Each `::x` of the root frame whose `x` this frame also spells: both name
@@ -638,8 +704,20 @@ struct LinkSite {
     may_not_run: bool,
 }
 
+/// A name a command the statement substitutes writes, made before the
+/// `before_site`th link site.
+struct WriteSite {
+    name: String,
+    block: BlockId,
+    index: usize,
+    before_site: usize,
+    may_not_run: bool,
+    /// The statement's own command may write the name too.
+    last: bool,
+}
+
 /// Each literal local a statement in a `reached` block links, in statement
-/// order. The flag is set when some link's local or target is not literal, or
+/// order, with the names its substituted commands write between them. The flag is set when some link's local or target is not literal, or
 /// the registry widens the variable cells (an expanded word): such a link may
 /// retarget any name, so no write may replace a cell.
 fn link_sites(
@@ -647,17 +725,22 @@ fn link_sites(
     registry: &CommandRegistry,
     reached: Option<&HashSet<BlockId>>,
     namespace: Option<&str>,
-) -> (Vec<LinkSite>, bool) {
+) -> (Vec<LinkSite>, Vec<WriteSite>, bool) {
     let mut sites = Vec::new();
+    let mut writes = Vec::new();
     let mut unresolved = false;
     for (&block, ssa_block) in &ssa.blocks {
         if reached.is_some_and(|reached| !reached.contains(&block)) {
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
-            for (transitions, embedded, may_not_run) in
-                link_transitions(&statement.statement, registry)
-            {
+            let transitions = link_transitions(&statement.statement, registry);
+            let own = if transitions.iter().any(|step| step.1) {
+                own_writes(&statement.statement, registry)
+            } else {
+                None
+            };
+            for (transitions, embedded, may_not_run, written) in transitions {
                 unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
                 for alias in transitions.variable_aliases() {
                     let (Some(local), Some(key)) = (
@@ -677,10 +760,51 @@ fn link_sites(
                         may_not_run,
                     });
                 }
+                for name in written {
+                    writes.push(WriteSite {
+                        last: own.as_ref().is_none_or(|own| own.contains(&name)),
+                        name,
+                        block,
+                        index,
+                        before_site: sites.len(),
+                        may_not_run,
+                    });
+                }
             }
         }
     }
-    (sites, unresolved)
+    (sites, writes, unresolved)
+}
+
+/// The names `statement`'s own command writes, apart from the commands it
+/// substitutes; `None` when they cannot be named.
+fn own_writes(statement: &crate::ir::Statement, registry: &CommandRegistry) -> Option<Vec<String>> {
+    use crate::ir::{Statement, WordExpr};
+    use crate::ir_helpers::CommandWord;
+    let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = statement else {
+        return Some(crate::ssa::defs_of_with_registry(statement, Some(registry)));
+    };
+    let words: Vec<CommandWord> = tokens
+        .as_ref()?
+        .word_exprs
+        .iter()
+        .map(|word| {
+            let (text, braced_literal) = match word {
+                WordExpr::Literal { text, .. } => (Some(text), false),
+                WordExpr::BracedLiteral { text, .. } => (Some(text), true),
+                _ => (None, false),
+            };
+            CommandWord {
+                text: text.cloned().unwrap_or_default(),
+                raw: text.cloned().unwrap_or_default(),
+                substituted: text.is_none(),
+                expanded: matches!(word, WordExpr::Expand { .. }),
+                braced_literal,
+            }
+        })
+        .collect();
+    let effects = crate::ir_helpers::variable_write_effects_from_commands([&words], registry);
+    (!effects.opaque).then_some(effects.names)
 }
 
 /// The names of this frame that `statement` ties to a cell another spelling
@@ -691,7 +815,7 @@ pub(crate) fn linked_names(
     registry: &CommandRegistry,
 ) -> Option<Vec<String>> {
     let mut names = Vec::new();
-    for (transitions, _, _) in link_transitions(statement, registry) {
+    for (transitions, _, _, _) in link_transitions(statement, registry) {
         if transitions.widens(StateTransitionDomain::VariableCells) {
             return None;
         }
@@ -710,7 +834,7 @@ pub(crate) fn linked_names(
 fn link_transitions(
     statement: &crate::ir::Statement,
     registry: &CommandRegistry,
-) -> Vec<(tcl_registry::StateTransitions, bool, bool)> {
+) -> Vec<(tcl_registry::StateTransitions, bool, bool, Vec<String>)> {
     let mut out = Vec::new();
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
     for (words, in_frame) in embedded.all_commands_flagging_in_frame() {
@@ -718,16 +842,19 @@ fn link_transitions(
             continue;
         };
         let args: Vec<String> = words.iter().skip(1).map(|word| word.text.clone()).collect();
+        let written =
+            crate::ir_helpers::variable_write_effects_from_commands([words], registry).names;
         out.push((
             crate::alias::command_table_transitions(registry, &head.text, &args),
             true,
             in_frame,
+            written,
         ));
     }
     if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
-        out.push((transitions.clone(), false, false));
+        out.push((transitions.clone(), false, false, Vec::new()));
     }
     out
 }
