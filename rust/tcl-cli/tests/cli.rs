@@ -4754,6 +4754,92 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
 }
 
+/// Sources and the expected T100 position (1-based line, column) for
+/// [`diag_follows_taint_through_a_same_frame_alias`].
+const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 21] = [
+    (
+        "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global g\n    set g clean\n    set ::g [gets stdin]\n    eval $g\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    global g\n    set ::g clean\n    set g [gets stdin]\n    eval $::g\n}\np\n",
+        Some((5, 10)),
+    ),
+    ("set x clean\nset ::x [gets stdin]\neval $x\n", Some((3, 6))),
+    (
+        "set x clean\nset ::x [gets stdin]\neval $::x\n",
+        Some((3, 6)),
+    ),
+    (
+        "proc p {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a [gets stdin]\n    eval $b\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 z y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 1 c a\n    set a [gets stdin]\n    set c {puts clean}\n    eval $c\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set y clean\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    upvar 0 x a\n    upvar 0 y a\n    set a [gets stdin]\n    eval $y\n}\np\n",
+        Some((5, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set x {puts clean}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "set ::x clean\nvariable x [gets stdin]\neval $x\n",
+        Some((3, 6)),
+    ),
+    (
+        "proc p {pair} {\n    upvar 0 x a\n    upvar 0 {*}$pair\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np {y a}\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {t} {\n    upvar 0 x a\n    upvar 0 $t a\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np y\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set n 1\n    set x [gets stdin]\n    if {$n > 5} {upvar 0 x y}\n    set y {puts clean}\n    eval $y\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set a clean\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",
+        Some((6, 10)),
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {$c} {set x {puts clean}}\n    eval $x\n}\np 0\n",
+        Some((6, 10)),
+    ),
+];
+
 /// A read of a cell another spelling of the same frame wrote carries that
 /// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
 /// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
@@ -4763,91 +4849,8 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
 /// warned case and print `clean` in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
-    let cases: [(&str, Option<(u64, u64)>); 21] = [
-        (
-            "proc p {} {\n    set x clean\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
-            Some((5, 10)),
-        ),
-        (
-            "proc p {} {\n    global g\n    set g clean\n    set ::g [gets stdin]\n    eval $g\n}\np\n",
-            Some((5, 10)),
-        ),
-        (
-            "proc p {} {\n    global g\n    set ::g clean\n    set g [gets stdin]\n    eval $::g\n}\np\n",
-            Some((5, 10)),
-        ),
-        ("set x clean\nset ::x [gets stdin]\neval $x\n", Some((3, 6))),
-        (
-            "set x clean\nset ::x [gets stdin]\neval $::x\n",
-            Some((3, 6)),
-        ),
-        (
-            "proc p {} {\n    upvar 1 c a\n    upvar 1 c b\n    set a [gets stdin]\n    eval $b\n}\np\n",
-            Some((5, 10)),
-        ),
-        (
-            "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {} {\n    set x {puts clean}\n    upvar 0 z y\n    set y [gets stdin]\n    eval $x\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {} {\n    upvar 1 c a\n    set a [gets stdin]\n    set c {puts clean}\n    eval $c\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set y clean\n    eval $x\n}\np\n",
-            Some((6, 10)),
-        ),
-        (
-            "proc p {} {\n    upvar 0 x a\n    upvar 0 y a\n    set a [gets stdin]\n    eval $y\n}\np\n",
-            Some((5, 10)),
-        ),
-        (
-            "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    upvar 0 y a\n    set x {puts clean}\n    eval $x\n}\np\n",
-            None,
-        ),
-        (
-            "set ::x clean\nvariable x [gets stdin]\neval $x\n",
-            Some((3, 6)),
-        ),
-        (
-            "proc p {pair} {\n    upvar 0 x a\n    upvar 0 {*}$pair\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np {y a}\n",
-            Some((6, 10)),
-        ),
-        (
-            "proc p {t} {\n    upvar 0 x a\n    upvar 0 $t a\n    set a [gets stdin]\n    set x clean\n    eval $a\n}\np y\n",
-            Some((6, 10)),
-        ),
-        (
-            "proc p {} {\n    set n 1\n    set x [gets stdin]\n    if {$n > 5} {upvar 0 x y}\n    set y {puts clean}\n    eval $y\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {} {\n    set x [gets stdin]\n    set a clean\n    unset a\n    upvar 0 x a\n    eval $x\n}\np\n",
-            Some((6, 10)),
-        ),
-        (
-            "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
-            None,
-        ),
-        (
-            "proc p {c} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {$c} {set x {puts clean}}\n    eval $x\n}\np 0\n",
-            Some((6, 10)),
-        ),
-    ];
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        for (source, expected) in cases {
+        for (source, expected) in SAME_FRAME_ALIAS_CASES {
             if dialect == "tcl8.4" && source.contains("{*}") {
                 continue;
             }
