@@ -96,12 +96,13 @@ pub struct ObjectHandleFacts {
     /// The scope-blind union — **verbatim** what [`object_handle_classes`]
     /// returns, so a consumer can migrate one map at a time.
     pub any_scope: HashMap<String, HashSet<String>>,
-    /// The same bindings keyed by `(owner_qualified_name, var)`, where the
+    /// Bindings keyed by `(owner_qualified_name, var)`, where the
     /// owner is the unit the binding edge actually binds in: an alias / proc
     /// return binds in the *assigning* unit, a proc-parameter edge in the
     /// *callee*, a constructor-parameter edge in the *constructor*, and a
     /// class instance variable in the *class* (unioned across its methods —
-    /// that union is the interprocedural bridge).
+    /// that union is the interprocedural bridge). Synthetic body lattices
+    /// contribute their receiver bindings only to this map.
     ///
     /// **Scoped propagation, not just scoped keying.**  Every variable *read*
     /// an edge resolves is resolved in the reading unit's own scope (falling
@@ -118,8 +119,12 @@ pub struct ObjectHandleFacts {
     pub by_scope: HashMap<(String, String), HashSet<String>>,
     /// Owning-scope extents, sorted by start (then by end descending) for the
     /// binary search in [`Self::owner_at`].  One entry per procedure and
-    /// method, plus a whole-file entry for the top level.
+    /// method and synthetic body, plus a whole-file entry for the top level.
     pub owner_spans: Vec<OwnerSpan>,
+    /// `namespace eval` body unit → the namespace variable cell its
+    /// variables live in: the top level for `::`, otherwise one shared key
+    /// per namespace. A lambda body is absent, because its frame is its own.
+    pub body_cells: HashMap<String, String>,
     /// [`object_collection_classes`] verbatim: `List`/`Dict` variable → the
     /// classes of its elements.
     pub collections: HashMap<String, HashSet<String>>,
@@ -162,13 +167,42 @@ impl ObjectHandleFacts {
     pub fn classes_in_scope(&self, offset: u32, var: &str) -> Option<&HashSet<String>> {
         let owner = self.owner_at(offset)?;
         self.by_scope
-            .get(&(owner.unit.clone(), var.to_owned()))
+            .get(&(self.owner_cell(&owner.unit).to_owned(), var.to_owned()))
             .or_else(|| {
                 owner
                     .class
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
             })
+    }
+
+    /// The key `unit`'s variables are bound under in [`Self::by_scope`].
+    fn owner_cell<'a>(&'a self, unit: &'a str) -> &'a str {
+        self.body_cells.get(unit).map_or(unit, String::as_str)
+    }
+
+    /// Carry the analyser's already-resolved constructors into their body
+    /// lattices. This includes user classes identified by a registry definer
+    /// that the compilation unit's earlier class scan could not yet see.
+    pub(crate) fn add_body_constructors(
+        &mut self,
+        cu: &CompilationUnit,
+        constructors: std::collections::BTreeMap<u32, (String, String)>,
+    ) {
+        if cu.body_units.is_empty() {
+            return;
+        }
+        for (at, (variable, class)) in constructors {
+            if let Some(owner) = self.owner_at(at)
+                && cu.body_units.contains_key(&owner.unit)
+            {
+                let cell = self.owner_cell(&owner.unit).to_owned();
+                self.by_scope
+                    .entry((cell, variable))
+                    .or_default()
+                    .insert(class);
+            }
+        }
     }
 }
 
@@ -328,6 +362,16 @@ fn build_facts_gated(
     for fu in units {
         harvest_unit(fu, registry, &mut sink);
     }
+    if mode == FactMode::Full {
+        // The body lattices already know their own receiver types. Keep them
+        // scope-keyed so a namespace cell or lambda local cannot type a
+        // same-named receiver in an unrelated frame.
+        for fu in cu.body_units.values().filter(|fu| !fu.complexity_guarded) {
+            for (name, class) in ssa_object_bindings(fu) {
+                sink.bind_scoped(fu.cfg.scope_key(), name, class);
+            }
+        }
+    }
     sink.stats.seeds = sink.facts.any_scope.len();
     let returns = returning_procs(cu);
     // Fast path.  The early-out inside `propagate_object_flow`
@@ -370,6 +414,7 @@ fn build_facts_gated(
     let mut facts = sink.facts;
     if mode == FactMode::Full {
         facts.owner_spans = owners.spans;
+        facts.body_cells = owners.cells;
         facts.returns_object = returns
             .into_iter()
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
@@ -397,6 +442,8 @@ struct OwnerIndex {
     class_instance_vars: HashMap<String, HashSet<String>>,
     /// [`ObjectHandleFacts::owner_spans`], already sorted.
     spans: Vec<OwnerSpan>,
+    /// [`ObjectHandleFacts::body_cells`].
+    cells: HashMap<String, String>,
 }
 
 impl OwnerIndex {
@@ -410,6 +457,7 @@ impl OwnerIndex {
             method_class: HashMap::new(),
             class_instance_vars: HashMap::new(),
             spans: Vec::new(),
+            cells: HashMap::new(),
         })
     }
 
@@ -417,11 +465,13 @@ impl OwnerIndex {
         let mut method_class: HashMap<String, String> = HashMap::new();
         let mut class_instance_vars: HashMap<String, HashSet<String>> = HashMap::new();
         let mut spans: Vec<OwnerSpan> = Vec::new();
+        let mut cells: HashMap<String, String> = HashMap::new();
         if mode == FactMode::AnyScopeOnly {
             return Self {
                 method_class,
                 class_instance_vars,
                 spans,
+                cells,
             };
         }
         for (mqname, m) in &cu.ir_module.methods {
@@ -445,17 +495,32 @@ impl OwnerIndex {
                 class: None,
             });
         }
+        for (unit, body) in &cu.ir_module.body_units {
+            if cu
+                .body_units
+                .get(unit)
+                .is_some_and(|fu| !fu.complexity_guarded)
+            {
+                spans.push(OwnerSpan {
+                    span: body.span,
+                    unit: unit.clone(),
+                    class: None,
+                });
+                if !cu.ir_module.lambda_body_units.contains(unit) {
+                    let cell = if body.execution_namespace == "::" {
+                        crate::cfg::TOP_LEVEL_KEY.to_owned()
+                    } else {
+                        format!("namespace {}", body.execution_namespace)
+                    };
+                    cells.insert(unit.clone(), cell);
+                }
+            }
+        }
         // The top level owns everything no proc or method body covers.  Its
         // span starts at 0, so it sorts first and `owner_at`'s
         // greatest-start-that-contains walk still finds the enclosing proc for
         // a byte inside one — but a top-level `set chart [Chart new]` now has
         // an owner to resolve against instead of falling off the index.
-        //
-        // Synthetic *body units* (`apply` lambdas, `namespace eval` blocks)
-        // deliberately get **no** span: the harvest does not visit them
-        // (`build_facts_gated` iterates top level / procedures / methods), so a
-        // byte inside one resolves to its enclosing owner, which is where any
-        // knowledge about the name actually lives.
         spans.push(OwnerSpan {
             span: Span::new(0, u32::try_from(cu.source.len()).unwrap_or(u32::MAX)),
             unit: crate::cfg::TOP_LEVEL_KEY.to_owned(),
@@ -480,12 +545,14 @@ impl OwnerIndex {
             method_class,
             class_instance_vars,
             spans,
+            cells,
         }
     }
 
     /// The owner key for `name` as written inside `unit`: the enclosing class
     /// when `name` is one of its instance variables, else the unit itself.
     fn owner_for<'a>(&'a self, unit: &'a str, name: &str) -> &'a str {
+        let unit = self.cells.get(unit).map_or(unit, String::as_str);
         if let Some(class) = self.method_class.get(unit)
             && self
                 .class_instance_vars
@@ -522,13 +589,17 @@ impl FactSink<'_> {
             .or_default()
             .insert(class.to_owned());
         if self.mode == FactMode::Full {
-            let owner = self.owners.owner_for(unit, name).to_owned();
-            self.facts
-                .by_scope
-                .entry((owner, name.to_owned()))
-                .or_default()
-                .insert(class.to_owned());
+            self.bind_scoped(unit, name, class);
         }
+    }
+
+    fn bind_scoped(&mut self, unit: &str, name: &str, class: &str) {
+        let owner = self.owners.owner_for(unit, name).to_owned();
+        self.facts
+            .by_scope
+            .entry((owner, name.to_owned()))
+            .or_default()
+            .insert(class.to_owned());
     }
 
     /// Record whether any of `args` could be the seed-free constructor
@@ -1194,14 +1265,17 @@ fn harvest_unit(fu: &FunctionUnit, registry: &CommandRegistry, sink: &mut FactSi
     }
     // SSA values typed `OBJECT(class)` — includes collection retrievals
     // (`set p [dict get $pins $k]`) the syntactic scan above cannot see.
-    for ((sym, _ver), t) in fu.types.iter() {
-        if t.tcl_type() == Some(tcl_registry::TclType::Object)
-            && let Some(class) = t.class_name()
-        {
-            let name = fu.ssa.var_name(*sym).to_owned();
-            sink.bind(fu.cfg.scope_key(), &name, class);
-        }
+    for (name, class) in ssa_object_bindings(fu) {
+        sink.bind(fu.cfg.scope_key(), name, class);
     }
+}
+
+fn ssa_object_bindings(fu: &FunctionUnit) -> impl Iterator<Item = (&str, &str)> {
+    fu.types.iter().filter_map(|((sym, _), ty)| {
+        let class = ty.class_name()?;
+        (ty.tcl_type() == Some(tcl_registry::TclType::Object))
+            .then(|| (fu.ssa.var_name(*sym), class))
+    })
 }
 
 /// The registry class named by a class-command manufacturer value, or `None`
