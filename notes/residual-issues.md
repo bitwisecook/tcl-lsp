@@ -50,7 +50,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2957](https://github.com/bitwisecook/tcl-lsp/issues/2957) | pack hover | Provide command hover for packs with no authored hover block |
 | [#2958](https://github.com/bitwisecook/tcl-lsp/issues/2958) | C216, C37, C128, C132 | Match catch and list bytecode specialisation in value and statement positions |
 | [#2959](https://github.com/bitwisecook/tcl-lsp/issues/2959) | C16, C9, C15 | Preserve ordered variable reads in both tcltest command spellings |
-| [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) | C10 | Track loop-selected caller-frame writes through helper calls |
+| [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) | C10 | Verified complete and closed: #3075 merged at `d8f42ef3` |
 | [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) | C6, C202, C203, C209, C210, C242 | Resolve ensemble subcommands across files and load order |
 | [#2993](https://github.com/bitwisecook/tcl-lsp/issues/2993) | C7, C201 | Identify the actual TclOO configure override in property diagnostics |
 | [#2994](https://github.com/bitwisecook/tcl-lsp/issues/2994) | C11, C32, C40, C137, C197, C200, C240 | Unify TclOO receiver and target facts for editor navigation |

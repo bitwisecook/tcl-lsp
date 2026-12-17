@@ -67,7 +67,6 @@
 2963	[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement
 2962	[audit P4/P17] Use indexed SSA definitions for diagnostic queries
 2961	[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics
-2960	[audit C10] Track loop-selected caller-frame writes through helper calls
 2959	[audit C16] Preserve ordered variable reads in both tcltest command spellings
 2958	[audit C216] Match catch and list bytecode specialisation in value and statement positions
 2957	[audit] Provide command hover for packs with no authored hover block
