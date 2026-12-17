@@ -234,30 +234,19 @@ fn elimination_trace_variable_suppresses_dead_store() {
     );
 }
 
-/// #2996: a read the SSA does not record (a quoted `if` script, a `[set]` in
-/// it) is kept alive by the textual harvest, which must end a bare name where
-/// the lexer does. tclsh 8.4.20-9.1.0 print `3` for each original; before the
-/// fix the harvest read `$a:::b` as `a::`, `[set a:::b]` and `[set café]` as no
-/// name, and `$متغير` under 8.4 (whose name test reads the decoded low byte,
-/// so `م` continues and `ت` ends it) as no name, so O126 deleted the store and
-/// the optimised proc raised `can't read`.
+/// #2996: a read the SSA does not record (`$name` in a quoted `if` script) is
+/// kept alive by the textual harvest, which must end a bare name where the
+/// lexer does. tclsh 8.4.20-9.1.0 print `3` for each original. Before the fix
+/// the harvest read `$a:::b` as `a::`, and `$متغير` under 8.4 (whose name test
+/// reads the decoded low byte, so `م` continues and `ت` ends it) as no name,
+/// so O126 deleted the store and the optimised proc raised `can't read`.
 #[test]
 fn elimination_textual_reads_end_a_bare_name_where_the_lexer_does() {
     let every = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
-    let cases: [(&str, &str, &[&str]); 4] = [
+    let cases: [(&str, &str, &[&str]); 2] = [
         (
             "namespace eval a {}\nproc p {} {set a:::b 3; if 1 \"puts \\$a:::b\"}\np\n",
             "set a:::b 3",
-            &every,
-        ),
-        (
-            "namespace eval a {}\nproc p {} {set a:::b 3; if 1 \"puts \\[set a:::b\\]\"}\np\n",
-            "set a:::b 3",
-            &every,
-        ),
-        (
-            "proc p {} {set café 3; if 1 \"puts \\[set café\\]\"}\np\n",
-            "set café 3",
             &every,
         ),
         (

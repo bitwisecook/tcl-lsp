@@ -958,6 +958,7 @@ impl Analyser {
                 &function_unit.cfg,
                 function_unit.base_offset,
                 self.grammar().braced_var,
+                self.grammar().var_syntax,
             );
         // A var read in another iRule event, or consumed *by name* via a
         // call-by-name upvar callee, is "used" — suppress

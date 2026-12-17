@@ -1128,8 +1128,13 @@ fn emit_dead_stores_and_unused(
     // textual pass over the CFG to collect every var name that
     // appears in any source slice. Any def of a name referenced
     // textually is kept live — conservative but correct.
-    let mut textually_referenced =
-        collect_textual_var_references(ctx.source, &fu.cfg, fu.base_offset, ctx.braced_var());
+    let mut textually_referenced = collect_textual_var_references(
+        ctx.source,
+        &fu.cfg,
+        fu.base_offset,
+        ctx.braced_var(),
+        ctx.var_syntax(),
+    );
     // A read-modify-write command's target buried in a substitution
     // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive.
     if let Some(registry) = ctx.registry {
@@ -1621,6 +1626,7 @@ fn emit_adce_reports(
 fn scan_dollar_refs(
     slice: &str,
     braced_var: tcl_dialect::BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
     out: &mut HashSet<String>,
 ) {
     let bytes = slice.as_bytes();
@@ -1658,18 +1664,10 @@ fn scan_dollar_refs(
             pos = close + 1; // resume past the closing `}`
             continue;
         }
-        // $name: identifier chars (letters, digits, underscore, ::).
+        // `$name` ends where the lexer ends it (#2996): a whole colon run,
+        // and the release's name characters.
         let start = pos;
-        while pos < bytes.len() {
-            let byte = bytes[pos];
-            if byte.is_ascii_alphanumeric() || byte == b'_' {
-                pos += 1;
-            } else if byte == b':' && pos + 1 < bytes.len() && bytes[pos + 1] == b':' {
-                pos += 2;
-            } else {
-                break;
-            }
-        }
+        pos = tcl_lexer::bare_var_name_end(bytes, pos, var_syntax);
         if start < pos
             && let Ok(name) = std::str::from_utf8(&bytes[start..pos])
         {
@@ -1800,6 +1798,7 @@ pub(crate) fn collect_textual_var_references(
     cfg: &CfgFunction,
     base_offset: i64,
     braced_var: tcl_dialect::BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
 ) -> HashSet<String> {
     // CFG spans are relative to `base_offset` (0 for a real-position build, the
     // body offset for a memoised offset-0 unit); shift to absolute before
@@ -1838,7 +1837,7 @@ pub(crate) fn collect_textual_var_references(
     }
     let slice = &source[start..end];
     let mut out: HashSet<String> = HashSet::new();
-    scan_dollar_refs(slice, braced_var, &mut out);
+    scan_dollar_refs(slice, braced_var, var_syntax, &mut out);
     scan_set_read_refs(slice, &mut out);
     out
 }
@@ -2792,7 +2791,7 @@ mod tests {
         use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
         let names = |slice: &str, style| {
             let mut out = HashSet::new();
-            scan_dollar_refs(slice, style, &mut out);
+            scan_dollar_refs(slice, style, tcl_dialect::VarSyntax::Tcl, &mut out);
             let mut v: Vec<String> = out.into_iter().collect();
             v.sort();
             v
@@ -2812,6 +2811,37 @@ mod tests {
         // A `${…}` that never closes yields no name, and must not swallow the
         // rest of the slice: the following `$tail` is still harvested.
         assert_eq!(names("${a{b $tail", Tcl9Nesting), vec!["tail".to_owned()]);
+    }
+
+    /// The bare `$name` harvest ends a name by the release's rule, as the
+    /// lexer does (#2996): a colon run is part of the name everywhere, a
+    /// non-ASCII character continues it under 8.4 only when its decoded low
+    /// byte is a name character, and under Jim every high byte does.
+    #[test]
+    fn scan_dollar_refs_ends_a_bare_name_by_the_release_rule() {
+        use tcl_dialect::{BracedVarStyle::Tcl9Nesting, VarSyntax};
+        let names = |slice: &str, syntax| {
+            let mut out = HashSet::new();
+            scan_dollar_refs(slice, Tcl9Nesting, syntax, &mut out);
+            let mut v: Vec<String> = out.into_iter().collect();
+            v.sort();
+            v
+        };
+        for syntax in [VarSyntax::Tcl, VarSyntax::Tcl84, VarSyntax::Jim] {
+            assert_eq!(names("puts $a:::b", syntax), vec!["a:::b".to_owned()]);
+            assert_eq!(names("puts $a:b", syntax), vec!["a".to_owned()]);
+        }
+        assert_eq!(
+            names("puts $م\u{62a}", VarSyntax::Tcl84),
+            vec!["م".to_owned()]
+        );
+        assert!(names("puts $م\u{62a}", VarSyntax::Tcl).is_empty());
+        assert_eq!(names("puts $café", VarSyntax::Tcl), vec!["caf".to_owned()]);
+        assert_eq!(
+            names("puts $café", VarSyntax::Tcl84),
+            vec!["caf".to_owned()]
+        );
+        assert_eq!(names("puts $café", VarSyntax::Jim), vec!["café".to_owned()]);
     }
 
     #[test]
