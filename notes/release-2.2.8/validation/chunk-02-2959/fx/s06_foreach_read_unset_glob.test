@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+foreach s06i {1 2} {
+    test t$s06i {d} -body {puts $s06v}
+}

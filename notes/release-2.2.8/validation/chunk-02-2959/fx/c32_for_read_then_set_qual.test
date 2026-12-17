@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {for {set i 0} {$i<2} {incr i} {puts $c32v; set c32v 1}}

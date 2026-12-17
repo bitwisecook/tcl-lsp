@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::*
+set s16n 0
+while {$s16n < 1} {
+    incr s16n
+    test t1 {d} -body {puts $s16v}
+}

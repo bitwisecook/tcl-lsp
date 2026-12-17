@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+testConstraint c46 1
+test t1 {d} -constraints c46 -body {puts $c46v}

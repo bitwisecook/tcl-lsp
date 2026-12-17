@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {uplevel 0 {set c41v 1}; puts $c41v}

@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {puts $c45v} -returnCodes error -result {can't read "c45v": no such variable}

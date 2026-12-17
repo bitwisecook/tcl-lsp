@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {if {![info exists c29v]} {set c29v 1}; puts $c29v}

@@ -1,0 +1,4 @@
+package require tcltest
+uplevel #0 {
+    ::tcltest::test t1 {d} -body {puts $s19v}
+}

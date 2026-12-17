@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -setup {array set c33a {k 1}} -body {puts $c33a(z)}
+test t2 {d} -body {puts $c33a(k)}

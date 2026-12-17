@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+foreach s08i {1 2} {
+    test t$s08i {d} -body {if {$s08i == 1} {set s08v 1} else {puts $s08v}}
+}

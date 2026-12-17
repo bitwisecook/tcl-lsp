@@ -1,0 +1,4 @@
+package require tcltest
+proc c50match {e a} {return 1}
+customMatch c50m c50match
+::tcltest::test t1 {d} -match c50m -result x -body {set c50v 1; list $c50v}

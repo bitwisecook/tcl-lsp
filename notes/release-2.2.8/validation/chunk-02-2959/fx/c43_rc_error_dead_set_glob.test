@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {error boom; set c43v 1} -returnCodes error -result boom
+test t2 {d} -body {puts $c43v}

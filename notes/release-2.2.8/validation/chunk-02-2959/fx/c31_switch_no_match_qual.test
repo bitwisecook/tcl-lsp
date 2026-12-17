@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {switch y {x {set c31v 1}}; puts $c31v}

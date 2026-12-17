@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {upvar #0 c38g c38l; puts $c38l}

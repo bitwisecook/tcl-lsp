@@ -1,0 +1,6 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {
+    # puts $m03v
+    return ok
+} -result ok

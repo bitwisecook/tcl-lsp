@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -setup {regexp {a} a s22m} -body {puts $s22m}

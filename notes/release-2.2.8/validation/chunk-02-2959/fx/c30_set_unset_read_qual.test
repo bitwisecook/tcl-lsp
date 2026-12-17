@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {set c30v 1; unset c30v; puts $c30v}

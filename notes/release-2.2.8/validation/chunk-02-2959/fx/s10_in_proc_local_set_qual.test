@@ -1,0 +1,6 @@
+package require tcltest
+proc s10p {} {
+    set s10v 1
+    ::tcltest::test t1 {d} -body {puts $s10v}
+}
+s10p

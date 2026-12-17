@@ -1,0 +1,5030 @@
+[
+ {
+  "name": "c01_body_unset_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c01v",
+    "intent": "E",
+    "token": "$c01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "plain early read in -body"
+ },
+ {
+  "name": "c01_body_unset_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c01v",
+    "intent": "E",
+    "token": "$c01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "plain early read in -body"
+ },
+ {
+  "name": "c01_body_unset_rel",
+  "group": "c",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "c01v",
+    "intent": "E",
+    "token": "$c01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "plain early read in -body"
+ },
+ {
+  "name": "c01_body_unset_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c01v",
+    "intent": "E",
+    "token": "$c01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "plain early read in -body"
+ },
+ {
+  "name": "c01_body_unset_qrel",
+  "group": "c",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "c01v",
+    "intent": "E",
+    "token": "$c01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": "plain early read in -body"
+ },
+ {
+  "name": "c02_setup_sets_body_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c02v",
+    "intent": "ok",
+    "token": "$c02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "setup then body"
+ },
+ {
+  "name": "c02_setup_sets_body_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c02v",
+    "intent": "ok",
+    "token": "$c02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "setup then body"
+ },
+ {
+  "name": "c02_setup_sets_body_reads_rel",
+  "group": "c",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "c02v",
+    "intent": "ok",
+    "token": "$c02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "setup then body"
+ },
+ {
+  "name": "c02_setup_sets_body_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c02v",
+    "intent": "ok",
+    "token": "$c02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "setup then body"
+ },
+ {
+  "name": "c02_setup_sets_body_reads_qrel",
+  "group": "c",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "c02v",
+    "intent": "ok",
+    "token": "$c02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": "setup then body"
+ },
+ {
+  "name": "c03_cleanup_sets_after_body_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c03v",
+    "intent": "E",
+    "token": "$c03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "set in cleanup, read in body"
+ },
+ {
+  "name": "c03_cleanup_sets_after_body_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c03v",
+    "intent": "E",
+    "token": "$c03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "set in cleanup, read in body"
+ },
+ {
+  "name": "c03_cleanup_sets_after_body_rel",
+  "group": "c",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "c03v",
+    "intent": "E",
+    "token": "$c03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "set in cleanup, read in body"
+ },
+ {
+  "name": "c03_cleanup_sets_after_body_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c03v",
+    "intent": "E",
+    "token": "$c03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "set in cleanup, read in body"
+ },
+ {
+  "name": "c03_cleanup_sets_after_body_qrel",
+  "group": "c",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "c03v",
+    "intent": "E",
+    "token": "$c03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": "set in cleanup, read in body"
+ },
+ {
+  "name": "c04_setup_reads_unset_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c04v",
+    "intent": "E",
+    "token": "$c04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "read in setup"
+ },
+ {
+  "name": "c04_setup_reads_unset_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c04v",
+    "intent": "E",
+    "token": "$c04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "read in setup"
+ },
+ {
+  "name": "c04_setup_reads_unset_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c04v",
+    "intent": "E",
+    "token": "$c04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "read in setup"
+ },
+ {
+  "name": "c05_cleanup_reads_unset_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c05v",
+    "intent": "E",
+    "token": "$c05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "read in cleanup"
+ },
+ {
+  "name": "c05_cleanup_reads_unset_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c05v",
+    "intent": "E",
+    "token": "$c05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "read in cleanup"
+ },
+ {
+  "name": "c05_cleanup_reads_unset_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c05v",
+    "intent": "E",
+    "token": "$c05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 48,
+    "col_bytes": 48
+   }
+  ],
+  "note": "read in cleanup"
+ },
+ {
+  "name": "c06_body_sets_cleanup_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c06v",
+    "intent": "ok",
+    "token": "$c06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "body then cleanup"
+ },
+ {
+  "name": "c06_body_sets_cleanup_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c06v",
+    "intent": "ok",
+    "token": "$c06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "body then cleanup"
+ },
+ {
+  "name": "c06_body_sets_cleanup_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c06v",
+    "intent": "ok",
+    "token": "$c06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 58,
+    "col_bytes": 58
+   }
+  ],
+  "note": "body then cleanup"
+ },
+ {
+  "name": "c07_read_then_set_same_body_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c07v",
+    "intent": "E",
+    "token": "$c07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "read before set in one body"
+ },
+ {
+  "name": "c07_read_then_set_same_body_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c07v",
+    "intent": "E",
+    "token": "$c07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "read before set in one body"
+ },
+ {
+  "name": "c07_read_then_set_same_body_rel",
+  "group": "c",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "c07v",
+    "intent": "E",
+    "token": "$c07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "read before set in one body"
+ },
+ {
+  "name": "c07_read_then_set_same_body_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c07v",
+    "intent": "E",
+    "token": "$c07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "read before set in one body"
+ },
+ {
+  "name": "c07_read_then_set_same_body_qrel",
+  "group": "c",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "c07v",
+    "intent": "E",
+    "token": "$c07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": "read before set in one body"
+ },
+ {
+  "name": "c08_options_reversed_cleanup_body_setup_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c08v",
+    "intent": "ok",
+    "token": "$c08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 28,
+    "col_bytes": 28
+   }
+  ],
+  "note": "phase order not option order"
+ },
+ {
+  "name": "c08_options_reversed_cleanup_body_setup_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c08v",
+    "intent": "ok",
+    "token": "$c08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 28,
+    "col_bytes": 28
+   }
+  ],
+  "note": "phase order not option order"
+ },
+ {
+  "name": "c08_options_reversed_cleanup_body_setup_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c08v",
+    "intent": "ok",
+    "token": "$c08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 39,
+    "col_bytes": 39
+   }
+  ],
+  "note": "phase order not option order"
+ },
+ {
+  "name": "c09_options_reversed_body_setup_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c09v",
+    "intent": "ok",
+    "token": "$c09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "setup after body textually"
+ },
+ {
+  "name": "c09_options_reversed_body_setup_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c09v",
+    "intent": "ok",
+    "token": "$c09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "setup after body textually"
+ },
+ {
+  "name": "c09_options_reversed_body_setup_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c09v",
+    "intent": "ok",
+    "token": "$c09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "setup after body textually"
+ },
+ {
+  "name": "c10_options_reversed_cleanup_body_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c10v",
+    "intent": "E",
+    "token": "$c10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "cleanup textually first, runs last"
+ },
+ {
+  "name": "c10_options_reversed_cleanup_body_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c10v",
+    "intent": "E",
+    "token": "$c10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "cleanup textually first, runs last"
+ },
+ {
+  "name": "c10_options_reversed_cleanup_body_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c10v",
+    "intent": "E",
+    "token": "$c10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 58,
+    "col_bytes": 58
+   }
+  ],
+  "note": "cleanup textually first, runs last"
+ },
+ {
+  "name": "c11_positional_4arg_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c11v",
+    "intent": "E",
+    "token": "$c11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 19,
+    "col_bytes": 19
+   }
+  ],
+  "note": "positional name desc script expected"
+ },
+ {
+  "name": "c11_positional_4arg_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c11v",
+    "intent": "E",
+    "token": "$c11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 19,
+    "col_bytes": 19
+   }
+  ],
+  "note": "positional name desc script expected"
+ },
+ {
+  "name": "c11_positional_4arg_rel",
+  "group": "c",
+  "spelling": "rel",
+  "targets": [
+   {
+    "var": "c11v",
+    "intent": "E",
+    "token": "$c11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 19,
+    "col_bytes": 19
+   }
+  ],
+  "note": "positional name desc script expected"
+ },
+ {
+  "name": "c11_positional_4arg_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c11v",
+    "intent": "E",
+    "token": "$c11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 30,
+    "col_bytes": 30
+   }
+  ],
+  "note": "positional name desc script expected"
+ },
+ {
+  "name": "c11_positional_4arg_qrel",
+  "group": "c",
+  "spelling": "qrel",
+  "targets": [
+   {
+    "var": "c11v",
+    "intent": "E",
+    "token": "$c11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 28,
+    "col_bytes": 28
+   }
+  ],
+  "note": "positional name desc script expected"
+ },
+ {
+  "name": "c12_positional_5arg_constraints_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c12v",
+    "intent": "E",
+    "token": "$c12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 22,
+    "col_bytes": 22
+   }
+  ],
+  "note": "positional with constraints"
+ },
+ {
+  "name": "c12_positional_5arg_constraints_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c12v",
+    "intent": "E",
+    "token": "$c12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 22,
+    "col_bytes": 22
+   }
+  ],
+  "note": "positional with constraints"
+ },
+ {
+  "name": "c12_positional_5arg_constraints_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c12v",
+    "intent": "E",
+    "token": "$c12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 33,
+    "col_bytes": 33
+   }
+  ],
+  "note": "positional with constraints"
+ },
+ {
+  "name": "c13_toplevel_set_before_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c13v",
+    "intent": "ok",
+    "token": "$c13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "global set before test"
+ },
+ {
+  "name": "c13_toplevel_set_before_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c13v",
+    "intent": "ok",
+    "token": "$c13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "global set before test"
+ },
+ {
+  "name": "c13_toplevel_set_before_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c13v",
+    "intent": "ok",
+    "token": "$c13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "global set before test"
+ },
+ {
+  "name": "c14_toplevel_set_after_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c14v",
+    "intent": "E",
+    "token": "$c14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "global set after test"
+ },
+ {
+  "name": "c14_toplevel_set_after_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c14v",
+    "intent": "E",
+    "token": "$c14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "global set after test"
+ },
+ {
+  "name": "c14_toplevel_set_after_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c14v",
+    "intent": "E",
+    "token": "$c14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "global set after test"
+ },
+ {
+  "name": "c15_t1_sets_t2_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c15v",
+    "intent": "ok",
+    "token": "$c15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "vars persist across tests in the caller frame"
+ },
+ {
+  "name": "c15_t1_sets_t2_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c15v",
+    "intent": "ok",
+    "token": "$c15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "vars persist across tests in the caller frame"
+ },
+ {
+  "name": "c15_t1_sets_t2_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c15v",
+    "intent": "ok",
+    "token": "$c15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "vars persist across tests in the caller frame"
+ },
+ {
+  "name": "c16_t1_reads_t2_sets_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c16v",
+    "intent": "E",
+    "token": "$c16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "read in earlier test"
+ },
+ {
+  "name": "c16_t1_reads_t2_sets_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c16v",
+    "intent": "E",
+    "token": "$c16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "read in earlier test"
+ },
+ {
+  "name": "c16_t1_reads_t2_sets_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c16v",
+    "intent": "E",
+    "token": "$c16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "read in earlier test"
+ },
+ {
+  "name": "c17_cleanup_unset_then_next_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c17v",
+    "intent": "E",
+    "token": "$c17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "cleanup unset kills the var for the next test"
+ },
+ {
+  "name": "c17_cleanup_unset_then_next_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c17v",
+    "intent": "E",
+    "token": "$c17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "cleanup unset kills the var for the next test"
+ },
+ {
+  "name": "c17_cleanup_unset_then_next_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c17v",
+    "intent": "E",
+    "token": "$c17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "cleanup unset kills the var for the next test"
+ },
+ {
+  "name": "c18_setup_sets_next_test_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c18v",
+    "intent": "ok",
+    "token": "$c18v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "no cleanup, var survives"
+ },
+ {
+  "name": "c18_setup_sets_next_test_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c18v",
+    "intent": "ok",
+    "token": "$c18v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "no cleanup, var survives"
+ },
+ {
+  "name": "c18_setup_sets_next_test_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c18v",
+    "intent": "ok",
+    "token": "$c18v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "no cleanup, var survives"
+ },
+ {
+  "name": "c19_third_test_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c19v",
+    "intent": "E",
+    "token": "$c19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "third test checked (#2913)"
+ },
+ {
+  "name": "c19_third_test_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c19v",
+    "intent": "E",
+    "token": "$c19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "third test checked (#2913)"
+ },
+ {
+  "name": "c19_third_test_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c19v",
+    "intent": "E",
+    "token": "$c19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "third test checked (#2913)"
+ },
+ {
+  "name": "c20_body_sets_next_setup_reads_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c20v",
+    "intent": "ok",
+    "token": "$c20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "c20_body_sets_next_setup_reads_one",
+  "group": "c",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "c20v",
+    "intent": "ok",
+    "token": "$c20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "c20_body_sets_next_setup_reads_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c20v",
+    "intent": "ok",
+    "token": "$c20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "c21_eager_in_name_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c21v",
+    "intent": "E",
+    "token": "$c21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 7,
+    "col_bytes": 7
+   }
+  ],
+  "note": "substitution in test name is eager"
+ },
+ {
+  "name": "c21_eager_in_name_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c21v",
+    "intent": "E",
+    "token": "$c21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 18,
+    "col_bytes": 18
+   }
+  ],
+  "note": "substitution in test name is eager"
+ },
+ {
+  "name": "c22_eager_in_result_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c22v",
+    "intent": "E",
+    "token": "$c22v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 30,
+    "col_bytes": 30
+   }
+  ],
+  "note": "eager read in -result"
+ },
+ {
+  "name": "c22_eager_in_result_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c22v",
+    "intent": "E",
+    "token": "$c22v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 41,
+    "col_bytes": 41
+   }
+  ],
+  "note": "eager read in -result"
+ },
+ {
+  "name": "c23_eager_dq_body_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c23v",
+    "intent": "E",
+    "token": "$c23v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "double-quoted body substitutes at call"
+ },
+ {
+  "name": "c23_eager_dq_body_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c23v",
+    "intent": "E",
+    "token": "$c23v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "double-quoted body substitutes at call"
+ },
+ {
+  "name": "c24_escaped_dq_body_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c24v",
+    "intent": "E",
+    "token": "$c24v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "escaped $ in dq body is a body read"
+ },
+ {
+  "name": "c24_escaped_dq_body_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c24v",
+    "intent": "E",
+    "token": "$c24v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "escaped $ in dq body is a body read"
+ },
+ {
+  "name": "c26_eager_in_constraints_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c26v",
+    "intent": "E",
+    "token": "$c26v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "eager read in -constraints"
+ },
+ {
+  "name": "c26_eager_in_constraints_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c26v",
+    "intent": "E",
+    "token": "$c26v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "eager read in -constraints"
+ },
+ {
+  "name": "c27_catch_in_body_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c27v",
+    "intent": "E",
+    "token": "$c27v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 32,
+    "col_bytes": 32
+   }
+  ],
+  "note": "read fails inside catch (caught)"
+ },
+ {
+  "name": "c27_catch_in_body_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c27v",
+    "intent": "E",
+    "token": "$c27v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 43,
+    "col_bytes": 43
+   }
+  ],
+  "note": "read fails inside catch (caught)"
+ },
+ {
+  "name": "c28_info_exists_guard_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c28v",
+    "intent": "ok",
+    "token": "$c28v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 50,
+    "col_bytes": 50
+   }
+  ],
+  "note": "guarded read"
+ },
+ {
+  "name": "c28_info_exists_guard_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c28v",
+    "intent": "ok",
+    "token": "$c28v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 61,
+    "col_bytes": 61
+   }
+  ],
+  "note": "guarded read"
+ },
+ {
+  "name": "c29_info_exists_then_set_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c29v",
+    "intent": "ok",
+    "token": "$c29v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 64,
+    "col_bytes": 64
+   }
+  ],
+  "note": "guarded set"
+ },
+ {
+  "name": "c29_info_exists_then_set_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c29v",
+    "intent": "ok",
+    "token": "$c29v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 75,
+    "col_bytes": 75
+   }
+  ],
+  "note": "guarded set"
+ },
+ {
+  "name": "c30_set_unset_read_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c30v",
+    "intent": "E",
+    "token": "$c30v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 49,
+    "col_bytes": 49
+   }
+  ],
+  "note": "unset then read"
+ },
+ {
+  "name": "c30_set_unset_read_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c30v",
+    "intent": "E",
+    "token": "$c30v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 60,
+    "col_bytes": 60
+   }
+  ],
+  "note": "unset then read"
+ },
+ {
+  "name": "c31_switch_no_match_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c31v",
+    "intent": "E",
+    "token": "$c31v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "switch arm not taken"
+ },
+ {
+  "name": "c31_switch_no_match_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c31v",
+    "intent": "E",
+    "token": "$c31v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 63,
+    "col_bytes": 63
+   }
+  ],
+  "note": "switch arm not taken"
+ },
+ {
+  "name": "c32_for_read_then_set_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c32v",
+    "intent": "E",
+    "token": "$c32v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "first iteration reads unset"
+ },
+ {
+  "name": "c32_for_read_then_set_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c32v",
+    "intent": "E",
+    "token": "$c32v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 67,
+    "col_bytes": 67
+   }
+  ],
+  "note": "first iteration reads unset"
+ },
+ {
+  "name": "c33_array_elem_missing_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c33a",
+    "intent": "E",
+    "token": "$c33a(z)",
+    "tname": "c33a(z)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 55,
+    "col_bytes": 55
+   },
+   {
+    "var": "c33a",
+    "intent": "ok",
+    "token": "$c33a(k)",
+    "tname": "c33a(k)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "array element missing vs present"
+ },
+ {
+  "name": "c33_array_elem_missing_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c33a",
+    "intent": "E",
+    "token": "$c33a(z)",
+    "tname": "c33a(z)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 66,
+    "col_bytes": 66
+   },
+   {
+    "var": "c33a",
+    "intent": "ok",
+    "token": "$c33a(k)",
+    "tname": "c33a(k)",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "array element missing vs present"
+ },
+ {
+  "name": "c34_incr_unset_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c34v",
+    "intent": "E",
+    "token": "incr c34v",
+    "off": 5,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "incr of unset var reads it"
+ },
+ {
+  "name": "c34_incr_unset_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c34v",
+    "intent": "E",
+    "token": "incr c34v",
+    "off": 5,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "incr of unset var reads it"
+ },
+ {
+  "name": "c35_global_cmd_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c35v",
+    "intent": "ok",
+    "token": "$c35v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 38,
+    "col_bytes": 38
+   }
+  ],
+  "note": "global in body at top level"
+ },
+ {
+  "name": "c35_global_cmd_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c35v",
+    "intent": "ok",
+    "token": "$c35v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 49,
+    "col_bytes": 49
+   }
+  ],
+  "note": "global in body at top level"
+ },
+ {
+  "name": "c36_variable_cmd_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c36v",
+    "intent": "E",
+    "token": "$c36v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "variable without value does not define"
+ },
+ {
+  "name": "c36_variable_cmd_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c36v",
+    "intent": "E",
+    "token": "$c36v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 51,
+    "col_bytes": 51
+   }
+  ],
+  "note": "variable without value does not define"
+ },
+ {
+  "name": "c37_upvar_to_set_global_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c37l",
+    "intent": "ok",
+    "token": "$c37l",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "upvar alias of set global"
+ },
+ {
+  "name": "c37_upvar_to_set_global_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c37l",
+    "intent": "ok",
+    "token": "$c37l",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "upvar alias of set global"
+ },
+ {
+  "name": "c38_upvar_to_unset_global_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c38l",
+    "intent": "E",
+    "token": "$c38l",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "upvar alias of unset global"
+ },
+ {
+  "name": "c38_upvar_to_unset_global_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c38l",
+    "intent": "E",
+    "token": "$c38l",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "upvar alias of unset global"
+ },
+ {
+  "name": "c39_eval_brace_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c39v",
+    "intent": "E",
+    "token": "$c39v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 31,
+    "col_bytes": 31
+   }
+  ],
+  "note": "eval with braced script"
+ },
+ {
+  "name": "c39_eval_brace_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c39v",
+    "intent": "E",
+    "token": "$c39v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 42,
+    "col_bytes": 42
+   }
+  ],
+  "note": "eval with braced script"
+ },
+ {
+  "name": "c40_uplevel0_brace_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c40v",
+    "intent": "E",
+    "token": "$c40v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "uplevel 0 braced"
+ },
+ {
+  "name": "c40_uplevel0_brace_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c40v",
+    "intent": "E",
+    "token": "$c40v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "uplevel 0 braced"
+ },
+ {
+  "name": "c41_uplevel0_set_then_read_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c41v",
+    "intent": "ok",
+    "token": "$c41v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 49,
+    "col_bytes": 49
+   }
+  ],
+  "note": "uplevel 0 set then read"
+ },
+ {
+  "name": "c41_uplevel0_set_then_read_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c41v",
+    "intent": "ok",
+    "token": "$c41v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 60,
+    "col_bytes": 60
+   }
+  ],
+  "note": "uplevel 0 set then read"
+ },
+ {
+  "name": "c42_eval_dynamic_string_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c42v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$c42v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 3,
+    "col": 35,
+    "col_bytes": 35
+   }
+  ],
+  "note": "read hidden in a runtime string"
+ },
+ {
+  "name": "c42_eval_dynamic_string_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c42v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$c42v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 2,
+    "col": 46,
+    "col_bytes": 46
+   }
+  ],
+  "note": "read hidden in a runtime string"
+ },
+ {
+  "name": "c43_rc_error_dead_set_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c43v",
+    "intent": "E",
+    "token": "$c43v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "set after error never runs"
+ },
+ {
+  "name": "c43_rc_error_dead_set_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c43v",
+    "intent": "E",
+    "token": "$c43v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "set after error never runs"
+ },
+ {
+  "name": "c44_rc_error_set_before_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c44v",
+    "intent": "ok",
+    "token": "$c44v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "set before error survives"
+ },
+ {
+  "name": "c44_rc_error_set_before_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c44v",
+    "intent": "ok",
+    "token": "$c44v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "set before error survives"
+ },
+ {
+  "name": "c45_rc_error_read_unset_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c45v",
+    "intent": "E",
+    "mode": "nofail",
+    "token": "$c45v",
+    "off": 0,
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "expected error masks the failure; tclsh stays silent"
+ },
+ {
+  "name": "c45_rc_error_read_unset_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c45v",
+    "intent": "E",
+    "mode": "nofail",
+    "token": "$c45v",
+    "off": 0,
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "expected error masks the failure; tclsh stays silent"
+ },
+ {
+  "name": "c46_constraint_true_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c46v",
+    "intent": "E",
+    "token": "$c46v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 42,
+    "col_bytes": 42
+   }
+  ],
+  "note": "constraint satisfied"
+ },
+ {
+  "name": "c46_constraint_true_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c46v",
+    "intent": "E",
+    "token": "$c46v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 53,
+    "col_bytes": 53
+   }
+  ],
+  "note": "constraint satisfied"
+ },
+ {
+  "name": "c47_constraint_false_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c47v",
+    "intent": "ok",
+    "ind": true,
+    "token": "$c47v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "line": 4,
+    "col": 42,
+    "col_bytes": 42
+   }
+  ],
+  "note": "body skipped at run time"
+ },
+ {
+  "name": "c47_constraint_false_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c47v",
+    "intent": "ok",
+    "ind": true,
+    "token": "$c47v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "line": 3,
+    "col": 53,
+    "col_bytes": 53
+   }
+  ],
+  "note": "body skipped at run time"
+ },
+ {
+  "name": "c48_constraint_dynamic_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c48v",
+    "intent": "ok",
+    "ind": true,
+    "token": "$c48v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "line": 4,
+    "col": 42,
+    "col_bytes": 42
+   }
+  ],
+  "note": "constraint depends on environment"
+ },
+ {
+  "name": "c48_constraint_dynamic_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c48v",
+    "intent": "ok",
+    "ind": true,
+    "token": "$c48v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "line": 3,
+    "col": 53,
+    "col_bytes": 53
+   }
+  ],
+  "note": "constraint depends on environment"
+ },
+ {
+  "name": "c49_custommatch_read_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c49v",
+    "intent": "E",
+    "token": "$c49v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 47,
+    "col_bytes": 47
+   }
+  ],
+  "note": "customMatch test with early read"
+ },
+ {
+  "name": "c49_custommatch_read_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c49v",
+    "intent": "E",
+    "token": "$c49v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 58,
+    "col_bytes": 58
+   }
+  ],
+  "note": "customMatch test with early read"
+ },
+ {
+  "name": "c50_custommatch_set_glob",
+  "group": "c",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "c50v",
+    "intent": "ok",
+    "token": "$c50v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 59,
+    "col_bytes": 59
+   }
+  ],
+  "note": "customMatch, set then read"
+ },
+ {
+  "name": "c50_custommatch_set_qual",
+  "group": "c",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "c50v",
+    "intent": "ok",
+    "token": "$c50v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 70,
+    "col_bytes": 70
+   }
+  ],
+  "note": "customMatch, set then read"
+ },
+ {
+  "name": "s01_in_if_true_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s01v",
+    "intent": "E",
+    "token": "$s01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s01_in_if_true_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s01v",
+    "intent": "E",
+    "token": "$s01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s02_in_if_false_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s02v",
+    "intent": "ok",
+    "token": "$s02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "dead branch, never executes"
+ },
+ {
+  "name": "s02_in_if_false_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s02v",
+    "intent": "ok",
+    "token": "$s02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "dead branch, never executes"
+ },
+ {
+  "name": "s03_in_if_var_cond_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s03v",
+    "intent": "E",
+    "token": "$s03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s03_in_if_var_cond_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s03v",
+    "intent": "E",
+    "token": "$s03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s04_if_else_both_set_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s04v",
+    "intent": "ok",
+    "token": "$s04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s04_if_else_both_set_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s04v",
+    "intent": "ok",
+    "token": "$s04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s05_if_one_branch_set_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s05v",
+    "intent": "E",
+    "token": "$s05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "runtime-false condition, set skipped"
+ },
+ {
+  "name": "s05_if_one_branch_set_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s05v",
+    "intent": "E",
+    "token": "$s05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "runtime-false condition, set skipped"
+ },
+ {
+  "name": "s06_foreach_read_unset_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s06v",
+    "intent": "E",
+    "token": "$s06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 33,
+    "col_bytes": 33
+   }
+  ],
+  "note": "test per iteration"
+ },
+ {
+  "name": "s06_foreach_read_unset_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s06v",
+    "intent": "E",
+    "token": "$s06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 44,
+    "col_bytes": 44
+   }
+  ],
+  "note": "test per iteration"
+ },
+ {
+  "name": "s07_foreach_loopvar_read_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s07i",
+    "intent": "ok",
+    "token": "$s07i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 11,
+    "col_bytes": 11
+   }
+  ],
+  "note": "loop variable visible in body"
+ },
+ {
+  "name": "s07_foreach_loopvar_read_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s07i",
+    "intent": "ok",
+    "token": "$s07i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 22,
+    "col_bytes": 22
+   }
+  ],
+  "note": "loop variable visible in body"
+ },
+ {
+  "name": "s08_foreach_set_on_first_read_on_second_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s08v",
+    "intent": "ok",
+    "ind": true,
+    "token": "$s08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "line": 4,
+    "col": 68,
+    "col_bytes": 68
+   }
+  ],
+  "note": "set on iteration 1, read on iteration 2"
+ },
+ {
+  "name": "s08_foreach_set_on_first_read_on_second_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s08v",
+    "intent": "ok",
+    "ind": true,
+    "token": "$s08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "line": 3,
+    "col": 79,
+    "col_bytes": 79
+   }
+  ],
+  "note": "set on iteration 1, read on iteration 2"
+ },
+ {
+  "name": "s09_in_proc_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s09v",
+    "intent": "E",
+    "token": "$s09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s09_in_proc_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s09v",
+    "intent": "E",
+    "token": "$s09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s10_in_proc_local_set_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s10v",
+    "intent": "ok",
+    "token": "$s10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "body runs in proc frame"
+ },
+ {
+  "name": "s10_in_proc_local_set_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s10v",
+    "intent": "ok",
+    "token": "$s10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "body runs in proc frame"
+ },
+ {
+  "name": "s11_in_proc_global_set_not_visible_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s11v",
+    "intent": "E",
+    "token": "$s11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "global not visible in proc frame"
+ },
+ {
+  "name": "s11_in_proc_global_set_not_visible_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s11v",
+    "intent": "E",
+    "token": "$s11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "global not visible in proc frame"
+ },
+ {
+  "name": "s12_in_proc_global_decl_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s12v",
+    "intent": "ok",
+    "token": "$s12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 6,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s12_in_proc_global_decl_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s12v",
+    "intent": "ok",
+    "token": "$s12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s13_in_namespace_eval_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s13v",
+    "intent": "E",
+    "token": "$s13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s13_in_namespace_eval_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s13v",
+    "intent": "E",
+    "token": "$s13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s14_namespace_eval_variable_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s14v",
+    "intent": "ok",
+    "token": "$s14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "namespace variable visible"
+ },
+ {
+  "name": "s14_namespace_eval_variable_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s14v",
+    "intent": "ok",
+    "token": "$s14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "namespace variable visible"
+ },
+ {
+  "name": "s15_proc_in_namespace_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s15v",
+    "intent": "E",
+    "token": "$s15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 33,
+    "col_bytes": 33
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s15_proc_in_namespace_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s15v",
+    "intent": "E",
+    "token": "$s15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 44,
+    "col_bytes": 44
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s16_in_while_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s16v",
+    "intent": "E",
+    "token": "$s16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 6,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s16_in_while_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s16v",
+    "intent": "E",
+    "token": "$s16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s17_in_catch_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s17v",
+    "intent": "E",
+    "token": "$s17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "test inside catch script"
+ },
+ {
+  "name": "s17_in_catch_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s17v",
+    "intent": "E",
+    "token": "$s17v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "test inside catch script"
+ },
+ {
+  "name": "s18_in_eval_brace_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s18v",
+    "intent": "E",
+    "token": "$s18v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s18_in_eval_brace_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s18v",
+    "intent": "E",
+    "token": "$s18v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s19_in_uplevel0_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s19v",
+    "intent": "E",
+    "token": "$s19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s19_in_uplevel0_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s19v",
+    "intent": "E",
+    "token": "$s19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s20_loopvar_after_loop_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s20i",
+    "intent": "ok",
+    "token": "$s20i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "loop var remains set after loop"
+ },
+ {
+  "name": "s20_loopvar_after_loop_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s20i",
+    "intent": "ok",
+    "token": "$s20i",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "loop var remains set after loop"
+ },
+ {
+  "name": "s21_foreach_set_unrelated_read_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s21j",
+    "intent": "ok",
+    "token": "$s21j",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 35,
+    "col_bytes": 35
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s21_foreach_set_unrelated_read_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s21j",
+    "intent": "ok",
+    "token": "$s21j",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 46,
+    "col_bytes": 46
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s22_regexp_setter_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s22m",
+    "intent": "ok",
+    "token": "$s22m",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 52,
+    "col_bytes": 52
+   }
+  ],
+  "note": "regexp match var set in setup"
+ },
+ {
+  "name": "s22_regexp_setter_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s22m",
+    "intent": "ok",
+    "token": "$s22m",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 63,
+    "col_bytes": 63
+   }
+  ],
+  "note": "regexp match var set in setup"
+ },
+ {
+  "name": "s23_scan_setter_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s23n",
+    "intent": "ok",
+    "token": "$s23n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 49,
+    "col_bytes": 49
+   }
+  ],
+  "note": "scan sets var"
+ },
+ {
+  "name": "s23_scan_setter_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s23n",
+    "intent": "ok",
+    "token": "$s23n",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 60,
+    "col_bytes": 60
+   }
+  ],
+  "note": "scan sets var"
+ },
+ {
+  "name": "s24_catch_setter_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s24r",
+    "intent": "ok",
+    "token": "$s24r",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": "catch result var"
+ },
+ {
+  "name": "s24_catch_setter_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s24r",
+    "intent": "ok",
+    "token": "$s24r",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 65,
+    "col_bytes": 65
+   }
+  ],
+  "note": "catch result var"
+ },
+ {
+  "name": "s25_set_in_nested_if_setup_glob",
+  "group": "s",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "s25v",
+    "intent": "ok",
+    "token": "$s25v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 54,
+    "col_bytes": 54
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "s25_set_in_nested_if_setup_qual",
+  "group": "s",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "s25v",
+    "intent": "ok",
+    "token": "$s25v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 65,
+    "col_bytes": 65
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "a01_rename_test_glob",
+  "group": "a",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "a01v",
+    "intent": "E",
+    "token": "$a01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "renamed import"
+ },
+ {
+  "name": "a02_interp_alias_qualified_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a02v",
+    "intent": "E",
+    "token": "$a02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "alias to ::tcltest::test"
+ },
+ {
+  "name": "a03_interp_alias_named_test_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a03v",
+    "intent": "E",
+    "token": "$a03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "alias named test"
+ },
+ {
+  "name": "a04_wrapper_proc_uplevel_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a04v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$a04v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "wrapper proc forwards to tcltest via uplevel"
+ },
+ {
+  "name": "a06_dynamic_command_name_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a06v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$a06v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 3,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "command name in a variable"
+ },
+ {
+  "name": "a07_import_in_namespace_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a07v",
+    "intent": "E",
+    "token": "$a07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "import inside a namespace eval"
+ },
+ {
+  "name": "a08_import_ns_call_qualified_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a08v",
+    "intent": "E",
+    "token": "$a08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 32,
+    "col_bytes": 32
+   }
+  ],
+  "note": "call through namespace that imported"
+ },
+ {
+  "name": "a09_import_pattern_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a09v",
+    "intent": "E",
+    "token": "$a09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "glob pattern t* imports test"
+ },
+ {
+  "name": "a10_import_other_name_only_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a10v",
+    "intent": "ok",
+    "token": "$a10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "test not imported: invalid command, never reaches body"
+ },
+ {
+  "name": "a11_import_then_forget_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a11v",
+    "intent": "ok",
+    "token": "$a11v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "test forgotten: invalid command"
+ },
+ {
+  "name": "a12_unimported_unqualified_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a12v",
+    "intent": "ok",
+    "token": "$a12v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "unqualified test with no import"
+ },
+ {
+  "name": "a13_no_package_qualified_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a13v",
+    "intent": "ok",
+    "token": "$a13v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 1,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "::tcltest::test without package require"
+ },
+ {
+  "name": "a14_import_after_use_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a14v",
+    "intent": "ok",
+    "token": "$a14v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 32,
+    "col_bytes": 32
+   },
+   {
+    "var": "a14w",
+    "intent": "E",
+    "token": "$a14w",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "first call precedes import (invalid command, caught)"
+ },
+ {
+  "name": "a15_import_force_rename_back_qual",
+  "group": "a",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "a15v",
+    "intent": "ok",
+    "token": "$a15v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   },
+   {
+    "var": "a15w",
+    "intent": "E",
+    "token": "$a15w",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 6,
+    "col": 27,
+    "col_bytes": 27
+   }
+  ],
+  "note": "renamed import and a user proc test"
+ },
+ {
+  "name": "u01_user_proc_no_tcltest_qual",
+  "group": "u",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "u01v",
+    "intent": "ok",
+    "token": "$u01v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "user proc test, no tcltest"
+ },
+ {
+  "name": "u02_user_proc_overrides_import_glob",
+  "group": "u",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "u02v",
+    "intent": "ok",
+    "token": "$u02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "user proc replaces the imported test"
+ },
+ {
+  "name": "u02_user_proc_overrides_import_one",
+  "group": "u",
+  "spelling": "one",
+  "targets": [
+   {
+    "var": "u02v",
+    "intent": "ok",
+    "token": "$u02v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "user proc replaces the imported test"
+ },
+ {
+  "name": "u03_user_proc_evals_body_qual",
+  "group": "u",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "u03v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$u03v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 2,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "user test proc that evaluates the body (not tcltest)"
+ },
+ {
+  "name": "u04_user_proc_in_namespace_shadows_glob",
+  "group": "u",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "u04v",
+    "intent": "ok",
+    "token": "$u04v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 29,
+    "col_bytes": 29
+   }
+  ],
+  "note": "namespace-local proc shadows the global import"
+ },
+ {
+  "name": "u05_qualified_with_user_proc_glob",
+  "group": "u",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "u05v",
+    "intent": "E",
+    "token": "$u05v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 36,
+    "col_bytes": 36
+   },
+   {
+    "var": "u05w",
+    "intent": "ok",
+    "token": "$u05w",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "qualified call is tcltest, unqualified is the user proc"
+ },
+ {
+  "name": "u06_user_proc_defined_later_glob",
+  "group": "u",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "u06v",
+    "intent": "E",
+    "token": "$u06v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   },
+   {
+    "var": "u06w",
+    "intent": "ok",
+    "token": "$u06w",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "user proc defined after the first call"
+ },
+ {
+  "name": "u07_other_namespace_test_proc_glob",
+  "group": "u",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "u07v",
+    "intent": "E",
+    "token": "$u07v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "proc test in another namespace does not shadow"
+ },
+ {
+  "name": "u08_user_proc_in_proc_ns_qual",
+  "group": "u",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "u08v",
+    "intent": "ok",
+    "token": "$u08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 33,
+    "col_bytes": 33
+   }
+  ],
+  "note": "ns proc test used inside ns proc, tcltest not imported"
+ },
+ {
+  "name": "u09_proc_named_testx_glob",
+  "group": "u",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "u09v",
+    "intent": "ok",
+    "token": "$u09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "similarly named user proc"
+ },
+ {
+  "name": "u10_user_test_with_import_after_qual",
+  "group": "u",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "u10v",
+    "intent": "E",
+    "token": "$u10v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "import -force replaces the user proc"
+ },
+ {
+  "name": "m01_mixed_spellings_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m01a",
+    "intent": "E",
+    "token": "$m01a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 25,
+    "col_bytes": 25
+   },
+   {
+    "var": "m01b",
+    "intent": "E",
+    "token": "$m01b",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 5,
+    "col": 36,
+    "col_bytes": 36
+   },
+   {
+    "var": "m01c",
+    "intent": "E",
+    "token": "$m01c",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 6,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": "three spellings in one file"
+ },
+ {
+  "name": "m02_twelve_tests_last_reads_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m02w",
+    "intent": "E",
+    "token": "$m02w",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 14,
+    "col": 26,
+    "col_bytes": 26
+   }
+  ],
+  "note": "12th test still checked"
+ },
+ {
+  "name": "m02_twelve_tests_last_reads_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m02w",
+    "intent": "E",
+    "token": "$m02w",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 13,
+    "col": 37,
+    "col_bytes": 37
+   }
+  ],
+  "note": "12th test still checked"
+ },
+ {
+  "name": "m03_comment_with_dollar_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m03v",
+    "intent": "ok",
+    "token": "$m03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 12,
+    "col_bytes": 12
+   }
+  ],
+  "note": "$ inside a Tcl comment is not a read"
+ },
+ {
+  "name": "m03_comment_with_dollar_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m03v",
+    "intent": "ok",
+    "token": "$m03v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 12,
+    "col_bytes": 12
+   }
+  ],
+  "note": "$ inside a Tcl comment is not a read"
+ },
+ {
+  "name": "m04_braced_and_escaped_dollar_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m04a",
+    "intent": "ok",
+    "token": "$m04a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 26,
+    "col_bytes": 26
+   },
+   {
+    "var": "m04b",
+    "intent": "ok",
+    "token": "$m04b",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 40,
+    "col_bytes": 40
+   }
+  ],
+  "note": "braced and backslash-escaped dollars"
+ },
+ {
+  "name": "m04_braced_and_escaped_dollar_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m04a",
+    "intent": "ok",
+    "token": "$m04a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 37,
+    "col_bytes": 37
+   },
+   {
+    "var": "m04b",
+    "intent": "ok",
+    "token": "$m04b",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 51,
+    "col_bytes": 51
+   }
+  ],
+  "note": "braced and backslash-escaped dollars"
+ },
+ {
+  "name": "m07_proc_defined_in_setup_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m07x",
+    "intent": "E",
+    "token": "$m07x",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 42,
+    "col_bytes": 42
+   }
+  ],
+  "note": "proc body read, run from the test body"
+ },
+ {
+  "name": "m07_proc_defined_in_setup_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m07x",
+    "intent": "E",
+    "token": "$m07x",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 53,
+    "col_bytes": 53
+   }
+  ],
+  "note": "proc body read, run from the test body"
+ },
+ {
+  "name": "m08_cleanup_unset_then_setup_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m08v",
+    "intent": "ok",
+    "token": "$m08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 45,
+    "col_bytes": 45
+   }
+  ],
+  "note": "unset in cleanup, set again in next setup"
+ },
+ {
+  "name": "m08_cleanup_unset_then_setup_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m08v",
+    "intent": "ok",
+    "token": "$m08v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 56,
+    "col_bytes": 56
+   }
+  ],
+  "note": "unset in cleanup, set again in next setup"
+ },
+ {
+  "name": "m09_dollar_in_description_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m09v",
+    "intent": "ok",
+    "token": "$m09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 20,
+    "col_bytes": 20
+   }
+  ],
+  "note": "braced description"
+ },
+ {
+  "name": "m09_dollar_in_description_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m09v",
+    "intent": "ok",
+    "token": "$m09v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 31,
+    "col_bytes": 31
+   }
+  ],
+  "note": "braced description"
+ },
+ {
+  "name": "m10_body_from_variable_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m10v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$m10v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 3,
+    "col": 16,
+    "col_bytes": 16
+   }
+  ],
+  "note": "computed body string (-body $body)"
+ },
+ {
+  "name": "m10_body_from_variable_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m10v",
+    "intent": "E",
+    "scope": "out",
+    "token": "$m10v",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 2,
+    "col": 16,
+    "col_bytes": 16
+   }
+  ],
+  "note": "computed body string (-body $body)"
+ },
+ {
+  "name": "m10b_body_positional_variable_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m10w",
+    "intent": "E",
+    "scope": "out",
+    "token": "$m10w",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 3,
+    "col": 16,
+    "col_bytes": 16
+   }
+  ],
+  "note": "computed body string (positional)"
+ },
+ {
+  "name": "m10b_body_positional_variable_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m10w",
+    "intent": "E",
+    "scope": "out",
+    "token": "$m10w",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 2,
+    "col": 16,
+    "col_bytes": 16
+   }
+  ],
+  "note": "computed body string (positional)"
+ },
+ {
+  "name": "m10c_body_from_list_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m10x",
+    "intent": "E",
+    "scope": "out",
+    "token": "$m10x",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 3,
+    "col": 31,
+    "col_bytes": 31
+   }
+  ],
+  "note": "body from [list ...]"
+ },
+ {
+  "name": "m10c_body_from_list_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m10x",
+    "intent": "E",
+    "scope": "out",
+    "token": "$m10x",
+    "off": 0,
+    "mode": "read",
+    "ind": false,
+    "line": 2,
+    "col": 42,
+    "col_bytes": 42
+   }
+  ],
+  "note": "body from [list ...]"
+ },
+ {
+  "name": "m15_braced_varname_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m15v",
+    "intent": "E",
+    "token": "${m15v}",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "${name} form"
+ },
+ {
+  "name": "m15_braced_varname_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m15v",
+    "intent": "E",
+    "token": "${m15v}",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "${name} form"
+ },
+ {
+  "name": "m16_qualified_global_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "::m16v",
+    "intent": "E",
+    "token": "$::m16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "$::name read"
+ },
+ {
+  "name": "m16_qualified_global_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "::m16v",
+    "intent": "E",
+    "token": "$::m16v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 36,
+    "col_bytes": 36
+   }
+  ],
+  "note": "$::name read"
+ },
+ {
+  "name": "m18_one_arg_set_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m18v",
+    "intent": "E",
+    "token": "set m18v",
+    "off": 4,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 30,
+    "col_bytes": 30
+   }
+  ],
+  "note": "[set x] reads x"
+ },
+ {
+  "name": "m18_one_arg_set_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m18v",
+    "intent": "E",
+    "token": "set m18v",
+    "off": 4,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 41,
+    "col_bytes": 41
+   }
+  ],
+  "note": "[set x] reads x"
+ },
+ {
+  "name": "m19_line_continuation_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m19v",
+    "intent": "E",
+    "token": "$m19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 9,
+    "col_bytes": 9
+   }
+  ],
+  "note": "backslash-newline inside the body"
+ },
+ {
+  "name": "m19_line_continuation_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m19v",
+    "intent": "E",
+    "token": "$m19v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 9,
+    "col_bytes": 9
+   }
+  ],
+  "note": "backslash-newline inside the body"
+ },
+ {
+  "name": "m20_if_unbraced_cond_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m20v",
+    "intent": "E",
+    "token": "$m20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 23,
+    "col_bytes": 23
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "m20_if_unbraced_cond_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m20v",
+    "intent": "E",
+    "token": "$m20v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 34,
+    "col_bytes": 34
+   }
+  ],
+  "note": ""
+ },
+ {
+  "name": "m21_utf8_before_read_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m21v",
+    "intent": "E",
+    "token": "$m21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 30,
+    "col_bytes": 33
+   }
+  ],
+  "note": "non-ASCII before the read (column units)"
+ },
+ {
+  "name": "m21_utf8_before_read_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m21v",
+    "intent": "E",
+    "token": "$m21v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 41,
+    "col_bytes": 44
+   }
+  ],
+  "note": "non-ASCII before the read (column units)"
+ },
+ {
+  "name": "m22_crlf_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m22v",
+    "intent": "E",
+    "token": "$m22v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 10,
+    "col_bytes": 10
+   }
+  ],
+  "note": "CRLF line endings"
+ },
+ {
+  "name": "m23_continuation_between_options_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m23v",
+    "intent": "E",
+    "token": "$m23v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 17,
+    "col_bytes": 17
+   }
+  ],
+  "note": "line continuation before -body"
+ },
+ {
+  "name": "m23_continuation_between_options_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m23v",
+    "intent": "E",
+    "token": "$m23v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 17,
+    "col_bytes": 17
+   }
+  ],
+  "note": "line continuation before -body"
+ },
+ {
+  "name": "m24_tab_indent_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m24v",
+    "intent": "E",
+    "token": "$m24v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 4,
+    "col": 8,
+    "col_bytes": 8
+   }
+  ],
+  "note": "tab indentation"
+ },
+ {
+  "name": "m24_tab_indent_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m24v",
+    "intent": "E",
+    "token": "$m24v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 8,
+    "col_bytes": 8
+   }
+  ],
+  "note": "tab indentation"
+ },
+ {
+  "name": "m25_setup_multiline_set_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m25a",
+    "intent": "ok",
+    "token": "$m25a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 7,
+    "col": 10,
+    "col_bytes": 10
+   },
+   {
+    "var": "m25c",
+    "intent": "E",
+    "token": "$m25c",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 8,
+    "col": 10,
+    "col_bytes": 10
+   }
+  ],
+  "note": "two reads, one defined in setup"
+ },
+ {
+  "name": "m25_setup_multiline_set_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m25a",
+    "intent": "ok",
+    "token": "$m25a",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 6,
+    "col": 10,
+    "col_bytes": 10
+   },
+   {
+    "var": "m25c",
+    "intent": "E",
+    "token": "$m25c",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 7,
+    "col": 10,
+    "col_bytes": 10
+   }
+  ],
+  "note": "two reads, one defined in setup"
+ },
+ {
+  "name": "m26_body_dict_free_array_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m26b",
+    "intent": "E",
+    "token": "$m26b",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 79,
+    "col_bytes": 79
+   }
+  ],
+  "note": "array in setup, unrelated scalar read"
+ },
+ {
+  "name": "m26_body_dict_free_array_qual",
+  "group": "m",
+  "spelling": "qual",
+  "targets": [
+   {
+    "var": "m26b",
+    "intent": "E",
+    "token": "$m26b",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 2,
+    "col": 90,
+    "col_bytes": 90
+   }
+  ],
+  "note": "array in setup, unrelated scalar read"
+ },
+ {
+  "name": "m27_test_then_cleanuptests_glob",
+  "group": "m",
+  "spelling": "glob",
+  "targets": [
+   {
+    "var": "m27v",
+    "intent": "E",
+    "token": "$m27v",
+    "off": 0,
+    "mode": "read",
+    "scope": "in",
+    "ind": false,
+    "line": 3,
+    "col": 25,
+    "col_bytes": 25
+   }
+  ],
+  "note": "cleanupTests after the test (exits the script)"
+ }
+]

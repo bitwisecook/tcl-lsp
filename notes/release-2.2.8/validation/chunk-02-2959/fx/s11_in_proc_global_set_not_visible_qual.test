@@ -1,0 +1,6 @@
+package require tcltest
+set s11v 1
+proc s11p {} {
+    ::tcltest::test t1 {d} -body {puts $s11v}
+}
+s11p

@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -cleanup {puts $c08v} -body {set c08v 1} -setup {} -result 1

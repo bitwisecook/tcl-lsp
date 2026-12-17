@@ -1,0 +1,8 @@
+package require tcltest
+namespace eval u08ns {
+    proc test {args} {puts hi}
+    proc run {} {
+        test t1 {d} -body {puts $u08v}
+    }
+}
+u08ns::run

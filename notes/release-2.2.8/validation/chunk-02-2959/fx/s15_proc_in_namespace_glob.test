@@ -1,0 +1,8 @@
+package require tcltest
+namespace import ::tcltest::*
+namespace eval s15ns {
+    proc run {} {
+        test t1 {d} -body {puts $s15v}
+    }
+}
+s15ns::run

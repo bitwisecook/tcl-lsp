@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+set m10b {puts $m10v}
+test t1 {d} -body $m10b

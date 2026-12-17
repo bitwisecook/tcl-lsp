@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -setup {array set m26a {x 1}} -body {puts [array size m26a]; puts $m26b}

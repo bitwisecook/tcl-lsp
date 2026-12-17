@@ -1,0 +1,3 @@
+package require tcltest
+testConstraint c47 0
+::tcltest::test t1 {d} -constraints c47 -body {puts $c47v}

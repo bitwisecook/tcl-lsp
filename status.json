@@ -2329,7 +2329,7 @@
   "3098": {
     "status": "reproduced",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279."
+    "note": "Filed by the steward from the independent validation of #3088 (#2914): newly exposed by #3088 in opaque modules (root cause older). C279. 2026-12-17T14:34Z: (2.2.8) by the maintainer; offered to chunk 02."
   },
   "3099": {
     "status": "reproduced",

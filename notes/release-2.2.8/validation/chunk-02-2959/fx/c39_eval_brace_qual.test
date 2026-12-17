@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {eval {puts $c39v}}

@@ -1,0 +1,8 @@
+package require tcltest
+::tcltest::test t1 {d} -setup {
+    set m25a 1
+    set m25b 2
+} -body {
+    puts $m25a
+    puts $m25c
+}

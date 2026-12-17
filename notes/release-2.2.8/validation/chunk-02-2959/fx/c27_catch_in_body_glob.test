@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {catch {puts $c27v} c27m; puts "MSG:$c27m"}

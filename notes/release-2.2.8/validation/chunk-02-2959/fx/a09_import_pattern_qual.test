@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::t*
+test t1 {d} -body {puts $a09v}

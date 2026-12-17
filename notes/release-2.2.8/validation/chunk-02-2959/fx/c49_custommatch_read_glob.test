@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+proc c49match {e a} {return 1}
+customMatch c49m c49match
+test t1 {d} -match c49m -result x -body {puts $c49v}

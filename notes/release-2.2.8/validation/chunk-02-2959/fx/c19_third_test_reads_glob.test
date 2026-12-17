@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {}
+test t2 {d} -body {}
+test t3 {d} -body {puts $c19v}

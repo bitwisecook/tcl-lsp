@@ -1,0 +1,6 @@
+package require tcltest
+namespace import ::tcltest::*
+namespace import ::tcltest::test
+test t1 {d} -body {puts $m01a}
+::tcltest::test t2 {d} -body {puts $m01b}
+tcltest::test t3 {d} -body {puts $m01c}

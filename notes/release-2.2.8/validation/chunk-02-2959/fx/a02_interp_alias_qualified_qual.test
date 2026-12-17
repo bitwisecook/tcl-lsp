@@ -1,0 +1,3 @@
+package require tcltest
+interp alias {} a02t {} ::tcltest::test
+a02t t1 {d} -body {puts $a02v}

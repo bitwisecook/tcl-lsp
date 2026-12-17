@@ -1,0 +1,3 @@
+package require tcltest
+set m10c {puts $m10w}
+::tcltest::test t1 {d} $m10c {}

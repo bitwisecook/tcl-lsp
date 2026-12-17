@@ -1,0 +1,6 @@
+package require tcltest
+namespace import ::tcltest::*
+namespace eval u04ns {
+    proc test {args} {puts hi}
+    test t1 {d} -body {puts $u04v}
+}

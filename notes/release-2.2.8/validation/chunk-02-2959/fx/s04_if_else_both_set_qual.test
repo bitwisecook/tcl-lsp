@@ -1,0 +1,4 @@
+package require tcltest
+set s04c 1
+if {$s04c} {set s04v 1} else {set s04v 2}
+::tcltest::test t1 {d} -body {puts $s04v}

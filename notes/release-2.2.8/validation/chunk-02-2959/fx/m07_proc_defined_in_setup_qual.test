@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -setup {proc m07h {} {return $m07x}} -body {m07h}

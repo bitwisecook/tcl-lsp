@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+proc test {args} {puts hi}
+::tcltest::test t1 {d} -body {puts $u05v}
+test t2 {d} -body {puts $u05w}

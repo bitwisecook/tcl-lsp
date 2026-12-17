@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t$c21v {d} -body {}

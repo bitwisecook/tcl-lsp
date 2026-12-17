@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+set s05c 0
+if {$s05c} {set s05v 1}
+test t1 {d} -body {puts $s05v}

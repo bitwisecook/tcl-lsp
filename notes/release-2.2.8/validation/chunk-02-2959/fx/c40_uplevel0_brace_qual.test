@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {uplevel 0 {puts $c40v}}

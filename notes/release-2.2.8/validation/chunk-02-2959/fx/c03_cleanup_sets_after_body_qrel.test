@@ -1,0 +1,2 @@
+package require tcltest
+tcltest::test t1 {d} -body {puts $c03v} -cleanup {set c03v 1}

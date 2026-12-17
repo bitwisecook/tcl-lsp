@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+namespace forget test
+test t1 {d} -body {puts $a11v}

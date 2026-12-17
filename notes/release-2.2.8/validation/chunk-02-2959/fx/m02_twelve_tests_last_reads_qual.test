@@ -1,0 +1,13 @@
+package require tcltest
+::tcltest::test t1 {d} -body {set m02v1 1} -result 1
+::tcltest::test t2 {d} -body {set m02v2 1} -result 1
+::tcltest::test t3 {d} -body {set m02v3 1} -result 1
+::tcltest::test t4 {d} -body {set m02v4 1} -result 1
+::tcltest::test t5 {d} -body {set m02v5 1} -result 1
+::tcltest::test t6 {d} -body {set m02v6 1} -result 1
+::tcltest::test t7 {d} -body {set m02v7 1} -result 1
+::tcltest::test t8 {d} -body {set m02v8 1} -result 1
+::tcltest::test t9 {d} -body {set m02v9 1} -result 1
+::tcltest::test t10 {d} -body {set m02v10 1} -result 1
+::tcltest::test t11 {d} -body {set m02v11 1} -result 1
+::tcltest::test t12 {d} -body {puts $m02w}

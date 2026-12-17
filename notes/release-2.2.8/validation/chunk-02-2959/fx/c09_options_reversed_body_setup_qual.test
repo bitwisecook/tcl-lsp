@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {puts $c09v} -setup {set c09v 1}

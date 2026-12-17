@@ -1,0 +1,5 @@
+package require tcltest
+namespace eval a07ns {
+    namespace import ::tcltest::test
+    test t1 {d} -body {puts $a07v}
+}

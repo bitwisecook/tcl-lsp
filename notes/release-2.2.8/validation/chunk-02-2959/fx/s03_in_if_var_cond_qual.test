@@ -1,0 +1,5 @@
+package require tcltest
+set s03c 1
+if {$s03c} {
+    ::tcltest::test t1 {d} -body {puts $s03v}
+}

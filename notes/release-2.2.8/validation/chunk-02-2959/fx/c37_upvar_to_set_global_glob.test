@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+set c37g 1
+test t1 {d} -body {upvar #0 c37g c37l; puts $c37l}

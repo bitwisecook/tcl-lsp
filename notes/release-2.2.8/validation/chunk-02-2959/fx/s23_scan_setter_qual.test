@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -setup {scan 5 %d s23n} -body {puts $s23n}

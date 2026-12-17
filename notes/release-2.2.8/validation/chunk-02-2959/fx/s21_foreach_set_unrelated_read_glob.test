@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+foreach s21i {1 2} {set s21j $s21i}
+test t1 {d} -setup {} -body {puts $s21j}

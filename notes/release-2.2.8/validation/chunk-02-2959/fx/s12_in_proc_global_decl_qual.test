@@ -1,0 +1,7 @@
+package require tcltest
+set s12v 1
+proc s12p {} {
+    global s12v
+    ::tcltest::test t1 {d} -body {puts $s12v}
+}
+s12p

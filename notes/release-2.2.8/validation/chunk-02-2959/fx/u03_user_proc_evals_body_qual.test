@@ -1,0 +1,2 @@
+proc test {name desc args} {uplevel 1 [lindex $args 1]}
+test t1 {d} -body {puts $u03v}

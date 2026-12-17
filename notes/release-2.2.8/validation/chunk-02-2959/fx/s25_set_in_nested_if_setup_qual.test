@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -setup {if {1} {set s25v 1}} -body {puts $s25v}

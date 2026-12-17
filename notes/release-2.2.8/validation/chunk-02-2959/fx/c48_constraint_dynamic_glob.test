@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+testConstraint c48 [info exists ::env(NOPE_C48_XYZ)]
+test t1 {d} -constraints c48 -body {puts $c48v}

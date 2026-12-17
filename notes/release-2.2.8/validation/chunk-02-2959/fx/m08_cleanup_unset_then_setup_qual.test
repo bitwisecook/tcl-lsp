@@ -1,0 +1,3 @@
+package require tcltest
+::tcltest::test t1 {d} -setup {set m08v 1} -body {} -cleanup {unset m08v}
+::tcltest::test t2 {d} -setup {set m08v 2} -body {puts $m08v}
