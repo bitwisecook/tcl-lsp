@@ -905,7 +905,7 @@ fn cell_key(
 }
 
 /// The key of `variable` resolved in the body's namespace. An absolute name
-/// keys itself even when that namespace is chosen at runtime (a TclOO
+/// keys itself even when that namespace is chosen at runtime (a `TclOO`
 /// method); a relative one then gets a cell no spelling of the frame names.
 fn current_namespace_key(namespace: Option<&str>, variable: &str) -> String {
     match namespace {
