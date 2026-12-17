@@ -69,7 +69,8 @@ pub type CellReads = HashMap<BlockId, HashMap<usize, Vec<CellRead>>>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Source {
     /// A link of the class may have run: until then a spelling reads only its
-    /// own cell.
+    /// own cell. A link local instead waits for a link of itself or of a name
+    /// sharing its own cell ([`Source::Linked`]).
     Active,
     /// A link of this local may have run: before it, a write through the
     /// local reaches only the local's own cell.
@@ -364,7 +365,13 @@ fn write_source(
 
 fn read_of(classes: &Classes, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
     let class = *classes.of.get(&symbol)?;
-    if !state[class].contains_key(&Source::Active) {
+    let connected = match classes.own_cell.get(&symbol) {
+        Some(hidden) => state[class]
+            .keys()
+            .any(|source| matches!(source, Source::Linked(linked) if !hidden.contains(linked))),
+        None => state[class].contains_key(&Source::Active),
+    };
+    if !connected {
         return None;
     }
     let sources: Vec<Source> = state[class]
