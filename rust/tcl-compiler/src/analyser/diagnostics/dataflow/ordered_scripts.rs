@@ -1892,15 +1892,22 @@ pub(super) fn collect(
     } in calls
     {
         let selected_script = matches!(projection, Projection::Phases(_));
-        let inherited = previous.as_ref().map_or_else(Facts::default, |prior| {
-            prior_script_writes(fu, (block, index), prior)
-        });
+        let inherited = previous
+            .as_ref()
+            .filter(|_| selected_script)
+            .map_or_else(FxHashSet::default, |prior| {
+                prior_script_writes(analyser, fu, registry, (block, index), prior)
+            });
         let entry = |name: &str| {
             let point = eager_entry_index(fu, block, name, index, &prelude);
-            if selected_script {
-                analyser.projected_entry_existence(fu, frame, block, point, name)
+            if !selected_script {
+                return analyser.script_entry_existence(fu, frame, block, point, name);
+            }
+            let fact = analyser.projected_entry_existence(fu, frame, block, point, name);
+            if fact == Existence::Unbound && inherited.contains(name) {
+                Existence::Pending
             } else {
-                analyser.script_entry_existence(fu, frame, block, point, name)
+                fact
             }
         };
         let mut ordered = std::collections::HashMap::new();
@@ -1937,7 +1944,7 @@ pub(super) fn collect(
             unbind_evidence,
             work_left,
         };
-        let mut flow = Flow::continuing(inherited);
+        let mut flow = Flow::continuing(Facts::default());
         match projection {
             Projection::Phases(phases) => reads.phases(args, base, phases, &mut flow),
             Projection::Invocation => reads.command(
@@ -1962,8 +1969,17 @@ pub(super) fn collect(
                     .or_insert(span);
             }
             projected.insert((block, index));
-            if selected_script {
-                previous = flow.normal.map(|facts| (block, index, facts));
+            if let Projection::Phases(phases) = projection {
+                previous = flow
+                    .normal
+                    .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
+                    .map(|facts| {
+                        (
+                            block,
+                            index,
+                            completed_script_writes(inherited, facts, phases),
+                        )
+                    });
             }
         } else if selected_script {
             previous = None;
@@ -1975,45 +1991,53 @@ pub(super) fn collect(
 /// The ordered scripts can supply a place to a later call in the same
 /// block. An intervening write supersedes the earlier script's effect.
 fn prior_script_writes(
+    analyser: &Analyser,
     fu: &FunctionUnit,
+    registry: &CommandRegistry,
     (block, index): (BlockId, i32),
-    (prior_block, prior_index, prior): &(BlockId, i32, Facts),
-) -> Facts {
-    if block != *prior_block || prior.opaque || prior.dispatch_uncertain {
-        return Facts::default();
+    (prior_block, prior_index, names): &(BlockId, i32, FxHashSet<String>),
+) -> FxHashSet<String> {
+    if block != *prior_block {
+        return FxHashSet::default();
     }
     let from = usize::try_from(prior_index + 1).expect("projection index");
     let to = usize::try_from(index).expect("projection index");
     let between = &fu.ssa.blocks[&block].statements[from..to];
-    if between.iter().any(|statement| {
-        matches!(statement.statement, Statement::Barrier { .. })
-            || crate::ssa::is_unseen_call_marker(&statement.statement)
-    }) {
-        return Facts::default();
-    }
-    let mut inherited = Facts::default();
-    for name in &prior.written {
-        if !matches!(
-            prior.places.get(name),
-            Some(Existence::Bound(_) | Existence::Pending)
-        ) {
-            continue;
-        }
-        let base = crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
-        if between
-            .iter()
-            .flat_map(|statement| statement.defs.keys())
-            .any(|&symbol| {
-                let written = fu.ssa.var_name(symbol);
-                written == name || written == base
+    names
+        .iter()
+        .filter(|name| {
+            let base =
+                crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
+            between.iter().all(|statement| {
+                !statement.defs.keys().any(|&symbol| {
+                    let written = fu.ssa.var_name(symbol);
+                    written == *name || written == base
+                }) && !crate::sccp::may_clobber_existence(
+                    &statement.statement,
+                    (&fu.ssa, &fu.cfg),
+                    registry,
+                    analyser.lexer_config(),
+                    (name, Existence::Bound(BindingKind::Either)),
+                )
             })
-        {
-            continue;
-        }
-        // Selection can skip an entire case. Keep the possible binding,
-        // without using the previous test to prove a later guard's outcome.
-        inherited.places.insert(name.clone(), Existence::Pending);
-        inherited.written.insert(name.clone());
+        })
+        .cloned()
+        .collect()
+}
+
+fn completed_script_writes(
+    mut earlier: FxHashSet<String>,
+    facts: Facts,
+    phases: OrderedCallerScripts,
+) -> FxHashSet<String> {
+    earlier.retain(|name| !facts.written.contains(name));
+    if !phases.guarded {
+        earlier.extend(
+            facts
+                .written
+                .into_iter()
+                .filter(|name| matches!(facts.places.get(name), Some(Existence::Bound(_)))),
+        );
     }
-    inherited
+    earlier
 }

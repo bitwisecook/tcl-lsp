@@ -223,15 +223,18 @@ impl Analyser {
         ) else {
             return fact;
         };
-        let version = body.statements[..index]
+        let defining = body.statements[..index]
             .iter()
+            .enumerate()
             .rev()
-            .find_map(|statement| statement.defs.get(&symbol).copied())
+            .find_map(|(at, statement)| statement.defs.get(&symbol).map(|version| (at, *version)));
+        let version = defining
+            .map(|(_, version)| version)
             .or_else(|| body.entry_versions.get(&symbol).copied())
             .unwrap_or_default();
         let binding = fu.ssa.binding_version(symbol, version);
         let key = (name.to_owned(), binding);
-        match fact {
+        let projected = match fact {
             Existence::MayBound
                 if binding != 0
                     && !frame.supp.can_undef.contains(&key)
@@ -248,7 +251,7 @@ impl Analyser {
                     && !frame.unseen.ran_before_must(
                         &fu.ssa,
                         block,
-                        i32::try_from(index).unwrap_or_default(),
+                        i32::try_from(index).expect("projection index"),
                     ) =>
             {
                 fu.sccp
@@ -256,6 +259,25 @@ impl Analyser {
                     .unwrap_or(fact)
             }
             _ => fact,
+        };
+        let start = defining.map_or(0, |(at, _)| at + 1);
+        let Some(registry) = self.registry.as_deref() else {
+            return fact;
+        };
+        if projected != fact
+            && body.statements[start..index].iter().all(|statement| {
+                !crate::sccp::may_clobber_existence(
+                    &statement.statement,
+                    (&fu.ssa, &fu.cfg),
+                    registry,
+                    self.lexer_config(),
+                    (name, projected),
+                )
+            })
+        {
+            projected
+        } else {
+            fact
         }
     }
 
