@@ -1,0 +1,46 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+before-package	tcl8.4	absent 4:6	∅	absent 3:5
+before-package	tcl8.5	absent 4:6	∅	absent 3:5
+before-package	tcl8.6	absent 4:6	∅	absent 3:5
+before-package	tcl9.0	absent 4:6	∅	absent 3:5
+before-package	tcl9.1	absent 4:6	∅	absent 3:5
+builtin-substitution	tcl8.4	absent 5:6	∅	absent 4:5
+builtin-substitution	tcl8.5	absent 5:6	∅	absent 4:5
+builtin-substitution	tcl8.6	absent 5:6	∅	absent 4:5
+builtin-substitution	tcl9.0	absent 5:6	∅	absent 4:5
+builtin-substitution	tcl9.1	absent 5:6	∅	absent 4:5
+computed-definer	tcl8.4	∅	∅	∅
+computed-definer	tcl8.5	∅	∅	∅
+computed-definer	tcl8.6	∅	∅	∅
+computed-definer	tcl9.0	∅	∅	∅
+computed-definer	tcl9.1	∅	∅	∅
+import-only	tcl8.4	absent 5:6	∅	absent 4:5
+import-only	tcl8.5	absent 5:6	∅	absent 4:5
+import-only	tcl8.6	absent 5:6	∅	absent 4:5
+import-only	tcl9.0	absent 5:6	∅	absent 4:5
+import-only	tcl9.1	absent 5:6	∅	absent 4:5
+literal-registered-package	tcl8.4	absent 5:6	∅	absent 4:5
+literal-registered-package	tcl8.5	absent 5:6	∅	absent 4:5
+literal-registered-package	tcl8.6	absent 5:6	∅	absent 4:5
+literal-registered-package	tcl9.0	absent 5:6	∅	absent 4:5
+literal-registered-package	tcl9.1	absent 5:6	∅	absent 4:5
+local-only	tcl8.4	absent 3:6	∅	absent 2:5
+local-only	tcl8.5	absent 3:6	∅	absent 2:5
+local-only	tcl8.6	absent 3:6	∅	absent 2:5
+local-only	tcl9.0	absent 3:6	∅	absent 2:5
+local-only	tcl9.1	absent 3:6	∅	absent 2:5
+namespace-fallback	tcl8.4	absent 4:6	∅	absent 3:5
+namespace-fallback	tcl8.5	absent 4:6	∅	absent 3:5
+namespace-fallback	tcl8.6	absent 4:6	∅	absent 3:5
+namespace-fallback	tcl9.0	absent 4:6	∅	absent 3:5
+namespace-fallback	tcl9.1	absent 4:6	∅	absent 3:5
+original	tcl8.4	absent 5:6	∅	absent 4:5
+original	tcl8.5	absent 5:6	∅	absent 4:5
+original	tcl8.6	absent 5:6	∅	absent 4:5
+original	tcl9.0	absent 5:6	∅	absent 4:5
+original	tcl9.1	absent 5:6	∅	absent 4:5
+package-only	tcl8.4	absent 4:6	∅	absent 3:5
+package-only	tcl8.5	absent 4:6	∅	absent 3:5
+package-only	tcl8.6	absent 4:6	∅	absent 3:5
+package-only	tcl9.0	absent 4:6	∅	absent 3:5
+package-only	tcl9.1	absent 4:6	∅	absent 3:5
