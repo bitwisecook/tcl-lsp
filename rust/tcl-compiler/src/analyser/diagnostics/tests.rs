@@ -17381,3 +17381,28 @@ fn a_procedure_defined_after_a_package_load_or_glob_import_is_seen_issue_2914() 
     );
     assert!(!w210_fires_for(&unseen, "absent"), "{unseen:?}");
 }
+
+#[test]
+fn w123_spares_the_source_of_a_rename_onto_an_existing_command_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: each caught `rename` fails with `can't rename
+    // to "…": command already exists` and leaves `a` callable.
+    for (destination, prelude) in [
+        ("a", ""),
+        ("b", "proc b {} {return 2}\n"),
+        ("::b", "proc b {} {return 2}\n"),
+        ("set", ""),
+    ] {
+        let src = format!(
+            "proc a {{}} {{return 1}}\n{prelude}catch {{rename a {destination}}}\nputs [a]\n"
+        );
+        assert_eq!(w123_codes(&src), Vec::<String>::new(), "{destination}");
+    }
+}
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_free_name_issue_3110() {
+    // tclsh 8.4.20 to 9.1.0: the rename succeeds, so the caught `a` is
+    // `invalid command name`.
+    let src = "proc a {} {return 1}\ncatch {rename a c}\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}

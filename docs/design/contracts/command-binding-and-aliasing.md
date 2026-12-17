@@ -123,6 +123,13 @@ has already placed the document's own at the call. Go-to-definition at such a
 retired call answers none of the document's own declarations, whichever tier
 asks (#973).
 
+A load-level `rename OLD NEW` whose `NEW` already names a command fails
+(`can't rename to "NEW": command already exists`) and changes nothing: it
+neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
+when it is `OLD` itself, a procedure or class declared earlier and still live,
+or a builtin nothing has retired; a relative `NEW` is judged only in the global
+namespace (#3110).
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
