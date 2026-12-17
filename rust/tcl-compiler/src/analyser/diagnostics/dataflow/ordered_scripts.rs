@@ -1127,9 +1127,6 @@ impl Reads<'_> {
         call: &ResolvedInvocation<'_, '_>,
         plan: &tcl_registry::ClausePlan,
     ) -> Option<bool> {
-        if !call.semantics.traits.contains(Traits::LOOP_LIST_HEADER) {
-            return None;
-        }
         let words = call.words.arguments();
         let escapes = self.analyser.lexer_config().escapes;
         let mut groups = plan
@@ -1145,14 +1142,25 @@ impl Reads<'_> {
             .peekable();
         groups.peek()?;
         groups.try_fold(false, |runs, (names, values)| {
+            let dict_header = self
+                .registry
+                .arg_type_hint(
+                    call.canonical_command,
+                    &[words.literal_at(0).unwrap_or_default()],
+                    values,
+                )
+                .is_some_and(|hint| hint.expected == Some(tcl_registry::TclType::Dict));
             let values =
                 tcl_syntax::list::split_list_in(words.literal_at(values)?, escapes).ok()?;
+            if dict_header && !values.len().is_multiple_of(2) {
+                return None;
+            }
             let Some(names) = words.literal_at(names) else {
                 // An empty value list adds no iterations even with computed names.
                 return values.is_empty().then_some(runs);
             };
             let names = tcl_syntax::list::split_list_in(names, escapes).ok()?;
-            if names.is_empty() {
+            if names.is_empty() || (dict_header && names.len() != 2) {
                 return None;
             }
             Some(runs || !values.is_empty())
@@ -1337,9 +1345,12 @@ impl Reads<'_> {
             .collect();
         let texts = effective
             .iter()
-            .map(|word| word.as_word().literal())
+            .map(|word| word.as_registry_word().literal())
             .collect::<Option<Vec<_>>>()?;
-        let subcommand = call.subcommand.canonical();
+        let subcommand = call
+            .subcommand
+            .resolved()
+            .map(|subcommand| subcommand.canonical_name);
         let mut inputs = LiteralInputs::new(
             call.canonical_command,
             subcommand,
@@ -2001,7 +2012,8 @@ fn prior_script_writes(
         }
         // Selection can skip an entire case. Keep the possible binding,
         // without using the previous test to prove a later guard's outcome.
-        inherited.write(name.clone(), Existence::Pending);
+        inherited.places.insert(name.clone(), Existence::Pending);
+        inherited.written.insert(name.clone());
     }
     inherited
 }
