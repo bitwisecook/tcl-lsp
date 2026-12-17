@@ -1,0 +1,7 @@
+can't read "x": no such variable
+    while executing
+"puts "$x [eval {set x 1}]""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "scalar-read-first.tcl" line 2)

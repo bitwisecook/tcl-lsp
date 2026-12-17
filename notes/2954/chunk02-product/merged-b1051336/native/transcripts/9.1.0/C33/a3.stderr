@@ -1,0 +1,7 @@
+can't read "a": no such variable
+    while executing
+"set a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "a3.tcl" line 2)

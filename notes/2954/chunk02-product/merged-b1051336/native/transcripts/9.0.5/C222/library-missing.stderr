@@ -1,0 +1,7 @@
+"a" isn't an array
+    while executing
+"parray a "
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "library-missing.tcl" line 2)

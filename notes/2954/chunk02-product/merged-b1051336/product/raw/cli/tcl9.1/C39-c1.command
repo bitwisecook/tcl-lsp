@@ -1,0 +1,1 @@
+/workspace/.local/bin/python3 .claude/skills/tcl-probe/tcl_probe.py diag /tmp/chunk02-2954-b1051336-merged.nPDAYP/product/fixtures/C39/c1/c1.tcl --tcl-bin /workspace/tcl-lsp-chunk02-2954/target/debug/tcl --show-suppressed --dialect tcl9.1 --require-fresh --json
