@@ -109,6 +109,8 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
         assert_eq!(w210_positions(source, &dialect), [(2, 16)], "{dialect}");
         let other = "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        puts [list $start $other]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
+        let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
+        assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
     }
 }
 
