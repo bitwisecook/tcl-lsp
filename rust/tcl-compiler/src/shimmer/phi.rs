@@ -71,8 +71,10 @@ struct PhiCtx<'a> {
     existence: &'a HashMap<ValueKey, Existence>,
     /// Phi values something reads ([`observed_phis`]).
     observed: &'a HashSet<ValueKey>,
-    /// Every phi by the value it defines.
-    phis: HashMap<ValueKey, &'a Phi>,
+    /// Every phi by the value it defines, with the block it sits in.
+    phis: HashMap<ValueKey, (BlockId, &'a Phi)>,
+    /// CFG edges SCCP proved executable.
+    executable_edges: &'a HashSet<(BlockId, BlockId)>,
 }
 
 /// The loops a phi's block sits in: their blocks, and what each name is
@@ -126,30 +128,40 @@ fn resolve_shimmered_incoming(
     seen: &mut HashSet<ValueKey>,
     out: &mut HashSet<TclType>,
 ) -> bool {
-    if !seen.insert(key) {
+    if !seen.insert(key) || ctx.existence.get(&key) == Some(&Existence::Unbound) {
         return true;
     }
-    let Some(lattice) = incoming_type(ctx, key) else {
+    // A clobbered version is typed through its binding, as the type join
+    // reads it.
+    let typed = if ctx.types.contains_key(&key) {
+        key
+    } else {
+        (key.0, ctx.ssa.binding_version(key.0, key.1))
+    };
+    let Some(lattice) = incoming_type(ctx, typed) else {
         return true;
     };
     if lattice.kind() == TypeKind::Known {
         out.extend(lattice.tcl_type());
         return true;
     }
-    let Some(phi) = ctx.phis.get(&key) else {
+    let Some(&(block, phi)) = ctx.phis.get(&key) else {
         return false;
     };
     phi.incoming
-        .values()
-        .all(|&ver| resolve_shimmered_incoming(ctx, (key.0, ver), seen, out))
+        .iter()
+        .filter(|&(&pred, _)| ctx.executable_edges.contains(&(pred, block)))
+        .all(|(_, &ver)| resolve_shimmered_incoming(ctx, (key.0, ver), seen, out))
 }
 
 /// Classify each incoming version of `phi` as entry / loop-body evidence —
-/// the shared preamble of the merge-shimmer verdict.
+/// the shared preamble of the merge-shimmer verdict. Only an out-of-loop
+/// merge resolves a shimmered incoming through its phis.
 fn classify_incoming_types(
     ctx: &PhiCtx<'_>,
     phi: &Phi,
     loop_blocks: &HashSet<String>,
+    in_loop: bool,
 ) -> IncomingTypes {
     let mut out = IncomingTypes::default();
     let mut seen = HashSet::from([(phi.name, phi.version)]);
@@ -158,12 +170,14 @@ fn classify_incoming_types(
             continue;
         };
         if inc_type.kind() == TypeKind::Shimmered {
-            if !resolve_shimmered_incoming(
-                ctx,
-                (phi.name, inc_ver),
-                &mut seen,
-                &mut out.nonempty_known,
-            ) {
+            if in_loop
+                || !resolve_shimmered_incoming(
+                    ctx,
+                    (phi.name, inc_ver),
+                    &mut seen,
+                    &mut out.nonempty_known,
+                )
+            {
                 out.has_shimmered_incoming = true;
             }
         } else if let Some(t) = inc_type.tcl_type() {
@@ -213,7 +227,7 @@ fn classify_phi_shimmer(
     // but the empty-accumulator promotion (`set r {}`; `lappend r …`)
     // and a branch merge whose only shimmer comes from an empty literal
     // are not real per-use intrep conversions.
-    let incoming = classify_incoming_types(ctx, phi, loop_blocks);
+    let incoming = classify_incoming_types(ctx, phi, loop_blocks, in_loop);
     let IncomingTypes {
         entry_types,
         body_types,
@@ -336,10 +350,11 @@ pub(crate) fn find_phi_shimmers(
         observed,
         phis: ssa
             .blocks
-            .values()
-            .flat_map(|block| &block.phis)
-            .map(|phi| ((phi.name, phi.version), phi))
+            .iter()
+            .flat_map(|(&id, block)| block.phis.iter().map(move |phi| (id, phi)))
+            .map(|(id, phi)| ((phi.name, phi.version), (id, phi)))
             .collect(),
+        executable_edges: &sccp.executable_edges,
     };
     let mut out = Vec::new();
 
@@ -648,6 +663,7 @@ mod tests {
         merged.sort_by_key(|t| format!("{t:?}"));
         assert_eq!(merged, [TclType::Int, TclType::String]);
     }
+
     /// A conditionally appended empty accumulator (#940): the in-loop phis
     /// are `string/list` only through the empty literal, so the loop-exit
     /// merge is one list — no S100.
@@ -682,6 +698,19 @@ mod tests {
         let source = "proc p {c n} {\n    set x {}\n    foreach i {1 2 3} {\n        \
                       if {$c} {lappend x $i} else {set x \"s$n\"}\n    }\n    \
                       puts $x\n}\n";
+        let shimmers = shimmers_of_x(source);
+        assert!(
+            shimmers.iter().any(|w| w.code == DiagCode::S100),
+            "{shimmers:?}"
+        );
+    }
+
+    /// A shimmered join that feeds a second join without a loop still
+    /// reports: the walk keeps the int and the string of the first.
+    #[test]
+    fn s100_still_fires_at_a_join_fed_by_a_shimmered_join() {
+        let source = "proc p {a b} {\n    if {$a} {set x 1} else {set x \"h$b\"}\n    \
+                      if {$b} {set x 2}\n    puts $x\n}\n";
         let shimmers = shimmers_of_x(source);
         assert!(
             shimmers.iter().any(|w| w.code == DiagCode::S100),
