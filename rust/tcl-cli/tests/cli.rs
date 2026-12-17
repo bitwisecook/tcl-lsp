@@ -4825,3 +4825,82 @@ fn diag_follows_taint_through_a_same_frame_alias() {
         }
     }
 }
+
+/// A read in an opaque `switch` arm that may see the value from before the
+/// `switch` keeps that store live (#3080) as a liveness-only use: the guards,
+/// conditions and completions that decide whether it can see an unset cell are
+/// inside the arm, so W210 is never invented on the collapsed statement.
+#[test]
+fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
+    let arm = |body: &str| {
+        format!(
+            "proc p {{y c}} {{\n    switch -glob -- $y {{a* {{{body}}} default {{set r 3}}}}\n}}\np ab 1\n"
+        )
+    };
+    let cases = [
+        (
+            arm("if {$c} {set r 1; puts $r} else {set r 2}"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("if {$c} {puts $r; set r 1} else {set r 2}"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("for {set r 1} {$r < 3} {incr r} {}; set r 5"),
+            false,
+            "8.4",
+        ),
+        (arm("foreach r {x y} {puts $r}; set r 5"), false, "8.4"),
+        (arm("if {[set r 1]} {puts $r}; set r 2"), false, "8.4"),
+        // tclsh raises here when `$c` holds, but a skipped condition write is
+        // a definition in the plain pipeline too (`proc p {c} {if {$c ||
+        // [set r 1]} {puts $r}}` draws no W210), so the arm matches it.
+        (arm("if {$c || [set r 1]} {puts $r}; set r 2"), false, "8.4"),
+        (
+            arm("if {$c || [set r 1]} {}; set r 2; puts $r"),
+            false,
+            "8.4",
+        ),
+        (arm("set r 1; return; return $r"), false, "8.4"),
+        (arm("set r 1; return; puts $r"), false, "8.4"),
+        (arm("if {[info exists r]} {puts $r}; set r 1"), false, "8.4"),
+        (
+            arm("for {} {$c} {puts $r; set c 0} {set r 1}; set r 2"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("for {} {$c} {puts $r; set c 0} {if {$c} continue; set r 1}; set r 2"),
+            false,
+            "8.4",
+        ),
+        (
+            arm("try {error boom} on error r {puts $r}; set r 5"),
+            false,
+            "8.6",
+        ),
+    ];
+    for dialect in ["8.4", "8.5", "8.6", "9.0", "9.1"] {
+        for (source, reported, first) in &cases {
+            if dialect < *first {
+                continue;
+            }
+            let messages = diag_messages(&[
+                "diag",
+                "--json",
+                "--dialect",
+                &format!("tcl{dialect}"),
+                "--source",
+                source,
+            ]);
+            assert_eq!(
+                messages.iter().any(|m| m.starts_with("W210 ")),
+                *reported,
+                "tcl{dialect} {source:?}: {messages:?}"
+            );
+        }
+    }
+}
