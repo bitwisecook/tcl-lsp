@@ -1,0 +1,37 @@
+{
+  "head": "ed81f841d2ff807f512ce9988d56e0c0d0c5cf63",
+  "binary_metadata": [
+    {
+      "path": "/Users/jimd/.codex/worktrees/chunk02-3121-merge/tcl-lsp/target/debug/tcl",
+      "mtime": "2026-12-17T23:11:42Z",
+      "stale": false,
+      "newest_source": "specs/upf.tclspec",
+      "newest_source_mtime": "2026-12-17T23:10:03Z"
+    },
+    {
+      "path": "/Users/jimd/.codex/worktrees/chunk02-3121-merge/tcl-lsp/target/debug/tcl-lsp-server",
+      "mtime": "2026-12-17T23:11:42Z",
+      "stale": false,
+      "newest_source": "specs/upf.tclspec",
+      "newest_source_mtime": "2026-12-17T23:10:03Z"
+    }
+  ],
+  "cli_grouped_findings": [
+    "C213",
+    "C220",
+    "C222",
+    "C33",
+    "C39",
+    "C198"
+  ],
+  "cli_dialects": [
+    "tcl8.6",
+    "tcl8.4",
+    "tcl8.5",
+    "tcl9.0",
+    "tcl9.1"
+  ],
+  "lsp_dialects": [
+    "tcl8.6"
+  ]
+}

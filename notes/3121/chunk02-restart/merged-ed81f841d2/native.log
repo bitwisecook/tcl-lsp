@@ -1,0 +1,5 @@
+{'tcl02-3121-min': 150}
+/private/tmp/tcl02-3130-merged-native/3092/results.tsv — 340 runs, 92 nonzero exits, 0 mismatches
+/private/tmp/tcl02-3130-merged-native/3096/results.tsv — 75/75 matched
+{'tcl02-recorded': 100, 'tcl02-tcltest-fx': 135, 'tcl02-array-review': 10, 'tcl02-scalar-review': 60}
+Matched 150 exact and control Tcl outcomes and 740 prior native outcomes

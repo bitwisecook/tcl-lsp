@@ -1,0 +1,136 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+m01_cross_test_body_set	tcl8.4	∅	∅	∅
+m01_cross_test_body_set	tcl8.5	∅	∅	∅
+m01_cross_test_body_set	tcl8.6	∅	∅	∅
+m01_cross_test_body_set	tcl9.0	∅	∅	∅
+m01_cross_test_body_set	tcl9.1	∅	∅	∅
+m02_cross_test_setup_set	tcl8.4	∅	∅	∅
+m02_cross_test_setup_set	tcl8.5	∅	∅	∅
+m02_cross_test_setup_set	tcl8.6	∅	∅	∅
+m02_cross_test_setup_set	tcl9.0	∅	∅	∅
+m02_cross_test_setup_set	tcl9.1	∅	∅	∅
+m03_setup_regexp_setter	tcl8.4	∅	∅	∅
+m03_setup_regexp_setter	tcl8.5	∅	∅	∅
+m03_setup_regexp_setter	tcl8.6	∅	∅	∅
+m03_setup_regexp_setter	tcl9.0	∅	∅	∅
+m03_setup_regexp_setter	tcl9.1	∅	∅	∅
+m04_setup_scan_setter	tcl8.4	∅	∅	∅
+m04_setup_scan_setter	tcl8.5	∅	∅	∅
+m04_setup_scan_setter	tcl8.6	∅	∅	∅
+m04_setup_scan_setter	tcl9.0	∅	∅	∅
+m04_setup_scan_setter	tcl9.1	∅	∅	∅
+m05_set_after_test	tcl8.4	x 3:25	∅	x 2:24
+m05_set_after_test	tcl8.5	x 3:25	∅	x 2:24
+m05_set_after_test	tcl8.6	x 3:25	∅	x 2:24
+m05_set_after_test	tcl9.0	x 3:25	∅	x 2:24
+m05_set_after_test	tcl9.1	x 3:25	∅	x 2:24
+m10_array_elem_present	tcl8.4	∅	∅	∅
+m10_array_elem_present	tcl8.5	∅	∅	∅
+m10_array_elem_present	tcl8.6	∅	∅	∅
+m10_array_elem_present	tcl9.0	∅	∅	∅
+m10_array_elem_present	tcl9.1	∅	∅	∅
+m11_rc_error_set_before	tcl8.4	∅	∅	∅
+m11_rc_error_set_before	tcl8.5	∅	∅	∅
+m11_rc_error_set_before	tcl8.6	∅	∅	∅
+m11_rc_error_set_before	tcl9.0	∅	∅	∅
+m11_rc_error_set_before	tcl9.1	∅	∅	∅
+m23_foreach_name_eager	tcl8.4	∅	∅	∅
+m23_foreach_name_eager	tcl8.5	∅	∅	∅
+m23_foreach_name_eager	tcl8.6	∅	∅	∅
+m23_foreach_name_eager	tcl9.0	∅	∅	∅
+m23_foreach_name_eager	tcl9.1	∅	∅	∅
+m26_foreach_name_eager_other_option	tcl8.4	∅	∅	∅
+m26_foreach_name_eager_other_option	tcl8.5	∅	∅	∅
+m26_foreach_name_eager_other_option	tcl8.6	∅	∅	∅
+m26_foreach_name_eager_other_option	tcl9.0	∅	∅	∅
+m26_foreach_name_eager_other_option	tcl9.1	∅	∅	∅
+m27_set_then_eager_name	tcl8.4	∅	∅	∅
+m27_set_then_eager_name	tcl8.5	∅	∅	∅
+m27_set_then_eager_name	tcl8.6	∅	∅	∅
+m27_set_then_eager_name	tcl9.0	∅	∅	∅
+m27_set_then_eager_name	tcl9.1	∅	∅	∅
+m28_foreach_pairs_eager	tcl8.4	∅	∅	∅
+m28_foreach_pairs_eager	tcl8.5	∅	∅	∅
+m28_foreach_pairs_eager	tcl8.6	∅	∅	∅
+m28_foreach_pairs_eager	tcl9.0	∅	∅	∅
+m28_foreach_pairs_eager	tcl9.1	∅	∅	∅
+m29_for_loop_eager	tcl8.4	∅	∅	∅
+m29_for_loop_eager	tcl8.5	∅	∅	∅
+m29_for_loop_eager	tcl8.6	∅	∅	∅
+m29_for_loop_eager	tcl9.0	∅	∅	∅
+m29_for_loop_eager	tcl9.1	∅	∅	∅
+m30_proc_arg_eager	tcl8.4	∅	∅	∅
+m30_proc_arg_eager	tcl8.5	∅	∅	∅
+m30_proc_arg_eager	tcl8.6	∅	∅	∅
+m30_proc_arg_eager	tcl9.0	∅	∅	∅
+m30_proc_arg_eager	tcl9.1	∅	∅	∅
+m34_set_then_eager_in_result_inside_proc	tcl8.4	∅	∅	∅
+m34_set_then_eager_in_result_inside_proc	tcl8.5	∅	∅	∅
+m34_set_then_eager_in_result_inside_proc	tcl8.6	∅	∅	∅
+m34_set_then_eager_in_result_inside_proc	tcl9.0	∅	∅	∅
+m34_set_then_eager_in_result_inside_proc	tcl9.1	∅	∅	∅
+m35_set_then_eager_desc	tcl8.4	∅	∅	∅
+m35_set_then_eager_desc	tcl8.5	∅	∅	∅
+m35_set_then_eager_desc	tcl8.6	∅	∅	∅
+m35_set_then_eager_desc	tcl9.0	∅	∅	∅
+m35_set_then_eager_desc	tcl9.1	∅	∅	∅
+m36_regexp_same_body	tcl8.4	∅	∅	∅
+m36_regexp_same_body	tcl8.5	∅	∅	∅
+m36_regexp_same_body	tcl8.6	∅	∅	∅
+m36_regexp_same_body	tcl9.0	∅	∅	∅
+m36_regexp_same_body	tcl9.1	∅	∅	∅
+m45_set_after_test_qualified	tcl8.4	x 2:36	∅	x 1:35
+m45_set_after_test_qualified	tcl8.5	x 2:36	∅	x 1:35
+m45_set_after_test_qualified	tcl8.6	x 2:36	∅	x 1:35
+m45_set_after_test_qualified	tcl9.0	x 2:36	∅	x 1:35
+m45_set_after_test_qualified	tcl9.1	x 2:36	∅	x 1:35
+m46_set_after_test_single_import	tcl8.4	x 3:25	∅	x 2:24
+m46_set_after_test_single_import	tcl8.5	x 3:25	∅	x 2:24
+m46_set_after_test_single_import	tcl8.6	x 3:25	∅	x 2:24
+m46_set_after_test_single_import	tcl9.0	x 3:25	∅	x 2:24
+m46_set_after_test_single_import	tcl9.1	x 3:25	∅	x 2:24
+m47_eager_name_single_import	tcl8.4	∅	∅	∅
+m47_eager_name_single_import	tcl8.5	∅	∅	∅
+m47_eager_name_single_import	tcl8.6	∅	∅	∅
+m47_eager_name_single_import	tcl9.0	∅	∅	∅
+m47_eager_name_single_import	tcl9.1	∅	∅	∅
+m48_cross_test_qualified	tcl8.4	∅	∅	∅
+m48_cross_test_qualified	tcl8.5	∅	∅	∅
+m48_cross_test_qualified	tcl8.6	∅	∅	∅
+m48_cross_test_qualified	tcl9.0	∅	∅	∅
+m48_cross_test_qualified	tcl9.1	∅	∅	∅
+m49_binary_scan_body	tcl8.4	∅	∅	∅
+m49_binary_scan_body	tcl8.5	∅	∅	∅
+m49_binary_scan_body	tcl8.6	∅	∅	∅
+m49_binary_scan_body	tcl9.0	∅	∅	∅
+m49_binary_scan_body	tcl9.1	∅	∅	∅
+m50_dict_for_body	tcl8.4	v 2:61	∅	v 1:60
+m50_dict_for_body	tcl8.5	∅	∅	∅
+m50_dict_for_body	tcl8.6	∅	∅	∅
+m50_dict_for_body	tcl9.0	∅	∅	∅
+m50_dict_for_body	tcl9.1	∅	∅	∅
+m51_regexp_qualified	tcl8.4	∅	∅	∅
+m51_regexp_qualified	tcl8.5	∅	∅	∅
+m51_regexp_qualified	tcl8.6	∅	∅	∅
+m51_regexp_qualified	tcl9.0	∅	∅	∅
+m51_regexp_qualified	tcl9.1	∅	∅	∅
+m52_cleanup_reads_regexp_body	tcl8.4	∅	∅	∅
+m52_cleanup_reads_regexp_body	tcl8.5	∅	∅	∅
+m52_cleanup_reads_regexp_body	tcl8.6	∅	∅	∅
+m52_cleanup_reads_regexp_body	tcl9.0	∅	∅	∅
+m52_cleanup_reads_regexp_body	tcl9.1	∅	∅	∅
+m53_set_after_test_in_if	tcl8.4	x 4:29	∅	x 3:28
+m53_set_after_test_in_if	tcl8.5	x 4:29	∅	x 3:28
+m53_set_after_test_in_if	tcl8.6	x 4:29	∅	x 3:28
+m53_set_after_test_in_if	tcl9.0	x 4:29	∅	x 3:28
+m53_set_after_test_in_if	tcl9.1	x 4:29	∅	x 3:28
+m54_plain_control_set_after	tcl8.4	x 1:6	∅	x 0:5
+m54_plain_control_set_after	tcl8.5	x 1:6	∅	x 0:5
+m54_plain_control_set_after	tcl8.6	x 1:6	∅	x 0:5
+m54_plain_control_set_after	tcl9.0	x 1:6	∅	x 0:5
+m54_plain_control_set_after	tcl9.1	x 1:6	∅	x 0:5
+m55_proc_local_set_then_test	tcl8.4	∅	∅	∅
+m55_proc_local_set_then_test	tcl8.5	∅	∅	∅
+m55_proc_local_set_then_test	tcl8.6	∅	∅	∅
+m55_proc_local_set_then_test	tcl9.0	∅	∅	∅
+m55_proc_local_set_then_test	tcl9.1	∅	∅	∅

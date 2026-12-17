@@ -1,0 +1,39 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+computed-trace/aliased	tcl8.6	target 7:30	∅	target 6:29
+computed-trace/aliased	tcl9.0	target 7:30	∅	target 6:29
+computed-trace/direct	tcl8.6	target 6:30	∅	target 5:29
+computed-trace/direct	tcl9.0	target 6:30	∅	target 5:29
+computed-trace/nested	tcl8.6	target 6:30	∅	target 5:29
+computed-trace/nested	tcl9.0	target 6:30	∅	target 5:29
+computed-trace/nested-aliased	tcl8.6	target 7:30	∅	target 6:29
+computed-trace/nested-aliased	tcl9.0	target 7:30	∅	target 6:29
+earlier-getter	tcl8.6	target 3:43	∅	target 2:42
+earlier-getter	tcl9.0	target 3:43	∅	target 2:42
+execution-trace-dispatched-set	tcl8.6	∅	∅	∅
+execution-trace-dispatched-set	tcl9.0	∅	∅	∅
+expanded-inert-text	tcl8.6	target 3:35	∅	target 2:34
+expanded-inert-text	tcl9.0	target 3:35	∅	target 2:34
+getter-rhs	tcl8.6	target 3:41	∅	target 2:40
+getter-rhs	tcl9.0	target 3:41	∅	target 2:40
+mixed-read-order	tcl8.6	target 3:16	∅	target 2:15
+mixed-read-order	tcl9.0	target 3:16	∅	target 2:15
+nested-execution-trace	tcl8.6	target 10:55	∅	target 9:54
+nested-execution-trace	tcl9.0	target 10:55	∅	target 9:54
+other-frame	tcl8.6	target 3:30	∅	target 2:29
+other-frame	tcl9.0	target 3:30	∅	target 2:29
+prefixed-execution-trace	tcl8.6	target 11:55	∅	target 10:54
+prefixed-execution-trace	tcl9.0	target 11:55	∅	target 10:54
+protected-body	tcl8.6	target 3:52	∅	target 2:51
+protected-body	tcl9.0	target 3:52	∅	target 2:51
+rebound-dispatched-set	tcl8.6	∅	∅	∅
+rebound-dispatched-set	tcl9.0	∅	∅	∅
+rebound-set	tcl8.6	target 5:30	∅	target 4:29
+rebound-set	tcl9.0	target 5:30	∅	target 4:29
+rebound-upvar	tcl8.6	target 5:30	∅	target 4:29
+rebound-upvar	tcl9.0	target 5:30	∅	target 4:29
+reverse	tcl8.6	target 3:16	∅	target 2:15
+reverse	tcl9.0	target 3:16	∅	target 2:15
+safe	tcl8.6	∅	∅	∅
+safe	tcl9.0	∅	∅	∅
+variable-write-trace-alias	tcl8.6	target 8:55	∅	target 7:54
+variable-write-trace-alias	tcl9.0	target 8:55	∅	target 7:54

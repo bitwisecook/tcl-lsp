@@ -1,0 +1,142 @@
+[
+  {
+    "patchlevel": "8.4.20",
+    "fixture": "direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/direct.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "8.5.19",
+    "fixture": "direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/direct.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "8.6.18",
+    "fixture": "direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/direct.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "9.0.5",
+    "fixture": "direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/direct.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "9.1.0",
+    "fixture": "direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/direct.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "8.4.20",
+    "fixture": "nested",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "8.5.19",
+    "fixture": "nested",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "8.6.18",
+    "fixture": "nested",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "9.0.5",
+    "fixture": "nested",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "9.1.0",
+    "fixture": "nested",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested.tcl\" line 8)\n"
+  },
+  {
+    "patchlevel": "8.4.20",
+    "fixture": "aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "8.5.19",
+    "fixture": "aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "8.6.18",
+    "fixture": "aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "9.0.5",
+    "fixture": "aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "9.1.0",
+    "fixture": "aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "8.4.20",
+    "fixture": "nested-aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested-aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "8.5.19",
+    "fixture": "nested-aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested-aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "8.6.18",
+    "fixture": "nested-aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested-aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "9.0.5",
+    "fixture": "nested-aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested-aliased.tcl\" line 9)\n"
+  },
+  {
+    "patchlevel": "9.1.0",
+    "fixture": "nested-aliased",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"target\": no such variable\n    while executing\n\"list [set alias 7] $target\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"/private/tmp/tcl02-3121-audit/notes/2658/chunk02-native/computed-trace/nested-aliased.tcl\" line 9)\n"
+  }
+]
