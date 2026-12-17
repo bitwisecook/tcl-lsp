@@ -26,6 +26,17 @@ use serde_json::Value;
 use crate::common::helpers::{hover_text, locations};
 use crate::common::{Lsp, unique_uri};
 
+fn reference_lines(lsp: &mut Lsp, uri: &str, line: u32, col: u32) -> Vec<u64> {
+    let mut lines: Vec<u64> = locations(&lsp.references(uri, line, col, true))
+        .iter()
+        .filter_map(|loc| loc.range["start"]["line"].as_u64())
+        .filter(|&l| l <= 2)
+        .collect();
+    lines.sort_unstable();
+    lines.dedup();
+    lines
+}
+
 fn definition_line(lsp: &mut Lsp, uri: &str, line: u32, col: u32) -> Option<Value> {
     locations(&lsp.definition(uri, line, col))
         .first()
@@ -67,9 +78,10 @@ fn a_qualified_import_call_before_its_deletion_keeps_navigation_issue_3109() {
             hover_text(&lsp.hover(&uri, 2, 8)).contains("proc ::src::p"),
             "{retire}: the live import call hovers as `::src::p`"
         );
-        assert!(
-            locations(&lsp.references(&uri, 2, 8, true)).len() >= 2,
-            "{retire}: the live import call has references"
+        assert_eq!(
+            reference_lines(&mut lsp, &uri, 2, 8),
+            vec![0, 1, 2],
+            "{retire}: the live import call lists `proc p`, the import word and itself"
         );
         assert_eq!(
             definition_line(&mut lsp, &uri, 4, 9),
@@ -81,4 +93,18 @@ fn a_qualified_import_call_before_its_deletion_keeps_navigation_issue_3109() {
             "{retire}: the retired import has no definition"
         );
     }
+}
+
+#[test]
+fn a_qualified_import_call_lists_its_import_and_itself_issue_3109() {
+    // Control without a later deletion: tclsh runs `dst::p` as `::src::p`.
+    let src = "namespace eval src {proc p {} {return 1}; namespace export p}\n\
+               namespace eval dst {namespace import ::src::p}\n\
+               puts [dst::p]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    assert_eq!(definition_line(&mut lsp, &uri, 2, 8), Some(Value::from(0)));
+    assert_eq!(reference_lines(&mut lsp, &uri, 2, 8), vec![0, 1, 2]);
 }
