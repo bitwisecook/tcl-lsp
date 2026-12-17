@@ -368,6 +368,10 @@ impl<'a> ModuleProcedures<'a> {
         .then_some(self.mutations)
     }
 
+    pub(crate) fn has_unnameable_rebinding_subject(&self) -> bool {
+        self.mutations.has_unnameable_rebinding_subject()
+    }
+
     pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
         self.mutations.alias_write_may_be_traced()
     }

@@ -88,6 +88,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// The module changes a command binding whose name it computes.
+    pub unnameable_rebinding: bool,
     /// Whole-module dispatch and trace facts for the exact alias replay.
     pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
@@ -556,9 +558,7 @@ fn read_path_writes(
 fn follows_unnameable_rebinding(fu: &FunctionUnit, frame: &ReadFrame<'_>, read: &Read<'_>) -> bool {
     use crate::unseen_effects::{Policy, UnseenKind};
 
-    frame
-        .ordered_alias_mutations
-        .is_some_and(|mutations| mutations.has_unnameable_rebinding_subject())
+    frame.unnameable_rebinding
         && fu
             .unseen_effects
             .view(Policy::Sound)
