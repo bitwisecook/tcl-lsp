@@ -1960,16 +1960,22 @@ fn namespaced_rename_hop(
     None
 }
 
-/// Whether `key` holds a procedure, a live import or a builtin the document
-/// has not destroyed at `call_off`, so a lookup that reaches it stops there:
-/// `abs` in a namespace whose path is `::tcl::mathfunc` runs the math
-/// function, not a global rename destination `::abs`.
+/// Whether `key` holds a live import, or a procedure or a fresh interpreter's
+/// command that no rename or deletion has emptied, at `call_off`, so a lookup
+/// that reaches it stops there: `abs` in a namespace whose path is
+/// `::tcl::mathfunc` runs the math function, not a global rename destination
+/// `::abs`.
 fn holds_command(analysis: &AnalysisResult, key: &str, call_off: u32) -> bool {
-    analysis.all_procs.contains_key(key)
+    let declared = analysis
+        .proc_declarations(key)
+        .any(|p| indirection::in_effect(analysis, p.name_span.start(), call_off))
+        || crate::registry_for_dialect(&analysis.dialect).declares_command_at(key);
+    (declared
+        && !matches!(
+            slot_retirement_at(analysis, key, call_off),
+            SlotRetirement::Emptied
+        ))
         || imported_command_at(analysis, key, call_off).is_some()
-        || (crate::registry_for_dialect(&analysis.dialect)
-            .has_command_in_this_dialect(key.trim_start_matches(':'))
-            && !analysis.destroyed_commands.contains_key(key))
 }
 
 /// Whether a candidate Tcl tries before `key` when `word` is called from

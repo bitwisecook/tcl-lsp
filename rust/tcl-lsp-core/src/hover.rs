@@ -4810,6 +4810,22 @@ moved 1 2
     }
 
     #[test]
+    fn a_deleted_procedure_ahead_of_a_global_rename_destination_is_skipped_issue_3070() {
+        // tclsh 8.4.20 to 9.1.0 print `orig`: once `::n::moved` is deleted,
+        // `moved 1` in `n` reaches the global rename destination.
+        let source = "proc original {old} {return orig}\nrename original moved\nnamespace eval n {proc moved {new extra} {}; rename ::n::moved {}; moved 1}\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let value = hover(source, 2, 67, &analysis, None).map_or_default(|h| h.value);
+        assert!(value.contains("{old}"), "{value}");
+        let lines: Vec<u32> = crate::definition::definition(source, 2, 67, &analysis)
+            .iter()
+            .map(|r| r.start_line)
+            .collect();
+        assert_eq!(lines, vec![0], "definition is the renamed original");
+    }
+
+    #[test]
     fn a_live_import_ahead_of_a_global_rename_destination_wins_issue_3070() {
         // tclsh 8.4.20 to 9.1.0: in `n` the imported `::n::moved` is found
         // before the global rename destination, so `moved 1 2` runs

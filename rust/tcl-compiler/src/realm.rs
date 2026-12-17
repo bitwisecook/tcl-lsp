@@ -1740,9 +1740,20 @@ impl ImportScan {
                 .filter(|((into, tail), origin)| into == destination && matches(tail, origin))
                 .map(|(key, _)| key.clone())
                 .collect();
+            // Forgetting an import deletes it, and with it every import of it.
+            let dependents = self.importers_of(forgotten.iter().cloned());
             for key in forgotten {
                 self.imported.remove(&key);
                 map.record(&key.1, FactBinding::Vacated, at);
+            }
+            for (into, tail) in dependents {
+                self.imported.remove(&(into.clone(), tail.clone()));
+                map.record_qualified_slot(
+                    &self.namespace_indices,
+                    &tcl_syntax::naming::qualify(&into, &tail),
+                    FactBinding::Deleted,
+                    at,
+                );
             }
         }
     }

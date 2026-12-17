@@ -2448,6 +2448,10 @@ mod tests {
                 vec![9],
             ),
             (
+                "namespace eval n {namespace import ::lib::format}\nnamespace eval other {proc format args {return other}; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nnamespace eval lib {namespace forget ::other::format}\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
+                vec![9],
+            ),
+            (
                 "namespace eval n {namespace import ::lib::format}\nnamespace eval other {proc format args {return other}; namespace export format}\nnamespace eval lib {namespace import -force ::other::format}\nnamespace delete other\nnamespace eval n {puts [catch {format %b 5}]} ;# BUILTIN\n",
                 vec![9],
             ),
