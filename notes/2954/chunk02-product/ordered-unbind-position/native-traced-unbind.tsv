@@ -1,0 +1,6 @@
+Tcl patchlevel	status	first error
+8.4.20	1	can't read "missing": no such variable
+8.5.19	1	can't read "missing": no such variable
+8.6.18	1	can't read "missing": no such variable
+9.0.5	1	can't read "missing": no such variable
+9.1.0	1	can't read "missing": no such variable

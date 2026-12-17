@@ -1,0 +1,24 @@
+   Compiling tcl-compiler v0.1.0 (/workspace/tcl-lsp-chunk02-2954/rust/tcl-compiler)
+    Finished `test` profile [unoptimized] target(s) in 3.20s
+     Running tests/checks.rs (target/debug/build/tcl-compiler/a0c016f2a7215c84/out/checks-a0c016f2a7215c84)
+
+running 1 test
+test undescribed_script_word_bindings_no_false_w210::ordered_reads_keep_a_read_after_a_traced_unbind ... FAILED
+
+failures:
+
+---- undescribed_script_word_bindings_no_false_w210::ordered_reads_keep_a_read_after_a_traced_unbind stdout ----
+
+thread 'undescribed_script_word_bindings_no_false_w210::ordered_reads_keep_a_read_after_a_traced_unbind' (1073835) panicked at rust/tcl-compiler/tests/checks.rs:2884:9:
+assertion `left == right` failed
+  left: []
+ right: [194]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    undescribed_script_word_bindings_no_false_w210::ordered_reads_keep_a_read_after_a_traced_unbind
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 295 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p tcl-compiler --test checks`
