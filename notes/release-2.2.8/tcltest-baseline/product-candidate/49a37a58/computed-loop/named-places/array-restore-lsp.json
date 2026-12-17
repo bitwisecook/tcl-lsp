@@ -1,0 +1,21 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/workspace/tcl-lsp-chunk02-candidate/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T12:07:59Z",
+    "stale": false,
+    "newest_source": "rust/bigip-report-gen/python/python/f5report/vendor/f5query_wasm_bg.wasm",
+    "newest_source_mtime": "2026-12-17T11:57:43Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/chunk02-3066-49a37a58-stub-product.nDj4m5/named-places",
+  "file": "array-restore.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 0,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": []
+  }
+}
