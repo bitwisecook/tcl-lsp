@@ -1,0 +1,162 @@
+=== repro.tcl
+package require tcl::chan::core
+package require tcl::chan::events
+package require tcl::transform::core
+
+set core [::tcl::chan::core create ::AuditCore]
+set events [::tcl::chan::events create ::AuditEvents]
+set transform [::tcl::transform::core create ::AuditTransform]
+puts [list [info object class $core] [info object class $events] [info object class $transform]]
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl9.1   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl9.0   0         0            1           1
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl9.1   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                    DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/312099748363/scratchpad/3060/repro.tcl  tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN  -
+=== forms2.tcl
+package require tcl::chan::core
+package require tcl::chan::events
+package require tcl::transform::core
+oo::class create Handler {superclass ::tcl::chan::events}
+set core [::tcl::chan::core create ::AuditCore]
+set events [::tcl::chan::events create ::AuditEvents]
+set transform [::tcl::transform::core create ::AuditTransform]
+set made [list [::tcl::chan::core new] [tcl::chan::events new] [::tcl::transform::core new]]
+set handler [Handler create ::AuditHandler]
+puts [list [info object class $core] [info object class $events] \
+    [info object class $transform] $made [info object class $handler]]
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl9.1   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl9.0   0         0            1           1
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl9.1   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                     DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/312099748363/scratchpad/3060/forms2.tcl  tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN  -
+=== c-norequire.tcl
+set c [::tcl::chan::core create ::NoReq]
+puts $c
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl8.6   1:8         0:7         warning   W120           "::tcl::chan::core" requires `package require tcl::chan::core`
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.0   1:8         0:7         warning   W120           "::tcl::chan::core" requires `package require tcl::chan::core`
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.1   1:8         0:7         warning   W120           "::tcl::chan::core" requires `package require tcl::chan::core`
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.1   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl8.6   1         1            1           2
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.0   1         1            1           2
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.1   1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                          DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                       FIRST_LINE
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl8.6   tclsh8.6  error   1          AGREE (diagnostic on line 1)  invalid command name "::tcl::chan::core"
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.0   tclsh9.0  error   1          AGREE (diagnostic on line 1)  invalid command name "::tcl::chan::core"
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-norequire.tcl  tcl9.1   tclsh9.1  error   1          AGREE (diagnostic on line 1)  invalid command name "::tcl::chan::core"
+=== c-noname.tcl
+package require tcl::chan::core
+::tcl::chan::core create
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 --show-suppressed /tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                       DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl8.6   2:1         1:0         error     E002           Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 — usage: create objectName ?arg ...?
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.0   2:1         1:0         error     E002           Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 — usage: create objectName ?arg ...?
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.1   2:1         1:0         error     E002           Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 — usage: create objectName ?arg ...?
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.1   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                       DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl8.6   1         1            1           2
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.0   1         1            1           2
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.1   1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                       DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                       FIRST_LINE
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl8.6   tclsh8.6  error   2          AGREE (diagnostic on line 2)  wrong # args: should be "::tcl::chan::core create objectName ?arg ...?"
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.0   tclsh9.0  error   2          AGREE (diagnostic on line 2)  wrong # args: should be "::tcl::chan::core create objectName ?arg ...?"
+/tmp/claude-0/s/312099748363/scratchpad/3060/c-noname.tcl  tcl9.1   tclsh9.1  error   2          AGREE (diagnostic on line 2)  wrong # args: should be "::tcl::chan::core create objectName ?arg ...?"
+== tcl8.6 repro
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+root     /tmp/claude-0/s/312099748363/scratchpad/3060
+file     repro.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl8.6 forms2
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+root     /tmp/claude-0/s/312099748363/scratchpad/3060
+file     forms2.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl9.0 repro
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+root     /tmp/claude-0/s/312099748363/scratchpad/3060
+file     repro.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl9.0 forms2
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-17T22:03:33Z  fresh (newest source rust/tcl-compiler/src/shimmer/phi.rs 2026-12-17T21:27:46Z)
+root     /tmp/claude-0/s/312099748363/scratchpad/3060
+file     forms2.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 5.78s
+test result: ok. 1091 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.70s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.36s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 105 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

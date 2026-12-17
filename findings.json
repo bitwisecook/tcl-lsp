@@ -2174,9 +2174,9 @@
   {
     "key": "C249",
     "github_issue": 3060,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "False E003 on create for Tcllib virtual-channel classes",
-    "evidence": "The independent chunk 09 validation on clean `rust` `566b5b4c` found it, and the steward reproduced it. `::tcl::chan::core create ::AuditCore` and the matching `tcl::chan::events` and `tcl::transform::core` calls draw E003 at CLI 5:36, 6:40 and 7:46 on Tcl 8.6–9.1, because the registry rows declare `Arity::exact(1)`. Tcl 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 exit 0. [Repro](notes/3060/README.md)"
+    "evidence": "The independent chunk 09 validation on clean `rust` `566b5b4c` found it, and the steward reproduced it. `::tcl::chan::core create ::AuditCore` and the matching `tcl::chan::events` and `tcl::transform::core` calls draw E003 at CLI 5:36, 6:40 and 7:46 on Tcl 8.6–9.1, because the registry rows declare `Arity::exact(1)`. Tcl 8.6.18, 9.0.5 and 9.1.0 with Tcllib 2.0 exit 0. [Repro](notes/3060/README.md) 2026-12-17 chunk 14: PR #3127 merged at `rust` `3c98db1e` after green CI and a clean exact-head review. A clean merged build clears `create` and `new` on all three classes in CLI on Tcl 8.6–9.1 and in settled LSP on 8.6 and 9.0, agreeing with tclsh; the W120 no-require control and E002 for a missing name still fire. [Merged replay](notes/3060/merged-3c98db1e/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3060#issuecomment-7822806164). Closed."
   },
   {
     "key": "C250",

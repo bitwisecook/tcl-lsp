@@ -2265,8 +2265,8 @@
     "owner": "2.2.8 chunk 14"
   },
   "3060": {
-    "status": "reproduced",
-    "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md)",
+    "status": "verified complete",
+    "note": "Tracks C249. Found by the steward's independent validation of chunk 09. [Repro](notes/3060/README.md) 2026-12-17 chunk 14: PR #3127 merged at `rust` `3c98db1e` after green CI and a clean exact-head review. A clean merged build clears `create` and `new` on all three classes in CLI on Tcl 8.6–9.1 and in settled LSP on 8.6 and 9.0, agreeing with tclsh; the W120 no-require control and E002 for a missing name still fire. [Merged replay](notes/3060/merged-3c98db1e/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3060#issuecomment-7822806164). Closed.",
     "owner": "2.2.8 chunk 14"
   },
   "3070": {
