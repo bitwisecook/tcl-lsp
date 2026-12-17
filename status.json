@@ -2352,24 +2352,24 @@
     "note": "Follow-up to #3081 (#3070): three automated-review P2s on forced-import, active namespace-delete and TclOO-instance rename-hover shapes, deferred under the maintainer decision of 17 December. Thread links in the issue."
   },
   "3102": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3066. C281. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done)."
+    "note": "Filed by the steward from the independent validation of #3066. C281. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done). Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Bound eager test words stay clear, with the early-read control retained. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3102#issuecomment-7819189670."
   },
   "3103": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3066. C282. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done)."
+    "note": "Filed by the steward from the independent validation of #3066. C282. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done). Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Same-block inherited setup and body writes, including the whole-array invalidation and sibling-element controls. Cross-block transfer remains in #3118 per Q02.9. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7819190954."
   },
   "3104": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3066. C283. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done)."
+    "note": "Filed by the steward from the independent validation of #3066. C283. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done). Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Resolved script output bindings and scalar and array controls agree with pinned Tcl. The Tcl 8.4 dict case retains its prior result. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3104#issuecomment-7819190537."
   },
   "3105": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by the steward from the independent validation of #3066. C284. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done)."
+    "note": "Filed by the steward from the independent validation of #3066. C284. New with #3066. 2026-12-17T17:03Z: (2.2.8) by the maintainer; in the pool (chunk 02 is done). Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Early reads remain visible at their operand spans despite a later top-level write. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3105#issuecomment-7819190101."
   },
   "3106": {
     "status": "reproduced",

@@ -2399,30 +2399,30 @@
   {
     "key": "C281",
     "github_issue": 3102,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive on an eager word of an imported tcltest `test` that reads a set variable (new with #3066)",
-    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `set n 5; test t$n {d} -body {}` and `foreach i {1 2} {test t$i ...}` after `namespace import ::tcltest::*`: W210 at the eager read on rust 67b9a2b7 and e8bf0787; silent on ec039233; tclsh 8.4-9.1 clean. Verified by hand by the steward on tcl8.6 and tcl9.1."
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `set n 5; test t$n {d} -body {}` and `foreach i {1 2} {test t$i ...}` after `namespace import ::tcltest::*`: W210 at the eager read on rust 67b9a2b7 and e8bf0787; silent on ec039233; tclsh 8.4-9.1 clean. Verified by hand by the steward on tcl8.6 and tcl9.1. Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Bound eager test words stay clear, with the early-read control retained. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3102#issuecomment-7819189670."
   },
   {
     "key": "C282",
     "github_issue": 3103,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: a variable set in an earlier tcltest `test` script is unset in a later one (new with #3066)",
-    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {set x 1}; test t2 {d} -body {puts $x}`: W210 at 4:25 on 67b9a2b7 and e8bf0787; silent on ec039233; tclsh prints 1. Verified by hand by the steward on tcl8.6 and tcl9.1."
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {set x 1}; test t2 {d} -body {puts $x}`: W210 at 4:25 on 67b9a2b7 and e8bf0787; silent on ec039233; tclsh prints 1. Verified by hand by the steward on tcl8.6 and tcl9.1. Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Same-block inherited setup and body writes, including the whole-array invalidation and sibling-element controls. Cross-block transfer remains in #3118 per Q02.9. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7819190954."
   },
   {
     "key": "C283",
     "github_issue": 3104,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (new with #3066)",
-    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {regexp {a} a m; puts $m}`: W210 at 3:41 on 67b9a2b7 and e8bf0787; silent on ec039233; tclsh prints a. Verified by hand by the steward on tcl8.6 and tcl9.1."
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {regexp {a} a m; puts $m}`: W210 at 3:41 on 67b9a2b7 and e8bf0787; silent on ec039233; tclsh prints a. Verified by hand by the steward on tcl8.6 and tcl9.1. Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Resolved script output bindings and scalar and array controls agree with pinned Tcl. The Tcl 8.4 dict case retains its prior result. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3104#issuecomment-7819190537."
   },
   {
     "key": "C284",
     "github_issue": 3105,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression)",
-    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {puts $x}; set x 1`: ec039233 reports W210 at 3:1; 67b9a2b7 and e8bf0787 are silent; tclsh fails the test with can't read \"x\". Verified by hand by the steward on tcl8.6 and tcl9.1."
+    "evidence": "Found by the independent validation of #3066 (notes/release-2.2.8/validation/chunk-02-2959/). `test t1 {d} -body {puts $x}; set x 1`: ec039233 reports W210 at 3:1; 67b9a2b7 and e8bf0787 are silent; tclsh fails the test with can't read \"x\". Verified by hand by the steward on tcl8.6 and tcl9.1. Clean merged rust 504254ba69fc09b5c3b4aca4edbcb1f2ec3ff791 (PR #3113) matched 305 fresh CLI/settled LSP rows, including 100/100 archived #3066 rows, and 305 outcomes on five pinned Tcl releases. Early reads remain visible at their operand spans despite a later top-level write. Receipts in notes/3102/chunk02-restart/merged-504254ba/. Issue verification https://github.com/bitwisecook/tcl-lsp/issues/3105#issuecomment-7819190101."
   },
   {
     "key": "C285",
