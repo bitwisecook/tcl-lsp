@@ -95,11 +95,14 @@ enum Target {
 
 /// A link of `local` to `target`. One that `may_not_run` (it sits in an
 /// expression or a protected script) adds the target's cells to the local's.
+/// An `embedded` one runs in a substitution, possibly before a word of the
+/// same statement reads the local.
 #[derive(Clone, Copy)]
 struct Link {
     local: usize,
     target: Target,
     may_not_run: bool,
+    embedded: bool,
 }
 
 struct Model {
@@ -292,33 +295,25 @@ fn transfer_block(
         return;
     };
     for (index, statement) in ssa_block.statements.iter().enumerate() {
-        if let Some(found) = found.as_deref_mut() {
-            for (&symbol, &version) in &statement.uses {
-                if let Some(read) = read_of(model, state, symbol, version) {
-                    found.push((index, read));
-                }
-            }
+        let links = model
+            .links_at
+            .get(&(block, index))
+            .map_or(&[][..], Vec::as_slice);
+        let reads: Vec<CellRead> = statement
+            .uses
+            .iter()
+            .filter_map(|(&symbol, &version)| read_of(model, state, symbol, version))
+            .collect();
+        for link in links {
+            apply_link(state, link);
         }
-        for &Link {
-            local,
-            target,
-            may_not_run,
-        } in model.links_at.get(&(block, index)).into_iter().flatten()
-        {
-            for cell in &mut state.cells {
-                for hidden in cell.values_mut() {
-                    hidden.remove(&local);
-                }
-            }
-            let cells = match target {
-                Target::Spelling(spelling) => state.names[spelling].clone(),
-                Target::Cell(cell) => BTreeSet::from([cell]),
-            };
-            if may_not_run {
-                state.names[local].extend(cells);
+        if let Some(found) = found.as_deref_mut() {
+            let reads = if links.iter().any(|link| link.embedded) {
+                join_reads(reads, statement, model, state)
             } else {
-                state.names[local] = cells;
-            }
+                reads
+            };
+            found.extend(reads.into_iter().map(|read| (index, read)));
         }
         if !model.binding_only.contains(&(block, index)) {
             for (&symbol, &version) in &statement.defs {
@@ -360,6 +355,61 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
         }
         state.cells[cell].insert(Source::Write(symbol, version), BTreeSet::new());
     }
+}
+
+/// Point `link`'s local at its target's cells. A definite link to a spelling
+/// also hides from the local whatever that spelling's own writes hide.
+fn apply_link(state: &mut State, link: &Link) {
+    for cell in &mut state.cells {
+        for hidden in cell.values_mut() {
+            hidden.remove(&link.local);
+            if !link.may_not_run
+                && let Target::Spelling(spelling) = link.target
+                && hidden.contains(&spelling)
+            {
+                hidden.insert(link.local);
+            }
+        }
+    }
+    let cells = match link.target {
+        Target::Spelling(spelling) => state.names[spelling].clone(),
+        Target::Cell(cell) => BTreeSet::from([cell]),
+    };
+    if link.may_not_run {
+        state.names[link.local].extend(cells);
+    } else {
+        state.names[link.local] = cells;
+    }
+}
+
+/// The statement's reads before its links, joined with the same reads after
+/// them: a substitution's link may run before a later word reads the local.
+fn join_reads(
+    before: Vec<CellRead>,
+    statement: &SsaStatement,
+    model: &Model,
+    state: &State,
+) -> Vec<CellRead> {
+    let mut joined: BTreeMap<Symbol, CellRead> =
+        before.into_iter().map(|read| (read.symbol, read)).collect();
+    for (&symbol, &version) in &statement.uses {
+        let Some(after) = read_of(model, state, symbol, version) else {
+            continue;
+        };
+        match joined.get_mut(&symbol) {
+            Some(read) => {
+                for source in after.sources {
+                    if !read.sources.contains(&source) {
+                        read.sources.push(source);
+                    }
+                }
+            }
+            None => {
+                joined.insert(symbol, after);
+            }
+        }
+    }
+    joined.into_values().collect()
 }
 
 fn read_of(model: &Model, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
@@ -472,6 +522,7 @@ fn model(
             local,
             target,
             may_not_run: site.may_not_run,
+            embedded: site.embedded,
         });
         if !site.embedded {
             if !writing.contains(&at) {
