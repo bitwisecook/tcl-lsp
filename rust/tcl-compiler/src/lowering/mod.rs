@@ -3630,7 +3630,7 @@ impl<'r> Lowerer<'r> {
                     index,
                     self.registry.own_surface_query(),
                 )
-                .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+                .is_none_or(tcl_registry::ScriptTiming::may_run_now)
         });
         if has_same_invocation_executable {
             return Statement::Barrier {

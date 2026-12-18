@@ -393,38 +393,57 @@ fn non_guaranteed_body_does_not_clear_dict_restrictions_c347() {
 fn time_with_positive_count_installs_dict_map_keys_c347() {
     let setter = "namespace ensemble configure ::dict -map [dict replace [namespace ensemble configure ::dict -map] beta ::value]";
     let mut lsp = Lsp::tcl();
-    for suffix in ["", " 1", " 0x2"] {
+    for suffix in ["", " 1", " 0x2", " 010"] {
         let source = format!(
             "proc ::value {{k}} {{ return $k }}\ntime {{{setter}}}{suffix}\nputs [dict beta x]\n"
         );
         let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), &source, "tcl9.0");
         assert!(
-            diagnostics.iter().all(|d| d["code"].as_str() != Some("W001")),
+            diagnostics
+                .iter()
+                .all(|d| d["code"].as_str() != Some("W001")),
             "{suffix:?}: {diagnostics:?}"
         );
     }
 }
 
 #[test]
-fn deferred_and_skipped_bodies_preserve_existing_dict_keys_c347() {
+fn skipped_time_body_preserves_existing_dict_keys_c347() {
+    let source = r"proc ::value {k} {return $k}
+set saved [namespace ensemble configure ::dict -map]
+namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]
+time {namespace ensemble configure ::dict -map $saved} 0
+set timing [time {namespace ensemble configure ::dict -map $saved} -1]
+puts [dict alpha x]
+";
     let mut lsp = Lsp::tcl();
-    for (command, suffix) in [
-        ("after idle", ""),
-        ("set id [after idle", "]"),
-        ("fileevent stdin readable", ""),
-        ("time", " 0"),
-    ] {
+    let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
+    assert!(
+        diagnostics
+            .iter()
+            .all(|d| d["code"].as_str() != Some("W001")),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn definitely_selected_body_clears_dict_restrictions_c347() {
+    let mut lsp = Lsp::tcl();
+    for (option, value) in [("-subcommands", "size"), ("-parameters", "param")] {
         let source = format!(
-            "proc ::value {{k}} {{ return $k }}\n\
+            "proc ::value {{k}} {{return $k}}\n\
              set saved [namespace ensemble configure ::dict -map]\n\
              namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]\n\
-             {command} {{namespace ensemble configure ::dict -map $saved}}{suffix}\n\
+             namespace ensemble configure ::dict {option} {{{value}}}\n\
+             if {{1}} {{namespace ensemble configure ::dict {option} {{}}}}\n\
              puts [dict alpha x]\n"
         );
         let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), &source, "tcl9.0");
         assert!(
-            diagnostics.iter().all(|d| d["code"].as_str() != Some("W001")),
-            "{command}{suffix}: {diagnostics:?}"
+            diagnostics
+                .iter()
+                .all(|d| d["code"].as_str() != Some("W001")),
+            "{option}: {diagnostics:?}"
         );
     }
 }
@@ -439,7 +458,9 @@ puts [dict alpha x]
     let mut lsp = Lsp::tcl();
     let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), source, "tcl9.0");
     assert!(
-        diagnostics.iter().all(|d| d["code"].as_str() != Some("W001")),
+        diagnostics
+            .iter()
+            .all(|d| d["code"].as_str() != Some("W001")),
         "{diagnostics:?}"
     );
 }

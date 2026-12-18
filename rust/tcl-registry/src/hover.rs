@@ -102,6 +102,8 @@ pub type OptionValueHook = fn(args: &[&str], start: usize) -> OptionValueOutcome
 pub enum ScriptTiming {
     /// The script may run before the receiving invocation returns.
     SameInvocation,
+    /// The script can run before the invocation returns, but may be skipped.
+    ConditionalInvocation,
     /// The receiving invocation stores the script for a later callback.
     Deferred,
     /// The invocation identifies executable text but neither evaluates nor
@@ -110,6 +112,14 @@ pub enum ScriptTiming {
     /// navigation still sees the reference without inventing a callback or a
     /// current-invocation control-flow edge.
     ReferenceOnly,
+}
+
+impl ScriptTiming {
+    /// Whether this script can run before the receiving invocation returns.
+    #[must_use]
+    pub const fn may_run_now(self) -> bool {
+        matches!(self, Self::SameInvocation | Self::ConditionalInvocation)
+    }
 }
 
 /// A value substituted into a stored callback immediately before Tcl evaluates

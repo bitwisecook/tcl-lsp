@@ -45,6 +45,33 @@ const FORMS: &[FormSpec] = &[FormSpec {
     ..FormSpec::DEFAULT
 }];
 
+fn time_script_timing(args: &[&str]) -> Vec<(u8, ScriptTiming)> {
+    use tcl_syntax::number::Numbers;
+
+    let timing = match args {
+        [_] => ScriptTiming::SameInvocation,
+        [_, count] => {
+            // Every release accepts the C-int interval. Larger magnitudes
+            // can wrap, fail, or remain wide, depending on the release.
+            let runs = Numbers::Unknown
+                .resolve(|syntax| {
+                    Numbers::Target(syntax)
+                        .parse_wide(count)
+                        .and_then(|n| i32::try_from(n).ok())
+                        .map(|n| n > 0)
+                })
+                .flatten();
+            match runs {
+                Some(true) => ScriptTiming::SameInvocation,
+                Some(false) => ScriptTiming::ReferenceOnly,
+                None => ScriptTiming::ConditionalInvocation,
+            }
+        }
+        _ => return Vec::new(),
+    };
+    vec![(0, timing)]
+}
+
 /// Command spec for `time`.
 ///
 /// `time script ?count?` and its argument handling are unchanged across
@@ -106,6 +133,7 @@ pub fn spec() -> CommandSpec {
             | Traits::DYNAMIC_EVAL_BODY,
         arity: Arity::new(1, 2),
         arg_roles: &[(0, ArgRole::Body)],
+        script_timing_resolver: Some(time_script_timing),
         return_type: Some(TclType::String),
         side_effects: SIDE_EFFECTS,
         hover: Some(HoverSnippet {
