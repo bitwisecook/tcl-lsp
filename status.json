@@ -2690,7 +2690,7 @@
   },
   "3184": {
     "status": "reproduced",
-    "owner": "unassigned (chunk 03 offered after #3168)",
-    "note": "Filed from board Q03.5; older than #3149 (b1051336 folds the same way). (2.2.8) question to the maintainer."
+    "owner": "2.2.8 chunk 03",
+    "note": "Filed from board Q03.5; older than #3149 (b1051336 folds the same way). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer; chunk 03 after #3168."
   }
 }
