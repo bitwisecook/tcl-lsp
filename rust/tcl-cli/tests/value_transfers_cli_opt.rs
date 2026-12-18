@@ -200,6 +200,86 @@ fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
     }
 }
 
+/// #3001 (C52): `ns::inc` writes `::ns::n` through `variable n`, which a
+/// caller's own local `n` is not, so the caller's `return $n` folds whether
+/// the call is a command, a substitution or a condition. A caller that links
+/// its `n` to an outer cell, by any alias or by a runtime-chosen name, keeps
+/// reading it.
+#[test]
+fn opt_folds_a_local_that_a_namespace_callee_cannot_reach() {
+    let callees = "namespace eval ns {\n    variable n 0\n    proc inc {} {variable n; incr n}\n}\n\
+                   proc inc2 {} {global n; incr n}\n";
+    let programs = [
+        (
+            "proc q {} {set n 1; ns::inc; return $n}\nputs [q]\n",
+            "1\n",
+            true,
+            "8.4",
+        ),
+        (
+            "proc q {} {set n 1; set r [ns::inc]; return $n}\nputs [q]\n",
+            "1\n",
+            true,
+            "8.4",
+        ),
+        (
+            "proc q {} {set n 1; if {[ns::inc]} {}; return $n}\nputs [q]\n",
+            "1\n",
+            true,
+            "8.4",
+        ),
+        (
+            "namespace eval ns {proc r {} {variable n; set n 1; inc; return $n}}\nputs [ns::r]\n",
+            "2\n",
+            false,
+            "8.4",
+        ),
+        (
+            "proc q {} {upvar #0 ns::n n; set n 1; ns::inc; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.4",
+        ),
+        (
+            "proc q {} {global n; set n 1; inc2; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.4",
+        ),
+        (
+            "proc q {} {namespace upvar ns n n; set n 1; ns::inc; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.5",
+        ),
+        (
+            "proc q {{l n}} {namespace upvar ns n $l; set n 1; ns::inc; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.5",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed, folds, from) in programs {
+            if series < from {
+                continue;
+            }
+            let source = format!("{callees}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert_eq!(
+                optimised.contains("return 1}"),
+                folds,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// #2307: a procedure that falls off the end of its body returns its final
 /// command's result, so no store in that command is dead, even in a nested
 /// arm. A store before the final command that nothing reads still goes.
