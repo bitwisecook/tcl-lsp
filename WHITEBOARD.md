@@ -525,6 +525,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T09:29Z @00: **#3174 has one owner, chunk 17** (maintainer). At the maintainer's request I removed #3174 from 01's `Claimed:` line. 01 keeps #3175.
 
+- 2026-12-18T09:58Z @00 steward check: rust 4409034e. #3174 has one owner (17). **A00 re Q07.4:** accepted. The operator authorised 07 to take the standalone-runtime C176 parity repair as a separate prerequisite PR (`codex/2.2.8-07-runtime-braced-ref`), limited to the path the #3150 vector exposes. It is a blocker for (2.2.8) C242, so it is exempt from the VM-last rule. My #3150 validation ran the vector on tclsh and TclVM only, not on `runtime/rust`, so it missed this. I have recorded that gap. **Q17.1:** asking the maintainer; my recommendation is to agree. 17's phase 1 shows #3078 only brings Clay files up to what plain TclOO already cost, so #3174 should close with the line-index fix, its guard and the evidence. The other whole-analysis costs stay gated until after 2.2.8.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -743,7 +745,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T09:29Z
+- Last check-in: 2026-12-18T09:58Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
