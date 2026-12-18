@@ -1217,13 +1217,10 @@ fn emit_dead_stores_and_unused(
         if module_traced.is_some_and(|t| t.contains(var_base.trim_start_matches("::"))) {
             continue;
         }
-        // Skip `::`-qualified globals: a direct write to a
-        // fully-qualified global (`set ::counter 42`) inside a proc is
-        // visible to every other scope, so it is never a dead/unused
-        // store. The SCCP side and the manager's
-        // `couple_propagated_const_dead_stores` already guard `::`; this
-        // pass omitted it and so deleted cross-proc global writes.
-        if var.starts_with("::") {
+        // Skip qualified names: a rooted (`::counter`) or relative
+        // (`a::b`) name inside a proc is a namespace variable visible to
+        // every other scope, so a write to it is never a dead/unused store.
+        if crate::naming::is_qualified(var_base.as_bytes()) {
             continue;
         }
         // Skip cross-event vars (iRules scope; also TclOO instance state —
