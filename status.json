@@ -2702,5 +2702,15 @@
     "status": "reproduced",
     "owner": "2.2.8 chunk 07",
     "note": "C347. Filed from the #3061 (C242) validation; regression from #3061. 2026-12-18: (2.2.8) by the maintainer, owner chunk 07."
+  },
+  "3191": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "C348. Filed from the #3183 validation; regression from #3149 not covered by #3183. (2.2.8) question to the maintainer."
+  },
+  "3190": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "C349. Filed from the #3183 validation; older than #3149."
   }
 }

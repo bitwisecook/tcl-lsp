@@ -2864,5 +2864,19 @@
     "status": "reproduced",
     "title": "W001 suppressed when ensemble map write or -subcommands clear is in a deferred or loop body (since #3061)",
     "evidence": "notes/release-2.2.8/validation/chunk-07-2992/REPORT.md"
+  },
+  {
+    "key": "C348",
+    "github_issue": 3191,
+    "status": "reproduced",
+    "title": "Miscompile: tailcall-made link in a known callee folds caller read (since #3149)",
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3168/REPORT.md"
+  },
+  {
+    "key": "C349",
+    "github_issue": 3190,
+    "status": "reproduced",
+    "title": "Optimiser: callee upvar write reached through tailcall not seen by O100 (older)",
+    "evidence": "notes/release-2.2.8/validation/chunk-03-3168/REPORT.md"
   }
 ]
