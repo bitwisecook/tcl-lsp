@@ -1,0 +1,7 @@
+Candidate head 8707c4e46fefc92734c18ea0819676167bbb2be6
+test issue2559_index_persistence::interrupted::watched_index_facts_wait_for_an_active_request_to_finish ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1906 filtered out; finished in 9.31s
+test issue2559_index_persistence::interrupted::watched_index_facts_wait_for_an_active_request_to_finish ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1906 filtered out; finished in 10.29s
+test issue2559_index_persistence::interrupted::watched_index_facts_wait_for_an_active_request_to_finish ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1906 filtered out; finished in 9.67s

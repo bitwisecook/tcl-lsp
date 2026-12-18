@@ -251,3 +251,9 @@ suite fails identically on current `rust` `4409034e` and the C242 candidate
 the native reference prints `1 1 1` for the whole line. The successful
 `rust` push's runtime job skipped the parity suite because that path gate
 was false. [Candidate CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50268205575/job/155043668941) · [Matched local baseline and candidate failure](review/resume-4409034e/runtime-parity-baseline.txt)
+
+LSP partition 2 also reported a final persistence assertion in the existing
+`watched_index_facts_wait_for_an_active_request_to_finish` test. That test
+passed three consecutive isolated repetitions on the exact candidate.
+[CI failure](https://github.com/bitwisecook/tcl-lsp/actions/runs/50268205575/job/155045709024) ·
+[Local repetitions](review/resume-4409034e/index-persistence-replay.txt)
