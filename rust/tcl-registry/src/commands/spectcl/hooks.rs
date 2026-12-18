@@ -88,7 +88,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
         hook_statement(
             "script_timing_resolver",
             CALLING_CONVENTION,
-            "emitter verb: `timing IDX SameInvocation|Deferred|ReferenceOnly`. Silence means no timing override; the exact option timing or invocation-wide fallback remains in force. The index must already carry Body, LambdaLiteral, or CommandPrefix.",
+            "emitter verb: `timing IDX SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`. Silence means no timing override; the exact option timing or invocation-wide fallback remains in force. The index must already carry Body, LambdaLiteral, or CommandPrefix.",
             "Resolve when executable arguments run for this invocation.",
         ),
         hook_statement(
