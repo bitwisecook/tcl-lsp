@@ -599,7 +599,7 @@
     "github_issue": 3001,
     "status": "verified complete",
     "title": "Same-named namespace write still widens an unrelated caller local",
-    "evidence": "Verified complete on merged `rust` `20e45ead` (PR #3149). A callee's plain outer write (`variable n` gives `n`) now defines a procedure caller's local only when the caller's body may link it (`linked_locals`). The #2414 shape now folds `return $n` to `return 1` under O100 and prints `1` on 8.4\u20139.1, as tclsh does. Five linked-caller controls keep the read. [Receipts](notes/3001/README.md) \u00b7 [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: The #2414 warning is fixed, but fresh Explorer still gives ns::inc an overdefined def of caller n version 2. Measure missed folds and use shared frame/place identity."
+    "evidence": "Verified complete on merged `rust` `20e45ead` (PR #3149). A callee's plain outer write (`variable n` gives `n`) now defines a procedure caller's local only when the caller's body may link it (`linked_locals`). The #2414 shape now folds `return $n` to `return 1` under O100 and prints `1` on 8.4\u20139.1, as tclsh does. Five linked-caller controls keep the read. [Receipts](notes/3001/README.md) \u00b7 [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: The #2414 warning is fixed, but fresh Explorer still gives ns::inc an overdefined def of caller n version 2. Measure missed folds and use shared frame/place identity. The #3149 narrowing caused regression C331 (#3168), fixed and verified on `rust` 7d3c0a8b (PR #3183)."
   },
   {
     "key": "C53",
@@ -2749,9 +2749,9 @@
   {
     "key": "C331",
     "github_issue": 3168,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Regression from #3149: return $n folded when a dynamic/OO/ensemble command links the caller's variable",
-    "evidence": "notes/release-2.2.8/validation/chunk-03-3001/REPORT.md N1"
+    "evidence": "Verified complete on merged `rust` `7d3c0a8b` (PR #3183). The C52 narrowing now applies only when every command the caller runs reaches a module procedure or a registry command with no command-prefix argument (`runs_only_known_bodies`); otherwise every plain name counts. New CLI regression with 9 forms (computed head, ensemble export/-map, TclOO method, forward, `[C new] l`, late object), red first. Post-merge replay from a clean build: all 12 N1 fixtures match tclsh. Over all 1,135 steward fixtures, `full` gives 5,664 match / 11 mismatch, all pre-existing (E1 #3169; `e_compup__*`, Q03.5). #3149's 1,400-cell replay is identical. [Receipts](notes/release-2.2.8/3168/merged-7d3c0a8b/README.md). History: notes/release-2.2.8/validation/chunk-03-3001/REPORT.md N1."
   },
   {
     "key": "C332",
