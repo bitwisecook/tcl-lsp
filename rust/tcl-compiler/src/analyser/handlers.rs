@@ -5700,7 +5700,8 @@ impl Analyser {
     /// Whether a load-level `rename OLD NEW` at `offset` certainly fails
     /// because `NEW` already names a command: `OLD` itself, a procedure or
     /// class declared earlier in straight-line code and still live, or a builtin nothing has
-    /// retired. A relative `NEW` is judged only in the global namespace.
+    /// retired. Only a `NEW` in the global namespace is judged, and a
+    /// relative one only from there.
     fn rename_destination_exists(
         &mut self,
         old: &str,
@@ -5718,6 +5719,11 @@ impl Analyser {
             return false;
         }
         let absolute = crate::naming::normalise_qualified_name(new);
+        // Only `::` outlives every `namespace delete`, which the walk does
+        // not model: `n::b` may be gone with its namespace.
+        if absolute.trim_start_matches("::").contains("::") {
+            return false;
+        }
         let declared = |def_off: u32| def_off < offset;
         let defined = self
             .result

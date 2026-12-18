@@ -128,8 +128,9 @@ A load-level `rename OLD NEW` whose `NEW` already names a command fails
 neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
 when it is `OLD` itself, a procedure or class declared earlier in straight-line
 code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof) and
-still live, or a builtin nothing has retired; a relative `NEW` is judged only in
-the global namespace (#3110).
+still live, or a builtin nothing has retired. Only a `NEW` in the global
+namespace is judged, since any other namespace may have gone with a `namespace
+delete` the walk does not model, and a relative `NEW` only from there (#3110).
 
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
