@@ -3947,8 +3947,24 @@ fn wildcard_import_source_namespace(
         let qualified = tcl_syntax::naming::qualify(&hop, tail);
         // A slot an alias has replaced no longer holds what the import was
         // made from: the import follows the new command, re-exported or not.
-        // A rename away moves the command and the import with it.
-        if aliased(&qualified) {
+        // A rename away moves the command and the import with it, so an alias
+        // made after that fills an empty slot.
+        let replaced_by_alias =
+            analysis
+                .alias_offsets
+                .get(qualified.as_str())
+                .is_some_and(|&alias_at| {
+                    indirection::in_effect(analysis, alias_at, call_off)
+                        && !analysis
+                            .retired_commands
+                            .get(qualified.as_str())
+                            .is_some_and(|offs| {
+                                offs.iter().any(|&at| {
+                                    at < alias_at && indirection::in_effect(analysis, at, call_off)
+                                })
+                            })
+                });
+        if replaced_by_alias {
             return None;
         }
         if analysis.all_procs.contains_key(&qualified)

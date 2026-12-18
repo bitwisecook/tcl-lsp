@@ -252,3 +252,22 @@ fn an_alias_over_the_import_source_takes_its_later_calls_issue_3109() {
         "the call after the alias runs `::other`: {lines:?}"
     );
 }
+
+#[test]
+fn an_alias_into_a_vacated_source_slot_leaves_the_import_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: the rename moves `::src::p`, and the import with
+    // it, so the later alias fills an empty slot and `dst::p` still returns
+    // `src`.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         rename ::src::p ::src::pp\n\
+         interp alias {} ::src::p {} ::other\n\
+         puts [dst::p]\n",
+    );
+    assert!(
+        lines.contains(&5),
+        "the call still runs the moved procedure: {lines:?}"
+    );
+}
