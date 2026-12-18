@@ -2766,5 +2766,26 @@
     "status": "reproduced",
     "title": "Inline/extract proc do not refuse info level inside apply or namespace eval",
     "evidence": "notes/release-2.2.8/validation/chunk-03-3001/REPORT.md E2"
+  },
+  {
+    "key": "C334",
+    "github_issue": 3171,
+    "status": "reproduced",
+    "title": "W230 misses out-of-range read after earlier word's write, and in subst (since #3151)",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2954/REPORT.md N1/N2"
+  },
+  {
+    "key": "C335",
+    "github_issue": 3172,
+    "status": "reproduced",
+    "title": "W230 FP on braced return or tailcall argument",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2954/REPORT.md E3"
+  },
+  {
+    "key": "C336",
+    "github_issue": 3173,
+    "status": "reproduced",
+    "title": "W230 FP when earlier word writes index via eval/if/uplevel/subst/upvar/foreach",
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2954/REPORT.md E1/E2"
   }
 ]

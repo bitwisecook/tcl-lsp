@@ -1,0 +1,16 @@
+corpus_lib8.4 ['8.4'] files 23 {}
+   rc batch cpu 178.6 +single 0 files 23 chunk-timeouts 0 single-timeouts None
+   rc5 batch cpu 191.2 +single 0 files 23 chunk-timeouts 0 single-timeouts None
+corpus_lib8.5 ['8.5'] files 23 {}
+   rc batch cpu 214.6 +single 125.6 files 19 chunk-timeouts 1 single-timeouts ['clock.tcl']
+   rc5 batch cpu 317.0 +single 124.0 files 19 chunk-timeouts 1 single-timeouts ['clock.tcl']
+corpus_lib8.6 ['8.6'] files 24 {}
+   rc batch cpu 300.5 +single 329.5 files 10 chunk-timeouts 3 single-timeouts []
+   rc5 batch cpu 370.0 +single 137.7 files 19 chunk-timeouts 1 single-timeouts []
+corpus_lib9.0 ['9.0'] files 30 {}
+   rc batch cpu 316.1 +single 128.7 files 25 chunk-timeouts 1 single-timeouts []
+   rc5 batch cpu 367.0 +single 0.0 files 30 chunk-timeouts 0 single-timeouts []
+corpus_lib9.1 ['9.1'] files 31 {}
+   rc batch cpu 333.3 +single 225.7 files 21 chunk-timeouts 2 single-timeouts []
+   rc5 batch cpu 345.1 +single 122.8 files 26 chunk-timeouts 1 single-timeouts []
+corpus_tcllib ['8.6'] files 150 {}

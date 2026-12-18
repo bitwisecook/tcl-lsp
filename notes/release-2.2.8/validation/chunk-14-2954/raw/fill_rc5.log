@@ -1,0 +1,15 @@
+rc5 8.5 auto.tcl cpu 10.6
+rc5 8.5 clock.tcl cpu 100.1
+rc5 8.5 dde__pkgIndex.tcl cpu 104.7
+rc5 8.5 history.tcl cpu 112.6
+rc5 8.5 http1.0__http.tcl cpu 124.0
+rc5 8.6 auto.tcl cpu 11.4
+rc5 8.6 clock.tcl cpu 117.2
+rc5 8.6 dde__pkgIndex.tcl cpu 121.2
+rc5 8.6 history.tcl cpu 128.0
+rc5 8.6 http1.0__http.tcl cpu 137.7
+rc5 9.1 cookiejar__pkgIndex.tcl cpu 4.4
+rc5 9.1 dde__pkgIndex.tcl cpu 9.6
+rc5 9.1 foreachline.tcl cpu 13.6
+rc5 9.1 history.tcl cpu 20.2
+rc5 9.1 http__http.tcl cpu 122.8

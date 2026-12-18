@@ -171,3 +171,6 @@
 3168	Miscompile (regression from #3149): return $n folded when a dynamic or OO command links the caller's variable
 3169	Miscompile: relatively qualified write in a proc not matched with a callee's write; O100 folds the read
 3170	Inline and extract proc do not refuse info level inside apply or namespace eval
+3171	W230 misses an out-of-range read after an earlier word's write, and in subst (since #3151)
+3172	W230 false positive on a braced return or tailcall argument
+3173	W230 false positive when an earlier word writes the index through eval, if, uplevel, subst, upvar or foreach
