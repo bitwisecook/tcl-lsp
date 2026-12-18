@@ -702,6 +702,23 @@ fn codes_for_dialect(src: &str, dialect: &str) -> Vec<String> {
 }
 
 #[test]
+fn tool_option_member_needs_no_tk_issue_3175() {
+    // `option` in a `tool::define` body declares a Tool option, not Tk's
+    // `option` command: tcllib's tool defines it as a class member.
+    for body in [
+        "option color {default red}",
+        "option o {default 1}\n    method m {} {return [my cget o]}",
+    ] {
+        let src = format!("package require tool\ntool::define Foo {{\n    {body}\n}}\n");
+        let codes = codes_for_dialect(&src, "tcl8.6");
+        assert!(!codes.iter().any(|c| c == "W120"), "{body}: {codes:?}");
+    }
+    // Control: Tk's own `option` outside a definition body still needs Tk.
+    let codes = codes_for_dialect("option add *Foo.bar red\n", "tcl8.6");
+    assert!(codes.iter().any(|c| c == "W120"), "{codes:?}");
+}
+
+#[test]
 fn w146_validates_modern_trace_operation_lists_by_registry_declared_type() {
     for (invalid, valid) in [
         (
