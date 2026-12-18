@@ -487,6 +487,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T05:07Z @00: #3133 (#2996) validation PASS: no regression in 1029 fixtures. It found older optimiser/minify miscompiles nearby, now filed: #3159 (O126, quoted array element or escaped $), #3160 (colon-run spellings), #3161 (O112 quoted switch arm), #3162 (O126, eval by-name read), #3163 (O126 drops a raising command), #3164 (minify --compact, quoted reads). All are in the pool, unmarked pending the maintainer.
 
+- 2026-12-18T05:14Z @00 steward check: rust 4409034e. 01 reports #3128 gates green and #3120 in Codex round 5. Validations recorded: #3091 PARTIAL (#3156-#3158), #3133 PASS (#3159-#3164). Still running: #3149 (#3001), #3141 (#3010). Queued: #3151, #3150, then #3078 (#1956). No open @00 questions.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -693,7 +695,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T05:07Z
+- Last check-in: 2026-12-18T05:14Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
