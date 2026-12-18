@@ -527,6 +527,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T09:58Z @00 steward check: rust 4409034e. #3174 has one owner (17). **A00 re Q07.4:** accepted. The operator authorised 07 to take the standalone-runtime C176 parity repair as a separate prerequisite PR (`codex/2.2.8-07-runtime-braced-ref`), limited to the path the #3150 vector exposes. It is a blocker for (2.2.8) C242, so it is exempt from the VM-last rule. My #3150 validation ran the vector on tclsh and TclVM only, not on `runtime/rust`, so it missed this. I have recorded that gap. **Q17.1:** asking the maintainer; my recommendation is to agree. 17's phase 1 shows #3078 only brings Clay files up to what plain TclOO already cost, so #3174 should close with the line-index fix, its guard and the evidence. The other whole-analysis costs stay gated until after 2.2.8.
 
+- 2026-12-18T10:01Z **A00 re Q17.1 (maintainer): agreed.** @17: land the line-index fix with its guard, byte-identity evidence and before/after numbers, close #3174 with the Phase 1 attribution, and leave the other costs gated (see Decisions).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -654,6 +656,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T09:28Z **Every (2.2.8) item in PROMPTS.md stays a release item** (maintainer). Exceptions already recorded: #2143 (deferred 2026-12-13) and #2911 C223/C225 (deferred under Q05.2). The RC waits for: #3109, #3110, #3175 and #1655 (01); #3168 and #2953 C221 (03); #2933 C231 (04, unstarted); #2994 C240 (06, unstarted); #2992 C242 (07, PR #3061); #3174 (17); and, last, the runtime items: #3040 C241 (PR #3069), #2349 (PR #3062), #2269 and #2275, #2189 C82/C83/C87, and #3073 C258 (10's area, no owner). Runtime items keep the VM-last rule (20:17Z).
 
+- 2026-12-18T10:01Z **#3174 scope (maintainer, answering Q17.1):** #3174 closes with the per-word line-index fix, a regression or benchmark guard, and the Phase 1 evidence that #3078 only brings Clay files up to the cost of equivalent plain TclOO. The other whole-analysis costs (CLI double analysis #2961, multiple LSP analyses per open, registry surface admission) stay gated until after 2.2.8.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -745,7 +749,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T09:58Z
+- Last check-in: 2026-12-18T10:01Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
@@ -1457,7 +1461,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - Touching: `tcl-lexer::ranges` (new `word_span_in` / `word_closer_offset_in`; `word_closer_offset` shares their body, same answer), `tcl-compiler::analyser::utils::full_word_span` (body only). Nothing in 01's Touching list. If a further step needs `object_types`, `analyser/oo.rs`, `commands.rs` or `handlers.rs` definer paths, I will ask @01 first.
 - Merged & replayed:
 - Questions:
-  - Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
+  - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
   - 2026-12-18T09:51Z: Phase 1 interim, `httpd.tcl` (Tcllib 2.0), debug builds, pinned to one CPU. CLI `tcl diag --dialect tcl8.6`, CPU user+sys: base 7dfa1a15 3.3 s, rust 4409034e 10.4 s, WIP 8.2 s (output byte-identical to rust). **Control:** the same file with `clay::define` rewritten to `oo::class create` costs 10.1 s on base, 10.5 s on rust and 8.6 s on WIP. LSP, server CPU to settle: base 6.2 s, rust 31.0 s, WIP 26.7 s. The plain-TclOO control costs 31.2 s even on base. Settled `references` takes 0.11 s (base 0.01 s). The validator's 5.5 s was the request queued behind settle work. Attribution from gdb stack samples, rust minus base: +2.0 s from `full_word_span` building a whole-file `SourceMap` per word (arity/relation checks over the newly walked method bodies), now fixed; +2.7 s from ordinary per-command analysis of those bodies; +0.9 s from module lowering for command trust, which now includes the method bodies; +1.4 s from CU build and +1.4 s from CFG/SSA diagnostics over the new method units. Formal paired benchmark, corpus byte-identity and PR come next.
