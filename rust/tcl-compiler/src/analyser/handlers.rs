@@ -5773,7 +5773,18 @@ impl Analyser {
             .retired_commands
             .get(&absolute)
             .is_none_or(|offsets| offsets.iter().all(|&at| at > offset));
-        never_retired && !named_as_data(None) && self.builtin_command_names().contains(tail)
+        if !never_retired || named_as_data(None) || !self.builtin_command_names().contains(tail) {
+            return false;
+        }
+        // Only a command a fresh interpreter holds: an autoloaded library
+        // procedure (`parray`) or a package's command is not there yet.
+        let autoloaded = self
+            .analysis_context()
+            .commands()
+            .effective_semantics()
+            .autoloaded_library_commands()
+            .contains(&absolute);
+        !autoloaded && !self.is_package_gated_non_ambient(tail)
     }
 
     /// Handle `rename OLD NEW` — record a static rename so calls to
