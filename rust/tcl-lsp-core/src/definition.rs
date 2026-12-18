@@ -3945,26 +3945,10 @@ fn wildcard_import_source_namespace(
         // The chain terminates where a real definition lives: everything the
         // caller can look the name up in.
         let qualified = tcl_syntax::naming::qualify(&hop, tail);
-        // A slot an alias has replaced no longer holds what the import was
-        // made from: the import follows the new command, re-exported or not.
-        // A rename away moves the command and the import with it, so an alias
-        // made after that fills an empty slot.
-        let replaced_by_alias =
-            analysis
-                .alias_offsets
-                .get(qualified.as_str())
-                .is_some_and(|&alias_at| {
-                    indirection::in_effect(analysis, alias_at, call_off)
-                        && !analysis
-                            .retired_commands
-                            .get(qualified.as_str())
-                            .is_some_and(|offs| {
-                                offs.iter().any(|&at| {
-                                    at < alias_at && indirection::in_effect(analysis, at, call_off)
-                                })
-                            })
-                });
-        if replaced_by_alias {
+        // A command an alias has replaced, where it stands or wherever a
+        // rename moved it, no longer holds what the import was made from:
+        // the import follows the new command, re-exported or not.
+        if command_replaced_by_alias(analysis, &qualified, call_off) {
             return None;
         }
         if analysis.all_procs.contains_key(&qualified)
@@ -3977,6 +3961,39 @@ fn wildcard_import_source_namespace(
         first_hop = false;
     }
     None
+}
+
+/// Whether the command at `slot` has been replaced by an `interp alias` live
+/// at `call_off`, following the static renames that moved it: an alias made
+/// into a slot the command had already left fills an empty slot instead.
+fn command_replaced_by_alias(analysis: &AnalysisResult, slot: &str, call_off: u32) -> bool {
+    let live = |at: u32| indirection::in_effect(analysis, at, call_off);
+    let mut current = slot.to_owned();
+    let mut since = 0;
+    for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
+        let moved = analysis
+            .renamed_commands
+            .iter()
+            .filter(|(_, old)| **old == current)
+            .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
+            .filter(|&(_, at)| at >= since && live(at))
+            .min_by_key(|&(_, at)| at);
+        let alias = analysis
+            .alias_offsets
+            .get(current.as_str())
+            .copied()
+            .filter(|&at| at >= since && live(at));
+        match (alias, moved) {
+            (Some(alias_at), Some((_, moved_at))) if alias_at < moved_at => return true,
+            (Some(_), None) => return true,
+            (_, Some((new, moved_at))) => {
+                current = new.clone();
+                since = moved_at;
+            }
+            (None, None) => return false,
+        }
+    }
+    false
 }
 
 /// One hop of [`wildcard_import_source_namespace`]: the source namespace of
