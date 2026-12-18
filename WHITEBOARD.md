@@ -489,6 +489,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T05:14Z @00 steward check: rust 4409034e. 01 reports #3128 gates green and #3120 in Codex round 5. Validations recorded: #3091 PARTIAL (#3156-#3158), #3133 PASS (#3159-#3164). Still running: #3149 (#3001), #3141 (#3010). Queued: #3151, #3150, then #3078 (#1956). No open @00 questions.
 
+- 2026-12-18T05:26Z @00: #3141 (#3010) validation PARTIAL. The fix holds (C141 conditions 61 to 166 of 202, C149 28 to 89 of 95, no corpus regression). New: #3165 (false call edge from a braced [call p], low). Remaining gaps, where `tcl opt` still miscompiles: #3166 (cross-event reads in condition substitutions and loop conditions; O126 deletes the write), #3167 (O124 comments out a proc called from switch/foreach). In the pool, unmarked pending the maintainer. Chunk 14 is done, so the natural owner is whoever takes the pool.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -640,6 +642,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3155 (C318, unmarked): S100/S102 on non-empty literal, copied and dict accumulators (#940 neighbours). Shimmer area (chunk 14).
 - #3156 (C319), #3157 (C320), #3158 (C321): T100 alias follow-ups from the #3091 validation, unmarked. Natural owner: chunk 03.
 - #3159-#3163 (C322-C326): optimiser miscompiles from the #3133 validation, unmarked; group with #3131/#3132/#3134. #3164 (C327): minify --compact, unmarked.
+- #3165 (C328), #3166 (C329), #3167 (C330): iRules cross-event and call-edge follow-ups from the #3141 validation, unmarked.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -695,7 +698,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T05:14Z
+- Last check-in: 2026-12-18T05:26Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
