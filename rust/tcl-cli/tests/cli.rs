@@ -5214,3 +5214,33 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         }
     }
 }
+
+/// #2996: `tcl opt` must keep a store that a quoted `if` script reads, under
+/// each release's bare-name rule. tclsh 8.4.20-9.1.0 print `3` for the
+/// colon-run program, and 8.4.20 prints `3تغير` for the Arabic one (its name
+/// test reads the decoded low byte, so `م` continues the name and `ت` ends
+/// it). Before the fix O126 deleted both stores and the output raised
+/// `can't read`. From 8.5 the Arabic `$` is literal text, so O126 is right.
+#[test]
+fn opt_keeps_a_store_read_by_a_colon_run_or_tcl84_name_2996() {
+    let colon_run = "namespace eval a {}\nproc p {} {set a:::b 3; if 1 \"puts \\$a:::b\"}\np\n";
+    let arabic = "proc p {} {set \u{645} 3; if 1 \"puts \\$\u{645}\u{62a}\"}\np\n";
+    let opt = |dialect: &str, source: &str| {
+        String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output")
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let out = opt(dialect, colon_run);
+        assert!(
+            out.contains("set a:::b 3") && !out.contains("O126"),
+            "{dialect}: {out}"
+        );
+    }
+    let out = opt("tcl8.4", arabic);
+    assert!(
+        out.contains("set \u{645} 3") && !out.contains("O126"),
+        "tcl8.4: {out}"
+    );
+    let out = opt("tcl8.6", arabic);
+    assert!(out.contains("O126"), "tcl8.6 control: {out}");
+}
