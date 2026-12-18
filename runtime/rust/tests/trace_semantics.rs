@@ -54,6 +54,29 @@ fn transcript_at(sheet: &str, version: Option<tcl_dialect::TclVersion>) -> Strin
 }
 
 #[test]
+fn braced_array_reads_use_the_literal_element_for_lookup_and_traces() {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+
+    let sheet = r#"set n a
+set k z
+array set a {z 1 {$k} 2}
+set idx(x) z
+set reads {}
+proc observe {base key op} {lappend ::reads [list $base $key $op]}
+trace add variable a read observe
+set values [list ${n}(z) ${a(z)} "p=${a($k)}" [subst {${a($k)}}] $a(${idx(x)})]
+list $values $reads
+"#;
+    for version in [V8_4, V8_5, V8_6, V9_0, V9_1] {
+        assert_eq!(
+            transcript_at(sheet, Some(version)),
+            "{a(z) 1 p=2 2 1} {{a z read} {a {$k} read} {a {$k} read} {a z read}}",
+            "{version:?}"
+        );
+    }
+}
+
+#[test]
 fn a_read_trace_keeps_its_error_code_after_an_update() {
     use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
 
