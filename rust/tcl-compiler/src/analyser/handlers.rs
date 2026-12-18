@@ -7540,7 +7540,13 @@ impl Analyser {
             .into_iter()
             .take_while(|seg| seg.span.start() < stop_off)
         {
-            if !self.static_statement_falls_through(&seg, depth, None) {
+            // A word's substitution runs before the command: `set y [error
+            // stop]` stops the script.
+            if self
+                .substitutions_complete_normally("", &seg, depth, &mut Vec::new())
+                .is_none()
+                || !self.static_statement_falls_through(&seg, depth, None)
+            {
                 return false;
             }
         }
@@ -7763,15 +7769,18 @@ impl Analyser {
             forget_all(formals);
             return;
         }
-        let writes = self
-            .source_call(seg.name(), seg.args(), seg.arg_tokens(), &[])
-            .variable_writes();
-        if writes.opaque_variable_frame {
+        let call = self.source_call(seg.name(), seg.args(), seg.arg_tokens(), &[]);
+        let writes = call.variable_writes();
+        // `unset` destroys the cells it names: a substituted name may be any
+        // formal.
+        let destroyed = call.variable_destructions().unwrap_or_default();
+        if writes.opaque_variable_frame || destroyed.opaque_variable_frame {
             forget_all(formals);
             return;
         }
         for (name, value) in formals.iter_mut() {
             if writes.literal_names.iter().any(|written| written == name)
+                || destroyed.literal_names.iter().any(|gone| gone == name)
                 || seg.args().iter().any(|word| word == name)
             {
                 *value = None;

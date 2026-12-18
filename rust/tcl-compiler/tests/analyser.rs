@@ -7115,6 +7115,54 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_forgets_a_formal_a_dynamic_unset_destroys() {
+        // tclsh 8.4.20 to 9.1.0: `can't read "ninja": no such variable`; the
+        // control unsets another variable and runs the empty default.
+        for (body, reaches_factory) in [
+            ("unset $name; eval $ninja", false),
+            ("unset other; eval $ninja", true),
+        ] {
+            let source = COMPUTED_METACLASS.replace(
+                "::T::mkdialect ::T::D\n",
+                &format!(
+                    "proc ::T::prefix {{{{ninja {{}}}} {{name ninja}}}} {{set other 1; {body}}}\n\
+                     ::T::prefix\n\
+                     ::T::mkdialect ::T::D\n"
+                ),
+            );
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_substitutions_in_a_loop_body() {
+        // tclsh 8.4.20 to 9.1.0: the loop body's `[error stop]` raises `stop`.
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("foreach x {1} {set y [set q 1]}", true),
+            ("foreach x {1} {set y [error stop]}", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(

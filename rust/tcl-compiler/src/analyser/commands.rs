@@ -403,6 +403,24 @@ impl SourceCall<'_> {
             ))
     }
 
+    /// The variable cells the call destroys (`unset`), as the registry
+    /// projects its name words, or none when it destroys nothing.
+    pub(super) fn variable_destructions(&self) -> Option<tcl_registry::VariableReadProjection> {
+        self.resolve()
+            .is_some_and(|call| {
+                call.semantics
+                    .traits
+                    .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+            })
+            .then(|| {
+                self.registry
+                    .variable_read_projection(tcl_registry::InvocationWords::structured(
+                        tcl_registry::InvocationWord::Literal(self.head),
+                        &self.words,
+                    ))
+            })
+    }
+
     /// The state transitions the call states, or none when it resolves no
     /// descriptor that declares any.
     pub(super) fn state_transitions(&self) -> tcl_registry::StateTransitions {
