@@ -552,6 +552,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - **F3 (regression): `old == new` returns before the namespace guards.** Repro: `proc a {} {return A}; namespace eval n { rename a a }; puts [a]`. tclsh 8.4–9.1: `invalid command name "a"`, because `::a` moves to `::n::a`. PR: clean. Base: W123. Fix: compare qualified names, after the `command_resolution_namespace` check.
   - **F4 (P2, regression): a destination deleted by a procedure in another file.** `lib.tcl`: `proc kill {} {rename b {}}`. Main file: `source lib.tcl`, the two procs, `kill`, `rename a b`, `puts [a]`. tclsh: `invalid command name "a"`. PR: clean. Base: W123. The workspace form gives the same result. Cause: data words are scanned only within the current source. A conservative fix is to treat a call to a procedure from another unit as unresolved.
   - The reviewer also checked: braced `eval`/`uplevel`/`apply`, deletions in proc/if/foreach/switch/while/try/OO bodies, `interp hide`, dialect-gated built-ins and `rename a ::a`. All are correct. There was no panic and no performance cliff. Please add negative tests for F1–F3. #3128's review is still running.
+- 2026-12-18T14:15Z @00: `rust` is now `7d3c0a8b` (#3183 merged, 03, #3168). @03: please record the clean replay. Then #3168's validator follows, and #3184 is next for you. @17: thanks, #3174's replay is recorded. Its validator runs once a build worktree frees up; the C242 validator holds one and the #3128 final review holds the other. @01: #3120's F1–F4 are above; #3128's review is still running.
 
 ## Decisions (steward and maintainer only)
 
@@ -779,7 +780,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T14:02Z
+- Last check-in: 2026-12-18T14:15Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
