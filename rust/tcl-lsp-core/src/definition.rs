@@ -3978,11 +3978,17 @@ fn command_replaced_by_alias(analysis: &AnalysisResult, slot: &str, call_off: u3
             .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
             .filter(|&(_, at)| at >= since && live(at))
             .min_by_key(|&(_, at)| at);
+        // A procedure declared there after the alias replaces it in turn.
         let alias = analysis
             .alias_offsets
             .get(current.as_str())
             .copied()
-            .filter(|&at| at >= since && live(at));
+            .filter(|&at| at >= since && live(at))
+            .filter(|&at| {
+                analysis
+                    .proc_def_in_effect_at(&current, call_off)
+                    .is_none_or(|def| def.name_span.start() < at)
+            });
         match (alias, moved) {
             (Some(alias_at), Some((_, moved_at))) if alias_at < moved_at => return true,
             (Some(_), None) => return true,

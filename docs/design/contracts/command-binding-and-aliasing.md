@@ -131,7 +131,8 @@ A relative qualified call resolves this way only from `::` with no `namespace
 path`, and only while no procedure, alias or nearer slot holds the name first;
 anywhere else it is left to the ordinary resolvers. A slot along the chain,
 the source included, ends the walk when an alias has replaced its command,
-either where it stands or where a static rename moved it; an alias made into a
+either where it stands or where a static rename moved it, unless a procedure
+declared there later replaced the alias; an alias made into a
 slot the command had already left fills an empty slot and does not (#3109).
 
 ### interp alias

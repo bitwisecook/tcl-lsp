@@ -294,3 +294,24 @@ fn an_alias_over_the_moved_import_source_takes_its_later_calls_issue_3109() {
         "the call after the alias runs `::other`: {lines:?}"
     );
 }
+
+#[test]
+fn a_procedure_over_an_earlier_alias_keeps_its_import_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: `proc ::src::p` replaces the earlier alias, so
+    // `dst::p` returns `src` before the import is deleted.
+    let src = "proc other {} {return other}\n\
+               interp alias {} ::src::p {} ::other\n\
+               namespace eval src {proc p {} {return src}; namespace export p}\n\
+               namespace eval dst {namespace import ::src::p}\n\
+               puts [dst::p]\n\
+               rename dst::p {}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    let lines: Vec<u64> = locations(&lsp.references(&uri, 2, 25, true))
+        .iter()
+        .filter_map(|loc| loc.range["start"]["line"].as_u64())
+        .collect();
+    assert!(lines.contains(&4), "the call runs `::src::p`: {lines:?}");
+}
