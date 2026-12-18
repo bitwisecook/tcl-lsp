@@ -4858,3 +4858,67 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
         }
     }
 }
+
+/// #3010 C141: an iRules value one event writes and a later event reads only
+/// in an `if` condition is a cross-event flow. `tcl diag` reports no W210,
+/// W211 or W220, and `tcl opt --profile full` keeps both writes, as it does
+/// when the read is a `log` statement (the control).
+#[test]
+fn irules_cross_event_read_in_a_branch_condition_3010() {
+    let condition = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    let statement = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n";
+    for source in [condition, statement] {
+        let scratch = Scratch::new("cr-3010-c141");
+        let path = scratch.write("doc.irul", source);
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            "f5-irules",
+            path.to_str().expect("utf-8 path"),
+            "--json",
+        ]);
+        let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+        let codes: Vec<&str> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter_map(|d| d["code"].as_str())
+            .collect();
+        assert!(
+            !codes.iter().any(|c| matches!(*c, "W210" | "W211" | "W220")),
+            "{source}: {codes:?}"
+        );
+        let out = String::from_utf8(run_tcl(&[
+            "opt", "--profile", "full", "--dialect", "f5-irules", "--source", source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("set mode 1") && out.contains("set mode 2"),
+            "{source}: {out}"
+        );
+        assert!(!out.contains("O126") && !out.contains("O109"), "{source}: {out}");
+    }
+}
+
+/// #3010 C149: `tcl opt` must not comment out a proc that an event reaches by
+/// `call` inside a command substitution in an argument. The `set v [call …]`
+/// form is the control, and a proc nothing calls is still reported.
+#[test]
+fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
+    let opt = |source: &str| {
+        String::from_utf8(run_tcl(&[
+            "opt", "--profile", "full", "--dialect", "f5-irules", "--source", source,
+        ]))
+        .expect("utf-8 output")
+    };
+    for source in [
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n",
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    set v [call echo [HTTP::uri]]\n    log local0. $v\n}\n",
+    ] {
+        let out = opt(source);
+        assert!(!out.contains("O124"), "{source}: {out}");
+    }
+    let out = opt("proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n");
+    assert!(out.contains("O124"), "uncalled control: {out}");
+}
+
