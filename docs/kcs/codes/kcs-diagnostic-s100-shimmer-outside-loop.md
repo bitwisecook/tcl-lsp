@@ -94,6 +94,24 @@ The read can still fail — on the `unset` path `x` does not exist — and
 `W210` reports that. When two of the joining paths still hold different
 types, the warning fires for those two, whatever a third path unsets.
 
+### An empty accumulator filled inside a loop
+
+An empty `{}` or `""` is a pure string, so the first list command that reads it
+converts it for free. That holds when the append happens only on some
+iterations, and the loop's exit is no exception:
+
+```tcl
+set ys {}
+foreach pt {{1 2} {3 4} {5 6}} {
+    if {[lindex $pt 1] > 2} { lappend ys [lindex $pt 1] }
+}
+puts $ys           ;# no S100 — ys is the empty literal or a list
+```
+
+The warning still fires at the exit when the loop can leave the variable
+holding two different committed types, for example an int set before the loop
+and a list built inside it.
+
 ### A variable named inside a brace-quoted word
 
 Tcl substitutes nothing inside `{…}`, so a `$name` written there is just the
