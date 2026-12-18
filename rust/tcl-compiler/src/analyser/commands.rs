@@ -469,6 +469,22 @@ fn body_depths(
     }
 }
 
+/// Refine the walk's control-flow result with timing for this body argument.
+fn script_entry_execution(
+    timing: Option<tcl_registry::ScriptTiming>,
+    execution: InterpreterExecution,
+) -> InterpreterExecution {
+    use tcl_registry::ScriptTiming;
+
+    match timing {
+        Some(ScriptTiming::ReferenceOnly) => InterpreterExecution::Skipped,
+        Some(ScriptTiming::Deferred | ScriptTiming::ConditionalInvocation) => {
+            InterpreterExecution::Possible.within(execution)
+        }
+        Some(ScriptTiming::SameInvocation) | None => execution,
+    }
+}
+
 /// Read execution order from registry clauses and any literal conditions.
 /// The result is only for interpreter state; the analyser still visits every
 /// written body for ordinary diagnostics and editor facts.
@@ -2263,7 +2279,12 @@ impl Analyser {
                 false
             }
             Hook::NamespaceEnsemble => {
-                self.handle_namespace_ensemble(args, arg_tokens, scope_path);
+                self.handle_namespace_ensemble(
+                    args,
+                    arg_tokens,
+                    (arg_single, words.expanded),
+                    scope_path,
+                );
                 false
             }
             Hook::InterpAlias => {
@@ -3371,7 +3392,14 @@ impl Analyser {
                         InterpreterExecution::Definite
                     }
                 });
-                self.interpreter_execution = entry.within(enclosing);
+                let timing = registry.script_timing_with_reachability(
+                    body_cmd,
+                    &body_args,
+                    idx,
+                    Some(self.analysis_context().context().authoring_query()),
+                );
+                self.interpreter_execution =
+                    script_entry_execution(timing, entry).within(enclosing);
                 self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
                 self.interpreter_execution = enclosing;
                 self.event_control_body = previous_control_body;
@@ -5361,17 +5389,17 @@ impl Analyser {
         let enclosing = self.interpreter_execution;
         self.interpreter_execution = execution.within(enclosing);
         match region {
-            NestedCommandRegion::Substitution => self.dispatch_nested_interp(site, hook),
+            NestedCommandRegion::Substitution => self.dispatch_nested_execution_hooks(site, hook),
             NestedCommandRegion::Expression | NestedCommandRegion::ScriptArgument => {
                 self.conditional_depth += 1;
-                self.dispatch_nested_interp(site, hook);
+                self.dispatch_nested_execution_hooks(site, hook);
                 self.conditional_depth -= 1;
             }
         }
         self.interpreter_execution = enclosing;
     }
 
-    fn dispatch_nested_interp(
+    fn dispatch_nested_execution_hooks(
         &mut self,
         site: &DispatchSite<'_>,
         lexical_hook: Option<tcl_registry::hooks::AnalyserHookId>,
@@ -5391,6 +5419,12 @@ impl Analyser {
             self.resolve_analyser_hook(resolved, site.args)
         };
         match hook {
+            Some(Hook::NamespaceEnsemble) => self.record_load_time_ensemble_configuration(
+                site.args,
+                site.arg_tokens,
+                (site.arg_single, site.arg_expand_in.get(1..).unwrap_or(&[])),
+                site.scope_path,
+            ),
             Some(Hook::InterpEval) if site.args.len() >= 3 => {
                 let resolved = resolved.to_owned();
                 if !self.handle_interp_eval_command(site.args, site.arg_tokens, site.scope_path) {
@@ -7446,11 +7480,14 @@ fn collect_nested_bodies(
                 }
             }
         } else {
-            let body = effects
-                .get(&index)
-                .copied()
-                .unwrap_or(default_execution)
-                .within(execution);
+            let entry = effects.get(&index).copied().unwrap_or(default_execution);
+            let timing = registry.script_timing_with_reachability(
+                name,
+                args,
+                index,
+                registry.own_surface_query(),
+            );
+            let body = script_entry_execution(timing, entry).within(execution);
             collect_nested_script(walk, token, out, depth, body);
         }
     }
@@ -7549,8 +7586,8 @@ fn collect_nested_script_segments(
     }
 }
 
-/// Visit the live command substitutions of a braced expression, in the
-/// same order as the expression's written operands.
+/// Collect substitutions in source order for diagnostics and mark any
+/// operand the expression cannot evaluate as skipped for execution hooks.
 fn collect_nested_expression_segments(
     walk: &NestedWalk<'_, '_>,
     expr: Token,
@@ -7558,22 +7595,66 @@ fn collect_nested_expression_segments(
     depth: u32,
     execution: InterpreterExecution,
 ) {
-    if expr.kind != TokenType::Str || walk.sm.token_text(expr).is_empty() {
+    if expr.kind != TokenType::Str {
+        return;
+    }
+    let source = walk.sm.token_text(expr);
+    if !source.contains('[') {
         return;
     }
     let execution = execution.within(InterpreterExecution::Possible);
+    let base = expr.span.start() + u32::from(expr.content_offset);
+    let reachable = reachable_substitution_operands(walk.registry, source);
     for segment in walk.syntax.segments(walk.sm, expr, walk.config).iter() {
         for &token in &segment.all_tokens {
+            if !matches!(token.kind, TokenType::Cmd | TokenType::Var) {
+                continue;
+            }
+            let skipped = token
+                .span
+                .start()
+                .checked_sub(base)
+                .zip(reachable.as_ref())
+                .is_some_and(|(offset, spans)| {
+                    let index = spans.partition_point(|span| span.end <= offset);
+                    !spans.get(index).is_some_and(|span| span.contains(&offset))
+                });
+            let next = if skipped {
+                InterpreterExecution::Skipped
+            } else {
+                execution
+            };
             collect_nested_word_token(
                 walk,
                 token,
                 out,
                 depth,
                 NestedCommandRegion::Expression,
-                execution,
+                next,
             );
         }
     }
+}
+
+fn reachable_substitution_operands(
+    registry: Option<&CommandRegistry>,
+    source: &str,
+) -> Option<Vec<std::ops::Range<u32>>> {
+    use crate::expr_ast::ExprNode;
+    use crate::tcl_expr_eval::FoldPolicy;
+
+    let policy = registry.map_or_else(FoldPolicy::default, FoldPolicy::from_registry);
+    let parsed = crate::parse_expr_for_profile(source, policy.dialect);
+    let mut spans = Vec::new();
+    let mut complete = true;
+    crate::var_refs::visit_expression_operands(&parsed, policy, &mut |node, _| match node {
+        ExprNode::Command { start, end, .. }
+        | ExprNode::Var { start, end, .. }
+        | ExprNode::String { start, end, .. } => spans.push(*start..*end),
+        ExprNode::Literal { .. } => {}
+        _ => complete = false,
+    });
+    complete.then_some(spans)
 }
 
 #[cfg(test)]

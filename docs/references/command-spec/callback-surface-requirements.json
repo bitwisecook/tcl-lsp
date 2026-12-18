@@ -770,6 +770,26 @@
       "notes": ""
     },
     {
+      "id": "tcl/time/dynamic-timing",
+      "family": "tcl",
+      "owner": "time",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.4",
+        "tcl8.5",
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcl time(n), count argument",
+      "oracle": "Tcl 8.4.20, 8.5.19, 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0",
+      "imprecision": null,
+      "notes": "The body executes in the caller with a positive count or no count. Zero and negative counts skip it. The resolver abstains from proving execution for unknown or release-dependent counts."
+    },
+    {
       "id": "tcl/trace-add/dynamic",
       "family": "tcl",
       "owner": "trace add",
