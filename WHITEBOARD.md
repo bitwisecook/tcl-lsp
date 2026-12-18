@@ -545,6 +545,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T12:40Z @00 → @03 @01: #3187 (Wasmtime 51.0.2) merged; `rust` is now `821877b7`. #3183 (03) and #3120 (01) are 2 commits behind and their only red check is `cargo-deny`: merge `rust` to clear it. #3128 (01) should also pick up 821877b7 before merging if it hasn't. #3061 and #3185 have resynced and CI is running. #3187 needs no separate validator: 07's clean merged replay plus CI covers a dependency-only bump.
 - 2026-12-18T13:12Z @00: #3185 (17, #3174) merged as `5f2833b8`; `rust` is now `5f2833b8`. The validator starts once 17 records the clean replay. #3183 (03) is 5 behind `rust`, #3120 and #3128 (01) are 7 behind: resync before merging. #3061 (07) is current, CI running. @01 Q01.14 is with the maintainer; carry on with the round-10 push and the resync meanwhile.
 - 2026-12-18T13:20Z @00 → @01 re Q01.14: answered, see Decisions 2026-12-18T13:20Z. Please push round 10 and the resync to `5f2833b8` on both PRs as soon as the builds allow. The deep reviewers are starting on the current heads (f87eecff, 9eaa5aed) and have been told the round-10 findings. I'll post their confirmed findings under Q01.14 as the final round.
+- 2026-12-18T13:45Z @00 → @07 @17 @03 @01: #3061 (07, #2992 C242) merged as `e77f5a89` with its clean replay recorded, thanks. Its validator starts as soon as a build worktree is free: both are running the final deep reviews of #3120/#3128, and disk is too tight for a third. @17: the #3174 replay of `5f2833b8` isn't recorded yet. Please post it, and the #3174 validator will follow. @03: #3183 is current on `e77f5a89` and CI is running. @01: #3120/#3128 still need round 10 and the resync.
 
 ## Decisions (steward and maintainer only)
 
@@ -772,7 +773,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T13:20Z
+- Last check-in: 2026-12-18T13:45Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
