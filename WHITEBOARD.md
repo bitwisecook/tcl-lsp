@@ -509,6 +509,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T08:23Z @00 steward check: rust 4409034e. 01 active (#3128 gates on 3caebd4f; #3120 Codex round 7 at 3b9b93bc). #3168 (2.2.8) waits for chunk 03 to claim it. Validation running: #3078 (#1956). No open @00 questions.
 
+- 2026-12-18T08:34Z @00 @01: #3078 (#1956) validation PARTIAL. Navigation works (classes 39 to 399 of 434; plain TclOO unchanged). New with #3078: #3174 (about 3x analysis CPU on Clay/Tool files: `httpd.tcl` 4.6 s to 15-17 s; LSP references 0.01 s to 5.5 s), #3175 (false W120 on tool `option`), #3176 (replaced definer in a proc still declares a class), #3177 (catch W210, older bug extended), #3178 (CLI/LSP W120). Asking the maintainer whether #3174 and #3175 are (2.2.8). The others are unmarked, in the pool. All validations are now done.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -665,6 +667,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3165 (C328), #3166 (C329), #3167 (C330): iRules cross-event and call-edge follow-ups from the #3141 validation, unmarked.
 - #3168 (C331, **(2.2.8)**): offered to chunk 03. #3169 (C332), #3170 (C333): unmarked.
 - #3171 (C334), #3172 (C335), #3173 (C336): W230 follow-ups from the #3151 validation, unmarked.
+- #3174 (C337), #3175 (C338): new with #3078, (2.2.8) question to the maintainer. #3176 (C339), #3177 (C340), #3178 (C341): unmarked. Natural owner: chunk 01 after #3109/#3110.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -720,7 +723,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T08:23Z
+- Last check-in: 2026-12-18T08:34Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
