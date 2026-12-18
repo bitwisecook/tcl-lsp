@@ -207,3 +207,26 @@ fn a_namespace_path_candidate_keeps_its_qualified_call_issue_3109() {
         "the call in `n` runs `::pathns::dst::p`: {lines:?}"
     );
 }
+
+#[test]
+fn an_alias_over_an_intermediate_import_takes_its_later_calls_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: `dst::p` follows `::mid::p` to `src`, then runs
+    // `other` once the alias replaces the re-exported `::mid::p`.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         namespace eval mid {namespace import ::src::p; namespace export p}\n\
+         namespace eval dst {namespace import ::mid::p}\n\
+         puts [dst::p]\n\
+         interp alias {} ::mid::p {} ::other\n\
+         puts [dst::p]\n",
+    );
+    assert!(
+        lines.contains(&4),
+        "the call before the alias runs `::src::p`: {lines:?}"
+    );
+    assert!(
+        !lines.contains(&6),
+        "the call after the alias runs `::other`: {lines:?}"
+    );
+}

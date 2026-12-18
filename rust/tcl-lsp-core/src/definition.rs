@@ -3873,6 +3873,18 @@ fn wildcard_import_source_namespace(
     // only its first hop reads the qualifier, and `namespace path` never
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
+    let aliased = |slot: &str| {
+        analysis
+            .alias_offsets
+            .get(slot)
+            .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
+    };
+    let retired = |slot: &str| {
+        analysis.retired_commands.get(slot).is_some_and(|offs| {
+            offs.iter()
+                .any(|&at| indirection::in_effect(analysis, at, call_off))
+        })
+    };
     if word.contains("::") {
         // A relative qualified word is resolved through an import only from
         // `::` with no `namespace path`: anywhere else a nearer slot (a
@@ -3889,23 +3901,12 @@ fn wildcard_import_source_namespace(
         let slots = tcl_syntax::naming::command_resolution_candidates::<&str>(namespace, &[], word);
         // …a load-level `rename dst::p …` before the call has taken the
         // imported command out of that slot…
-        if slots
-            .iter()
-            .filter_map(|slot| analysis.retired_commands.get(slot))
-            .flatten()
-            .any(|&at| indirection::in_effect(analysis, at, call_off))
-        {
+        if slots.iter().any(|slot| retired(slot)) {
             return None;
         }
         // …and the first slot holding a command decides: in `n`, a real
         // `::n::dst::p` runs ahead of the imported `::dst::p`, and an
         // `interp alias` onto the slot replaces the import.
-        let aliased = |slot: &str| {
-            analysis
-                .alias_offsets
-                .get(slot)
-                .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
-        };
         if slots
             .iter()
             .find(|slot| aliased(slot) || holds_command(analysis, slot, call_off))
@@ -3948,6 +3949,11 @@ fn wildcard_import_source_namespace(
             || analysis.all_classes.contains_key(&qualified)
         {
             return Some(hop);
+        }
+        // A re-exported slot an alias has replaced, or a rename has emptied,
+        // no longer forwards to the next hop.
+        if aliased(&qualified) || retired(&qualified) {
+            return None;
         }
         current = hop;
         lookup = tail;
