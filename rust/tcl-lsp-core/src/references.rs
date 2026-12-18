@@ -370,7 +370,7 @@ fn invocation_references_via_wildcard_import(
     def_name: &str,
     def_qualified: &str,
 ) -> bool {
-    if inv.name != def_name {
+    if tcl_syntax::naming::key_tail(&inv.name) != def_name {
         return false;
     }
     let target_ns = def_qualified
@@ -382,7 +382,7 @@ fn invocation_references_via_wildcard_import(
         inv.range.start(),
         &analysis.namespace_overrides,
     );
-    crate::definition::import_chain_target(analysis, ctx, &call_ns, def_name, inv.range.start())
+    crate::definition::import_chain_target(analysis, ctx, &call_ns, &inv.name, inv.range.start())
         .is_some_and(|source_ns| source_ns.trim_start_matches("::") == target_ns)
 }
 
@@ -1158,6 +1158,18 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     }
     for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def) {
         out.push(span_to_range(source, line_index, span));
+    }
+    // The word naming it in this document's own exact `namespace import`,
+    // which the workspace pass leaves to this one (#3109).
+    let target = proc_def.qualified_name.trim_start_matches("::");
+    for imp in &analysis.namespace_imports {
+        if !imp.conjectured
+            && !imp.pattern.contains(['*', '?', '['])
+            && tcl_syntax::naming::normalise_qualified_name(&imp.pattern).trim_start_matches("::")
+                == target
+        {
+            out.push(span_to_range(source, line_index, imp.range));
+        }
     }
     dedup_ranges(&mut out);
     Some(out)
