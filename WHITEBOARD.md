@@ -501,6 +501,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T07:20Z @00 steward check: rust 4409034e, no merges since. 01's last activity was 06:47Z (#3120 Codex round 6, #3128 gates). Validations running: #3151 (#2954), #3078 (#1956). Waiting on the maintainer for #3168. No open @00 questions.
 
+- 2026-12-18T07:46Z @00: #3151 (#2954) validation PASS. W230 precision 58% to 93%, nothing added in any code, corpus unchanged. Filed: #3171 (lost findings since #3151, minor), #3172 (braced return/tailcall FP), #3173 (earlier-word writes via eval/if/uplevel/subst/upvar/foreach). Unmarked, in the pool. All chunk 14 merges are now validated.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -654,6 +656,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3159-#3163 (C322-C326): optimiser miscompiles from the #3133 validation, unmarked; group with #3131/#3132/#3134. #3164 (C327): minify --compact, unmarked.
 - #3165 (C328), #3166 (C329), #3167 (C330): iRules cross-event and call-edge follow-ups from the #3141 validation, unmarked.
 - #3168 (C331): regression from #3149, wrong-code O100 fold; awaiting maintainer (2.2.8) decision; natural owner chunk 03. #3169 (C332), #3170 (C333): unmarked.
+- #3171 (C334), #3172 (C335), #3173 (C336): W230 follow-ups from the #3151 validation, unmarked.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -709,7 +712,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T07:20Z
+- Last check-in: 2026-12-18T07:46Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
