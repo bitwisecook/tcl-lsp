@@ -5245,14 +5245,23 @@ fn irules_cross_event_read_in_a_branch_condition_3010() {
             "{source}: {codes:?}"
         );
         let out = String::from_utf8(run_tcl(&[
-            "opt", "--profile", "full", "--dialect", "f5-irules", "--source", source,
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            source,
         ]))
         .expect("utf-8 output");
         assert!(
             out.contains("set mode 1") && out.contains("set mode 2"),
             "{source}: {out}"
         );
-        assert!(!out.contains("O126") && !out.contains("O109"), "{source}: {out}");
+        assert!(
+            !out.contains("O126") && !out.contains("O109"),
+            "{source}: {out}"
+        );
     }
 }
 
@@ -5263,7 +5272,13 @@ fn irules_cross_event_read_in_a_branch_condition_3010() {
 fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
     let opt = |source: &str| {
         String::from_utf8(run_tcl(&[
-            "opt", "--profile", "full", "--dialect", "f5-irules", "--source", source,
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            source,
         ]))
         .expect("utf-8 output")
     };
@@ -5274,7 +5289,8 @@ fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
         let out = opt(source);
         assert!(!out.contains("O124"), "{source}: {out}");
     }
-    let out = opt("proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n");
+    let out =
+        opt("proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n");
     assert!(out.contains("O124"), "uncalled control: {out}");
 }
 
