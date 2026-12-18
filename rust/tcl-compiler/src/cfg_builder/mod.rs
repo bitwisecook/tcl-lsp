@@ -6507,23 +6507,28 @@ mod tests {
 
     #[test]
     fn late_alias_call_inside_proc_uses_projected_global_write_summary() {
-        let module = lower_module(
-            "proc ::mutate {} { global x; set x 99 }\n\
-             proc ::z::mutate {} {}\n\
-             proc ::outer {} { call_mutate }\n\
-             interp alias {} call_mutate {} mutate",
-        );
-        let cfg = build_cfg(&module, false);
-        let outer = cfg
-            .procedures
-            .get("::outer")
-            .expect("outer proc CFG should exist");
-        let defs =
-            find_call_defs(outer, "call_mutate").expect("late alias call should be in outer CFG");
-        assert!(
-            defs.contains(&"x".to_owned()),
-            "projected alias summary must invalidate x at the inner call: {defs:?}",
-        );
+        // `outer` links its `x` to the global the projected summary writes;
+        // without the link its `x` is a local no callee reaches (#3001).
+        for (link, defined) in [("global x; ", true), ("", false)] {
+            let module = lower_module(&format!(
+                "proc ::mutate {{}} {{ global x; set x 99 }}\n\
+                 proc ::z::mutate {{}} {{}}\n\
+                 proc ::outer {{}} {{ {link}call_mutate }}\n\
+                 interp alias {{}} call_mutate {{}} mutate",
+            ));
+            let cfg = build_cfg(&module, false);
+            let outer = cfg
+                .procedures
+                .get("::outer")
+                .expect("outer proc CFG should exist");
+            let defs = find_call_defs(outer, "call_mutate")
+                .expect("late alias call should be in outer CFG");
+            assert_eq!(
+                defs.contains(&"x".to_owned()),
+                defined,
+                "projected alias summary at the inner call ({link:?}): {defs:?}",
+            );
+        }
     }
 
     #[test]
