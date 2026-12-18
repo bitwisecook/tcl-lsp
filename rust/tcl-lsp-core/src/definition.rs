@@ -3878,7 +3878,7 @@ fn wildcard_import_source_namespace(
         // `::` with no `namespace path`: anywhere else a nearer slot (a
         // rename destination, a path candidate) may hold the command first.
         if !word.starts_with("::")
-            && (namespace.trim_start_matches("::") != ""
+            && (!namespace.trim_start_matches("::").is_empty()
                 || analysis
                     .namespace_paths
                     .get(namespace)
