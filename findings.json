@@ -471,9 +471,9 @@
   {
     "key": "C38",
     "github_issue": 3001,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Qualified writes can publish a stale top-level value into an optimiser rewrite",
-    "evidence": "In #2305, q sets ::go and the original prints b on C Tcl 8.6 and 9.0. Fresh full optimisation prints a. Fresh CLI/LSP also emit false I230. The plain-name control is sound. Verify one SSA identity for namespace-equivalent spellings before constant propagation."
+    "evidence": "Verified complete on merged `rust` `20e45ead`. The #2305 witnesses, a qualified write in a procedure, and the I230/W210/W211 shapes all match tclsh 8.4–9.1 × 5 profiles in a clean-build replay. They already matched on the `fc403abd` baseline, before #3149. [Receipts](notes/3001/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: In #2305, q sets ::go and the original prints b on C Tcl 8.6 and 9.0. Fresh full optimisation prints a. Fresh CLI/LSP also emit false I230. The plain-name control is sound. Verify one SSA identity for namespace-equivalent spellings before constant propagation."
   },
   {
     "key": "C39",
@@ -492,9 +492,9 @@
   {
     "key": "C41",
     "github_issue": 3001,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Iterable substitutions can modify a variable before the optimiser reads it",
-    "evidence": "Exact #2262 increment rewrites a real value of 2 to stale constant 1 on every Tcl release. The common CFG loop path computes substitution effects but does not publish definitions and ordered reads for the iterable words."
+    "evidence": "Verified complete on merged `rust` `20e45ead`. The #2262 iterable-substitution witnesses (`foreach v [incr n]`, `[unset x]`, `lmap`) match tclsh 8.4–9.1 × 5 profiles in a clean-build replay. The corpus statements differ only in error-trace line numbers. They already matched on the `fc403abd` baseline. [Receipts](notes/3001/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: Exact #2262 increment rewrites a real value of 2 to stale constant 1 on every Tcl release. The common CFG loop path computes substitution effects but does not publish definitions and ordered reads for the iterable words."
   },
   {
     "key": "C42",
@@ -590,16 +590,16 @@
   {
     "key": "C51",
     "github_issue": 3001,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Protected substitution loses an upvar write under a condition",
-    "evidence": "The #2415 nested catch witness stays diagnostic-clean but changes err/foo to foo after optimisation on Tcl 8.5–9.1. The protected callee belongs to in_frame_commands, while condition effects consume the ordinary command aggregate. Track separately from the ordinary alias-observation patch."
+    "evidence": "Verified complete on merged `rust` `20e45ead`. The #2415 witnesses, including `catch` headers and nested catches, match tclsh 8.4–9.1 × 5 profiles in a clean-build replay. They already matched on the `fc403abd` baseline. [Receipts](notes/3001/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: The #2415 nested catch witness stays diagnostic-clean but changes err/foo to foo after optimisation on Tcl 8.5–9.1. The protected callee belongs to in_frame_commands, while condition effects consume the ordinary command aggregate. Track separately from the ordinary alias-observation patch."
   },
   {
     "key": "C52",
     "github_issue": 3001,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "Same-named namespace write still widens an unrelated caller local",
-    "evidence": "The #2414 warning is fixed, but fresh Explorer still gives ns::inc an overdefined def of caller n version 2. Measure missed folds and use shared frame/place identity."
+    "evidence": "Verified complete on merged `rust` `20e45ead` (PR #3149). A callee's plain outer write (`variable n` gives `n`) now defines a procedure caller's local only when the caller's body may link it (`linked_locals`). The #2414 shape now folds `return $n` to `return 1` under O100 and prints `1` on 8.4–9.1, as tclsh does. Five linked-caller controls keep the read. [Receipts](notes/3001/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: The #2414 warning is fixed, but fresh Explorer still gives ns::inc an overdefined def of caller n version 2. Measure missed folds and use shared frame/place identity."
   },
   {
     "key": "C53",
@@ -791,9 +791,9 @@
   {
     "key": "C74",
     "github_issue": 3001,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Multiword `expr` can hide frame-sensitive command substitutions from refactoring",
-    "evidence": "Pinned Tcl executes a bracket split across literal arguments or appearing after the first argument. The existing shared refactor walker only attempts the first expression word. Keep the current inline refusal for an independently parseable first word and validate a source-mapped concatenation separately."
+    "evidence": "Verified complete on merged `rust` `20e45ead` (PR #3149). `inline_proc` and `extract_proc` refuse a frame-reaching subcommand in any bracket (`FRAME_REACH_TRAITS` through the resolved subcommand), and a joined multiword `expr` with a bracket (`EXPR_CONCATENATES_ARGS`). The first-word write guard is unchanged. [Receipts](notes/3001/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). History: Pinned Tcl executes a bracket split across literal arguments or appearing after the first argument. The existing shared refactor walker only attempts the first expression word. Keep the current inline refusal for an independently parseable first word and validate a source-mapped concatenation separately."
   },
   {
     "key": "C75",

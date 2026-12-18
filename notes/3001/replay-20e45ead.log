@@ -1,0 +1,18 @@
+HEAD 20e45ead
+build EXIT 0
+total=1400 changed=85
+     25 2262_g7_graphops-stmt
+     10 2262_g7_lmap
+     25 2262_g7_nettool-stmt
+     25 2262_g7_tqueue-stmt
+== C52 witness
+8.4 fold=1 orig=1 opt=1
+8.5 fold=1 orig=1 opt=1
+8.6 fold=1 orig=1 opt=1
+9.0 fold=1 orig=1 opt=1
+9.1 fold=1 orig=1 opt=1
+== regressions
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 60 filtered out; finished in 78.75s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2421 filtered out; finished in 0.28s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7223 filtered out; finished in 0.13s
+/dev/vda        252G   65G  4.5G  94% /
