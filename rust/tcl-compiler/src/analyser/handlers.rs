@@ -2322,6 +2322,7 @@ impl Analyser {
         proc: &ProcDef,
         name_span: tcl_lexer::Span,
     ) {
+        self.note_straight_line_definition(name_span.start());
         if let Some(previous) = self.result.all_procs.insert(qualified.into(), proc.clone()) {
             self.result
                 .superseded_procs
@@ -3865,6 +3866,9 @@ impl Analyser {
             return;
         }
         let key = self.qualified_interp_key(path);
+        if hide && key.is_empty() {
+            self.main_interp_hides = true;
+        }
         let Some(state) = self.interpreters.get_mut(&key) else {
             return;
         };
@@ -5941,6 +5945,130 @@ impl Analyser {
         })
     }
 
+    /// Record a declaration at `name_off` as straight-line when it is not
+    /// inside a control-flow body (`if {0} {proc b {} {}}` may never run) and
+    /// no earlier command of a protected body may have stopped it
+    /// (`catch {error stop; proc b {} {}}`).
+    fn note_straight_line_definition(&mut self, name_off: u32) {
+        if self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite() {
+            self.straight_line_definitions.insert(name_off);
+        }
+    }
+
+    /// Whether a load-level `rename OLD NEW` at `offset` certainly fails
+    /// because `NEW` already names a command: `OLD` itself, a procedure
+    /// declared earlier in straight-line code and still live, or a builtin
+    /// nothing has retired. A class is no proof: the walk does not model its
+    /// destruction. Only a `NEW` in the global namespace is judged, and a
+    /// relative one only from there.
+    fn rename_destination_exists(
+        &mut self,
+        old: &str,
+        new: &str,
+        scope_path: &[usize],
+        offset: u32,
+    ) -> bool {
+        if new.is_empty() || self.result.offset_is_inside_any_definition_body(offset) {
+            return false;
+        }
+        // A hidden command no longer occupies its name, and a global import
+        // may since have been forgotten or lost with its source namespace.
+        if self.main_interp_hides
+            || self.dynamic_interp_ops
+            || self
+                .result
+                .namespace_imports
+                .iter()
+                .any(|import| import.ns == "::" && import.range.start() < offset)
+        {
+            return false;
+        }
+        if !new.starts_with("::") && self.command_resolution_namespace(scope_path) != "::" {
+            return false;
+        }
+        let absolute = crate::naming::normalise_qualified_name(new);
+        // A command renamed onto its own name: compared once both resolve
+        // from `::`, since `namespace eval n {rename a a}` moves `::a`.
+        if (old.starts_with("::") || self.command_resolution_namespace(scope_path) == "::")
+            && crate::naming::normalise_qualified_name(old) == absolute
+        {
+            return true;
+        }
+        // Only `::` outlives every `namespace delete`, which the walk does
+        // not model: `n::b` may be gone with its namespace.
+        if absolute.trim_start_matches("::").contains("::") {
+            return false;
+        }
+        // Any other word naming `NEW` as data (`interp create NEW`,
+        // `coroutine NEW`, `oo::class create NEW`, an alias or import) may
+        // have replaced the command and since taken it away.
+        let tail = absolute.trim_start_matches("::");
+        let in_dialect = self.builtin_command_names().contains(tail);
+        let named_as_data = |except: Option<u32>| {
+            tail.contains(char::is_whitespace)
+                || self
+                    .first_unresolved_data_word
+                    .is_some_and(|at| at < offset)
+                || self.data_word_offsets.get(tail).is_some_and(|offsets| {
+                    offsets.iter().any(|&at| at < offset && Some(at) != except)
+                })
+                || self
+                    .data_strings
+                    .iter()
+                    .any(|(at, text)| *at < offset && Some(*at) != except && text.contains(tail))
+        };
+        let declared = |def_off: u32| def_off < offset;
+        let defined = self
+            .result
+            .proc_def_in_effect_at(&absolute, offset)
+            .map(|def| def.name_span.start())
+            .is_some_and(|def_off| {
+                declared(def_off)
+                    && !named_as_data(Some(def_off))
+                    && self.straight_line_definitions.contains(&def_off)
+                    && !self.result.offset_is_inside_any_definition_body(def_off)
+                    && self.fact_live_for_call(&absolute, def_off, offset)
+            });
+        if defined {
+            return true;
+        }
+        let never_retired = self
+            .result
+            .retired_commands
+            .get(&absolute)
+            .is_none_or(|offsets| offsets.iter().all(|&at| at > offset));
+        // A fresh interpreter's own global command table, in this dialect
+        // (`dict` is not in Tcl 8.4's) and not every name it can call: `my`,
+        // `next` and the bare `tcl::mathop` operators are not in it.
+        let fresh = in_dialect
+            && self
+                .registry
+                .as_deref()
+                .is_some_and(|registry| registry.declares_command_at(&absolute));
+        if !never_retired || named_as_data(None) || !fresh {
+            return false;
+        }
+        // Only a command a fresh interpreter holds: an autoloaded library
+        // procedure (`parray`), an application-defined callback (`bgerror`)
+        // or a package's command is not there yet. Library procedures are
+        // never proof, since the registry does not say which ones Tcl defines
+        // at startup.
+        let context = self.analysis_context();
+        let autoloaded = context
+            .commands()
+            .effective_semantics()
+            .autoloaded_library_commands()
+            .contains(&absolute);
+        let library_proc = context
+            .context()
+            .resolve_spec(context.commands(), tail)
+            .is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
+            });
+        !autoloaded && !library_proc && !self.is_package_gated_non_ambient(tail)
+    }
+
     /// Handle `rename OLD NEW` — record a static rename so calls to
     /// `NEW` resolve to whatever `OLD` denoted (the same proc, unchanged
     /// signature — a rename is a pure name move, never an arity change).
@@ -6032,6 +6160,11 @@ impl Analyser {
         // just past `OLD`'s own token keeps every *other*, later call site's
         // ordering unaffected (nothing else can sit between `OLD`'s token
         // and here) while excluding this one.
+        if self.rename_destination_exists(&old_resolved, &new_resolved, scope_path, offset) {
+            // tclsh 8.4.20 to 9.1.0: `can't rename to "NEW": command already
+            // exists`, and `OLD` keeps its command (#3110).
+            return false;
+        }
         let deletion_offset = arg_tokens.first().map_or(offset, |t| t.span.end());
         // A rename moves whatever real Tcl object `OLD` currently denotes —
         // including a live interpreter's own handle command — to `NEW` (or,
@@ -10039,6 +10172,7 @@ impl Analyser {
             .class_body_spans
             .push((qualified.clone(), class.body_span));
         self.record_command_establishment(&qualified, class.name_span.start());
+        self.note_straight_line_definition(class.name_span.start());
         self.result.all_classes.insert(qualified, class.clone());
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -10256,6 +10390,7 @@ impl Analyser {
     ) {
         let simple = class_def.name.clone();
         self.record_command_establishment(&qualified, class_def.name_span.start());
+        self.note_straight_line_definition(class_def.name_span.start());
         self.result.all_classes.insert(qualified, class_def.clone());
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, scope_path) {
             scope.classes.insert(simple, class_def);

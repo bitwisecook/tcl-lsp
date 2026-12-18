@@ -1801,6 +1801,122 @@ impl Analyser {
         }
     }
 
+    /// Record each post-head word's value for
+    /// [`Self::rename_destination_exists`], or the first word whose value
+    /// cannot be resolved.
+    fn note_data_words(
+        &mut self,
+        (cmd_name, head_tok): (&str, Token),
+        args: &[String],
+        arg_tokens: &[Token],
+        words: WordFacts<'_>,
+        scope_path: &[usize],
+    ) {
+        let unresolved_at = |analyser: &mut Self, at: u32| {
+            analyser.first_unresolved_data_word = Some(
+                analyser
+                    .first_unresolved_data_word
+                    .map_or(at, |first| first.min(at)),
+            );
+        };
+        let registry = self.registry.clone();
+        let spec = registry.as_deref().and_then(|r| r.get(cmd_name));
+        // Code from outside the document may delete any command: a sourced
+        // file, or a command neither the registry nor this document declares.
+        if (head_tok.span.end() as usize) <= self.source.len()
+            && (spec.is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::SOURCES_FILE))
+                || (spec.is_none() && !self.document_declares_command(cmd_name, scope_path)))
+        {
+            unresolved_at(self, head_tok.span.start());
+        }
+        let arg_texts: Vec<&str> = args.iter().map(String::as_str).collect();
+        let roles = |role| {
+            registry
+                .as_deref()
+                .map_or_default(|r| r.arg_indices_for_role(cmd_name, &arg_texts, role))
+        };
+        let (bodies, exprs) = (
+            roles(tcl_registry::ArgRole::Body),
+            roles(tcl_registry::ArgRole::Expr),
+        );
+        for (idx, text) in args.iter().enumerate() {
+            let Some(tok) = arg_tokens.get(idx).copied() else {
+                continue;
+            };
+            // A word outside the walked source (a synthesised call) has no
+            // spelling to read.
+            if tok.span.end() as usize > self.source.len() {
+                continue;
+            }
+            let at = tok.span.start();
+            let braced =
+                tok.kind == TokenType::Str && words.single.get(idx).copied().unwrap_or(false);
+            // A braced script or expression is walked, and its own commands
+            // record their words; any other script runs unseen.
+            if bodies.contains(&idx) {
+                if !braced {
+                    unresolved_at(self, at);
+                }
+                continue;
+            }
+            if braced && exprs.contains(&idx) {
+                continue;
+            }
+            let value = if words.expanded.get(idx).copied().unwrap_or(false) {
+                None
+            } else {
+                self.resolve_dynamic_word(
+                    text,
+                    Some(tok),
+                    words.single.get(idx).copied().unwrap_or(false),
+                    scope_path,
+                )
+            };
+            // A braced word is literal; any other reads its escapes.
+            let value = value.map(|value| {
+                if tok.kind != TokenType::Str && value.contains('\\') {
+                    tcl_lexer::backslash_subst(&value).into_owned()
+                } else {
+                    value
+                }
+            });
+            match value {
+                // A string may later run as a script (`set s "rename b {}";
+                // eval $s`): every name in it counts, and a command
+                // substitution in it may compute any name.
+                Some(value) if value.contains(char::is_whitespace) => {
+                    if value.contains('[') {
+                        unresolved_at(self, at);
+                        continue;
+                    }
+                    self.data_strings.push((at, value));
+                }
+                Some(value) => self.note_data_word(&value, at),
+                None => unresolved_at(self, at),
+            }
+        }
+    }
+
+    fn note_data_word(&mut self, value: &str, at: u32) {
+        let name = crate::naming::normalise_qualified_name(value);
+        self.data_word_offsets
+            .entry(crate::naming::key_tail(&name).to_owned())
+            .or_default()
+            .push(at);
+    }
+
+    /// Whether a procedure or class this document has declared so far is
+    /// what `cmd_name` calls.
+    fn document_declares_command(&self, cmd_name: &str, scope_path: &[usize]) -> bool {
+        let ns = self.command_resolution_namespace(scope_path);
+        crate::naming::bareword_resolution_candidates(&ns, cmd_name)
+            .iter()
+            .any(|qname| {
+                self.result.all_procs.contains_key(qname)
+                    || self.result.all_classes.contains_key(qname)
+            })
+    }
+
     /// The dispatch itself — see [`Self::dispatch_command_handlers`], which
     /// wraps this in IRULE5001's debug-gate bracket.
     fn dispatch_command_handlers_inner(
@@ -1813,6 +1929,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
+        self.note_data_words((cmd_name, cmd_tok), args, arg_tokens, words, scope_path);
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }
@@ -5167,6 +5284,29 @@ impl Analyser {
     /// only the syntactic half reaches substitution commands by
     /// default, so an unbraced `expr` inside `[…]`
     /// (`set y [expr $a + $b]`) would otherwise escape W100.
+    /// [`Self::note_data_words`] for a command found in a substitution.
+    fn note_segment_data_words(&mut self, seg: &SegmentedCommand, scope_path: &[usize]) {
+        let words = WordFacts {
+            single: seg.single_token_word.get(1..).unwrap_or(&[]),
+            expanded: seg
+                .expand_word
+                .as_deref()
+                .and_then(|e| e.get(1..))
+                .unwrap_or(&[]),
+        };
+        let args = seg.texts.get(1..).unwrap_or(&[]);
+        let Some(&head_tok) = seg.argv.first() else {
+            return;
+        };
+        self.note_data_words(
+            (seg.name(), head_tok),
+            args,
+            seg.argv.get(1..).unwrap_or(&[]),
+            words,
+            scope_path,
+        );
+    }
+
     fn dispatch_nested_segment(&mut self, nested: &NestedCommand, scope_path: &[usize]) {
         let NestedCommand {
             segment: seg,
@@ -5192,6 +5332,7 @@ impl Analyser {
         }
         let args = seg.texts.get(1..).unwrap_or(&[]);
         let arg_tokens = seg.argv.get(1..).unwrap_or(&[]);
+        self.note_segment_data_words(seg, scope_path);
         // A tracked `namespace ensemble ... -map` redirect to a hidden
         // command: `cmd_name` isn't itself a hidden
         // registry name, but its resolved dispatch target might be — see
