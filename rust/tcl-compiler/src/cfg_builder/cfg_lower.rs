@@ -393,6 +393,20 @@ impl CfgBuilder<'_> {
         });
     }
 
+    fn omits_blank_for_next(&self, next_word: Option<&str>) -> bool {
+        // A Tcl 9.1 comment-only clause still compiles as an empty script.
+        let profile = self.registry.profile();
+        TargetSemantics::of(profile)
+            .release
+            .is_some_and(TclVersion::omits_blank_for_next_clause)
+            && next_word.is_some_and(|word| {
+                tcl_syntax::word_rules::WordValueRules::of_profile(profile)
+                    .collapse_braced_word(word)
+                    .bytes()
+                    .all(tcl_syntax::list::is_list_space)
+            })
+    }
+
     pub(super) fn lower_for(&mut self, stmt: &Statement, block_name: &str) -> Option<String> {
         let Statement::For {
             span,
@@ -405,6 +419,7 @@ impl CfgBuilder<'_> {
             next_span,
             body,
             body_span,
+            raw_args,
             ..
         } = stmt
         else {
@@ -460,8 +475,9 @@ impl CfgBuilder<'_> {
             self.ensure_goto(&tail, &step_block, Some(*body_span));
         }
 
-        // Placeholder for empty next clause.
-        if next.statements.is_empty() {
+        if next.statements.is_empty()
+            && !self.omits_blank_for_next(raw_args.get(2).map(String::as_str))
+        {
             self.push_empty_clause(&step_block, *next_span);
         }
         // Analysis builds rotate a `for` whose condition is statically true on

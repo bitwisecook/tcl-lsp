@@ -858,7 +858,7 @@ impl CodegenCtx<'_> {
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
+                    SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
             }
@@ -890,28 +890,19 @@ impl CodegenCtx<'_> {
             // Fallback: push as literal
             self.push_lit(arg);
         } else if !braced && arg.starts_with('[') && arg.ends_with(']') {
-            // Nested command substitution — compile inline. Everything
-            // except an `expr` body gets a startCommand wrap: `expr`'s
-            // inline emitter (the registry-stamped
-            // `InlineCodegenHookId::Expr`) compiles to pure stack ops
-            // with no command boundary, so tclsh emits no startCommand
-            // for it.
+            // An earlier word can rebind this nested command before it
+            // starts. Releases that revalidate running bytecode need a
+            // continuation for the nested word, including an inline expr.
             let inner_parts = parse_cmd_parts(arg);
-            let needs_sc = self.is_proc
-                && !inner_parts.is_empty()
-                && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
-                    != Some(InlineCodegenHookId::Expr)
-                    || (inner_parts.len() == 2 && !lone_spelled_expression(&inner_parts[1..])));
+            let needs_sc = !inner_parts.is_empty()
+                && (self.vm_release().revalidates_running_bytecode()
+                    || (self.is_proc
+                        && (self.inline_cmd_subst_hook(&inner_parts[0].0, &inner_parts[1..])
+                            != Some(InlineCodegenHookId::Expr)
+                            || (inner_parts.len() == 2
+                                && !lone_spelled_expression(&inner_parts[1..])))));
             if needs_sc {
-                let sc_end = self.fresh_label("cmd_end");
-                self.emit_comment(
-                    Op::START_CMD,
-                    vec![Operand::Label(sc_end.clone()), Operand::Imm(1)],
-                    "",
-                );
-                self.cmd_index += 1;
-                self.emit_inline_cmd_subst_at(arg, site);
-                self.place_label(&sc_end);
+                self.emit_nested_command_word(arg, site);
             } else {
                 self.emit_inline_cmd_subst_at(arg, site);
             }
@@ -1064,6 +1055,14 @@ impl CodegenCtx<'_> {
         self.retain_entered_command(body_start, entered_binding);
     }
 
+    fn emit_nested_command_word(&mut self, word: &str, site: Option<Span>) {
+        let end = self.begin_nested_compiled_command(word);
+        self.emit_inline_cmd_subst_at(word, site);
+        if let Some(end) = end {
+            self.place_label(&end);
+        }
+    }
+
     /// Emit one word of a generic command invocation (the command name or an
     /// argument): inline command substitutions, load `$`-variables (scalar,
     /// `${name}`, `$=`-braced scalar, or `$arr(idx)` array element), keep braced
@@ -1071,14 +1070,7 @@ impl CodegenCtx<'_> {
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
         if !braced && word.starts_with('[') && word.ends_with(']') {
-            let end_label = self.fresh_label("cmd_end");
-            self.emit_comment(
-                Op::START_CMD,
-                vec![Operand::Label(end_label.clone()), Operand::Imm(1)],
-                "",
-            );
-            self.emit_inline_cmd_subst(word);
-            self.place_label(&end_label);
+            self.emit_nested_command_word(word, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
                 self.load_var(var_name);
@@ -1367,9 +1359,7 @@ impl CodegenCtx<'_> {
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd_text) => {
-                        self.emit_inline_cmd_subst(cmd_text);
-                    }
+                    SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => {
                         self.load_var(name);
                     }
@@ -1401,7 +1391,7 @@ impl CodegenCtx<'_> {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
-                    SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
+                    SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
             }
