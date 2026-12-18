@@ -1661,9 +1661,9 @@
   {
     "key": "C178",
     "github_issue": 2823,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "T100 misses input values read through same-frame aliases",
-    "evidence": "Filed as #2823 by group 7. Clean CLI and settled LSP at rust 2a6f742b1 miss T100 through upvar 0, global and alternate root-frame spellings on all five Tcl profiles. The clean-overwrite control prints clean but still draws T100. Deferred pending shared per-cell reaching writes. See notes/release-2.2.8/2823/README.md for the exact scripts, four controls and 35 comparisons."
+    "evidence": "Verified complete on merged `rust` `fc403abd` (PR #3091). A clean-build replay gives 35/35 on the 7 audit repros × Tcl 8.4–9.1 (CLI and settled LSP): T100 now fires through `upvar 0`, `global` and the root `x`/`::x` spellings, and the earlier-read and unrelated-cell controls stay quiet. The 79-case alias regression passes, every case checked on tclsh. The clean-overwrite control still warns, as on the baseline; that residual precision is C277 (#3095). [Receipts](notes/release-2.2.8/2823/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2823#issuecomment-7825752377). History: Filed as #2823 by group 7. Clean CLI and settled LSP at rust 2a6f742b1 miss T100 through upvar 0, global and alternate root-frame spellings on all five Tcl profiles. The clean-overwrite control prints clean but still draws T100. Deferred pending shared per-cell reaching writes. See notes/release-2.2.8/2823/README.md for the exact scripts, four controls and 35 comparisons."
   },
   {
     "key": "C179",

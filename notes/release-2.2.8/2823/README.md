@@ -23,3 +23,13 @@ printf '%s\n' 'puts inbound' | "tclsh$release" "$repro"
 Deferred pending a shared per-cell reaching-write fact. `var_observability::same_frame_alias_targets` reports names that a link can observe, and `store_observers::root_frame_peers` reports root-frame spellings whose stores may be observed through a peer. Both return sets of names. The existing memory SSA groups aliases across the function and versions memory with a function-wide counter. It does not answer which write to a particular Tcl cell supplies a specific read. T100 currently consumes the reaching versions for individual SSA names.
 
 The shared cell facts need to carry the alias binding at each program point and the writes reaching it through any peer spelling. A function-wide join would propagate the later write into the earlier-read control and retain the extra T100 after the clean overwrite. The baseline expectation that the `upvar 0` case emits T100 fails at Tcl 8.6 in the fresh CLI. The comparison table gives the expected and observed result for each surface and release.
+
+## Merged replay: `rust` `fc403abd` (PR #3091)
+
+Clean release build of `fc403abd`: `target/release` removed, `tcl-cli` and `tcl-lsp-server` rebuilt. The merge tree equals PR head `28f6d477`.
+
+- [`merged-fc403abd/probe.txt`](merged-fc403abd/probe.txt): `tcl_probe.py --require-fresh`, 7 repros × Tcl 8.4–9.1, CLI and settled LSP: 35/35 match.
+  - T100 on `upvar-exact`, `global-exact`, `root-exact` and `direct-taint-control`; none on `earlier-read-control` or `unrelated-cell-control`.
+  - `clean-overwrite-control` still warns, as on the baseline; deferred to #3095 (C277).
+- [`merged-fc403abd/alias-regression.txt`](merged-fc403abd/alias-regression.txt): `diag_follows_taint_through_a_same_frame_alias`, 79 cases × 8.4–9.1, passes.
+- [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2823#issuecomment-7825752377).
