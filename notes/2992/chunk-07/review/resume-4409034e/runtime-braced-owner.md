@@ -13,3 +13,11 @@ index. `tcl_syntax::naming::split_element_ref_bytes` already owns the split.
 Keep the suffix outside the braces separate and retain literal `$` and
 brackets inside the index. The shared `variable_reference_words` fixture
 already reproduced the failure on both commits. [Parity output](runtime-parity-baseline.txt)
+
+The operator authorised a separate prerequisite PR. The new trace regression
+failed at `4cecca7a4`, then passed at `a44f50baa`. The latter also passed all
+1,064 libtommath-enabled runtime tests, including the shared parity suite.
+The regression covers a whole-word read, a mixed word, `subst`, a read nested
+in another index, and the callback's literal element name. All eight native
+pins agreed. [Trace fixture](runtime-braced-trace.tcl) ·
+[Native traces](runtime-braced-trace-native.tsv) · [Local regression results](runtime-prerequisite-tests.txt)
