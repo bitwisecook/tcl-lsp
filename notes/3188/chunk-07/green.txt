@@ -1,0 +1,7 @@
+test issue2992_ensembles::definitely_selected_body_clears_dict_restrictions_c347 ... ok
+test issue2992_ensembles::eager_substitution_in_deferred_registration_installs_dict_keys_c347 ... ok
+test issue2992_ensembles::non_guaranteed_body_does_not_clear_dict_restrictions_c347 ... ok
+test issue2992_ensembles::non_guaranteed_body_does_not_install_dict_map_keys_c347 ... ok
+test issue2992_ensembles::skipped_time_body_preserves_existing_dict_keys_c347 ... ok
+test issue2992_ensembles::time_with_positive_count_installs_dict_map_keys_c347 ... ok
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 1894 filtered out; finished in 17.34s
