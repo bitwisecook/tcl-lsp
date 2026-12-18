@@ -5323,3 +5323,47 @@ fn opt_keeps_a_store_read_by_a_colon_run_or_tcl84_name_2996() {
     let out = opt("tcl8.6", arabic);
     assert!(out.contains("O126"), "tcl8.6 control: {out}");
 }
+
+/// #2954 C154 and C155: `tcl diag` must not report W230 for a `[lindex]` in a
+/// braced word (tclsh prints the text) or for one that reads an index an
+/// earlier word of the same command has just written (tclsh prints `0 a`).
+/// The whole-word read after the loop is the control.
+#[test]
+fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
+    let head = "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n";
+    let w230 = |dialect: &str, source: &str| -> usize {
+        let scratch = Scratch::new("cr-2954");
+        let path = scratch.write("w.tcl", source);
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            dialect,
+            path.to_str().expect("utf-8 path"),
+            "--json",
+        ]);
+        let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+        report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter(|d| d["code"] == "W230")
+            .count()
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for tail in [
+            "puts {[lindex $l $i]}\n",
+            "lappend out [set i 0] [lindex $l $i]\nputs $out\n",
+        ] {
+            assert_eq!(
+                w230(dialect, &format!("{head}{tail}")),
+                0,
+                "{dialect} {tail}"
+            );
+        }
+        assert_eq!(
+            w230(dialect, &format!("{head}puts [lindex $l $i]\n")),
+            1,
+            "{dialect} control"
+        );
+    }
+}
