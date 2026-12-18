@@ -1796,7 +1796,7 @@ impl Analyser {
         words: WordFacts<'_>,
         scope_path: &[usize],
     ) {
-        let mut unresolved_at = |analyser: &mut Self, at: u32| {
+        let unresolved_at = |analyser: &mut Self, at: u32| {
             analyser.first_unresolved_data_word = Some(
                 analyser
                     .first_unresolved_data_word
@@ -1817,8 +1817,7 @@ impl Analyser {
         let roles = |role| {
             registry
                 .as_deref()
-                .map(|r| r.arg_indices_for_role(cmd_name, &arg_texts, role))
-                .unwrap_or_default()
+                .map_or_default(|r| r.arg_indices_for_role(cmd_name, &arg_texts, role))
         };
         let (bodies, exprs) = (
             roles(tcl_registry::ArgRole::Body),
