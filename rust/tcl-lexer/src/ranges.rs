@@ -53,7 +53,7 @@
 
 use tcl_dialect::{ArrayIndexSyntax, BracedVarStyle, VarSyntax};
 
-use crate::source_map::SourceMap;
+use crate::source_map::{SourceMap, token_text_in};
 use crate::substitution::backslash_escape_end;
 use crate::tokens::{ByteCol, SourcePosition, Token};
 
@@ -591,24 +591,40 @@ fn closer_position(end: SourcePosition, last_inner: Option<u8>) -> SourcePositio
 /// matching closer).  *tok* and *sm* must share a coordinate frame.
 #[must_use]
 pub fn word_closer_offset(sm: &SourceMap<'_>, tok: Token) -> Option<u32> {
-    let bytes = sm.source().as_bytes();
-    let start = tok.span.start();
-    let opener = *bytes.get(start as usize)?;
+    closer_offset_from(sm.source(), tok, || sm.range_positions(tok.span).1.offset)
+}
+
+/// [`word_closer_offset`] for a token whose frame starts at `source`'s first
+/// byte, read without a [`SourceMap`]. A map's line index costs a scan of the
+/// whole source, so a caller resolving many words must not build one per word.
+#[must_use]
+pub fn word_closer_offset_in(source: &str, tok: Token) -> Option<u32> {
+    closer_offset_from(source, tok, || {
+        if tok.span.is_empty() {
+            tok.span.start()
+        } else {
+            tok.span.end() - 1
+        }
+    })
+}
+
+/// `inclusive_end` is the token's inclusive end offset: the last inner byte
+/// of a non-empty word, or the closer itself of an empty `{}` / `[]` / `""`.
+fn closer_offset_from(
+    source: &str,
+    tok: Token,
+    inclusive_end: impl FnOnce() -> u32,
+) -> Option<u32> {
+    let bytes = source.as_bytes();
+    let opener = *bytes.get(tok.span.start() as usize)?;
     let closer = closer_for(opener)?;
-    // `end.offset` is `tok.end.offset` (inclusive end): the
-    // last inner byte for a non-empty word, or the closer itself for an
-    // empty `{}` / `[]` / `""`.
-    let (_first, end) = sm.range_positions(tok.span);
-    let closer_off = if sm.token_text(tok).is_empty() {
-        end.offset
+    let end = inclusive_end();
+    let closer_off = if token_text_in(source, tok).is_empty() {
+        end
     } else {
-        end.offset + 1
+        end + 1
     };
-    if bytes.get(closer_off as usize) == Some(&closer) {
-        Some(closer_off)
-    } else {
-        None
-    }
+    (bytes.get(closer_off as usize) == Some(&closer)).then_some(closer_off)
 }
 
 /// Byte offset immediately **after** *tok*'s last source byte — the point
@@ -707,6 +723,14 @@ pub fn word_append_offset(sm: &SourceMap<'_>, tok: Token) -> u32 {
 #[must_use]
 pub fn word_span(sm: &SourceMap<'_>, tok: Token) -> crate::Span {
     crate::Span::new(tok.span.start(), word_append_offset(sm, tok))
+}
+
+/// [`word_span`] for a token whose frame starts at `source`'s first byte,
+/// without the [`SourceMap`] line index that [`word_span`]'s map carries.
+#[must_use]
+pub fn word_span_in(source: &str, tok: Token) -> crate::Span {
+    let end = word_closer_offset_in(source, tok).map_or(tok.span.end(), |c| c.saturating_add(1));
+    crate::Span::new(tok.span.start(), end)
 }
 
 /// Byte offset of the closing `}` / `]` / `"` of the word whose **lexer
@@ -1825,6 +1849,35 @@ mod tests {
                 word_span(&sm, tok),
                 "word span for {src:?}",
             );
+        }
+    }
+
+    #[test]
+    fn map_free_word_span_agrees_with_word_span_on_every_token() {
+        for src in [
+            "puts {} [] \"\" {a\\}} {$x eq {}} [x [y]] \"a\\\"b\" plain\n",
+            "set ${x} ${a{b}} ${} $y(k) \"pre$z[q]post\" \\\n  {multi\nline}\n",
+            "if {$x} {\n  set y [list a {b c} \"d\"]\n} else {}\n",
+            "{*}$args {*}[cmd] {*}{a b}\n",
+            "puts \"unterminated $v\n",
+            "puts {abc",
+            "puts [abc",
+        ] {
+            let sm = SourceMap::new(src);
+            let tokens = Lexer::new(src).tokenise_all().unwrap_or_default();
+            assert!(!tokens.is_empty(), "{src:?}");
+            for tok in tokens {
+                assert_eq!(
+                    word_closer_offset_in(src, tok),
+                    word_closer_offset(&sm, tok),
+                    "closer offset of {tok:?} in {src:?}",
+                );
+                assert_eq!(
+                    word_span_in(src, tok),
+                    word_span(&sm, tok),
+                    "word span of {tok:?} in {src:?}",
+                );
+            }
         }
     }
 
