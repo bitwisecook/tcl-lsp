@@ -1,0 +1,17 @@
+0 base-7dfa1a15 {'first_diag': 2.27, 'def_early': 0.91, 'refs_early': 0.59, 'cpu_settled': 5.48, 'settled_wall': 5.28, 'def_settled': 0.01, 'refs_settled': 0.01, 'docsym': 0.0, 'diags': 14, 'classes': 0, 'methods': 0}
+0 rust-4409034e {'first_diag': 11.71, 'def_early': 0.01, 'refs_early': 9.42, 'cpu_settled': 26.33, 'settled_wall': 26.4, 'def_settled': 0.01, 'refs_settled': 0.11, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+0 fix1 {'first_diag': 9.69, 'def_early': 0.01, 'refs_early': 6.3, 'cpu_settled': 22.84, 'settled_wall': 22.76, 'def_settled': 0.01, 'refs_settled': 0.11, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+1 fix1 {'first_diag': 9.74, 'def_early': 0.01, 'refs_early': 6.39, 'cpu_settled': 22.95, 'settled_wall': 22.91, 'def_settled': 0.01, 'refs_settled': 0.11, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+1 rust-4409034e {'first_diag': 11.8, 'def_early': 0.01, 'refs_early': 9.9, 'cpu_settled': 26.87, 'settled_wall': 26.72, 'def_settled': 0.01, 'refs_settled': 0.11, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+1 base-7dfa1a15 {'first_diag': 2.17, 'def_early': 0.97, 'refs_early': 0.63, 'cpu_settled': 5.54, 'settled_wall': 5.27, 'def_settled': 0.01, 'refs_settled': 0.01, 'docsym': 0.0, 'diags': 14, 'classes': 0, 'methods': 0}
+2 base-7dfa1a15 {'first_diag': 2.22, 'def_early': 0.97, 'refs_early': 0.84, 'cpu_settled': 5.78, 'settled_wall': 5.53, 'def_settled': 0.01, 'refs_settled': 0.01, 'docsym': 0.0, 'diags': 14, 'classes': 0, 'methods': 0}
+2 rust-4409034e {'first_diag': 11.7, 'def_early': 0.01, 'refs_early': 8.99, 'cpu_settled': 26.92, 'settled_wall': 26.96, 'def_settled': 0.01, 'refs_settled': 0.11, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+2 fix1 {'first_diag': 9.79, 'def_early': 0.01, 'refs_early': 6.3, 'cpu_settled': 22.73, 'settled_wall': 22.62, 'def_settled': 0.01, 'refs_settled': 0.11, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+
+median [min..max]
+base-7dfa1a15 diags 14 classes 0 methods 0 first_diag 2.22 [2.17..2.27]  def_early 0.97 [0.91..0.97]  refs_early 0.63 [0.59..0.84]  cpu_settled 5.54 [5.48..5.78]  def_settled 0.01 [0.01..0.01]  refs_settled 0.01 [0.01..0.01]  docsym 0.00 [0.00..0.00]
+  results identical across reps: True [[], [], [], 2251]
+rust-4409034e diags 50 classes 19 methods 96 first_diag 11.71 [11.70..11.80]  def_early 0.01 [0.01..0.01]  refs_early 9.42 [8.99..9.90]  cpu_settled 26.87 [26.33..26.92]  def_settled 0.01 [0.01..0.01]  refs_settled 0.11 [0.11..0.11]  docsym 0.01 [0.01..0.01]
+  results identical across reps: True [[["httpd.tcl", 773, 9]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], 32206]
+fix1 diags 50 classes 19 methods 96 first_diag 9.74 [9.69..9.79]  def_early 0.01 [0.01..0.01]  refs_early 6.30 [6.30..6.39]  cpu_settled 22.84 [22.73..22.95]  def_settled 0.01 [0.01..0.01]  refs_settled 0.11 [0.11..0.11]  docsym 0.01 [0.01..0.01]
+  results identical across reps: True [[["httpd.tcl", 773, 9]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], 32206]

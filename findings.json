@@ -2791,9 +2791,9 @@
   {
     "key": "C337",
     "github_issue": 3174,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Clay/Tool files take ~3x analysis CPU since #3078",
-    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md H"
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md H; notes/3174/README.md (PR #3185)"
   },
   {
     "key": "C338",
