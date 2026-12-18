@@ -1,0 +1,18 @@
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-18T00:49:34Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-18T00:36:21Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.4 notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+(no rows match)
+
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  tcl8.4   0         0            0           0
+notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  tcl8.6   0         0            0           0
+notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  tcl9.1   0         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                    DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  tcl8.4   tclsh8.4  ok      -          AGREE_CLEAN  -
+notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+notes/2996/merged-f8ff63d6/witnesses/c136a.tcl  tcl9.1   tclsh9.1  ok      -          AGREE_CLEAN  -

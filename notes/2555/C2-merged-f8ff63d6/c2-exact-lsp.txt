@@ -1,0 +1,6 @@
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T00:49:35Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-18T00:36:21Z)
+root     /home/user/audit/notes/2555
+file     exact.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+exact.tcl  7:12        6:11        warning   W313  file mkdir with normalised path ($targetdir) — verify it stays within the intended directory (e.g. [string match "$base/*" ${targetdir}]).

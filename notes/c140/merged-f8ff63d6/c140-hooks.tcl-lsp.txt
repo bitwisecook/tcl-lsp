@@ -1,0 +1,31 @@
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T00:49:35Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-18T00:36:21Z)
+root     /home/user/audit/notes/c140
+file     hooks.tcl  (positionEncoding utf-16)
+26 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+hooks.tcl  2:12        1:11        error     W105  Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  3:20        2:19        error     W105  Code block argument to 'namespace' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  4:15        3:14        error     W105  Code block argument to 'foreach' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  5:9         4:8         hint      W304  'switch' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+hooks.tcl  5:14        4:13        error     W105  Code block argument to 'switch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  5:14        4:13        error     W106  switch body is not braced and contains substitutions — risk of code injection. Use braces: { … }
+hooks.tcl  6:8         5:7         error     W105  Code block argument to 'catch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  8:13        7:12        hint      W123  Unknown command 'C'; did you mean '!'?
+hooks.tcl  8:15        7:14        error     W105  Code block argument to 'oo::define' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  9:12        8:11        error     W105  Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  9:12        8:11        warning   W301  uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}
+hooks.tcl  10:17       9:16        error     W105  Code block argument to 'interp' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  10:17       9:16        warning   W312  interp eval with an unbraced script argument may cause code injection. Use braces: interp eval $child {...}
+hooks.tcl  11:19       10:18       error     W105  Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  12:27       11:26       error     W105  Code block argument to 'namespace' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  13:22       12:21       error     W105  Code block argument to 'foreach' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  14:16       13:15       hint      W304  'switch' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+hooks.tcl  14:21       13:20       error     W105  Code block argument to 'switch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  14:21       13:20       error     W106  switch body is not braced and contains substitutions — risk of code injection. Use braces: { … }
+hooks.tcl  15:15       14:14       error     W105  Code block argument to 'catch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  16:20       15:19       hint      W123  Unknown command 'C'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub C {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+hooks.tcl  16:22       15:21       error     W105  Code block argument to 'oo::define' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  17:19       16:18       error     W105  Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  17:19       16:18       warning   W301  uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}
+hooks.tcl  18:24       17:23       error     W105  Code block argument to 'interp' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+hooks.tcl  18:24       17:23       warning   W312  interp eval with an unbraced script argument may cause code injection. Use braces: interp eval $child {...}

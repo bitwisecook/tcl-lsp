@@ -1,0 +1,16 @@
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T00:49:35Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-18T00:36:21Z)
+root     /home/user/audit/notes/c140
+file     sub.tcl  (positionEncoding utf-16)
+11 diagnostic(s) (settled publishDiagnostics)
+FILE     LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+sub.tcl  2:10        1:9         warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+sub.tcl  2:10        1:9         error     W105  Code block argument to 'eval' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+sub.tcl  3:17        2:16        warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+sub.tcl  3:17        2:16        error     W105  Code block argument to 'eval' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+sub.tcl  4:17        3:16        warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+sub.tcl  4:17        3:16        error     W105  Code block argument to 'eval' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+sub.tcl  5:10        4:9         warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+sub.tcl  5:10        4:9         error     W105  Code block argument to 'eval' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+sub.tcl  6:22        5:21        error     W105  Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+sub.tcl  6:22        5:21        warning   W301  uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}
+sub.tcl  7:17        6:16        error     W105  Code block argument to 'catch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }

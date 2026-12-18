@@ -1,0 +1,22 @@
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T00:49:35Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-18T00:36:21Z)
+root     /home/user/audit/notes/c140
+file     top.tcl  (positionEncoding utf-16)
+17 diagnostic(s) (settled publishDiagnostics)
+FILE     LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+top.tcl  2:11        1:10        error     W105  Code block argument to 'catch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  3:18        2:17        error     W105  Code block argument to 'foreach' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  4:12        3:11        hint      W304  'switch' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+top.tcl  4:17        3:16        error     W105  Code block argument to 'switch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  4:17        3:16        error     W106  switch body is not braced and contains substitutions — risk of code injection. Use braces: { … }
+top.tcl  5:10        4:9         error     W105  Code block argument to 'if' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  6:11        5:10        warning   W240  while condition is constant false; body never executes.
+top.tcl  6:13        5:12        error     W105  Code block argument to 'while' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  7:17        6:16        error     W105  Code block argument to 'if' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  8:25        7:24        error     W105  Code block argument to 'foreach' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  9:22        8:21        error     W105  Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  9:22        8:21        warning   W301  uplevel with an unbraced script argument may cause double substitution. Use braces: uplevel 1 {...}
+top.tcl  11:17       10:16       warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+top.tcl  12:23       11:22       warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+top.tcl  12:23       11:22       error     W105  Code block argument to 'eval' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+top.tcl  13:19       12:18       warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+top.tcl  13:19       12:18       error     W105  Code block argument to 'eval' is not braced and contains substitutions — risk of double substitution. Use braces: { … }

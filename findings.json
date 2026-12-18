@@ -27,9 +27,9 @@
   },
   {
     "key": "C2",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "T100 repeats #2555 as a pipeline warning",
-    "evidence": "Fresh CLI and LSP flag the normalised path example even though the interpreter succeeds and W103 is clear."
+    "evidence": "Fresh CLI and LSP flag the normalised path example even though the interpreter succeeds and W103 is clear. 2026-12-18 chunk 14: verified on clean merged `rust` `f8ff63d6` (fix PR #2812, merged `e7d47eee`). The reporter's script draws only W313 7:12 in fresh CLI (auto, 8.5–9.1) and settled LSP; no T100, no W103. The 8.4 control keeps T100 and W103, matching 8.4's pipe-capable `file normalize ~`. [Merged replay](notes/2555/C2-merged-f8ff63d6/README.md)."
   },
   {
     "key": "C3",
@@ -299,9 +299,9 @@
   {
     "key": "C23",
     "github_issue": 2996,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "C Tcl 8.4 can interpret a bare non-ASCII prefix as a variable",
-    "evidence": "Its Tcl_ParseVarName decodes a Tcl character and tests its low byte; the current dialect grammar applies the Tcl 8.5+ ASCII byte rule. A matched Tcl 8.4 compact rewrite renames the definition of م and leaves a live reference. Verified with the pinned 8.4.20 and later release controls for #2667. Owner: group 4 agent (claimed 2026-12-08). Group 4: VarSyntax::Tcl84 owner patch applied with lexer, expr lexer and minifier consumers; see #2667."
+    "evidence": "Its Tcl_ParseVarName decodes a Tcl character and tests its low byte; the current dialect grammar applies the Tcl 8.5+ ASCII byte rule. A matched Tcl 8.4 compact rewrite renames the definition of م and leaves a live reference. Verified with the pinned 8.4.20 and later release controls for #2667. Owner: group 4 agent (claimed 2026-12-08). Group 4: VarSyntax::Tcl84 owner patch applied with lexer, expr lexer and minifier consumers; see #2667. 2026-12-18 chunk 14: verified on clean merged `rust` `f8ff63d6` (#2859's fix holds). `tcl minify --compact` matches tclsh on 8.4.20–9.1.0 (10/10), and a settled 8.4 LSP rename of `م` edits `$م`. [Merged replay](notes/2996/merged-f8ff63d6/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2996#issuecomment-7826501696)."
   },
   {
     "key": "P23",
@@ -1265,16 +1265,16 @@
   {
     "key": "C135",
     "github_issue": 2996,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Compact expr minify separates a nameless `$` from its word",
-    "evidence": "Found by group 4 while reproducing #2667. Baseline d7c1f7b7 `tcl minify --compact` rewrites `expr {$م*3}` as `expr {$ م*3}` for every Tcl profile. Tcl 8.4.20 then raises a syntax error where the original returns 6; 8.5.19-9.1.0 still raise invalid character but the caught message text changes. Owner: group 4 agent, folded into the #2667 fix (tokenise_expr keeps a nameless `$` attached). See notes/2667/group4. Renumbered from a concurrent key collision with group 2. PR #2859"
+    "evidence": "Found by group 4 while reproducing #2667. Baseline d7c1f7b7 `tcl minify --compact` rewrites `expr {$م*3}` as `expr {$ م*3}` for every Tcl profile. Tcl 8.4.20 then raises a syntax error where the original returns 6; 8.5.19-9.1.0 still raise invalid character but the caught message text changes. Owner: group 4 agent, folded into the #2667 fix (tokenise_expr keeps a nameless `$` attached). See notes/2667/group4. Renumbered from a concurrent key collision with group 2. PR #2859 2026-12-18 chunk 14: verified on clean merged `rust` `f8ff63d6` (#2859's fix holds). Compact minify of `expr {$م*3}` matches tclsh on all five releases. [Merged replay](notes/2996/merged-f8ff63d6/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2996#issuecomment-7826501696)."
   },
   {
     "key": "C136",
     "github_issue": 2996,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "Expression lexer bare-name loop differs from the shared name scanner",
-    "evidence": "Found by group 4 during #2667, source inspection only. `tcl-lexer/src/expr_lexer.rs` keeps an ASCII loop that stops after one `::` pair and ignores Jim's high-byte rule, while `tcl_core_types::naming::scan_var_name_end_with` consumes a colon run and Jim high bytes. #2667 routes only Tcl 8.4 through the shared scanner. Needs pinned Tcl and Jim witnesses (`$a:::b`, `$café` in expr) before changing other profiles. Renumbered from a concurrent key collision with group 2."
+    "evidence": "Found by group 4 during #2667, source inspection only. `tcl-lexer/src/expr_lexer.rs` keeps an ASCII loop that stops after one `::` pair and ignores Jim's high-byte rule, while `tcl_core_types::naming::scan_var_name_end_with` consumes a colon run and Jim high bytes. #2667 routes only Tcl 8.4 through the shared scanner. Needs pinned Tcl and Jim witnesses (`$a:::b`, `$café` in expr) before changing other profiles. Renumbered from a concurrent key collision with group 2. 2026-12-18 chunk 14: the expr lexer uses the shared bare-name scanner for every profile (`0a98b0b8`); `tcl diag --oracle` agrees with tclsh 8.4/8.6/9.1 on `$a:::b`, `$a:`, `$café`, `$::::n::v`. The same class was live in the optimiser's textual scans (O126 deleted `set a:::b 3` read by a quoted script, every release; `set م 3` on 8.4); PR #3133 threads `VarSyntax` into them, merged at `rust` `f8ff63d6`, with 40/40 `tcl opt` witnesses matching tclsh on a clean merged build. Jim witnesses not run (no pinned jimsh). [Merged replay](notes/2996/merged-f8ff63d6/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2996#issuecomment-7826501696)."
   },
   {
     "key": "C137",
@@ -1403,9 +1403,9 @@
   {
     "key": "C140",
     "earlier_pr": 2889,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2836 (15e4e4ad + value-transfers regen); make rust-check, make prep-pr exit 0 (first rust-check failed too_many_lines, fixed by passing the segment to the helper). PR #2836 closed as superseded by the shared W105 emitter in #2889, merged at d925719013. Replay the exact nested eval cases and the C180 hook controls against fresh CLI and settled LSP."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2836 (15e4e4ad + value-transfers regen); make rust-check, make prep-pr exit 0 (first rust-check failed too_many_lines, fixed by passing the segment to the helper). PR #2836 closed as superseded by the shared W105 emitter in #2889, merged at d925719013. Replay the exact nested eval cases and the C180 hook controls against fresh CLI and settled LSP. 2026-12-18 chunk 14: verified on clean merged `rust` `f8ff63d6` (shared W105 emitter, PR #2889). The nested `[eval \"puts $x\"]`, `[eval +$x]`, `[uplevel 1 \"puts $x\"]` and `[catch \"puts $x\"]` cases draw W105 in fresh CLI and settled LSP; the `eval [list …]`/`eval $x` controls draw W101 only. [Merged replay](notes/c140/merged-f8ff63d6/README.md)."
   },
   {
     "key": "C141",
@@ -1675,9 +1675,9 @@
   {
     "key": "C180",
     "earlier_pr": 2889,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
-    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn). PR https://github.com/bitwisecook/tcl-lsp/pull/2889 (c2bbcaef, stacked on #2836): one W105 owner for every ArgRole::Body position; brace fix only for substitution-free or BodyKind::Plain bodies. Suites, rust-check, prep-pr green; rewrite check on 5 releases (notes/c180/evidence.md). The shared W105 emitter merged at d925719013. Replay the exact hook matrix and C140 controls against fresh CLI and settled LSP."
+    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn). PR https://github.com/bitwisecook/tcl-lsp/pull/2889 (c2bbcaef, stacked on #2836): one W105 owner for every ArgRole::Body position; brace fix only for substitution-free or BodyKind::Plain bodies. Suites, rust-check, prep-pr green; rewrite check on 5 releases (notes/c180/evidence.md). The shared W105 emitter merged at d925719013. Replay the exact hook matrix and C140 controls against fresh CLI and settled LSP. 2026-12-18 chunk 14: verified on clean merged `rust` `f8ff63d6` (PR #2889). W105 fires for proc, namespace eval, foreach, switch, catch, oo::define, uplevel and interp eval bodies at top level and inside `[...]` in fresh CLI and settled LSP; `apply [list {} \"puts $x\"]` stays exempt as #2889 recorded. [Merged replay](notes/c180/merged-f8ff63d6/README.md)."
   },
   {
     "key": "C181",

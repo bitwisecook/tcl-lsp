@@ -1,0 +1,10 @@
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T00:49:35Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-18T00:36:21Z)
+root     notes/2996/merged-f8ff63d6/witnesses
+file     c23.tcl  (positionEncoding utf-16)
+position line0:col0 0:32 (0-based, given; 1-based 1:33) on 'م'
+status   OK
+prepareRename: {"file": "c23.tcl", "line0": 0, "col0": 32, "end_line0": 0, "end_col0": 33, "text": "\u0645"}
+2 location(s)
+FILE     START0  END0  DECL  TEXT
+c23.tcl  0:32    0:33        'م' -> 'z'
+c23.tcl  0:47    0:49        '$م' -> '$z'

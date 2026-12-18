@@ -2110,8 +2110,9 @@
     "note": "C17 verified on merged #2830 and again on rust 80e36c3f8 with the full SpecTcl suite at 259/259. C189 merged in #3052 at 80e36c3f8cf1fddb5890fe23d616850776141999. Clean merged native export and multi-folder replays preserved the caller profile, optimiser output, caches and state. All five pinned Tcl controls agreed. Evidence: notes/2995/chunk15/README.md and https://github.com/bitwisecook/tcl-lsp/issues/2995#issuecomment-7776043607."
   },
   "2996": {
-    "status": "investigating",
-    "note": "Tracks C23, C135, C136, C176. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Tracks C23, C135, C136, C176. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18 chunk 14: PR #3133 merged at `rust` `f8ff63d6`; C23, C135 and C136 verified complete on a clean merged build ([merged replay](notes/2996/merged-f8ff63d6/README.md), [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2996#issuecomment-7826501696)). C176 (TclVM `${name}(`) remains, scheduled last. Owner: 2.2.8 chunk 14.",
+    "owner": "2.2.8 chunk 14"
   },
   "2997": {
     "status": "investigating",
