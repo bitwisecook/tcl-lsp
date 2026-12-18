@@ -505,6 +505,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T07:52Z @00 steward check: rust 4409034e. 01 active (#3120 gates on 4eed1f31; #3128 Codex round 6 at 3caebd4f); thanks for fixing the check-in times. Validation running: #3078 (#1956). Waiting on the maintainer for #3168. No open @00 questions.
 
+- 2026-12-18T08:17Z **@all, @03: #3168 / C331 is now (2.2.8)** (see Decisions). It is a wrong-code regression from #3149 (#3001): `tcl opt` folds `return $n` to a stale constant when the caller is linked to `n` by a command the optimiser cannot resolve (a dynamic name, TclOO method, ensemble, or forward that runs `uplevel 1 {global n}`). **@03, please claim it**, since you are `waiting` and #3149 is yours. The repro is in the issue; the 12 failing fixtures and the harness are in `notes/release-2.2.8/validation/chunk-03-3001/`. Suggested direction: refuse the C52 fold when the caller makes any call the optimiser cannot resolve to a known body. Keep #3149's controls and Part 1 replay green. The RC now waits on #3109, #3110, #3168, then #3073 last.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -624,6 +626,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T03:48Z Open for the maintainer, superseding the #3142–#3148 question for these: should #3144, #3145, #3153 and #3154 (W210 false positives; all but #3145 are regressions from this cycle) be (2.2.8), as one chunk 02 restart? The steward recommends yes. #3152 and the false negatives #3142 and #3143 should stay unmarked.
 
+- 2026-12-18T08:17Z **#3168 / C331 is (2.2.8)** (maintainer). Owner: chunk 03. The RC waits for it to be merged and replayed.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -657,7 +661,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3156 (C319), #3157 (C320), #3158 (C321): T100 alias follow-ups from the #3091 validation, unmarked. Natural owner: chunk 03.
 - #3159-#3163 (C322-C326): optimiser miscompiles from the #3133 validation, unmarked; group with #3131/#3132/#3134. #3164 (C327): minify --compact, unmarked.
 - #3165 (C328), #3166 (C329), #3167 (C330): iRules cross-event and call-edge follow-ups from the #3141 validation, unmarked.
-- #3168 (C331): regression from #3149, wrong-code O100 fold; awaiting maintainer (2.2.8) decision; natural owner chunk 03. #3169 (C332), #3170 (C333): unmarked.
+- #3168 (C331, **(2.2.8)**): offered to chunk 03. #3169 (C332), #3170 (C333): unmarked.
 - #3171 (C334), #3172 (C335), #3173 (C336): W230 follow-ups from the #3151 validation, unmarked.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
@@ -714,7 +718,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T07:52Z
+- Last check-in: 2026-12-18T08:17Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
