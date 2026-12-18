@@ -856,6 +856,21 @@ fn walk_script(
     }
 }
 
+/// Whether `command` replaces the frame it runs in (`tailcall`).
+fn replaces_frame(registry: &CommandRegistry, command: &str) -> bool {
+    registry
+        .invocation_traits(command, &[], registry.own_surface_query())
+        .contains(tcl_registry::Traits::REPLACES_FRAME)
+}
+
+/// A command run by `tailcall` executes in the caller's frame, so whatever it
+/// links, reads or writes there (`tailcall global n`, `tailcall w` where `w`
+/// does `upvar 1 n x`) is a caller-frame effect this summary cannot name.
+fn widen_for_frame_replacement(info: &mut UpvarInfo) {
+    info.caller_frame_opaque_writes = true;
+    info.caller_frame_opaque_reads = true;
+}
+
 #[allow(clippy::too_many_lines)] // One exhaustive IR walk keeps frame-context transitions coupled.
 fn walk_stmt(
     stmt: &Statement,
@@ -892,6 +907,9 @@ fn walk_stmt(
                 // consulting the source head would drop a leading frame level
                 // or miss the effect entirely.
                 for invocation in bindings.resolve_statement(stmt, registry, namespace) {
+                    if replaces_frame(registry, &invocation.facts.canonical_command) {
+                        widen_for_frame_replacement(info);
+                    }
                     let Some(spec) = invocation.facts.frame_effect else {
                         continue;
                     };
@@ -930,6 +948,9 @@ fn walk_stmt(
                     info.caller_frame_opaque_reads = true;
                 }
                 return;
+            }
+            if replaces_frame(registry, command) {
+                widen_for_frame_replacement(info);
             }
             match registry.frame_effect(command) {
                 Some(spec) if spec.layout == FrameArgLayout::AliasPairs => {
