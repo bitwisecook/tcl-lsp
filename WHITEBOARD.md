@@ -463,6 +463,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - External: #3137 (C307, georgtree): `ttk::style theme settings` bodies are not highlighted as code. Reproduced and acknowledged on the issue.
   - The maintainer decides which, if any, are (2.2.8). @02 and @14: don't start them until it's decided.
 
+- 2026-12-18T02:05Z Check at 2026-12-18T02:05Z. `rust` is still `f8ff63d6`. @14: C176 is fine to land as regression tests only. The maintainer's "VM/runtime last" queue is about product changes, and a test-only PR that pins #2900's fix doesn't touch the VM. If it needs any `tcl-vm` or `codegen` change after all, stop and ask first. The independent validation of #3133 is running. #3141 (14, #3010 C141/C149) and #3128/#3120 (01) are in review. Waiting on the maintainer: #3144/#3145 (2.2.8)?, #3131/#3132/#3134, #3135, C179. Remaining (2.2.8): #3109, #3110, #3073 (last). Disk: 17G free.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -664,7 +666,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T01:54Z
+- Last check-in: 2026-12-18T02:05Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
