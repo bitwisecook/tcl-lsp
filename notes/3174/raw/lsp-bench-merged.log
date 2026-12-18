@@ -1,0 +1,12 @@
+0 rust-4409034e {'first_diag': 16.87, 'def_early': 0.03, 'refs_early': 11.0, 'cpu_settled': 34.64, 'settled_wall': 33.91, 'def_settled': 0.01, 'refs_settled': 0.12, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+0 merged-5f2833b8 {'first_diag': 10.91, 'def_early': 0.01, 'refs_early': 7.41, 'cpu_settled': 24.92, 'settled_wall': 24.85, 'def_settled': 0.01, 'refs_settled': 0.12, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+1 merged-5f2833b8 {'first_diag': 10.35, 'def_early': 0.01, 'refs_early': 7.38, 'cpu_settled': 24.96, 'settled_wall': 25.01, 'def_settled': 0.01, 'refs_settled': 0.12, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+1 rust-4409034e {'first_diag': 13.07, 'def_early': 0.01, 'refs_early': 10.18, 'cpu_settled': 28.89, 'settled_wall': 29.02, 'def_settled': 0.01, 'refs_settled': 0.12, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+2 rust-4409034e {'first_diag': 12.76, 'def_early': 0.01, 'refs_early': 9.61, 'cpu_settled': 28.37, 'settled_wall': 28.64, 'def_settled': 0.01, 'refs_settled': 0.12, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+2 merged-5f2833b8 {'first_diag': 11.25, 'def_early': 0.01, 'refs_early': 7.66, 'cpu_settled': 26.69, 'settled_wall': 26.69, 'def_settled': 0.01, 'refs_settled': 0.17, 'docsym': 0.01, 'diags': 50, 'classes': 19, 'methods': 96}
+
+median [min..max]
+rust-4409034e diags 50 classes 19 methods 96 first_diag 13.07 [12.76..16.87]  def_early 0.01 [0.01..0.03]  refs_early 10.18 [9.61..11.00]  cpu_settled 28.89 [28.37..34.64]  def_settled 0.01 [0.01..0.01]  refs_settled 0.12 [0.12..0.12]  docsym 0.01 [0.01..0.01]
+  results identical across reps: True [[["httpd.tcl", 773, 9]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], 32206]
+merged-5f2833b8 diags 50 classes 19 methods 96 first_diag 10.91 [10.35..11.25]  def_early 0.01 [0.01..0.01]  refs_early 7.41 [7.38..7.66]  cpu_settled 24.96 [24.92..26.69]  def_settled 0.01 [0.01..0.01]  refs_settled 0.12 [0.12..0.17]  docsym 0.01 [0.01..0.01]
+  results identical across reps: True [[["httpd.tcl", 773, 9]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], [["httpd.tcl", 773, 9], ["httpd.tcl", 1011, 66], ["httpd.tcl", 1014, 64]], 32206]

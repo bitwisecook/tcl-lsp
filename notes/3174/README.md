@@ -79,3 +79,42 @@ The validator's 5.5 s `references` was the request queued behind settle work. Se
 ## Practcl
 
 A single-server run, `scripts/lsp_one.py`, `practcl.tcl` with the tcl9.0 directive: first diagnostics 126.6 s on rust and 92.7 s on fix. `documentSymbol` gives 45 classes and 254 methods on both. The full comparison (`scripts/lsp_controls.py`, `raw/lsp-controls-practcl.log`) covers `documentSymbol`, the published diagnostics, and definition plus references at all 299 class and method symbols. It is identical on rust and fix.
+
+## Post-merge replay
+
+PR #3185 merged into `rust` as `5f2833b855e537b7b731caa0bee8540f604ac757`. A clean debug build from a fresh worktree of that commit (`tcl 0.1.0+g5f2833b8`) was compared with `rust` `4409034e` as "before". The runs are paired, alternate binary order and are pinned to one CPU each. They ran alongside the byte-identity sweep, so the load average was about 4 and absolute times are higher than in Phase 1.
+
+CLI (`raw/cli-bench-merged.*`), CPU seconds, median [min..max]:
+
+| file | n | before `4409034e` | after `5f2833b8` |
+|---|---|---|---|
+| `httpd.tcl` (8.6) | 5 | 11.20 [10.39..14.77] | 9.10 [8.80..10.68] |
+| `httpd.tcl` as `oo::class create` (8.6) | 3 | 10.83 [10.80..10.98] | 8.78 [8.68..9.62] |
+| `practcl.tcl` (9.0) | 3 | 116.68 [116.51..119.31] | 78.23 [75.87..79.97] |
+| `tool.tcl` (8.6) | 3 | 16.36 [16.10..19.07] | 18.90 [16.30..19.41] |
+| `tool.tcl` (8.6), rerun | 7 | 17.07 [16.13..18.07] | 16.05 [14.89..17.98] |
+| `json.tcl` (8.6) | 3 | 4.05 [3.77..4.16] | 4.31 [4.09..4.80] |
+
+Every stdout hash matches between before and after. The ranges for `tool.tcl` and `json.tcl` overlap. `tool.tcl` was rerun with n=7 because its first medians went the wrong way. Across both runs it shows no change, as in Phase 1.
+
+LSP, `httpd.tcl` (`raw/lsp-bench-merged.log`), n=3, wall seconds:
+
+| | before | after |
+|---|---|---|
+| first diagnostics | 13.07 [12.76..16.87] | 10.91 [10.35..11.25] |
+| `references` at `connect` right after first diagnostics | 10.18 [9.61..11.00] | 7.41 [7.38..7.66] |
+| server CPU to settle | 28.89 [28.37..34.64] | 24.96 [24.92..26.69] |
+| `references` once settled | 0.12 | 0.12 |
+| classes / methods | 19 / 96 | 19 / 96 |
+
+`connect` has 1 definition (line 773) and 3 references (lines 773, 1011, 1014; 0-based). Both binaries give the same results in every run.
+
+Byte identity (`scripts/ident_merged.sh`, `raw/ident-merged-result.txt`): 1,090 of 1,090 files are identical on `tcl diag --json` stdout and exit status. This is the Phase 1 set without `fumagic/filetypes.tcl`, which timed out on both binaries.
+
+LSP controls (`raw/lsp-controls-merged.log`): the 106 files are identical. They are the g7 shadow/replaced-definer fixtures, the g8 plain-TclOO fixtures, the r3 repros and `httpd.tcl`.
+
+## Stage shares for the follow-up issues
+
+`scripts/followup_stages.py raw` writes `raw/followup-stages.txt`. It reads the same gdb samples as Phase 1. `fix1` is the production code that merged. The shares are posted on #2961 (two analyses in the CLI), #3179 (LSP entry points), #3180 (`authored_surface`) and #3181 (per-method-unit stages). With 79 to 247 samples per set, a share is good to about ±4 percentage points.
+
+Practcl (`raw/lsp-controls-merged-practcl.log`): `documentSymbol`, the published diagnostics, and definition plus references at all 299 class and method symbols are identical. That is 45 class entries (the 13 from before #3078 plus the 32 `clay::define` classes) and 254 methods.
