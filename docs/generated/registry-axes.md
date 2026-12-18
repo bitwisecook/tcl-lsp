@@ -44,7 +44,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:110` | site | index inspection data fields |
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
 | irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:713` | site | HTTP Host field-name comparison against an argument value |
-| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2007` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
+| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2023` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:349` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:38` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
@@ -151,7 +151,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/analyser/diagnostics/validity.rs` | 22 |
 | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs` | 7 |
 | `rust/tcl-compiler/src/analyser/diagnostics/version_gate.rs` | 1 |
-| `rust/tcl-compiler/src/analyser/handlers.rs` | 9 |
+| `rust/tcl-compiler/src/analyser/handlers.rs` | 8 |
 | `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 6 |
 | `rust/tcl-compiler/src/analyser/oo.rs` | 3 |
 | `rust/tcl-compiler/src/analyser/per_item.rs` | 4 |
