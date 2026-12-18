@@ -5198,6 +5198,20 @@ impl Analyser {
     /// only the syntactic half reaches substitution commands by
     /// default, so an unbraced `expr` inside `[…]`
     /// (`set y [expr $a + $b]`) would otherwise escape W100.
+    /// [`Self::note_data_words`] for a command found in a substitution.
+    fn note_segment_data_words(&mut self, seg: &SegmentedCommand, scope_path: &[usize]) {
+        let words = WordFacts {
+            single: seg.single_token_word.get(1..).unwrap_or(&[]),
+            expanded: seg
+                .expand_word
+                .as_deref()
+                .and_then(|e| e.get(1..))
+                .unwrap_or(&[]),
+        };
+        let args = seg.texts.get(1..).unwrap_or(&[]);
+        self.note_data_words(args, seg.argv.get(1..).unwrap_or(&[]), words, scope_path);
+    }
+
     fn dispatch_nested_segment(&mut self, nested: &NestedCommand, scope_path: &[usize]) {
         let NestedCommand {
             segment: seg,
@@ -5223,19 +5237,7 @@ impl Analyser {
         }
         let args = seg.texts.get(1..).unwrap_or(&[]);
         let arg_tokens = seg.argv.get(1..).unwrap_or(&[]);
-        self.note_data_words(
-            args,
-            arg_tokens,
-            WordFacts {
-                single: seg.single_token_word.get(1..).unwrap_or(&[]),
-                expanded: seg
-                    .expand_word
-                    .as_deref()
-                    .and_then(|expand| expand.get(1..))
-                    .unwrap_or(&[]),
-            },
-            scope_path,
-        );
+        self.note_segment_data_words(seg, scope_path);
         // A tracked `namespace ensemble ... -map` redirect to a hidden
         // command: `cmd_name` isn't itself a hidden
         // registry name, but its resolved dispatch target might be — see
