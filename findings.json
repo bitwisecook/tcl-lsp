@@ -2861,9 +2861,9 @@
   {
     "key": "C347",
     "github_issue": 3188,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "W001 suppressed when ensemble map write or -subcommands clear is in a deferred or loop body (since #3061)",
-    "evidence": "notes/release-2.2.8/validation/chunk-07-2992/REPORT.md"
+    "evidence": "notes/release-2.2.8/validation/chunk-07-2992/REPORT.md PR #3194 is open on rust from f20c6a8e8. Both local gates and all 27 fresh CLI/LSP pairs pass on the candidate. [C347 candidate evidence](notes/3188/chunk-07/README.md)"
   },
   {
     "key": "C348",

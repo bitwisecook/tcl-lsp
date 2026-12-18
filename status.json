@@ -2699,9 +2699,9 @@
     "note": "Filed from the #3182 validation. Older; runtime error text only."
   },
   "3188": {
-    "status": "reproduced",
+    "status": "fixing",
     "owner": "2.2.8 chunk 07",
-    "note": "C347. Filed from the #3061 (C242) validation; regression from #3061. 2026-12-18: (2.2.8) by the maintainer, owner chunk 07."
+    "note": "C347. Filed from the #3061 (C242) validation; regression from #3061. 2026-12-18: (2.2.8) by the maintainer, owner chunk 07. PR #3194 is open on rust from f20c6a8e8. Both local gates and all 27 fresh CLI/LSP pairs pass on the candidate. [C347 candidate evidence](notes/3188/chunk-07/README.md)"
   },
   "3191": {
     "status": "reproduced",
