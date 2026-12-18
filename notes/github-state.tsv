@@ -450,7 +450,7 @@ issue	github_state	state_reason	labels	audit_status
 2759	open		registry,tests	other chat
 2763	closed	completed	bug,compiler,tclvm,tests	verified complete
 2822	closed	completed		verified complete
-2823	open			deferred
+2823	closed	completed		verified complete
 2911	open		bug	deferred
 2912	closed	completed	bug	verified complete
 2913	closed	completed	bug	verified complete
