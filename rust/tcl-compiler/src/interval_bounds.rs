@@ -1356,4 +1356,34 @@ mod tests {
             .is_empty(),
         );
     }
+
+    /// #2954 C154 and C155: tclsh prints the braced text, and `0 a` for the
+    /// write, so neither statement reads `$l` at index 5. A braced word
+    /// performs no substitution, and a write in an earlier word of the same
+    /// command lands before a later word's `[lindex]` runs. The whole-word
+    /// read and a write after it are the controls.
+    #[test]
+    fn a_braced_word_or_an_earlier_words_write_is_no_index_read_2954() {
+        for head in [
+            "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n",
+            "set l {a b c}\nset i 5\n",
+        ] {
+            for tail in [
+                "puts {[lindex $l $i]}\n",
+                "lappend out [set i 0] [lindex $l $i]\n",
+                "puts [set i 0][lindex $l $i]\n",
+            ] {
+                let v = bounds(&format!("{head}{tail}"));
+                assert!(v.is_empty(), "{tail}: {v:?}");
+            }
+            for tail in [
+                "puts [lindex $l $i]\n",
+                "lappend out [lindex $l $i] [set i 0]\n",
+            ] {
+                let v = bounds(&format!("{head}{tail}"));
+                assert_eq!(v.len(), 1, "{tail}: {v:?}");
+                assert_eq!(v[0].0, "W230");
+            }
+        }
+    }
 }
