@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {set m 0; regexp {a} a m; set value $m(k)} -returnCodes error -result {can't read "m(k)": variable isn't array}
+::tcltest::cleanupTests

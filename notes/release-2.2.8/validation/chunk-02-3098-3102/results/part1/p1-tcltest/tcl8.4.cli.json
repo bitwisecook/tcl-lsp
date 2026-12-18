@@ -1,0 +1,365 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.4",
+      "command": "/home/user/rc/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m28_foreach_pairs_eager.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m35_set_then_eager_desc.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m50_dict_for_body.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m01_cross_test_body_set.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m47_eager_name_single_import.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m51_regexp_qualified.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m36_regexp_same_body.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m55_proc_local_set_then_test.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m03_setup_regexp_setter.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m45_set_after_test_qualified.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m02_cross_test_setup_set.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m54_plain_control_set_after.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m52_cleanup_reads_regexp_body.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m29_for_loop_eager.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m53_set_after_test_in_if.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m10_array_elem_present.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m04_setup_scan_setter.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m46_set_after_test_single_import.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m11_rc_error_set_before.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m23_foreach_name_eager.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m34_set_then_eager_in_result_inside_proc.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m27_set_then_eager_name.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m30_proc_arg_eager.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m26_foreach_name_eager_other_option.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m49_binary_scan_body.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m05_set_after_test.test /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m48_cross_test_qualified.test",
+      "exit_code": 1,
+      "files": [
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m28_foreach_pairs_eager.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m35_set_then_eager_desc.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m50_dict_for_body.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m01_cross_test_body_set.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m47_eager_name_single_import.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m51_regexp_qualified.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m36_regexp_same_body.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m55_proc_local_set_then_test.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m03_setup_regexp_setter.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m45_set_after_test_qualified.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m02_cross_test_setup_set.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m54_plain_control_set_after.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m52_cleanup_reads_regexp_body.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m29_for_loop_eager.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m53_set_after_test_in_if.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m10_array_elem_present.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m04_setup_scan_setter.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m46_set_after_test_single_import.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m11_rc_error_set_before.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m23_foreach_name_eager.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m34_set_then_eager_in_result_inside_proc.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m27_set_then_eager_name.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m30_proc_arg_eager.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m26_foreach_name_eager_other_option.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m49_binary_scan_body.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m05_set_after_test.test",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m48_cross_test_qualified.test"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m05_set_after_test.test",
+      "dialect": "tcl8.4",
+      "line1": 3,
+      "col1": 25,
+      "line0": 2,
+      "col0": 24,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'x' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m45_set_after_test_qualified.test",
+      "dialect": "tcl8.4",
+      "line1": 2,
+      "col1": 36,
+      "line0": 1,
+      "col0": 35,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'x' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m46_set_after_test_single_import.test",
+      "dialect": "tcl8.4",
+      "line1": 3,
+      "col1": 25,
+      "line0": 2,
+      "col0": 24,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'x' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m50_dict_for_body.test",
+      "dialect": "tcl8.4",
+      "line1": 2,
+      "col1": 61,
+      "line0": 1,
+      "col0": 60,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'v' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m53_set_after_test_in_if.test",
+      "dialect": "tcl8.4",
+      "line1": 4,
+      "col1": 29,
+      "line0": 3,
+      "col0": 28,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'x' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m54_plain_control_set_after.tcl",
+      "dialect": "tcl8.4",
+      "line1": 1,
+      "col1": 6,
+      "line0": 0,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'x' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m01_cross_test_body_set.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m02_cross_test_setup_set.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m03_setup_regexp_setter.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m04_setup_scan_setter.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m05_set_after_test.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m10_array_elem_present.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m11_rc_error_set_before.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m23_foreach_name_eager.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 2,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m26_foreach_name_eager_other_option.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 2,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m27_set_then_eager_name.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m28_foreach_pairs_eager.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 2,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m29_for_loop_eager.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 2,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m30_proc_arg_eager.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m34_set_then_eager_in_result_inside_proc.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m35_set_then_eager_desc.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m36_regexp_same_body.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m45_set_after_test_qualified.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m46_set_after_test_single_import.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m47_eager_name_single_import.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m48_cross_test_qualified.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m49_binary_scan_body.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m50_dict_for_body.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m51_regexp_qualified.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m52_cleanup_reads_regexp_body.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m53_set_after_test_in_if.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 3,
+      "suppressed": 2,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m54_plain_control_set_after.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/tcltest/m55_proc_local_set_then_test.test",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": []
+}

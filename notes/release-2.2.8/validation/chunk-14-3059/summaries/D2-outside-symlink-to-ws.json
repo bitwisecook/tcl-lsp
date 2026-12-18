@@ -1,0 +1,215 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ON-EXTERNAL-FILE-def": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:ON-EXTERNAL-FILE-nopos": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D2\\-symlink\\-outside\\-to\\-ws",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/D2-symlink-outside-to-ws/viaLink/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ON-EXTERNAL-FILE-def": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ }
+}

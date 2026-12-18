@@ -1,0 +1,6 @@
+proc q {} {
+    upvar 0 target alias
+    puts hi
+    puts [list [set alias 7] $target]
+}
+q

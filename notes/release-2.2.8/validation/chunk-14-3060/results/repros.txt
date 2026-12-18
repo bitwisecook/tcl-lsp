@@ -1,0 +1,241 @@
+=== p1-wrong-subcommand.tcl
+     1	package require tcl::chan::core
+     2	::tcl::chan::core frobnicate a b
+--- fixed tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+2:30: error   E003     Too many arguments for '::tcl::chan::core': expected at most 1, got 3 — usage: tcl::chan::core objectName
+diagnostics=1 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+2:30: error   E003     Too many arguments for '::tcl::chan::core': expected at most 1, got 3 — usage: tcl::chan::core objectName
+diagnostics=1 across 1 input(s)
+--- tclsh8.6
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+"::tcl::chan::core frobnicate a b"
+exit=1
+--- tclsh9.0
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+"::tcl::chan::core frobnicate a b"
+exit=1
+=== p1b-wrong-subcommand-noargs.tcl
+     1	package require tcl::chan::core
+     2	::tcl::chan::core frobnicate
+--- fixed tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- tclsh8.6
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+"::tcl::chan::core frobnicate"
+exit=1
+--- tclsh9.0
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+"::tcl::chan::core frobnicate"
+exit=1
+=== p1c-user-class-control.tcl
+     1	oo::class create C {}
+     2	C frobnicate
+--- fixed tcl8.6 (CLI, 1-based line:col)
+2:3: warning W308     Unknown method 'frobnicate' on class object '::C'
+diagnostics=1 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+2:3: warning W308     Unknown method 'frobnicate' on class object '::C'
+diagnostics=1 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+2:3: warning W308     Unknown method 'frobnicate' on class object '::C'
+diagnostics=1 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+2:3: warning W308     Unknown method 'frobnicate' on class object '::C'
+diagnostics=1 across 1 input(s)
+--- tclsh8.6
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+"C frobnicate"
+exit=1
+--- tclsh9.0
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+"C frobnicate"
+exit=1
+=== p2-events-extra-args.tcl
+     1	package require tcl::chan::events
+     2	set e [::tcl::chan::events create ::E1 extra]
+     3	set n [::tcl::chan::events new extra]
+--- fixed tcl8.6 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'e' is set but never used
+3:5: hint    W211     Variable 'n' is set but never used
+diagnostics=2 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'e' is set but never used
+3:5: hint    W211     Variable 'n' is set but never used
+diagnostics=2 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'e' is set but never used
+2:35: error   E003     Too many arguments for '::tcl::chan::events': expected at most 1, got 3 — usage: tcl::chan::events objectName
+3:5: hint    W211     Variable 'n' is set but never used
+3:32: error   E003     Too many arguments for '::tcl::chan::events': expected at most 1, got 2 — usage: tcl::chan::events objectName
+diagnostics=4 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'e' is set but never used
+2:35: error   E003     Too many arguments for '::tcl::chan::events': expected at most 1, got 3 — usage: tcl::chan::events objectName
+3:5: hint    W211     Variable 'n' is set but never used
+3:32: error   E003     Too many arguments for '::tcl::chan::events': expected at most 1, got 2 — usage: tcl::chan::events objectName
+diagnostics=4 across 1 input(s)
+--- tclsh8.6
+wrong # args: should be "::tcl::chan::events create ::E1"
+    while executing
+"::tcl::chan::events create ::E1 extra"
+exit=1
+--- tclsh9.0
+wrong # args: should be "::tcl::chan::events create ::E1"
+    while executing
+"::tcl::chan::events create ::E1 extra"
+exit=1
+=== p3-instance-unknown-method.tcl
+     1	package require tcl::chan::events
+     2	set e [::tcl::chan::events create ::E1]
+     3	$e nosuch
+     4	$e watch ch
+--- fixed tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+2:35: error   E003     Too many arguments for '::tcl::chan::events': expected at most 1, got 2 — usage: tcl::chan::events objectName
+diagnostics=1 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+2:35: error   E003     Too many arguments for '::tcl::chan::events': expected at most 1, got 2 — usage: tcl::chan::events objectName
+diagnostics=1 across 1 input(s)
+--- tclsh8.6
+unknown method "nosuch": must be allow, destroy, disallow, finalize, initialize or watch
+    while executing
+"$e nosuch"
+exit=1
+--- tclsh9.0
+unknown method "nosuch": must be allow, destroy, disallow, finalize, initialize or watch
+    while executing
+"$e nosuch"
+exit=1
+=== p3b-user-class-control.tcl
+     1	oo::class create C {
+     2	    method m {x} {}
+     3	}
+     4	set o [C new]
+     5	$o nosuch
+     6	$o m
+--- fixed tcl8.6 (CLI, 1-based line:col)
+5:4: warning W308     Unknown method 'nosuch' on class '::C'
+6:1: error   E002     Too few arguments for 'o m': expected at least 1, got 0
+diagnostics=2 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+5:4: warning W308     Unknown method 'nosuch' on class '::C'
+6:1: error   E002     Too few arguments for 'o m': expected at least 1, got 0
+diagnostics=2 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+5:4: warning W308     Unknown method 'nosuch' on class '::C'
+6:1: error   E002     Too few arguments for 'o m': expected at least 1, got 0
+diagnostics=2 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+5:4: warning W308     Unknown method 'nosuch' on class '::C'
+6:1: error   E002     Too few arguments for 'o m': expected at least 1, got 0
+diagnostics=2 across 1 input(s)
+--- tclsh8.6
+unknown method "nosuch": must be destroy or m
+    while executing
+"$o nosuch"
+exit=1
+--- tclsh9.0
+unknown method "nosuch": must be destroy or m
+    while executing
+"$o nosuch"
+exit=1
+=== p4-chan-cat-zero.tcl
+     1	package require tcl::chan::cat
+     2	set c [tcl::chan::cat]
+--- fixed tcl8.6 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'c' is set but never used
+2:8: error   E002     Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 — usage: tcl::chan::cat chan...
+diagnostics=2 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'c' is set but never used
+2:8: error   E002     Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 — usage: tcl::chan::cat chan...
+diagnostics=2 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'c' is set but never used
+2:8: error   E002     Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 — usage: tcl::chan::cat chan...
+diagnostics=2 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+2:5: hint    W211     Variable 'c' is set but never used
+2:8: error   E002     Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 — usage: tcl::chan::cat chan...
+diagnostics=2 across 1 input(s)
+--- tclsh8.6
+exit=0
+--- tclsh9.0
+exit=0
+=== p5-subclass-unknown.tcl
+     1	package require tcl::chan::events
+     2	oo::class create H {superclass ::tcl::chan::events}
+     3	set h [H new]
+     4	$h nosuch
+--- fixed tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- tclsh8.6
+unknown method "nosuch": must be allow, destroy, disallow, finalize, initialize or watch
+    while executing
+"$h nosuch"
+exit=1
+--- tclsh9.0
+unknown method "nosuch": must be allow, destroy, disallow, finalize, initialize or watch
+    while executing
+"$h nosuch"
+exit=1
+=== p6-catch-create0.tcl
+     1	package require tcl::chan::core
+     2	catch {::tcl::chan::core create} e
+     3	puts $e
+--- fixed tcl8.6 (CLI, 1-based line:col)
+2:8: error   E002     Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 — usage: create objectName ?arg ...?
+diagnostics=1 across 1 input(s)
+--- fixed tcl9.0 (CLI, 1-based line:col)
+2:8: error   E002     Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 — usage: create objectName ?arg ...?
+diagnostics=1 across 1 input(s)
+--- base tcl8.6 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- base tcl9.0 (CLI, 1-based line:col)
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- tclsh8.6
+wrong # args: should be "::tcl::chan::core create objectName ?arg ...?"
+exit=0
+--- tclsh9.0
+wrong # args: should be "::tcl::chan::core create objectName ?arg ...?"
+exit=0

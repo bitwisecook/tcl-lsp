@@ -1,0 +1,162 @@
+{
+ "p1-wrong-subcommand": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "p1b-wrong-subcommand-noargs": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "p2-events-extra-args": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'e' is set but never used"
+    ],
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'n' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'e' is set but never used"
+    ],
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'n' is set but never used"
+    ]
+   ]
+  }
+ },
+ "p3-instance-unknown-method": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "p4-chan-cat-zero": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'c' is set but never used"
+    ],
+    [
+     1,
+     7,
+     "error",
+     "E002",
+     "Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 \u2014 usage: tcl::chan::cat chan..."
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'c' is set but never used"
+    ],
+    [
+     1,
+     7,
+     "error",
+     "E002",
+     "Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 \u2014 usage: tcl::chan::cat chan..."
+    ]
+   ]
+  }
+ },
+ "p5-subclass-unknown": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "p6-catch-create0": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     7,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     7,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+::tcltest::test t1 {d} -body {regexp {a} a m(k); set value $m(k)} -result a
+::tcltest::cleanupTests

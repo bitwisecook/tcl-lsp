@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-recorded/lsp/2286-m1/tcl8.5",
+  "file": "m1.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "m1.tcl",
+        "line0": 5,
+        "col0": 43,
+        "end_line0": 5,
+        "end_col0": 51,
+        "text": "$missing",
+        "line1": 6,
+        "col1": 44,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'missing' is read before it is set"
+      }
+    ]
+  }
+}

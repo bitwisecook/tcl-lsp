@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-recorded/lsp/2286-t9/tcl8.4",
+  "file": "t9.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "t9.tcl",
+        "line0": 6,
+        "col0": 15,
+        "end_line0": 6,
+        "end_col0": 19,
+        "text": "dict",
+        "line1": 7,
+        "col1": 16,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'dict' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      }
+    ]
+  }
+}

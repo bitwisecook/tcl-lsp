@@ -2468,5 +2468,15 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from chunk 14's #2996 side findings. C301. Pre-existing O126 miscompile; chunk 03 area."
+  },
+  "3135": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3129 (#3059). C302. Predates #3129."
+  },
+  "3136": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3129 (#3059). C303. Predates #3129."
   }
 }

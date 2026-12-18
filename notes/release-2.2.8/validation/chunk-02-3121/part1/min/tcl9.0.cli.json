@@ -1,0 +1,422 @@
+{
+ "tool": "tcl-probe diag",
+ "binary": {
+  "path": "/home/user/rc2/target/debug/tcl",
+  "mtime": "2026-12-17T23:39:40Z",
+  "stale": false,
+  "newest_source": "specs/sdc_base.tclspec",
+  "newest_source_mtime": "2026-12-17T23:28:31Z"
+ },
+ "warnings": [],
+ "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+ "runs": [
+  {
+   "dialect": "tcl9.0",
+   "command": "/home/user/rc2/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_before_write.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_opaque_missing_control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_before_write.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_same_command_write.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02a-foreach-var-incr.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02b-binaryscan-incr.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02c-regexp-set-self.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02d-foreach-toplevel.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02e-scan-incr.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02f-set-control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02g-foreach-literal-control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n03-chan-event.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01-idx-set-puts.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01b-idx-incr-proc.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01c-idx-lappend-host.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01d-idx-foreach-key.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01e-idx-dq.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01f-idx-param-control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01g-idx-return-control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01h-idx-set-host-control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01i-idx-lit-control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01j-idx-v-both.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01k-global-array.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/read_before_writer.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_after_branch.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_capture_trace_control.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_disjunction_guard.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_inverted_guard.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_other_missing.tcl /home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_rebound_control.tcl",
+   "exit_code": 1,
+   "files": [
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_before_write.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_opaque_missing_control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_before_write.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_same_command_write.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02a-foreach-var-incr.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02b-binaryscan-incr.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02c-regexp-set-self.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02d-foreach-toplevel.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02e-scan-incr.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02f-set-control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02g-foreach-literal-control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n03-chan-event.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01-idx-set-puts.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01b-idx-incr-proc.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01c-idx-lappend-host.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01d-idx-foreach-key.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01e-idx-dq.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01f-idx-param-control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01g-idx-return-control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01h-idx-set-host-control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01i-idx-lit-control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01j-idx-v-both.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01k-global-array.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/read_before_writer.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_after_branch.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_capture_trace_control.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_disjunction_guard.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_inverted_guard.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_other_missing.tcl",
+    "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_rebound_control.tcl"
+   ]
+  }
+ ],
+ "filters": {
+  "codes": [
+   "W210"
+  ],
+  "severities": []
+ },
+ "diagnostics": [
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_before_write.tcl",
+   "dialect": "tcl9.0",
+   "line1": 2,
+   "col1": 28,
+   "line0": 1,
+   "col0": 27,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 's' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_opaque_missing_control.tcl",
+   "dialect": "tcl9.0",
+   "line1": 4,
+   "col1": 28,
+   "line0": 3,
+   "col0": 27,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 's' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_before_write.tcl",
+   "dialect": "tcl9.0",
+   "line1": 1,
+   "col1": 13,
+   "line0": 0,
+   "col0": 12,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 'k' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_same_command_write.tcl",
+   "dialect": "tcl9.0",
+   "line1": 1,
+   "col1": 12,
+   "line0": 0,
+   "col0": 11,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 'k' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/read_before_writer.tcl",
+   "dialect": "tcl9.0",
+   "line1": 2,
+   "col1": 16,
+   "line0": 1,
+   "col0": 15,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 'a' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_after_branch.tcl",
+   "dialect": "tcl9.0",
+   "line1": 2,
+   "col1": 67,
+   "line0": 1,
+   "col0": 66,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 'start' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_other_missing.tcl",
+   "dialect": "tcl9.0",
+   "line1": 3,
+   "col1": 27,
+   "line0": 2,
+   "col0": 26,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 'other' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_rebound_control.tcl",
+   "dialect": "tcl9.0",
+   "line1": 6,
+   "col1": 27,
+   "line0": 5,
+   "col0": 26,
+   "severity": "warning",
+   "code": "W210",
+   "message": "Variable 'start' is read before it is set",
+   "suppressed": false,
+   "reason": null,
+   "producer": null,
+   "codes": null
+  }
+ ],
+ "summary": [
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_before_write.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 1,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/channel_opaque_missing_control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 2,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_before_write.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 2,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/idx_same_command_write.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 1,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02a-foreach-var-incr.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02b-binaryscan-incr.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02c-regexp-set-self.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02d-foreach-toplevel.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02e-scan-incr.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02f-set-control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n02g-foreach-literal-control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 2,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/n03-chan-event.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01-idx-set-puts.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01b-idx-incr-proc.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01c-idx-lappend-host.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01d-idx-foreach-key.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 2,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01e-idx-dq.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01f-idx-param-control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01g-idx-return-control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01h-idx-set-host-control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 1,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01i-idx-lit-control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01j-idx-v-both.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/r01k-global-array.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/read_before_writer.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 2,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_after_branch.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 1,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_capture_trace_control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 2,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_disjunction_guard.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_inverted_guard.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 0,
+   "suppressed": 1,
+   "shown_after_filter": 0
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_other_missing.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 1,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  },
+  {
+   "file": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/fx3113/min/regexp_rebound_control.tcl",
+   "dialect": "tcl9.0",
+   "exit_code": 1,
+   "diagnostics": 1,
+   "suppressed": 1,
+   "shown_after_filter": 1
+  }
+ ],
+ "oracle": []
+}

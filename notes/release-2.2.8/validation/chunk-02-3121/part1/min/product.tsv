@@ -1,0 +1,151 @@
+case	dialect	cli_w210_1based	cli_suppressed_w210_1based	lsp_w210_0based
+channel_before_write	tcl8.4	s 2:28	∅	s 1:27
+channel_before_write	tcl8.5	s 2:28	∅	s 1:27
+channel_before_write	tcl8.6	s 2:28	∅	s 1:27
+channel_before_write	tcl9.0	s 2:28	∅	s 1:27
+channel_before_write	tcl9.1	s 2:28	∅	s 1:27
+channel_opaque_missing_control	tcl8.4	s 4:5	∅	s 3:4
+channel_opaque_missing_control	tcl8.5	s 4:28	∅	s 3:27
+channel_opaque_missing_control	tcl8.6	s 4:28	∅	s 3:27
+channel_opaque_missing_control	tcl9.0	s 4:28	∅	s 3:27
+channel_opaque_missing_control	tcl9.1	s 4:28	∅	s 3:27
+idx_before_write	tcl8.4	k 1:13	∅	k 0:12
+idx_before_write	tcl8.5	k 1:13	∅	k 0:12
+idx_before_write	tcl8.6	k 1:13	∅	k 0:12
+idx_before_write	tcl9.0	k 1:13	∅	k 0:12
+idx_before_write	tcl9.1	k 1:13	∅	k 0:12
+idx_same_command_write	tcl8.4	k 1:12	∅	k 0:11
+idx_same_command_write	tcl8.5	k 1:12	∅	k 0:11
+idx_same_command_write	tcl8.6	k 1:12	∅	k 0:11
+idx_same_command_write	tcl9.0	k 1:12	∅	k 0:11
+idx_same_command_write	tcl9.1	k 1:12	∅	k 0:11
+n02a-foreach-var-incr	tcl8.4	n 3:29	∅	n 2:28
+n02a-foreach-var-incr	tcl8.5	∅	∅	∅
+n02a-foreach-var-incr	tcl8.6	∅	∅	∅
+n02a-foreach-var-incr	tcl9.0	∅	∅	∅
+n02a-foreach-var-incr	tcl9.1	∅	∅	∅
+n02b-binaryscan-incr	tcl8.4	n 3:27	∅	n 2:26
+n02b-binaryscan-incr	tcl8.5	∅	∅	∅
+n02b-binaryscan-incr	tcl8.6	∅	∅	∅
+n02b-binaryscan-incr	tcl9.0	∅	∅	∅
+n02b-binaryscan-incr	tcl9.1	∅	∅	∅
+n02c-regexp-set-self	tcl8.4	∅	∅	∅
+n02c-regexp-set-self	tcl8.5	∅	∅	∅
+n02c-regexp-set-self	tcl8.6	∅	∅	∅
+n02c-regexp-set-self	tcl9.0	∅	∅	∅
+n02c-regexp-set-self	tcl9.1	∅	∅	∅
+n02d-foreach-toplevel	tcl8.4	j 3:19	∅	j 2:18
+n02d-foreach-toplevel	tcl8.5	∅	∅	∅
+n02d-foreach-toplevel	tcl8.6	∅	∅	∅
+n02d-foreach-toplevel	tcl9.0	∅	∅	∅
+n02d-foreach-toplevel	tcl9.1	∅	∅	∅
+n02e-scan-incr	tcl8.4	n 3:27	∅	n 2:26
+n02e-scan-incr	tcl8.5	∅	∅	∅
+n02e-scan-incr	tcl8.6	∅	∅	∅
+n02e-scan-incr	tcl9.0	∅	∅	∅
+n02e-scan-incr	tcl9.1	∅	∅	∅
+n02f-set-control	tcl8.4	n 3:27	∅	n 2:26
+n02f-set-control	tcl8.5	∅	∅	∅
+n02f-set-control	tcl8.6	∅	∅	∅
+n02f-set-control	tcl9.0	∅	∅	∅
+n02f-set-control	tcl9.1	∅	∅	∅
+n02g-foreach-literal-control	tcl8.4	n 3:29	∅	n 2:28
+n02g-foreach-literal-control	tcl8.5	∅	∅	∅
+n02g-foreach-literal-control	tcl8.6	∅	∅	∅
+n02g-foreach-literal-control	tcl9.0	∅	∅	∅
+n02g-foreach-literal-control	tcl9.1	∅	∅	∅
+n03-chan-event	tcl8.4	∅	∅	∅
+n03-chan-event	tcl8.5	∅	∅	∅
+n03-chan-event	tcl8.6	∅	∅	∅
+n03-chan-event	tcl9.0	∅	∅	∅
+n03-chan-event	tcl9.1	∅	∅	∅
+r01-idx-set-puts	tcl8.4	∅	∅	∅
+r01-idx-set-puts	tcl8.5	∅	∅	∅
+r01-idx-set-puts	tcl8.6	∅	∅	∅
+r01-idx-set-puts	tcl9.0	∅	∅	∅
+r01-idx-set-puts	tcl9.1	∅	∅	∅
+r01b-idx-incr-proc	tcl8.4	∅	∅	∅
+r01b-idx-incr-proc	tcl8.5	∅	∅	∅
+r01b-idx-incr-proc	tcl8.6	∅	∅	∅
+r01b-idx-incr-proc	tcl9.0	∅	∅	∅
+r01b-idx-incr-proc	tcl9.1	∅	∅	∅
+r01c-idx-lappend-host	tcl8.4	∅	∅	∅
+r01c-idx-lappend-host	tcl8.5	∅	∅	∅
+r01c-idx-lappend-host	tcl8.6	∅	∅	∅
+r01c-idx-lappend-host	tcl9.0	∅	∅	∅
+r01c-idx-lappend-host	tcl9.1	∅	∅	∅
+r01d-idx-foreach-key	tcl8.4	∅	∅	∅
+r01d-idx-foreach-key	tcl8.5	∅	∅	∅
+r01d-idx-foreach-key	tcl8.6	∅	∅	∅
+r01d-idx-foreach-key	tcl9.0	∅	∅	∅
+r01d-idx-foreach-key	tcl9.1	∅	∅	∅
+r01e-idx-dq	tcl8.4	∅	∅	∅
+r01e-idx-dq	tcl8.5	∅	∅	∅
+r01e-idx-dq	tcl8.6	∅	∅	∅
+r01e-idx-dq	tcl9.0	∅	∅	∅
+r01e-idx-dq	tcl9.1	∅	∅	∅
+r01f-idx-param-control	tcl8.4	∅	∅	∅
+r01f-idx-param-control	tcl8.5	∅	∅	∅
+r01f-idx-param-control	tcl8.6	∅	∅	∅
+r01f-idx-param-control	tcl9.0	∅	∅	∅
+r01f-idx-param-control	tcl9.1	∅	∅	∅
+r01g-idx-return-control	tcl8.4	∅	∅	∅
+r01g-idx-return-control	tcl8.5	∅	∅	∅
+r01g-idx-return-control	tcl8.6	∅	∅	∅
+r01g-idx-return-control	tcl9.0	∅	∅	∅
+r01g-idx-return-control	tcl9.1	∅	∅	∅
+r01h-idx-set-host-control	tcl8.4	∅	∅	∅
+r01h-idx-set-host-control	tcl8.5	∅	∅	∅
+r01h-idx-set-host-control	tcl8.6	∅	∅	∅
+r01h-idx-set-host-control	tcl9.0	∅	∅	∅
+r01h-idx-set-host-control	tcl9.1	∅	∅	∅
+r01i-idx-lit-control	tcl8.4	∅	∅	∅
+r01i-idx-lit-control	tcl8.5	∅	∅	∅
+r01i-idx-lit-control	tcl8.6	∅	∅	∅
+r01i-idx-lit-control	tcl9.0	∅	∅	∅
+r01i-idx-lit-control	tcl9.1	∅	∅	∅
+r01j-idx-v-both	tcl8.4	∅	∅	∅
+r01j-idx-v-both	tcl8.5	∅	∅	∅
+r01j-idx-v-both	tcl8.6	∅	∅	∅
+r01j-idx-v-both	tcl9.0	∅	∅	∅
+r01j-idx-v-both	tcl9.1	∅	∅	∅
+r01k-global-array	tcl8.4	∅	∅	∅
+r01k-global-array	tcl8.5	∅	∅	∅
+r01k-global-array	tcl8.6	∅	∅	∅
+r01k-global-array	tcl9.0	∅	∅	∅
+r01k-global-array	tcl9.1	∅	∅	∅
+read_before_writer	tcl8.4	a 2:16	∅	a 1:15
+read_before_writer	tcl8.5	a 2:16	∅	a 1:15
+read_before_writer	tcl8.6	a 2:16	∅	a 1:15
+read_before_writer	tcl9.0	a 2:16	∅	a 1:15
+read_before_writer	tcl9.1	a 2:16	∅	a 1:15
+regexp_after_branch	tcl8.4	start 2:67	∅	start 1:66
+regexp_after_branch	tcl8.5	start 2:67	∅	start 1:66
+regexp_after_branch	tcl8.6	start 2:67	∅	start 1:66
+regexp_after_branch	tcl9.0	start 2:67	∅	start 1:66
+regexp_after_branch	tcl9.1	start 2:67	∅	start 1:66
+regexp_capture_trace_control	tcl8.4	∅	∅	∅
+regexp_capture_trace_control	tcl8.5	∅	∅	∅
+regexp_capture_trace_control	tcl8.6	∅	∅	∅
+regexp_capture_trace_control	tcl9.0	∅	∅	∅
+regexp_capture_trace_control	tcl9.1	∅	∅	∅
+regexp_disjunction_guard	tcl8.4	∅	∅	∅
+regexp_disjunction_guard	tcl8.5	∅	∅	∅
+regexp_disjunction_guard	tcl8.6	∅	∅	∅
+regexp_disjunction_guard	tcl9.0	∅	∅	∅
+regexp_disjunction_guard	tcl9.1	∅	∅	∅
+regexp_inverted_guard	tcl8.4	∅	∅	∅
+regexp_inverted_guard	tcl8.5	∅	∅	∅
+regexp_inverted_guard	tcl8.6	∅	∅	∅
+regexp_inverted_guard	tcl9.0	∅	∅	∅
+regexp_inverted_guard	tcl9.1	∅	∅	∅
+regexp_other_missing	tcl8.4	other 3:27	∅	other 2:26
+regexp_other_missing	tcl8.5	other 3:27	∅	other 2:26
+regexp_other_missing	tcl8.6	other 3:27	∅	other 2:26
+regexp_other_missing	tcl9.0	other 3:27	∅	other 2:26
+regexp_other_missing	tcl9.1	other 3:27	∅	other 2:26
+regexp_rebound_control	tcl8.4	start 6:27	∅	start 5:26
+regexp_rebound_control	tcl8.5	start 6:27	∅	start 5:26
+regexp_rebound_control	tcl8.6	start 6:27	∅	start 5:26
+regexp_rebound_control	tcl9.0	start 6:27	∅	start 5:26
+regexp_rebound_control	tcl9.1	start 6:27	∅	start 5:26

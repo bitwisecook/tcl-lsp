@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-17T23:28:31Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/3092/fixtures/C213/different-frame",
+  "file": "different-frame.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "different-frame.tcl",
+        "line0": 0,
+        "col0": 40,
+        "end_line0": 0,
+        "end_col0": 42,
+        "text": "$x",
+        "line1": 1,
+        "col1": 41,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'x' is read before it is set"
+      }
+    ]
+  }
+}

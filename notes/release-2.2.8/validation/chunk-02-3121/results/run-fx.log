@@ -1,0 +1,15 @@
+fx fixed tcl8.4 514 324s
+fx fixed tcl8.5 514 368s
+fx fixed tcl8.6 514 377s
+fx fixed tcl9.0 514 302s
+fx fixed tcl9.1 514 304s
+fx base tcl8.4 514 260s
+fx base tcl8.5 514 369s
+fx base tcl8.6 514 369s
+fx base tcl9.0 514 371s
+fx base tcl9.1 514 370s
+fx base0 tcl8.4 514 306s
+fx base0 tcl8.5 514 351s
+fx base0 tcl8.6 514 313s
+fx base0 tcl9.0 514 295s
+fx base0 tcl9.1 514 280s

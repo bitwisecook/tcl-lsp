@@ -1,0 +1,492 @@
+{
+ "fixed:L4-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ },
+ "fixed:L5-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ },
+ "fixed:L6-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ },
+ "fixed:L8-winproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "base:L5-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ },
+ "base:L6-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "jdoe",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[0].target",
+    "C:",
+    "C:/Users/jdoe/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "corp-fs01",
+    "//corp-fs01/share/x.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "jdoe",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[2].target",
+    "C:",
+    "file:/C:/Users/jdoe/y.tcl"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  4:8 source C:/Users/jdoe/src.tcl → unresolved: fileNotFound (C:/Users/jdoe/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "corp-fs01",
+    "  5:8 source //corp-fs01/share/x.tcl → unresolved: outsideWorkspace (//corp-fs01/share/x.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "file://",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "jdoe",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "C:",
+    "  6:8 source file:///C:/Users/jdoe/y.tcl → unresolved: fileNotFound (file:/C:/Users/jdoe/y.tcl)"
+   ]
+  ],
+  "verbatim": 20
+ }
+}

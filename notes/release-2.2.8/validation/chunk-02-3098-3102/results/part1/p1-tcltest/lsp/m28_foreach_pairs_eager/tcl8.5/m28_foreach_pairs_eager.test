@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+foreach {name val} {a 1 b 2} {
+    test t-$name {d} -body {} -result $val
+}

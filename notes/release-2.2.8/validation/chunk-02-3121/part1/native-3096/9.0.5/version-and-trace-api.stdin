@@ -1,0 +1,1 @@
+puts [list [info patchlevel] [catch {trace info variable sentinel}] [catch {trace info execution set}]]

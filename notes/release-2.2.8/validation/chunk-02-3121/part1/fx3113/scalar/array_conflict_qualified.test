@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+::tcltest::test t1 {d} -body {set m(k) 0; regexp {a} a m; set value $m(k)} -returnCodes error -match regexp -result {^(couldn't set variable "m"|can't set "m": variable is array)$}
+::tcltest::cleanupTests

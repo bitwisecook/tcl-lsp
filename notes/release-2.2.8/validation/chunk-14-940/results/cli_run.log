@@ -1,0 +1,14 @@
+base tcl8.4 rc 0 secs 607.8 517 / 517
+fixed tcl8.4 rc 0 secs 615.5 517 / 517
+base tcl8.5 rc 0 secs 644.5 517 / 517
+fixed tcl8.5 rc 0 secs 657.7 517 / 517
+base tcl8.6 rc 0 secs 686.8 517 / 517
+fixed tcl8.6 rc 0 secs 699.7 517 / 517
+base tcl9.0 rc 0 secs 841.7 517 / 517
+fixed tcl9.0 rc 0 secs 866.6 517 / 517
+base tcl9.1 rc 0 secs 835.0 517 / 517
+fixed tcl9.1 rc 0 secs 255.6 517 / 517
+
+real	39m23.028s
+user	24m56.173s
+sys	0m3.580s

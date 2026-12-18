@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+set d desc
+test t1 $d -body {}

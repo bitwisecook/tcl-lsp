@@ -1,0 +1,7 @@
+package require tcltest
+namespace import ::tcltest::*
+proc f {} {
+    set n 5
+    test t1 {d} -body {} -result $n
+}
+f

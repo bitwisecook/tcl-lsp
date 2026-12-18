@@ -143,3 +143,5 @@
 3131	Miscompile: O126 deletes a caller store read through upvar 1 inside apply
 3132	Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script
 3134	Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc
+3135	Issue reports still carry external content: hover text from outside definitions, guessable fingerprints
+3136	tcl report --replay fails on unchanged reports with relative or outside-linked library paths

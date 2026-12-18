@@ -1,0 +1,16 @@
+package require tcltest
+namespace import tcltest::test
+
+test nested-setup-reaches-body {the inner catch writes in the caller frame} -body {
+    list $nestedResult
+} -cleanup {
+    unset nestedResult
+} -setup {
+    catch {set innerCode [catch {error from-inner-catch} nestedResult]}
+} -result from-inner-catch
+
+test cleanup-does-not-seed-body {cleanup cannot supply a binding to the earlier body} -cleanup {
+    set cleanupCode [catch {error cleanup-only} cleanupOnly]
+} -body {
+    list $cleanupOnly
+} -result cleanup-only

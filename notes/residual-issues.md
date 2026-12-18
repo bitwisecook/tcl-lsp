@@ -45,6 +45,8 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3131](https://github.com/bitwisecook/tcl-lsp/issues/3131) | C299 | Miscompile: O126 deletes a caller store read through upvar 1 inside apply (older) |
 | [#3132](https://github.com/bitwisecook/tcl-lsp/issues/3132) | C300 | Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script (older) |
 | [#3134](https://github.com/bitwisecook/tcl-lsp/issues/3134) | C301 | Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older) |
+| [#3135](https://github.com/bitwisecook/tcl-lsp/issues/3135) | C302 | Issue reports still carry external content: hover text from outside definitions, guessable fingerprints (older) |
+| [#3136](https://github.com/bitwisecook/tcl-lsp/issues/3136) | C303 | tcl report --replay fails on unchanged reports with relative or outside-linked library paths (older) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |

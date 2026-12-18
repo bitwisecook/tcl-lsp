@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-scalar/lsp/element_then_base_qualified/tcl8.4",
+  "file": "element_then_base_qualified.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "element_then_base_qualified.test",
+        "line0": 2,
+        "col0": 0,
+        "end_line0": 2,
+        "end_col0": 175,
+        "text": "::tcltest::test t1 {d} -body {regexp {(a)} a m(k) m; set value $m(j)} -returnCodes error -match regexp -result {^(couldn't set variable \"m\"|can't set \"m\": variable is array)$}",
+        "line1": 3,
+        "col1": 1,
+        "severity": "warning",
+        "code": "W111",
+        "message": "Line exceeds 120 characters (175 characters)"
+      }
+    ]
+  }
+}

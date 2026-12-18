@@ -1,0 +1,238 @@
+## counts per binary/dialect (S100/S101/S102 diagnostics; fixtures with any)
+base   tcl8.4  S100= 237 S101=  66 S102=  78  fixtures_with_any=245
+base   tcl8.5  S100= 243 S101=  69 S102=  95  fixtures_with_any=253
+base   tcl8.6  S100= 244 S101=  69 S102=  95  fixtures_with_any=254
+base   tcl9.0  S100= 244 S101=  69 S102=  95  fixtures_with_any=254
+base   tcl9.1  S100= 244 S101=  69 S102=  95  fixtures_with_any=254
+fixed  tcl8.4  S100=  84 S101=  66 S102=  78  fixtures_with_any=105
+fixed  tcl8.5  S100=  82 S101=  69 S102=  95  fixtures_with_any=114
+fixed  tcl8.6  S100=  82 S101=  69 S102=  95  fixtures_with_any=114
+fixed  tcl9.0  S100=  82 S101=  69 S102=  95  fixtures_with_any=114
+fixed  tcl9.1  S100=  82 S101=  69 S102=  95  fixtures_with_any=114
+
+## changes base->fixed (any dialect), shimmer codes only
+A-001-brace-lappend-if-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-003-brace-lappend-ifelif-for-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-006-brace-lappend-catchif-foreach-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-008-brace-lappend-continue-for-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-009-brace-linsert-if-nested2-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-010-brace-linsert-ifelse-foreach2-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-011-brace-linsert-ifelif-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-014-brace-linsert-catchif-nested2-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-015-brace-linsert-break-foreach2-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-016-brace-linsert-continue-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-018-brace-concat-ifelse-for-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-019-brace-concat-ifelif-nested2-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-021-brace-concat-catch-foreach-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-023-brace-concat-break-for-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-024-brace-concat-continue-nested2-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-026-dq-lappend-ifelse-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-030-dq-lappend-catchif-foreach2-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-031-dq-lappend-break-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-033-dq-linsert-if-for-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-034-dq-linsert-ifelse-nested2-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-035-dq-linsert-ifelif-foreach2-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-038-dq-linsert-catchif-for-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-039-dq-linsert-break-nested2-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-041-dq-concat-if-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-043-dq-concat-ifelif-for-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-045-dq-concat-catch-foreach2-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-046-dq-concat-catchif-foreach-top [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-048-dq-concat-continue-for-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+A-138-brace-dictlappend-ifelse-for [clear] dialects=['tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+A-141-brace-dictlappend-break-foreach [clear] dialects=['tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+A-143-dq-dictlappend-ifelse-for [clear] dialects=['tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+A-146-dq-dictlappend-break-foreach [clear] dialects=['tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+B-001-foreach-top-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-003-foreach-proc-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-009-for-top-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-011-for-proc-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-013-nested2-top-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-015-nested2-proc-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-017-nested3-top-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-019-nested3-proc-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-021-nested4-top-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-022-nested4-top-uncond [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-023-nested4-proc-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+B-024-nested4-proc-uncond [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-001-llength-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-004-lindex-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-007-foreach-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-010-expr-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-013-join-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-016-lsort-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-019-lrange-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-022-lsearch-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-025-puts-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-028-interp-if [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-031-strlen-top [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-032-strlen-proc [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-033-strmap-top [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-034-strmap-proc [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-035-strmatch-top [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-036-strmatch-proc [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-037-regexp-top [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-038-regexp-proc [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-039-strtoupper-top [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+C-040-strtoupper-proc [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-001-three-accums [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=3 fixed=0
+D-002-five-accums [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=0
+D-003-pair-same-cond [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=0
+D-004-complementary-arms [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=3 fixed=2
+D-006-reset-conditional [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-011-list-reassign-cond [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-013-dq-reassign-cond [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-018-counter-alongside [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-019-int-alongside [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-020-expr-elements [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-021-copy-after-loop [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-022-two-sequential-loops [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=3 fixed=1
+D-023-nested-pairs [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-031-post-expr-ternary [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-032-post-while-llength [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+D-033-post-lassign [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-034-post-lsort-reassign [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-035-post-array [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-036-post-dict-create [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-037-post-multi-lindex [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-038-post-lsearch-concat [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-039-post-lappend [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+D-040-post-linsert [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+E-029-strlen-after-loop-with-append-sibling [warn] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-006-empty-then-arm [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-007-empty-else-arm [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-008-break-continue-only [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-013-unset-in-loop-last [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-014-unset-in-loop-middle [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-022-pass-to-proc-after [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-029-expand-lappend-skip84 [clear] dialects=['tcl8.4'] base=1 fixed=0
+F-030-lappend-no-values [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-031-lappend-many [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-033-lappend-only-empty [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-037-llength-break-in-loop [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-038-lsearch-guard-unique [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-039-ni-guard-skip84 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-040-llength-guard [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-041-lindex-guard [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-042-eq-empty-guard [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-043-eq-empty-guard-simple [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-044-deep-4-foreach-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-045-deep-5-foreach [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-046-three-level-each-own-acc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-047-three-level-shared-acc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-050-chain-30-if-in-loop [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-051-chain-100-if-in-loop [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-052-chain-300-if-in-loop [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-053-chain-100-elseif [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-058-nest-6 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-059-nest-8 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-060-nest-10 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-061-deepif-25 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+F-062-chain-30-with-append [warn] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-002-brace-cond-foreach [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-003-brace-cond-foreach-lindex [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-004-brace-cond-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-006-dq-cond-foreach [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-007-dq-cond-foreach-lindex [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-008-dq-cond-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+G-055-dictset-brace-cond [clear] dialects=['tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+G-059-dictset-dq-cond [clear] dialects=['tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+G-073-three-sequential-loops [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=5 fixed=2
+H-005-init-two-arms-then-loop [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=1
+H-007-array-elem-acc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-012-empty-or-int-strlen [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-013-empty-or-int-expr [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-016-post-loop-strtrim-then-list [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-017-post-llength-expr [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-018-post-expr-two-llength [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-019-post-alternating-list-ops [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-020-both-accs-concat [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=2 fixed=0
+H-021-inner-break-nested [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-022-inner-continue-nested [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-023-try-skip84-85 [clear] dialects=['tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-026-foreach-pairs [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-027-foreach-parallel [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-029-for-for-diag [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-031-counter-and-list-interp [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-033-switch-empty-arms [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-038-return-feeds-foreach [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-039-return-level0 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-040-ns-proc [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-041-oo-method-skip84-85 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-044-post-unset [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+H-045-post-lsort-lreverse-skip84 [clear] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+X-011-nest-8-explicit [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+X-013-nest-14 [judg] dialects=['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1'] base=1 fixed=0
+
+## non-shimmer diagnostic changes (any code other than S100-102)
+
+## expectation scoring on fixed vs base
+base
+   ('A', 'clear', 'clear') 467
+   ('A', 'clear', 'warn') 313
+   ('B', 'clear', 'clear') 80
+   ('B', 'clear', 'warn') 60
+   ('C', 'clear', 'clear') 100
+   ('C', 'clear', 'warn') 50
+   ('C', 'judg', 'clear') 15
+   ('C', 'judg', 'warn') 60
+   ('D', 'clear', 'clear') 80
+   ('D', 'clear', 'warn') 120
+   ('E', 'warn', 'clear') 25
+   ('E', 'warn', 'warn') 165
+   ('F', 'clear', 'clear') 140
+   ('F', 'clear', 'warn') 160
+   ('F', 'judg', 'warn') 5
+   ('F', 'warn', 'clear') 21
+   ('F', 'warn', 'warn') 44
+   ('G', 'clear', 'clear') 230
+   ('G', 'clear', 'warn') 150
+   ('H', 'clear', 'clear') 97
+   ('H', 'clear', 'warn') 108
+   ('H', 'judg', 'clear') 5
+   ('H', 'judg', 'warn') 15
+   ('X', 'judg', 'clear') 65
+   ('X', 'judg', 'warn') 10
+fixed
+   ('A', 'clear', 'clear') 607
+   ('A', 'clear', 'warn') 173
+   ('B', 'clear', 'clear') 140
+   ('C', 'clear', 'clear') 150
+   ('C', 'judg', 'clear') 65
+   ('C', 'judg', 'warn') 10
+   ('D', 'clear', 'clear') 180
+   ('D', 'clear', 'warn') 20
+   ('E', 'warn', 'clear') 30
+   ('E', 'warn', 'warn') 160
+   ('F', 'clear', 'clear') 276
+   ('F', 'clear', 'warn') 24
+   ('F', 'judg', 'clear') 5
+   ('F', 'warn', 'clear') 26
+   ('F', 'warn', 'warn') 39
+   ('G', 'clear', 'clear') 260
+   ('G', 'clear', 'warn') 120
+   ('H', 'clear', 'clear') 190
+   ('H', 'clear', 'warn') 15
+   ('H', 'judg', 'clear') 20
+   ('X', 'judg', 'clear') 75
+
+## dialect-inconsistent (fixed)
+A-137-brace-dictlappend-if-while {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-138-brace-dictlappend-ifelse-for {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-141-brace-dictlappend-break-foreach {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-142-dq-dictlappend-if-while {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-143-dq-dictlappend-ifelse-for {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-146-dq-dictlappend-break-foreach {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-149-list-dictlappend-switch-nested2 {'tcl8.4': 1, 'tcl8.5': 0, 'tcl8.6': 0, 'tcl9.0': 0, 'tcl9.1': 0}
+A-150-list-dictlappend-catch-foreach2 {'tcl8.4': 1, 'tcl8.5': 0, 'tcl8.6': 0, 'tcl9.0': 0, 'tcl9.1': 0}
+A-152-ne-dictlappend-if-while {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+A-153-ne-dictlappend-ifelse-for {'tcl8.4': 0, 'tcl8.5': 2, 'tcl8.6': 2, 'tcl9.0': 2, 'tcl9.1': 2}
+A-156-ne-dictlappend-break-foreach {'tcl8.4': 0, 'tcl8.5': 2, 'tcl8.6': 2, 'tcl9.0': 2, 'tcl9.1': 2}
+F-029-expand-lappend-skip84 {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+F-073-switch-string-arm {'tcl8.4': 0, 'tcl8.5': 4, 'tcl8.6': 4, 'tcl9.0': 4, 'tcl9.1': 4}
+G-055-dictset-brace-cond {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+G-059-dictset-dq-cond {'tcl8.4': 0, 'tcl8.5': 1, 'tcl8.6': 1, 'tcl9.0': 1, 'tcl9.1': 1}
+G-061-dict-list-uncond {'tcl8.4': 1, 'tcl8.5': 0, 'tcl8.6': 0, 'tcl9.0': 0, 'tcl9.1': 0}
+G-062-dictset-list-uncond {'tcl8.4': 1, 'tcl8.5': 0, 'tcl8.6': 0, 'tcl9.0': 0, 'tcl9.1': 0}
+G-064-dictincr-list-uncond {'tcl8.4': 1, 'tcl8.5': 0, 'tcl8.6': 0, 'tcl9.0': 0, 'tcl9.1': 0}
+G-067-dictset-ne2-cond {'tcl8.4': 0, 'tcl8.5': 2, 'tcl8.6': 2, 'tcl9.0': 2, 'tcl9.1': 2}

@@ -1,0 +1,82 @@
+{
+ "repro": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "forms2": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "c-noname": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  }
+ },
+ "c-norequire": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  }
+ }
+}

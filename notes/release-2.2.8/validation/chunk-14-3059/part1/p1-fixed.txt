@@ -1,0 +1,20 @@
+wrote <SCRATCH>/v3059/r1-fixed/pos.md
+The report contains the source of the named file and of every workspace file its load tree reads, but no other workspace file. Library files are listed by path, version and hash unless you ask for their text. Paths are made relative to the workspace (your home directory becomes ~), and no environment variables or credentials are included. Review it before posting.
+rc=0
+wrote <SCRATCH>/v3059/r1-fixed/nopos.md
+The report contains the source of the named file and of every workspace file its load tree reads, but no other workspace file. Library files are listed by path, version and hash unless you ask for their text. Paths are made relative to the workspace (your home directory becomes ~), and no environment variables or credentials are included. Review it before posting.
+<SCRATCH>/v3059/r1-fixed/pos.md:128:lappend auto_path <SCRATCH>/v3059/r1-fixed/ext/lib
+<SCRATCH>/v3059/r1-fixed/pos.md:385:        "text": "lappend auto_path <SCRATCH>/v3059/r1-fixed/ext/lib\nputs [outproc]\n"
+<SCRATCH>/v3059/r1-fixed/nopos.md:128:lappend auto_path <SCRATCH>/v3059/r1-fixed/ext/lib
+<SCRATCH>/v3059/r1-fixed/nopos.md:321:        "text": "lappend auto_path <SCRATCH>/v3059/r1-fixed/ext/lib\nputs [outproc]\n"
+file:// count pos: 0 nopos: 0
+120:  2:7 auto_load outproc → unresolved: outsideWorkspace (out.tcl, relative to the directory of [external]/66182a09422ba2ae757c5dd35f9958cb53cf24e4fb9d306cbe0f81ac59865562/tclIndex)
+161:    "uri": "[external]/66182a09422ba2ae757c5dd35f9958cb53cf24e4fb9d306cbe0f81ac59865562/out.tcl"
+194:    "uri": "[external]/66182a09422ba2ae757c5dd35f9958cb53cf24e4fb9d306cbe0f81ac59865562/out.tcl"
+373:        "tclIndex": "[external]/66182a09422ba2ae757c5dd35f9958cb53cf24e4fb9d306cbe0f81ac59865562/tclIndex",
+405:        "uri": "[external]/66182a09422ba2ae757c5dd35f9958cb53cf24e4fb9d306cbe0f81ac59865562/out.tcl"
+427:        "uri": "[external]/66182a09422ba2ae757c5dd35f9958cb53cf24e4fb9d306cbe0f81ac59865562/out.tcl"
+no differences
+replay-pos rc=0
+no differences
+replay-nopos rc=0

@@ -1,0 +1,612 @@
+A0001-set-set-puts	A-idx-clear	clear	index var bound by set; writer set; host puts
+A0002-set-set-dq	A-idx-clear	clear	index var bound by set; writer set; host dq
+A0003-set-set-list	A-idx-clear	clear	index var bound by set; writer set; host list
+A0004-set-incr-puts	A-idx-clear	clear	index var bound by set; writer incr; host puts
+A0005-set-incr-dq	A-idx-clear	clear	index var bound by set; writer incr; host dq
+A0006-set-incr-lappend	A-idx-clear	clear	index var bound by set; writer incr; host lappend
+A0007-set-append-puts	A-idx-clear	clear	index var bound by set; writer append; host puts
+A0008-set-append-dq	A-idx-clear	clear	index var bound by set; writer append; host dq
+A0009-set-append-return	A-idx-clear	clear	index var bound by set; writer append; host return
+A0010-set-lappend-puts	A-idx-clear	clear	index var bound by set; writer lappend; host puts
+A0011-set-lappend-dq	A-idx-clear	clear	index var bound by set; writer lappend; host dq
+A0012-set-lappend-expr	A-idx-clear	clear	index var bound by set; writer lappend; host expr
+A0013-set-dictset-puts	A-idx-clear	clear	index var bound by set; writer dictset; host puts
+A0014-set-dictset-dq	A-idx-clear	clear	index var bound by set; writer dictset; host dq
+A0015-set-dictset-if	A-idx-clear	clear	index var bound by set; writer dictset; host if
+A0016-set-multi-puts	A-idx-clear	clear	index var bound by set; writer multi; host puts
+A0017-set-multi-dq	A-idx-clear	clear	index var bound by set; writer multi; host dq
+A0018-set-multi-while	A-idx-clear	clear	index var bound by set; writer multi; host while
+A0019-set-expr-puts	A-idx-clear	clear	index var bound by set; writer expr; host puts
+A0020-set-expr-dq	A-idx-clear	clear	index var bound by set; writer expr; host dq
+A0021-set-expr-switch	A-idx-clear	clear	index var bound by set; writer expr; host switch
+A0022-foreach-set-puts	A-idx-clear	clear	index var bound by foreach; writer set; host puts
+A0023-foreach-set-dq	A-idx-clear	clear	index var bound by foreach; writer set; host dq
+A0024-foreach-set-lappend	A-idx-clear	clear	index var bound by foreach; writer set; host lappend
+A0025-foreach-incr-puts	A-idx-clear	clear	index var bound by foreach; writer incr; host puts
+A0026-foreach-incr-dq	A-idx-clear	clear	index var bound by foreach; writer incr; host dq
+A0027-foreach-incr-return	A-idx-clear	clear	index var bound by foreach; writer incr; host return
+A0028-foreach-append-puts	A-idx-clear	clear	index var bound by foreach; writer append; host puts
+A0029-foreach-append-dq	A-idx-clear	clear	index var bound by foreach; writer append; host dq
+A0030-foreach-append-expr	A-idx-clear	clear	index var bound by foreach; writer append; host expr
+A0031-foreach-lappend-puts	A-idx-clear	clear	index var bound by foreach; writer lappend; host puts
+A0032-foreach-lappend-dq	A-idx-clear	clear	index var bound by foreach; writer lappend; host dq
+A0033-foreach-lappend-if	A-idx-clear	clear	index var bound by foreach; writer lappend; host if
+A0034-foreach-dictset-puts	A-idx-clear	clear	index var bound by foreach; writer dictset; host puts
+A0035-foreach-dictset-dq	A-idx-clear	clear	index var bound by foreach; writer dictset; host dq
+A0036-foreach-dictset-while	A-idx-clear	clear	index var bound by foreach; writer dictset; host while
+A0037-foreach-multi-puts	A-idx-clear	clear	index var bound by foreach; writer multi; host puts
+A0038-foreach-multi-dq	A-idx-clear	clear	index var bound by foreach; writer multi; host dq
+A0039-foreach-multi-switch	A-idx-clear	clear	index var bound by foreach; writer multi; host switch
+A0040-foreach-expr-puts	A-idx-clear	clear	index var bound by foreach; writer expr; host puts
+A0041-foreach-expr-dq	A-idx-clear	clear	index var bound by foreach; writer expr; host dq
+A0042-foreach-expr-list	A-idx-clear	clear	index var bound by foreach; writer expr; host list
+A0043-lassign-set-puts	A-idx-clear	clear	index var bound by lassign; writer set; host puts
+A0044-lassign-set-dq	A-idx-clear	clear	index var bound by lassign; writer set; host dq
+A0045-lassign-set-return	A-idx-clear	clear	index var bound by lassign; writer set; host return
+A0046-lassign-incr-puts	A-idx-clear	clear	index var bound by lassign; writer incr; host puts
+A0047-lassign-incr-dq	A-idx-clear	clear	index var bound by lassign; writer incr; host dq
+A0048-lassign-incr-expr	A-idx-clear	clear	index var bound by lassign; writer incr; host expr
+A0049-lassign-append-puts	A-idx-clear	clear	index var bound by lassign; writer append; host puts
+A0050-lassign-append-dq	A-idx-clear	clear	index var bound by lassign; writer append; host dq
+A0051-lassign-append-if	A-idx-clear	clear	index var bound by lassign; writer append; host if
+A0052-lassign-lappend-puts	A-idx-clear	clear	index var bound by lassign; writer lappend; host puts
+A0053-lassign-lappend-dq	A-idx-clear	clear	index var bound by lassign; writer lappend; host dq
+A0054-lassign-lappend-while	A-idx-clear	clear	index var bound by lassign; writer lappend; host while
+A0055-lassign-dictset-puts	A-idx-clear	clear	index var bound by lassign; writer dictset; host puts
+A0056-lassign-dictset-dq	A-idx-clear	clear	index var bound by lassign; writer dictset; host dq
+A0057-lassign-dictset-switch	A-idx-clear	clear	index var bound by lassign; writer dictset; host switch
+A0058-lassign-multi-puts	A-idx-clear	clear	index var bound by lassign; writer multi; host puts
+A0059-lassign-multi-dq	A-idx-clear	clear	index var bound by lassign; writer multi; host dq
+A0060-lassign-multi-list	A-idx-clear	clear	index var bound by lassign; writer multi; host list
+A0061-lassign-expr-puts	A-idx-clear	clear	index var bound by lassign; writer expr; host puts
+A0062-lassign-expr-dq	A-idx-clear	clear	index var bound by lassign; writer expr; host dq
+A0063-lassign-expr-lappend	A-idx-clear	clear	index var bound by lassign; writer expr; host lappend
+A0064-gets-set-puts	A-idx-clear	clear	index var bound by gets; writer set; host puts
+A0065-gets-set-dq	A-idx-clear	clear	index var bound by gets; writer set; host dq
+A0066-gets-set-expr	A-idx-clear	clear	index var bound by gets; writer set; host expr
+A0067-gets-incr-puts	A-idx-clear	clear	index var bound by gets; writer incr; host puts
+A0068-gets-incr-dq	A-idx-clear	clear	index var bound by gets; writer incr; host dq
+A0069-gets-incr-if	A-idx-clear	clear	index var bound by gets; writer incr; host if
+A0070-gets-append-puts	A-idx-clear	clear	index var bound by gets; writer append; host puts
+A0071-gets-append-dq	A-idx-clear	clear	index var bound by gets; writer append; host dq
+A0072-gets-append-while	A-idx-clear	clear	index var bound by gets; writer append; host while
+A0073-gets-lappend-puts	A-idx-clear	clear	index var bound by gets; writer lappend; host puts
+A0074-gets-lappend-dq	A-idx-clear	clear	index var bound by gets; writer lappend; host dq
+A0075-gets-lappend-switch	A-idx-clear	clear	index var bound by gets; writer lappend; host switch
+A0076-gets-dictset-puts	A-idx-clear	clear	index var bound by gets; writer dictset; host puts
+A0077-gets-dictset-dq	A-idx-clear	clear	index var bound by gets; writer dictset; host dq
+A0078-gets-dictset-list	A-idx-clear	clear	index var bound by gets; writer dictset; host list
+A0079-gets-multi-puts	A-idx-clear	clear	index var bound by gets; writer multi; host puts
+A0080-gets-multi-dq	A-idx-clear	clear	index var bound by gets; writer multi; host dq
+A0081-gets-multi-lappend	A-idx-clear	clear	index var bound by gets; writer multi; host lappend
+A0082-gets-expr-puts	A-idx-clear	clear	index var bound by gets; writer expr; host puts
+A0083-gets-expr-dq	A-idx-clear	clear	index var bound by gets; writer expr; host dq
+A0084-gets-expr-return	A-idx-clear	clear	index var bound by gets; writer expr; host return
+A0085-regexp-set-puts	A-idx-clear	clear	index var bound by regexp; writer set; host puts
+A0086-regexp-set-dq	A-idx-clear	clear	index var bound by regexp; writer set; host dq
+A0087-regexp-set-if	A-idx-clear	clear	index var bound by regexp; writer set; host if
+A0088-regexp-incr-puts	A-idx-clear	clear	index var bound by regexp; writer incr; host puts
+A0089-regexp-incr-dq	A-idx-clear	clear	index var bound by regexp; writer incr; host dq
+A0090-regexp-incr-while	A-idx-clear	clear	index var bound by regexp; writer incr; host while
+A0091-regexp-append-puts	A-idx-clear	clear	index var bound by regexp; writer append; host puts
+A0092-regexp-append-dq	A-idx-clear	clear	index var bound by regexp; writer append; host dq
+A0093-regexp-append-switch	A-idx-clear	clear	index var bound by regexp; writer append; host switch
+A0094-regexp-lappend-puts	A-idx-clear	clear	index var bound by regexp; writer lappend; host puts
+A0095-regexp-lappend-dq	A-idx-clear	clear	index var bound by regexp; writer lappend; host dq
+A0096-regexp-lappend-list	A-idx-clear	clear	index var bound by regexp; writer lappend; host list
+A0097-regexp-dictset-puts	A-idx-clear	clear	index var bound by regexp; writer dictset; host puts
+A0098-regexp-dictset-dq	A-idx-clear	clear	index var bound by regexp; writer dictset; host dq
+A0099-regexp-dictset-lappend	A-idx-clear	clear	index var bound by regexp; writer dictset; host lappend
+A0100-regexp-multi-puts	A-idx-clear	clear	index var bound by regexp; writer multi; host puts
+A0101-regexp-multi-dq	A-idx-clear	clear	index var bound by regexp; writer multi; host dq
+A0102-regexp-multi-return	A-idx-clear	clear	index var bound by regexp; writer multi; host return
+A0103-regexp-expr-puts	A-idx-clear	clear	index var bound by regexp; writer expr; host puts
+A0104-regexp-expr-dq	A-idx-clear	clear	index var bound by regexp; writer expr; host dq
+A0105-regexp-expr-expr	A-idx-clear	clear	index var bound by regexp; writer expr; host expr
+A0106-scan-set-puts	A-idx-clear	clear	index var bound by scan; writer set; host puts
+A0107-scan-set-dq	A-idx-clear	clear	index var bound by scan; writer set; host dq
+A0108-scan-set-while	A-idx-clear	clear	index var bound by scan; writer set; host while
+A0109-scan-incr-puts	A-idx-clear	clear	index var bound by scan; writer incr; host puts
+A0110-scan-incr-dq	A-idx-clear	clear	index var bound by scan; writer incr; host dq
+A0111-scan-incr-switch	A-idx-clear	clear	index var bound by scan; writer incr; host switch
+A0112-scan-append-puts	A-idx-clear	clear	index var bound by scan; writer append; host puts
+A0113-scan-append-dq	A-idx-clear	clear	index var bound by scan; writer append; host dq
+A0114-scan-append-list	A-idx-clear	clear	index var bound by scan; writer append; host list
+A0115-scan-lappend-puts	A-idx-clear	clear	index var bound by scan; writer lappend; host puts
+A0116-scan-lappend-dq	A-idx-clear	clear	index var bound by scan; writer lappend; host dq
+A0117-scan-lappend-lappend	A-idx-clear	clear	index var bound by scan; writer lappend; host lappend
+A0118-scan-dictset-puts	A-idx-clear	clear	index var bound by scan; writer dictset; host puts
+A0119-scan-dictset-dq	A-idx-clear	clear	index var bound by scan; writer dictset; host dq
+A0120-scan-dictset-return	A-idx-clear	clear	index var bound by scan; writer dictset; host return
+A0121-scan-multi-puts	A-idx-clear	clear	index var bound by scan; writer multi; host puts
+A0122-scan-multi-dq	A-idx-clear	clear	index var bound by scan; writer multi; host dq
+A0123-scan-multi-expr	A-idx-clear	clear	index var bound by scan; writer multi; host expr
+A0124-scan-expr-puts	A-idx-clear	clear	index var bound by scan; writer expr; host puts
+A0125-scan-expr-dq	A-idx-clear	clear	index var bound by scan; writer expr; host dq
+A0126-scan-expr-if	A-idx-clear	clear	index var bound by scan; writer expr; host if
+A0127-upvar-set-puts	A-idx-clear	clear	index var bound by upvar; writer set; host puts
+A0128-upvar-set-dq	A-idx-clear	clear	index var bound by upvar; writer set; host dq
+A0129-upvar-set-switch	A-idx-clear	clear	index var bound by upvar; writer set; host switch
+A0130-upvar-incr-puts	A-idx-clear	clear	index var bound by upvar; writer incr; host puts
+A0131-upvar-incr-dq	A-idx-clear	clear	index var bound by upvar; writer incr; host dq
+A0132-upvar-incr-list	A-idx-clear	clear	index var bound by upvar; writer incr; host list
+A0133-upvar-append-puts	A-idx-clear	clear	index var bound by upvar; writer append; host puts
+A0134-upvar-append-dq	A-idx-clear	clear	index var bound by upvar; writer append; host dq
+A0135-upvar-append-lappend	A-idx-clear	clear	index var bound by upvar; writer append; host lappend
+A0136-upvar-lappend-puts	A-idx-clear	clear	index var bound by upvar; writer lappend; host puts
+A0137-upvar-lappend-dq	A-idx-clear	clear	index var bound by upvar; writer lappend; host dq
+A0138-upvar-lappend-return	A-idx-clear	clear	index var bound by upvar; writer lappend; host return
+A0139-upvar-dictset-puts	A-idx-clear	clear	index var bound by upvar; writer dictset; host puts
+A0140-upvar-dictset-dq	A-idx-clear	clear	index var bound by upvar; writer dictset; host dq
+A0141-upvar-dictset-expr	A-idx-clear	clear	index var bound by upvar; writer dictset; host expr
+A0142-upvar-multi-puts	A-idx-clear	clear	index var bound by upvar; writer multi; host puts
+A0143-upvar-multi-dq	A-idx-clear	clear	index var bound by upvar; writer multi; host dq
+A0144-upvar-multi-if	A-idx-clear	clear	index var bound by upvar; writer multi; host if
+A0145-upvar-expr-puts	A-idx-clear	clear	index var bound by upvar; writer expr; host puts
+A0146-upvar-expr-dq	A-idx-clear	clear	index var bound by upvar; writer expr; host dq
+A0147-upvar-expr-while	A-idx-clear	clear	index var bound by upvar; writer expr; host while
+A0148-global-set-puts	A-idx-clear	clear	index var bound by global; writer set; host puts
+A0149-global-set-dq	A-idx-clear	clear	index var bound by global; writer set; host dq
+A0150-global-set-list	A-idx-clear	clear	index var bound by global; writer set; host list
+A0151-global-incr-puts	A-idx-clear	clear	index var bound by global; writer incr; host puts
+A0152-global-incr-dq	A-idx-clear	clear	index var bound by global; writer incr; host dq
+A0153-global-incr-lappend	A-idx-clear	clear	index var bound by global; writer incr; host lappend
+A0154-global-append-puts	A-idx-clear	clear	index var bound by global; writer append; host puts
+A0155-global-append-dq	A-idx-clear	clear	index var bound by global; writer append; host dq
+A0156-global-append-return	A-idx-clear	clear	index var bound by global; writer append; host return
+A0157-global-lappend-puts	A-idx-clear	clear	index var bound by global; writer lappend; host puts
+A0158-global-lappend-dq	A-idx-clear	clear	index var bound by global; writer lappend; host dq
+A0159-global-lappend-expr	A-idx-clear	clear	index var bound by global; writer lappend; host expr
+A0160-global-dictset-puts	A-idx-clear	clear	index var bound by global; writer dictset; host puts
+A0161-global-dictset-dq	A-idx-clear	clear	index var bound by global; writer dictset; host dq
+A0162-global-dictset-if	A-idx-clear	clear	index var bound by global; writer dictset; host if
+A0163-global-multi-puts	A-idx-clear	clear	index var bound by global; writer multi; host puts
+A0164-global-multi-dq	A-idx-clear	clear	index var bound by global; writer multi; host dq
+A0165-global-multi-while	A-idx-clear	clear	index var bound by global; writer multi; host while
+A0166-global-expr-puts	A-idx-clear	clear	index var bound by global; writer expr; host puts
+A0167-global-expr-dq	A-idx-clear	clear	index var bound by global; writer expr; host dq
+A0168-global-expr-switch	A-idx-clear	clear	index var bound by global; writer expr; host switch
+A0169-param-set-puts	A-idx-clear	clear	index var bound by param; writer set; host puts
+A0170-param-set-dq	A-idx-clear	clear	index var bound by param; writer set; host dq
+A0171-param-set-lappend	A-idx-clear	clear	index var bound by param; writer set; host lappend
+A0172-param-incr-puts	A-idx-clear	clear	index var bound by param; writer incr; host puts
+A0173-param-incr-dq	A-idx-clear	clear	index var bound by param; writer incr; host dq
+A0174-param-incr-return	A-idx-clear	clear	index var bound by param; writer incr; host return
+A0175-param-append-puts	A-idx-clear	clear	index var bound by param; writer append; host puts
+A0176-param-append-dq	A-idx-clear	clear	index var bound by param; writer append; host dq
+A0177-param-append-expr	A-idx-clear	clear	index var bound by param; writer append; host expr
+A0178-param-lappend-puts	A-idx-clear	clear	index var bound by param; writer lappend; host puts
+A0179-param-lappend-dq	A-idx-clear	clear	index var bound by param; writer lappend; host dq
+A0180-param-lappend-if	A-idx-clear	clear	index var bound by param; writer lappend; host if
+A0181-param-dictset-puts	A-idx-clear	clear	index var bound by param; writer dictset; host puts
+A0182-param-dictset-dq	A-idx-clear	clear	index var bound by param; writer dictset; host dq
+A0183-param-dictset-while	A-idx-clear	clear	index var bound by param; writer dictset; host while
+A0184-param-multi-puts	A-idx-clear	clear	index var bound by param; writer multi; host puts
+A0185-param-multi-dq	A-idx-clear	clear	index var bound by param; writer multi; host dq
+A0186-param-multi-switch	A-idx-clear	clear	index var bound by param; writer multi; host switch
+A0187-param-expr-puts	A-idx-clear	clear	index var bound by param; writer expr; host puts
+A0188-param-expr-dq	A-idx-clear	clear	index var bound by param; writer expr; host dq
+A0189-param-expr-list	A-idx-clear	clear	index var bound by param; writer expr; host list
+T0190-top-set-puts	A-idx-top-clear	clear	top-level, index var set; writer set; host puts
+T0191-top-set-dq	A-idx-top-clear	clear	top-level, index var set; writer set; host dq
+T0192-top-set-list	A-idx-top-clear	clear	top-level, index var set; writer set; host list
+T0193-top-set-lappend	A-idx-top-clear	clear	top-level, index var set; writer set; host lappend
+T0194-top-set-return	A-idx-top-clear	clear	top-level, index var set; writer set; host return
+T0195-top-set-expr	A-idx-top-clear	clear	top-level, index var set; writer set; host expr
+T0196-top-set-if	A-idx-top-clear	clear	top-level, index var set; writer set; host if
+T0197-top-set-while	A-idx-top-clear	clear	top-level, index var set; writer set; host while
+T0198-top-set-switch	A-idx-top-clear	clear	top-level, index var set; writer set; host switch
+T0199-top-incr-puts	A-idx-top-clear	clear	top-level, index var set; writer incr; host puts
+T0200-top-incr-dq	A-idx-top-clear	clear	top-level, index var set; writer incr; host dq
+T0201-top-incr-list	A-idx-top-clear	clear	top-level, index var set; writer incr; host list
+T0202-top-incr-lappend	A-idx-top-clear	clear	top-level, index var set; writer incr; host lappend
+T0203-top-incr-return	A-idx-top-clear	clear	top-level, index var set; writer incr; host return
+T0204-top-incr-expr	A-idx-top-clear	clear	top-level, index var set; writer incr; host expr
+T0205-top-incr-if	A-idx-top-clear	clear	top-level, index var set; writer incr; host if
+T0206-top-incr-while	A-idx-top-clear	clear	top-level, index var set; writer incr; host while
+T0207-top-incr-switch	A-idx-top-clear	clear	top-level, index var set; writer incr; host switch
+T0208-top-append-puts	A-idx-top-clear	clear	top-level, index var set; writer append; host puts
+T0209-top-append-dq	A-idx-top-clear	clear	top-level, index var set; writer append; host dq
+T0210-top-append-list	A-idx-top-clear	clear	top-level, index var set; writer append; host list
+T0211-top-append-lappend	A-idx-top-clear	clear	top-level, index var set; writer append; host lappend
+T0212-top-append-return	A-idx-top-clear	clear	top-level, index var set; writer append; host return
+T0213-top-append-expr	A-idx-top-clear	clear	top-level, index var set; writer append; host expr
+T0214-top-append-if	A-idx-top-clear	clear	top-level, index var set; writer append; host if
+T0215-top-append-while	A-idx-top-clear	clear	top-level, index var set; writer append; host while
+T0216-top-append-switch	A-idx-top-clear	clear	top-level, index var set; writer append; host switch
+T0217-top-lappend-puts	A-idx-top-clear	clear	top-level, index var set; writer lappend; host puts
+T0218-top-lappend-dq	A-idx-top-clear	clear	top-level, index var set; writer lappend; host dq
+T0219-top-lappend-list	A-idx-top-clear	clear	top-level, index var set; writer lappend; host list
+T0220-top-lappend-lappend	A-idx-top-clear	clear	top-level, index var set; writer lappend; host lappend
+T0221-top-lappend-return	A-idx-top-clear	clear	top-level, index var set; writer lappend; host return
+T0222-top-lappend-expr	A-idx-top-clear	clear	top-level, index var set; writer lappend; host expr
+T0223-top-lappend-if	A-idx-top-clear	clear	top-level, index var set; writer lappend; host if
+T0224-top-lappend-while	A-idx-top-clear	clear	top-level, index var set; writer lappend; host while
+T0225-top-lappend-switch	A-idx-top-clear	clear	top-level, index var set; writer lappend; host switch
+T0226-top-dictset-puts	A-idx-top-clear	clear	top-level, index var set; writer dictset; host puts
+T0227-top-dictset-dq	A-idx-top-clear	clear	top-level, index var set; writer dictset; host dq
+T0228-top-dictset-list	A-idx-top-clear	clear	top-level, index var set; writer dictset; host list
+T0229-top-dictset-lappend	A-idx-top-clear	clear	top-level, index var set; writer dictset; host lappend
+T0230-top-dictset-return	A-idx-top-clear	clear	top-level, index var set; writer dictset; host return
+T0231-top-dictset-expr	A-idx-top-clear	clear	top-level, index var set; writer dictset; host expr
+T0232-top-dictset-if	A-idx-top-clear	clear	top-level, index var set; writer dictset; host if
+T0233-top-dictset-while	A-idx-top-clear	clear	top-level, index var set; writer dictset; host while
+T0234-top-dictset-switch	A-idx-top-clear	clear	top-level, index var set; writer dictset; host switch
+T0235-top-multi-puts	A-idx-top-clear	clear	top-level, index var set; writer multi; host puts
+T0236-top-multi-dq	A-idx-top-clear	clear	top-level, index var set; writer multi; host dq
+T0237-top-multi-list	A-idx-top-clear	clear	top-level, index var set; writer multi; host list
+T0238-top-multi-lappend	A-idx-top-clear	clear	top-level, index var set; writer multi; host lappend
+T0239-top-multi-return	A-idx-top-clear	clear	top-level, index var set; writer multi; host return
+T0240-top-multi-expr	A-idx-top-clear	clear	top-level, index var set; writer multi; host expr
+T0241-top-multi-if	A-idx-top-clear	clear	top-level, index var set; writer multi; host if
+T0242-top-multi-while	A-idx-top-clear	clear	top-level, index var set; writer multi; host while
+T0243-top-multi-switch	A-idx-top-clear	clear	top-level, index var set; writer multi; host switch
+T0244-top-expr-puts	A-idx-top-clear	clear	top-level, index var set; writer expr; host puts
+T0245-top-expr-dq	A-idx-top-clear	clear	top-level, index var set; writer expr; host dq
+T0246-top-expr-list	A-idx-top-clear	clear	top-level, index var set; writer expr; host list
+T0247-top-expr-lappend	A-idx-top-clear	clear	top-level, index var set; writer expr; host lappend
+T0248-top-expr-return	A-idx-top-clear	clear	top-level, index var set; writer expr; host return
+T0249-top-expr-expr	A-idx-top-clear	clear	top-level, index var set; writer expr; host expr
+T0250-top-expr-if	A-idx-top-clear	clear	top-level, index var set; writer expr; host if
+T0251-top-expr-while	A-idx-top-clear	clear	top-level, index var set; writer expr; host while
+T0252-top-expr-switch	A-idx-top-clear	clear	top-level, index var set; writer expr; host switch
+W0253-never-set-set-puts	A-idx-warn	warn	index var never (set); writer set; host puts
+W0254-never-set-set-list	A-idx-warn	warn	index var never (set); writer set; host list
+W0255-never-set-incr-puts	A-idx-warn	warn	index var never (set); writer incr; host puts
+W0256-never-set-incr-lappend	A-idx-warn	warn	index var never (set); writer incr; host lappend
+W0257-never-set-append-puts	A-idx-warn	warn	index var never (set); writer append; host puts
+W0258-never-set-append-return	A-idx-warn	warn	index var never (set); writer append; host return
+W0259-never-set-lappend-puts	A-idx-warn	warn	index var never (set); writer lappend; host puts
+W0260-never-set-lappend-expr	A-idx-warn	warn	index var never (set); writer lappend; host expr
+W0261-never-set-dictset-puts	A-idx-warn	warn	index var never (set); writer dictset; host puts
+W0262-never-set-dictset-if	A-idx-warn	warn	index var never (set); writer dictset; host if
+W0263-never-set-multi-puts	A-idx-warn	warn	index var never (set); writer multi; host puts
+W0264-never-set-multi-while	A-idx-warn	warn	index var never (set); writer multi; host while
+W0265-never-set-expr-puts	A-idx-warn	warn	index var never (set); writer expr; host puts
+W0266-never-set-expr-switch	A-idx-warn	warn	index var never (set); writer expr; host switch
+W0267-after-foreach-set-puts	A-idx-warn	warn	index var after (foreach); writer set; host puts
+W0268-after-foreach-set-lappend	A-idx-warn	warn	index var after (foreach); writer set; host lappend
+W0269-after-lassign-incr-puts	A-idx-warn	warn	index var after (lassign); writer incr; host puts
+W0270-after-lassign-incr-return	A-idx-warn	warn	index var after (lassign); writer incr; host return
+W0271-after-regexp-append-puts	A-idx-warn	warn	index var after (regexp); writer append; host puts
+W0272-after-regexp-append-expr	A-idx-warn	warn	index var after (regexp); writer append; host expr
+W0273-after-scan-lappend-puts	A-idx-warn	warn	index var after (scan); writer lappend; host puts
+W0274-after-scan-lappend-if	A-idx-warn	warn	index var after (scan); writer lappend; host if
+W0275-after-set-dictset-puts	A-idx-warn	warn	index var after (set); writer dictset; host puts
+W0276-after-set-dictset-while	A-idx-warn	warn	index var after (set); writer dictset; host while
+W0277-after-foreach-multi-puts	A-idx-warn	warn	index var after (foreach); writer multi; host puts
+W0278-after-foreach-multi-switch	A-idx-warn	warn	index var after (foreach); writer multi; host switch
+W0279-after-lassign-expr-puts	A-idx-warn	warn	index var after (lassign); writer expr; host puts
+W0280-after-lassign-expr-list	A-idx-warn	warn	index var after (lassign); writer expr; host list
+W0281-otherproc-lassign-set-puts	A-idx-warn	warn	index var otherproc (lassign); writer set; host puts
+W0282-otherproc-lassign-set-return	A-idx-warn	warn	index var otherproc (lassign); writer set; host return
+W0283-otherproc-regexp-incr-puts	A-idx-warn	warn	index var otherproc (regexp); writer incr; host puts
+W0284-otherproc-regexp-incr-expr	A-idx-warn	warn	index var otherproc (regexp); writer incr; host expr
+W0285-otherproc-scan-append-puts	A-idx-warn	warn	index var otherproc (scan); writer append; host puts
+W0286-otherproc-scan-append-if	A-idx-warn	warn	index var otherproc (scan); writer append; host if
+W0287-otherproc-set-lappend-puts	A-idx-warn	warn	index var otherproc (set); writer lappend; host puts
+W0288-otherproc-set-lappend-while	A-idx-warn	warn	index var otherproc (set); writer lappend; host while
+W0289-otherproc-foreach-dictset-puts	A-idx-warn	warn	index var otherproc (foreach); writer dictset; host puts
+W0290-otherproc-foreach-dictset-switch	A-idx-warn	warn	index var otherproc (foreach); writer dictset; host switch
+W0291-otherproc-lassign-multi-puts	A-idx-warn	warn	index var otherproc (lassign); writer multi; host puts
+W0292-otherproc-lassign-multi-list	A-idx-warn	warn	index var otherproc (lassign); writer multi; host list
+W0293-otherproc-regexp-expr-puts	A-idx-warn	warn	index var otherproc (regexp); writer expr; host puts
+W0294-otherproc-regexp-expr-lappend	A-idx-warn	warn	index var otherproc (regexp); writer expr; host lappend
+W0295-unsetbefore-regexp-set-puts	A-idx-warn	warn	index var unsetbefore (regexp); writer set; host puts
+W0296-unsetbefore-regexp-set-expr	A-idx-warn	warn	index var unsetbefore (regexp); writer set; host expr
+W0297-unsetbefore-scan-incr-puts	A-idx-warn	warn	index var unsetbefore (scan); writer incr; host puts
+W0298-unsetbefore-scan-incr-if	A-idx-warn	warn	index var unsetbefore (scan); writer incr; host if
+W0299-unsetbefore-set-append-puts	A-idx-warn	warn	index var unsetbefore (set); writer append; host puts
+W0300-unsetbefore-set-append-while	A-idx-warn	warn	index var unsetbefore (set); writer append; host while
+W0301-unsetbefore-foreach-lappend-puts	A-idx-warn	warn	index var unsetbefore (foreach); writer lappend; host puts
+W0302-unsetbefore-foreach-lappend-switch	A-idx-warn	warn	index var unsetbefore (foreach); writer lappend; host switch
+W0303-unsetbefore-lassign-dictset-puts	A-idx-warn	warn	index var unsetbefore (lassign); writer dictset; host puts
+W0304-unsetbefore-lassign-dictset-list	A-idx-warn	warn	index var unsetbefore (lassign); writer dictset; host list
+W0305-unsetbefore-regexp-multi-puts	A-idx-warn	warn	index var unsetbefore (regexp); writer multi; host puts
+W0306-unsetbefore-regexp-multi-lappend	A-idx-warn	warn	index var unsetbefore (regexp); writer multi; host lappend
+W0307-unsetbefore-scan-expr-puts	A-idx-warn	warn	index var unsetbefore (scan); writer expr; host puts
+W0308-unsetbefore-scan-expr-return	A-idx-warn	warn	index var unsetbefore (scan); writer expr; host return
+W0309-loopfirst-scan-set-puts	A-idx-warn	warn	index var loopfirst (scan); writer set; host puts
+W0310-loopfirst-scan-set-if	A-idx-warn	warn	index var loopfirst (scan); writer set; host if
+W0311-loopfirst-set-incr-puts	A-idx-warn	warn	index var loopfirst (set); writer incr; host puts
+W0312-loopfirst-set-incr-while	A-idx-warn	warn	index var loopfirst (set); writer incr; host while
+W0313-loopfirst-foreach-append-puts	A-idx-warn	warn	index var loopfirst (foreach); writer append; host puts
+W0314-loopfirst-foreach-append-switch	A-idx-warn	warn	index var loopfirst (foreach); writer append; host switch
+W0315-loopfirst-lassign-lappend-puts	A-idx-warn	warn	index var loopfirst (lassign); writer lappend; host puts
+W0316-loopfirst-lassign-lappend-list	A-idx-warn	warn	index var loopfirst (lassign); writer lappend; host list
+W0317-loopfirst-regexp-dictset-puts	A-idx-warn	warn	index var loopfirst (regexp); writer dictset; host puts
+W0318-loopfirst-regexp-dictset-lappend	A-idx-warn	warn	index var loopfirst (regexp); writer dictset; host lappend
+W0319-loopfirst-scan-multi-puts	A-idx-warn	warn	index var loopfirst (scan); writer multi; host puts
+W0320-loopfirst-scan-multi-return	A-idx-warn	warn	index var loopfirst (scan); writer multi; host return
+W0321-loopfirst-set-expr-puts	A-idx-warn	warn	index var loopfirst (set); writer expr; host puts
+W0322-loopfirst-set-expr-expr	A-idx-warn	warn	index var loopfirst (set); writer expr; host expr
+B0323-foreach-append-puts	B-binder-clear	clear	binder foreach; read x next to nested writer append; host puts
+B0324-foreach-append-dq	B-binder-clear	clear	binder foreach; read x next to nested writer append; host dq
+B0325-foreach-append-lappend	B-binder-clear	clear	binder foreach; read x next to nested writer append; host lappend
+B0326-foreach-lappend-puts	B-binder-clear	clear	binder foreach; read x next to nested writer lappend; host puts
+B0327-foreach-lappend-dq	B-binder-clear	clear	binder foreach; read x next to nested writer lappend; host dq
+B0328-foreach-lappend-return	B-binder-clear	clear	binder foreach; read x next to nested writer lappend; host return
+B0329-foreach-dictset-puts	B-binder-clear	clear	binder foreach; read x next to nested writer dictset; host puts
+B0330-foreach-dictset-dq	B-binder-clear	clear	binder foreach; read x next to nested writer dictset; host dq
+B0331-foreach-dictset-expr	B-binder-clear	clear	binder foreach; read x next to nested writer dictset; host expr
+B0332-foreach-set-puts	B-binder-clear	clear	binder foreach; read x next to nested writer set; host puts
+B0333-foreach-set-dq	B-binder-clear	clear	binder foreach; read x next to nested writer set; host dq
+B0334-foreach-set-if	B-binder-clear	clear	binder foreach; read x next to nested writer set; host if
+B0335-foreach-gets-puts	B-binder-clear	clear	binder foreach; read x next to nested writer gets; host puts
+B0336-foreach-gets-dq	B-binder-clear	clear	binder foreach; read x next to nested writer gets; host dq
+B0337-foreach-gets-while	B-binder-clear	clear	binder foreach; read x next to nested writer gets; host while
+B0338-foreach-incrarr-puts	B-binder-clear	clear	binder foreach; read x next to nested writer incrarr; host puts
+B0339-foreach-incrarr-dq	B-binder-clear	clear	binder foreach; read x next to nested writer incrarr; host dq
+B0340-foreach-incrarr-switch	B-binder-clear	clear	binder foreach; read x next to nested writer incrarr; host switch
+B0341-lassign-append-puts	B-binder-clear	clear	binder lassign; read x next to nested writer append; host puts
+B0342-lassign-append-dq	B-binder-clear	clear	binder lassign; read x next to nested writer append; host dq
+B0343-lassign-append-return	B-binder-clear	clear	binder lassign; read x next to nested writer append; host return
+B0344-lassign-lappend-puts	B-binder-clear	clear	binder lassign; read x next to nested writer lappend; host puts
+B0345-lassign-lappend-dq	B-binder-clear	clear	binder lassign; read x next to nested writer lappend; host dq
+B0346-lassign-lappend-expr	B-binder-clear	clear	binder lassign; read x next to nested writer lappend; host expr
+B0347-lassign-dictset-puts	B-binder-clear	clear	binder lassign; read x next to nested writer dictset; host puts
+B0348-lassign-dictset-dq	B-binder-clear	clear	binder lassign; read x next to nested writer dictset; host dq
+B0349-lassign-dictset-if	B-binder-clear	clear	binder lassign; read x next to nested writer dictset; host if
+B0350-lassign-set-puts	B-binder-clear	clear	binder lassign; read x next to nested writer set; host puts
+B0351-lassign-set-dq	B-binder-clear	clear	binder lassign; read x next to nested writer set; host dq
+B0352-lassign-set-while	B-binder-clear	clear	binder lassign; read x next to nested writer set; host while
+B0353-lassign-gets-puts	B-binder-clear	clear	binder lassign; read x next to nested writer gets; host puts
+B0354-lassign-gets-dq	B-binder-clear	clear	binder lassign; read x next to nested writer gets; host dq
+B0355-lassign-gets-switch	B-binder-clear	clear	binder lassign; read x next to nested writer gets; host switch
+B0356-lassign-incrarr-puts	B-binder-clear	clear	binder lassign; read x next to nested writer incrarr; host puts
+B0357-lassign-incrarr-dq	B-binder-clear	clear	binder lassign; read x next to nested writer incrarr; host dq
+B0358-lassign-incrarr-rev	B-binder-clear	clear	binder lassign; read x next to nested writer incrarr; host rev
+B0359-regexp-append-puts	B-binder-clear	clear	binder regexp; read x next to nested writer append; host puts
+B0360-regexp-append-dq	B-binder-clear	clear	binder regexp; read x next to nested writer append; host dq
+B0361-regexp-append-expr	B-binder-clear	clear	binder regexp; read x next to nested writer append; host expr
+B0362-regexp-lappend-puts	B-binder-clear	clear	binder regexp; read x next to nested writer lappend; host puts
+B0363-regexp-lappend-dq	B-binder-clear	clear	binder regexp; read x next to nested writer lappend; host dq
+B0364-regexp-lappend-if	B-binder-clear	clear	binder regexp; read x next to nested writer lappend; host if
+B0365-regexp-dictset-puts	B-binder-clear	clear	binder regexp; read x next to nested writer dictset; host puts
+B0366-regexp-dictset-dq	B-binder-clear	clear	binder regexp; read x next to nested writer dictset; host dq
+B0367-regexp-dictset-while	B-binder-clear	clear	binder regexp; read x next to nested writer dictset; host while
+B0368-regexp-set-puts	B-binder-clear	clear	binder regexp; read x next to nested writer set; host puts
+B0369-regexp-set-dq	B-binder-clear	clear	binder regexp; read x next to nested writer set; host dq
+B0370-regexp-set-switch	B-binder-clear	clear	binder regexp; read x next to nested writer set; host switch
+B0371-regexp-gets-puts	B-binder-clear	clear	binder regexp; read x next to nested writer gets; host puts
+B0372-regexp-gets-dq	B-binder-clear	clear	binder regexp; read x next to nested writer gets; host dq
+B0373-regexp-gets-rev	B-binder-clear	clear	binder regexp; read x next to nested writer gets; host rev
+B0374-regexp-incrarr-puts	B-binder-clear	clear	binder regexp; read x next to nested writer incrarr; host puts
+B0375-regexp-incrarr-dq	B-binder-clear	clear	binder regexp; read x next to nested writer incrarr; host dq
+B0376-regexp-incrarr-lappend	B-binder-clear	clear	binder regexp; read x next to nested writer incrarr; host lappend
+B0377-scan-append-puts	B-binder-clear	clear	binder scan; read x next to nested writer append; host puts
+B0378-scan-append-dq	B-binder-clear	clear	binder scan; read x next to nested writer append; host dq
+B0379-scan-append-if	B-binder-clear	clear	binder scan; read x next to nested writer append; host if
+B0380-scan-lappend-puts	B-binder-clear	clear	binder scan; read x next to nested writer lappend; host puts
+B0381-scan-lappend-dq	B-binder-clear	clear	binder scan; read x next to nested writer lappend; host dq
+B0382-scan-lappend-while	B-binder-clear	clear	binder scan; read x next to nested writer lappend; host while
+B0383-scan-dictset-puts	B-binder-clear	clear	binder scan; read x next to nested writer dictset; host puts
+B0384-scan-dictset-dq	B-binder-clear	clear	binder scan; read x next to nested writer dictset; host dq
+B0385-scan-dictset-switch	B-binder-clear	clear	binder scan; read x next to nested writer dictset; host switch
+B0386-scan-set-puts	B-binder-clear	clear	binder scan; read x next to nested writer set; host puts
+B0387-scan-set-dq	B-binder-clear	clear	binder scan; read x next to nested writer set; host dq
+B0388-scan-set-rev	B-binder-clear	clear	binder scan; read x next to nested writer set; host rev
+B0389-scan-gets-puts	B-binder-clear	clear	binder scan; read x next to nested writer gets; host puts
+B0390-scan-gets-dq	B-binder-clear	clear	binder scan; read x next to nested writer gets; host dq
+B0391-scan-gets-lappend	B-binder-clear	clear	binder scan; read x next to nested writer gets; host lappend
+B0392-scan-incrarr-puts	B-binder-clear	clear	binder scan; read x next to nested writer incrarr; host puts
+B0393-scan-incrarr-dq	B-binder-clear	clear	binder scan; read x next to nested writer incrarr; host dq
+B0394-scan-incrarr-return	B-binder-clear	clear	binder scan; read x next to nested writer incrarr; host return
+B0395-bscan-append-puts	B-binder-clear	clear	binder bscan; read x next to nested writer append; host puts
+B0396-bscan-append-dq	B-binder-clear	clear	binder bscan; read x next to nested writer append; host dq
+B0397-bscan-append-while	B-binder-clear	clear	binder bscan; read x next to nested writer append; host while
+B0398-bscan-lappend-puts	B-binder-clear	clear	binder bscan; read x next to nested writer lappend; host puts
+B0399-bscan-lappend-dq	B-binder-clear	clear	binder bscan; read x next to nested writer lappend; host dq
+B0400-bscan-lappend-switch	B-binder-clear	clear	binder bscan; read x next to nested writer lappend; host switch
+B0401-bscan-dictset-puts	B-binder-clear	clear	binder bscan; read x next to nested writer dictset; host puts
+B0402-bscan-dictset-dq	B-binder-clear	clear	binder bscan; read x next to nested writer dictset; host dq
+B0403-bscan-dictset-rev	B-binder-clear	clear	binder bscan; read x next to nested writer dictset; host rev
+B0404-bscan-set-puts	B-binder-clear	clear	binder bscan; read x next to nested writer set; host puts
+B0405-bscan-set-dq	B-binder-clear	clear	binder bscan; read x next to nested writer set; host dq
+B0406-bscan-set-lappend	B-binder-clear	clear	binder bscan; read x next to nested writer set; host lappend
+B0407-bscan-gets-puts	B-binder-clear	clear	binder bscan; read x next to nested writer gets; host puts
+B0408-bscan-gets-dq	B-binder-clear	clear	binder bscan; read x next to nested writer gets; host dq
+B0409-bscan-gets-return	B-binder-clear	clear	binder bscan; read x next to nested writer gets; host return
+B0410-bscan-incrarr-puts	B-binder-clear	clear	binder bscan; read x next to nested writer incrarr; host puts
+B0411-bscan-incrarr-dq	B-binder-clear	clear	binder bscan; read x next to nested writer incrarr; host dq
+B0412-bscan-incrarr-expr	B-binder-clear	clear	binder bscan; read x next to nested writer incrarr; host expr
+B0413-gets-append-puts	B-binder-clear	clear	binder gets; read x next to nested writer append; host puts
+B0414-gets-append-dq	B-binder-clear	clear	binder gets; read x next to nested writer append; host dq
+B0415-gets-append-switch	B-binder-clear	clear	binder gets; read x next to nested writer append; host switch
+B0416-gets-lappend-puts	B-binder-clear	clear	binder gets; read x next to nested writer lappend; host puts
+B0417-gets-lappend-dq	B-binder-clear	clear	binder gets; read x next to nested writer lappend; host dq
+B0418-gets-lappend-rev	B-binder-clear	clear	binder gets; read x next to nested writer lappend; host rev
+B0419-gets-dictset-puts	B-binder-clear	clear	binder gets; read x next to nested writer dictset; host puts
+B0420-gets-dictset-dq	B-binder-clear	clear	binder gets; read x next to nested writer dictset; host dq
+B0421-gets-dictset-lappend	B-binder-clear	clear	binder gets; read x next to nested writer dictset; host lappend
+B0422-gets-set-puts	B-binder-clear	clear	binder gets; read x next to nested writer set; host puts
+B0423-gets-set-dq	B-binder-clear	clear	binder gets; read x next to nested writer set; host dq
+B0424-gets-set-return	B-binder-clear	clear	binder gets; read x next to nested writer set; host return
+B0425-gets-gets-puts	B-binder-clear	clear	binder gets; read x next to nested writer gets; host puts
+B0426-gets-gets-dq	B-binder-clear	clear	binder gets; read x next to nested writer gets; host dq
+B0427-gets-gets-expr	B-binder-clear	clear	binder gets; read x next to nested writer gets; host expr
+B0428-gets-incrarr-puts	B-binder-clear	clear	binder gets; read x next to nested writer incrarr; host puts
+B0429-gets-incrarr-dq	B-binder-clear	clear	binder gets; read x next to nested writer incrarr; host dq
+B0430-gets-incrarr-if	B-binder-clear	clear	binder gets; read x next to nested writer incrarr; host if
+B0431-param-append-puts	B-binder-clear	clear	binder param; read x next to nested writer append; host puts
+B0432-param-append-dq	B-binder-clear	clear	binder param; read x next to nested writer append; host dq
+B0433-param-append-rev	B-binder-clear	clear	binder param; read x next to nested writer append; host rev
+B0434-param-lappend-puts	B-binder-clear	clear	binder param; read x next to nested writer lappend; host puts
+B0435-param-lappend-dq	B-binder-clear	clear	binder param; read x next to nested writer lappend; host dq
+B0436-param-lappend-lappend	B-binder-clear	clear	binder param; read x next to nested writer lappend; host lappend
+B0437-param-dictset-puts	B-binder-clear	clear	binder param; read x next to nested writer dictset; host puts
+B0438-param-dictset-dq	B-binder-clear	clear	binder param; read x next to nested writer dictset; host dq
+B0439-param-dictset-return	B-binder-clear	clear	binder param; read x next to nested writer dictset; host return
+B0440-param-set-puts	B-binder-clear	clear	binder param; read x next to nested writer set; host puts
+B0441-param-set-dq	B-binder-clear	clear	binder param; read x next to nested writer set; host dq
+B0442-param-set-expr	B-binder-clear	clear	binder param; read x next to nested writer set; host expr
+B0443-param-gets-puts	B-binder-clear	clear	binder param; read x next to nested writer gets; host puts
+B0444-param-gets-dq	B-binder-clear	clear	binder param; read x next to nested writer gets; host dq
+B0445-param-gets-if	B-binder-clear	clear	binder param; read x next to nested writer gets; host if
+B0446-param-incrarr-puts	B-binder-clear	clear	binder param; read x next to nested writer incrarr; host puts
+B0447-param-incrarr-dq	B-binder-clear	clear	binder param; read x next to nested writer incrarr; host dq
+B0448-param-incrarr-while	B-binder-clear	clear	binder param; read x next to nested writer incrarr; host while
+X0449-never-foreach-append-puts	B-binder-warn	warn	binder var never (foreach); nested writer append; host puts
+X0450-never-foreach-append-lappend	B-binder-warn	warn	binder var never (foreach); nested writer append; host lappend
+X0451-never-foreach-lappend-puts	B-binder-warn	warn	binder var never (foreach); nested writer lappend; host puts
+X0452-never-foreach-lappend-return	B-binder-warn	warn	binder var never (foreach); nested writer lappend; host return
+X0453-never-foreach-dictset-puts	B-binder-warn	warn	binder var never (foreach); nested writer dictset; host puts
+X0454-never-foreach-dictset-expr	B-binder-warn	warn	binder var never (foreach); nested writer dictset; host expr
+X0455-never-foreach-set-puts	B-binder-warn	warn	binder var never (foreach); nested writer set; host puts
+X0456-never-foreach-set-if	B-binder-warn	warn	binder var never (foreach); nested writer set; host if
+X0457-never-foreach-gets-puts	B-binder-warn	warn	binder var never (foreach); nested writer gets; host puts
+X0458-never-foreach-gets-while	B-binder-warn	warn	binder var never (foreach); nested writer gets; host while
+X0459-never-foreach-incrarr-puts	B-binder-warn	warn	binder var never (foreach); nested writer incrarr; host puts
+X0460-never-foreach-incrarr-switch	B-binder-warn	warn	binder var never (foreach); nested writer incrarr; host switch
+X0461-after-lassign-append-puts	B-binder-warn	warn	binder var after (lassign); nested writer append; host puts
+X0462-after-lassign-append-return	B-binder-warn	warn	binder var after (lassign); nested writer append; host return
+X0463-after-regexp-lappend-puts	B-binder-warn	warn	binder var after (regexp); nested writer lappend; host puts
+X0464-after-regexp-lappend-expr	B-binder-warn	warn	binder var after (regexp); nested writer lappend; host expr
+X0465-after-scan-dictset-puts	B-binder-warn	warn	binder var after (scan); nested writer dictset; host puts
+X0466-after-scan-dictset-if	B-binder-warn	warn	binder var after (scan); nested writer dictset; host if
+X0467-after-gets-set-puts	B-binder-warn	warn	binder var after (gets); nested writer set; host puts
+X0468-after-gets-set-while	B-binder-warn	warn	binder var after (gets); nested writer set; host while
+X0469-after-foreach-gets-puts	B-binder-warn	warn	binder var after (foreach); nested writer gets; host puts
+X0470-after-foreach-gets-switch	B-binder-warn	warn	binder var after (foreach); nested writer gets; host switch
+X0471-after-lassign-incrarr-puts	B-binder-warn	warn	binder var after (lassign); nested writer incrarr; host puts
+X0472-after-lassign-incrarr-rev	B-binder-warn	warn	binder var after (lassign); nested writer incrarr; host rev
+X0473-otherproc-regexp-append-puts	B-binder-warn	warn	binder var otherproc (regexp); nested writer append; host puts
+X0474-otherproc-regexp-append-expr	B-binder-warn	warn	binder var otherproc (regexp); nested writer append; host expr
+X0475-otherproc-scan-lappend-puts	B-binder-warn	warn	binder var otherproc (scan); nested writer lappend; host puts
+X0476-otherproc-scan-lappend-if	B-binder-warn	warn	binder var otherproc (scan); nested writer lappend; host if
+X0477-otherproc-gets-dictset-puts	B-binder-warn	warn	binder var otherproc (gets); nested writer dictset; host puts
+X0478-otherproc-gets-dictset-while	B-binder-warn	warn	binder var otherproc (gets); nested writer dictset; host while
+X0479-otherproc-foreach-set-puts	B-binder-warn	warn	binder var otherproc (foreach); nested writer set; host puts
+X0480-otherproc-foreach-set-switch	B-binder-warn	warn	binder var otherproc (foreach); nested writer set; host switch
+X0481-otherproc-lassign-gets-puts	B-binder-warn	warn	binder var otherproc (lassign); nested writer gets; host puts
+X0482-otherproc-lassign-gets-rev	B-binder-warn	warn	binder var otherproc (lassign); nested writer gets; host rev
+X0483-otherproc-regexp-incrarr-puts	B-binder-warn	warn	binder var otherproc (regexp); nested writer incrarr; host puts
+X0484-otherproc-regexp-incrarr-lappend	B-binder-warn	warn	binder var otherproc (regexp); nested writer incrarr; host lappend
+X0485-unsetbefore-scan-append-puts	B-binder-warn	warn	binder var unsetbefore (scan); nested writer append; host puts
+X0486-unsetbefore-scan-append-if	B-binder-warn	warn	binder var unsetbefore (scan); nested writer append; host if
+X0487-unsetbefore-gets-lappend-puts	B-binder-warn	warn	binder var unsetbefore (gets); nested writer lappend; host puts
+X0488-unsetbefore-gets-lappend-while	B-binder-warn	warn	binder var unsetbefore (gets); nested writer lappend; host while
+X0489-unsetbefore-foreach-dictset-puts	B-binder-warn	warn	binder var unsetbefore (foreach); nested writer dictset; host puts
+X0490-unsetbefore-foreach-dictset-switch	B-binder-warn	warn	binder var unsetbefore (foreach); nested writer dictset; host switch
+X0491-unsetbefore-lassign-set-puts	B-binder-warn	warn	binder var unsetbefore (lassign); nested writer set; host puts
+X0492-unsetbefore-lassign-set-rev	B-binder-warn	warn	binder var unsetbefore (lassign); nested writer set; host rev
+X0493-unsetbefore-regexp-gets-puts	B-binder-warn	warn	binder var unsetbefore (regexp); nested writer gets; host puts
+X0494-unsetbefore-regexp-gets-lappend	B-binder-warn	warn	binder var unsetbefore (regexp); nested writer gets; host lappend
+X0495-unsetbefore-scan-incrarr-puts	B-binder-warn	warn	binder var unsetbefore (scan); nested writer incrarr; host puts
+X0496-unsetbefore-scan-incrarr-return	B-binder-warn	warn	binder var unsetbefore (scan); nested writer incrarr; host return
+X0497-loopfirst-gets-append-puts	B-binder-warn	warn	binder var loopfirst (gets); nested writer append; host puts
+X0498-loopfirst-gets-append-while	B-binder-warn	warn	binder var loopfirst (gets); nested writer append; host while
+X0499-loopfirst-foreach-lappend-puts	B-binder-warn	warn	binder var loopfirst (foreach); nested writer lappend; host puts
+X0500-loopfirst-foreach-lappend-switch	B-binder-warn	warn	binder var loopfirst (foreach); nested writer lappend; host switch
+X0501-loopfirst-lassign-dictset-puts	B-binder-warn	warn	binder var loopfirst (lassign); nested writer dictset; host puts
+X0502-loopfirst-lassign-dictset-rev	B-binder-warn	warn	binder var loopfirst (lassign); nested writer dictset; host rev
+X0503-loopfirst-regexp-set-puts	B-binder-warn	warn	binder var loopfirst (regexp); nested writer set; host puts
+X0504-loopfirst-regexp-set-lappend	B-binder-warn	warn	binder var loopfirst (regexp); nested writer set; host lappend
+X0505-loopfirst-scan-gets-puts	B-binder-warn	warn	binder var loopfirst (scan); nested writer gets; host puts
+X0506-loopfirst-scan-gets-return	B-binder-warn	warn	binder var loopfirst (scan); nested writer gets; host return
+X0507-loopfirst-gets-incrarr-puts	B-binder-warn	warn	binder var loopfirst (gets); nested writer incrarr; host puts
+X0508-loopfirst-gets-incrarr-expr	B-binder-warn	warn	binder var loopfirst (gets); nested writer incrarr; host expr
+C0509-set-chan-coro-while-eof	C-chan-clear	clear	channel set; chan coro; loop while-eof
+C0510-set-chan-coro-for-eof	C-chan-clear	clear	channel set; chan coro; loop for-eof
+C0511-set-chan-coro-while-ne	C-chan-clear	clear	channel set; chan coro; loop while-ne
+C0512-set-chan-coro-if-eof	C-chan-clear	clear	channel set; chan coro; loop if-eof
+C0513-set-chan-list-while-eof	C-chan-clear	clear	channel set; chan list; loop while-eof
+C0514-set-chan-nscode-for-eof	C-chan-clear	clear	channel set; chan nscode; loop for-eof
+C0515-set-chan-brace-while-ne	C-chan-clear	clear	channel set; chan brace; loop while-ne
+C0516-set-chan-incr-if-eof	C-chan-clear	clear	channel set; chan incr; loop if-eof
+C0517-set-chan-trim-while-eof	C-chan-clear	clear	channel set; chan trim; loop while-eof
+C0518-set-chan-join-for-eof	C-chan-clear	clear	channel set; chan join; loop for-eof
+C0519-set-fileevent-coro-while-eof	C-chan-clear	clear	channel set; fileevent coro; loop while-eof
+C0520-set-fileevent-coro-for-eof	C-chan-clear	clear	channel set; fileevent coro; loop for-eof
+C0521-set-fileevent-coro-while-ne	C-chan-clear	clear	channel set; fileevent coro; loop while-ne
+C0522-set-fileevent-coro-if-eof	C-chan-clear	clear	channel set; fileevent coro; loop if-eof
+C0523-set-fileevent-list-while-ne	C-chan-clear	clear	channel set; fileevent list; loop while-ne
+C0524-set-fileevent-nscode-if-eof	C-chan-clear	clear	channel set; fileevent nscode; loop if-eof
+C0525-set-fileevent-brace-while-eof	C-chan-clear	clear	channel set; fileevent brace; loop while-eof
+C0526-set-fileevent-incr-for-eof	C-chan-clear	clear	channel set; fileevent incr; loop for-eof
+C0527-set-fileevent-trim-while-ne	C-chan-clear	clear	channel set; fileevent trim; loop while-ne
+C0528-set-fileevent-join-if-eof	C-chan-clear	clear	channel set; fileevent join; loop if-eof
+C0529-lassign-chan-coro-while-eof	C-chan-clear	clear	channel lassign; chan coro; loop while-eof
+C0530-lassign-chan-coro-for-eof	C-chan-clear	clear	channel lassign; chan coro; loop for-eof
+C0531-lassign-chan-coro-while-ne	C-chan-clear	clear	channel lassign; chan coro; loop while-ne
+C0532-lassign-chan-coro-if-eof	C-chan-clear	clear	channel lassign; chan coro; loop if-eof
+C0533-lassign-chan-list-while-eof	C-chan-clear	clear	channel lassign; chan list; loop while-eof
+C0534-lassign-chan-nscode-for-eof	C-chan-clear	clear	channel lassign; chan nscode; loop for-eof
+C0535-lassign-chan-brace-while-ne	C-chan-clear	clear	channel lassign; chan brace; loop while-ne
+C0536-lassign-chan-incr-if-eof	C-chan-clear	clear	channel lassign; chan incr; loop if-eof
+C0537-lassign-chan-trim-while-eof	C-chan-clear	clear	channel lassign; chan trim; loop while-eof
+C0538-lassign-chan-join-for-eof	C-chan-clear	clear	channel lassign; chan join; loop for-eof
+C0539-lassign-fileevent-coro-while-eof	C-chan-clear	clear	channel lassign; fileevent coro; loop while-eof
+C0540-lassign-fileevent-coro-for-eof	C-chan-clear	clear	channel lassign; fileevent coro; loop for-eof
+C0541-lassign-fileevent-coro-while-ne	C-chan-clear	clear	channel lassign; fileevent coro; loop while-ne
+C0542-lassign-fileevent-coro-if-eof	C-chan-clear	clear	channel lassign; fileevent coro; loop if-eof
+C0543-lassign-fileevent-list-while-ne	C-chan-clear	clear	channel lassign; fileevent list; loop while-ne
+C0544-lassign-fileevent-nscode-if-eof	C-chan-clear	clear	channel lassign; fileevent nscode; loop if-eof
+C0545-lassign-fileevent-brace-while-eof	C-chan-clear	clear	channel lassign; fileevent brace; loop while-eof
+C0546-lassign-fileevent-incr-for-eof	C-chan-clear	clear	channel lassign; fileevent incr; loop for-eof
+C0547-lassign-fileevent-trim-while-ne	C-chan-clear	clear	channel lassign; fileevent trim; loop while-ne
+C0548-lassign-fileevent-join-if-eof	C-chan-clear	clear	channel lassign; fileevent join; loop if-eof
+C0549-foreach-chan-coro-while-eof	C-chan-clear	clear	channel foreach; chan coro; loop while-eof
+C0550-foreach-chan-coro-for-eof	C-chan-clear	clear	channel foreach; chan coro; loop for-eof
+C0551-foreach-chan-coro-while-ne	C-chan-clear	clear	channel foreach; chan coro; loop while-ne
+C0552-foreach-chan-coro-if-eof	C-chan-clear	clear	channel foreach; chan coro; loop if-eof
+C0553-foreach-chan-list-while-eof	C-chan-clear	clear	channel foreach; chan list; loop while-eof
+C0554-foreach-chan-nscode-for-eof	C-chan-clear	clear	channel foreach; chan nscode; loop for-eof
+C0555-foreach-chan-brace-while-ne	C-chan-clear	clear	channel foreach; chan brace; loop while-ne
+C0556-foreach-chan-incr-if-eof	C-chan-clear	clear	channel foreach; chan incr; loop if-eof
+C0557-foreach-chan-trim-while-eof	C-chan-clear	clear	channel foreach; chan trim; loop while-eof
+C0558-foreach-chan-join-for-eof	C-chan-clear	clear	channel foreach; chan join; loop for-eof
+C0559-foreach-fileevent-coro-while-eof	C-chan-clear	clear	channel foreach; fileevent coro; loop while-eof
+C0560-foreach-fileevent-coro-for-eof	C-chan-clear	clear	channel foreach; fileevent coro; loop for-eof
+C0561-foreach-fileevent-coro-while-ne	C-chan-clear	clear	channel foreach; fileevent coro; loop while-ne
+C0562-foreach-fileevent-coro-if-eof	C-chan-clear	clear	channel foreach; fileevent coro; loop if-eof
+C0563-foreach-fileevent-list-while-ne	C-chan-clear	clear	channel foreach; fileevent list; loop while-ne
+C0564-foreach-fileevent-nscode-if-eof	C-chan-clear	clear	channel foreach; fileevent nscode; loop if-eof
+C0565-foreach-fileevent-brace-while-eof	C-chan-clear	clear	channel foreach; fileevent brace; loop while-eof
+C0566-foreach-fileevent-incr-for-eof	C-chan-clear	clear	channel foreach; fileevent incr; loop for-eof
+C0567-foreach-fileevent-trim-while-ne	C-chan-clear	clear	channel foreach; fileevent trim; loop while-ne
+C0568-foreach-fileevent-join-if-eof	C-chan-clear	clear	channel foreach; fileevent join; loop if-eof
+C0569-param-chan-coro-while-eof	C-chan-clear	clear	channel param; chan coro; loop while-eof
+C0570-param-chan-coro-for-eof	C-chan-clear	clear	channel param; chan coro; loop for-eof
+C0571-param-chan-coro-while-ne	C-chan-clear	clear	channel param; chan coro; loop while-ne
+C0572-param-chan-coro-if-eof	C-chan-clear	clear	channel param; chan coro; loop if-eof
+C0573-param-chan-list-while-eof	C-chan-clear	clear	channel param; chan list; loop while-eof
+C0574-param-chan-nscode-for-eof	C-chan-clear	clear	channel param; chan nscode; loop for-eof
+C0575-param-chan-brace-while-ne	C-chan-clear	clear	channel param; chan brace; loop while-ne
+C0576-param-chan-incr-if-eof	C-chan-clear	clear	channel param; chan incr; loop if-eof
+C0577-param-chan-trim-while-eof	C-chan-clear	clear	channel param; chan trim; loop while-eof
+C0578-param-chan-join-for-eof	C-chan-clear	clear	channel param; chan join; loop for-eof
+C0579-param-fileevent-coro-while-eof	C-chan-clear	clear	channel param; fileevent coro; loop while-eof
+C0580-param-fileevent-coro-for-eof	C-chan-clear	clear	channel param; fileevent coro; loop for-eof
+C0581-param-fileevent-coro-while-ne	C-chan-clear	clear	channel param; fileevent coro; loop while-ne
+C0582-param-fileevent-coro-if-eof	C-chan-clear	clear	channel param; fileevent coro; loop if-eof
+C0583-param-fileevent-list-while-ne	C-chan-clear	clear	channel param; fileevent list; loop while-ne
+C0584-param-fileevent-nscode-if-eof	C-chan-clear	clear	channel param; fileevent nscode; loop if-eof
+C0585-param-fileevent-brace-while-eof	C-chan-clear	clear	channel param; fileevent brace; loop while-eof
+C0586-param-fileevent-incr-for-eof	C-chan-clear	clear	channel param; fileevent incr; loop for-eof
+C0587-param-fileevent-trim-while-ne	C-chan-clear	clear	channel param; fileevent trim; loop while-ne
+C0588-param-fileevent-join-if-eof	C-chan-clear	clear	channel param; fileevent join; loop if-eof
+Y0589-never-chan-coro	C-chan-warn	warn	channel var never; chan coro
+Y0590-never-chan-list	C-chan-warn	warn	channel var never; chan list
+Y0591-never-chan-incr	C-chan-warn	warn	channel var never; chan incr
+Y0592-never-fileevent-coro	C-chan-warn	warn	channel var never; fileevent coro
+Y0593-never-fileevent-list	C-chan-warn	warn	channel var never; fileevent list
+Y0594-never-fileevent-incr	C-chan-warn	warn	channel var never; fileevent incr
+Y0595-after-chan-coro	C-chan-warn	warn	channel var after; chan coro
+Y0596-after-chan-list	C-chan-warn	warn	channel var after; chan list
+Y0597-after-chan-incr	C-chan-warn	warn	channel var after; chan incr
+Y0598-after-fileevent-coro	C-chan-warn	warn	channel var after; fileevent coro
+Y0599-after-fileevent-list	C-chan-warn	warn	channel var after; fileevent list
+Y0600-after-fileevent-incr	C-chan-warn	warn	channel var after; fileevent incr
+Y0601-unsetbefore-chan-coro	C-chan-warn	warn	channel var unsetbefore; chan coro
+Y0602-unsetbefore-chan-list	C-chan-warn	warn	channel var unsetbefore; chan list
+Y0603-unsetbefore-chan-incr	C-chan-warn	warn	channel var unsetbefore; chan incr
+Y0604-unsetbefore-fileevent-coro	C-chan-warn	warn	channel var unsetbefore; fileevent coro
+Y0605-unsetbefore-fileevent-list	C-chan-warn	warn	channel var unsetbefore; fileevent list
+Y0606-unsetbefore-fileevent-incr	C-chan-warn	warn	channel var unsetbefore; fileevent incr
+Y0607-otherproc-chan-coro	C-chan-warn	warn	channel var otherproc; chan coro
+Y0608-otherproc-chan-list	C-chan-warn	warn	channel var otherproc; chan list
+Y0609-otherproc-chan-incr	C-chan-warn	warn	channel var otherproc; chan incr
+Y0610-otherproc-fileevent-coro	C-chan-warn	warn	channel var otherproc; fileevent coro
+Y0611-otherproc-fileevent-list	C-chan-warn	warn	channel var otherproc; fileevent list
+Y0612-otherproc-fileevent-incr	C-chan-warn	warn	channel var otherproc; fileevent incr

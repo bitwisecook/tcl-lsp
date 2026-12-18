@@ -1,0 +1,12 @@
+package require tcltest
+namespace import tcltest::test
+
+test test1 {
+    activate and expire store nothing outside of a trafficsign
+} -body {
+    foreach {key funcThatErrors} {key1 val1 key2 val2} {
+        set rc [catch {someProc} err]
+        assert {$rc == 0} "$key failed with <$err>"
+    }
+    return "Success"
+} -result {Success}

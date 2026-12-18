@@ -1,0 +1,7 @@
+can't read "a": no such variable
+    while executing
+"info exists a($a)"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (file "a1.tcl" line 2)

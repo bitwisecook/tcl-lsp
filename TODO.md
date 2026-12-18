@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**425 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 363 findings.
+**425 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 365 findings.
 
 0 issues have no individual review yet. 89 issues assigned here were open at the latest GitHub check.
 
@@ -403,6 +403,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C299 Miscompile: O126 deletes a caller store read through upvar 1 inside apply (older). [Issue #3131](https://github.com/bitwisecook/tcl-lsp/issues/3131). Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; apply {{} {upvar 1 x v; puts $v}}}; p`: tclsh 3; after tcl opt, can't read "v" (8.5, 8.6, 9.1).
 - [reproduced] C300 Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script (older). [Issue #3132](https://github.com/bitwisecook/tcl-lsp/issues/3132). Reported by chunk 14 (side finding of #2996), reproduced by the steward on 504254ba. `proc p {} {set x 3; if 1 "puts \[set x\]"}; p`: tclsh 3; after tcl opt, can't read "x" (8.5, 8.6, 9.1).
 - [reproduced] C301 Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older). [Issue #3134](https://github.com/bitwisecook/tcl-lsp/issues/3134). Reported by chunk 14 (#2996 review), reproduced by the steward on 504254ba. `namespace eval a {}; proc p {} {set a::b 3; return}; p; puts $a::b`: tclsh 3; after tcl opt, can't read "a::b" (8.4, 8.6, 9.1).
+- [reproduced] C302 Issue reports still carry external content: hover text from outside definitions, guessable fingerprints (older). [Issue #3135](https://github.com/bitwisecook/tcl-lsp/issues/3135). Found by the independent validation of #3129 (notes/release-2.2.8/validation/chunk-14-3059/). External out.tcl doc comment `# outproc: reads /home/alice/secret-project/data.txt ...` appears verbatim in the Hover section and bundle of `tcl report main.tcl:6:2` on ed81f841 and 504254ba; fingerprint is unsalted sha256 of the directory URI.
+- [reproduced] C303 tcl report --replay fails on unchanged reports with relative or outside-linked library paths (older). [Issue #3136](https://github.com/bitwisecook/tcl-lsp/issues/3136). Found by the independent validation of #3129 (notes/release-2.2.8/validation/chunk-14-3059/). `lappend auto_path ../ext/lib` then a report at an autoloaded call: `--replay` exits 1, dropping the autoLoad edge, on ed81f841 and 504254ba.
 
 ## Added since the initial inventory (146)
 

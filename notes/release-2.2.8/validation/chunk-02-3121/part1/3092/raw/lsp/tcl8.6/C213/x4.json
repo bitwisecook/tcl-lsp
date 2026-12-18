@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-17T23:28:31Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/3092/fixtures/C213/x4",
+  "file": "x4.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "x4.tcl",
+        "line0": 1,
+        "col0": 8,
+        "end_line0": 1,
+        "end_col0": 12,
+        "text": "a(k)",
+        "line1": 2,
+        "col1": 9,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'a(k)' is set but never used"
+      },
+      {
+        "file": "x4.tcl",
+        "line0": 2,
+        "col0": 10,
+        "end_line0": 2,
+        "end_col0": 15,
+        "text": "$a(j)",
+        "line1": 3,
+        "col1": 11,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'a(j)' is read before it is set"
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+| binary | dialect | AGREE_CLEAN | AGREE_ERR | FALSE_POS | MISS | total |
+|---|---|---|---|---|---|---|
+| fixed | tcl8.6 | 63 | 15 | 1 | 33 | 112 |
+| fixed | tcl9.0 | 63 | 15 | 1 | 33 | 112 |
+| base | tcl8.6 | 43 | 19 | 21 | 29 | 112 |
+| base | tcl9.0 | 43 | 19 | 21 | 29 | 112 |
+
+LSP rows whose settled diagnostics differ base->fixed: 80
+('a-core-create-var', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 2, 32)], [], 'ok')
+('a-core-create0-bare', 'tcl9.0', 'MISS', 'AGREE_ERR', [], [('E002', 1, 0)], 'error')
+('a-core-create1', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 32)], [], 'ok')
+('a-core-create1-unq', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 30)], [], 'ok')
+('a-core-create2', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 32)], [], 'ok')
+('a-core-new1', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 29)], [], 'ok')
+('a-events-create-var', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 2, 34)], [], 'ok')
+('a-events-create0-bare', 'tcl9.0', 'MISS', 'AGREE_ERR', [], [('E002', 1, 0)], 'error')
+('a-events-create1', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 34)], [], 'ok')
+('a-events-create1-unq', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 32)], [], 'ok')
+('a-events-create2', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 34)], [], 'error')
+('a-events-new1', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 31)], [], 'error')
+('a-xform-create-var', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 2, 37)], [], 'ok')
+('a-xform-create0-bare', 'tcl9.0', 'MISS', 'AGREE_ERR', [], [('E002', 1, 0)], 'error')
+('a-xform-create1', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 37)], [], 'ok')
+('a-xform-create1-unq', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 35)], [], 'ok')
+('a-xform-create2', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 37)], [], 'ok')
+('a-xform-new1', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 34)], [], 'ok')
+('e-core-define-method', 'tcl9.0', 'AGREE_CLEAN', 'AGREE_CLEAN', [], [], 'ok')
+('e-core-mixin', 'tcl9.0', 'AGREE_CLEAN', 'AGREE_CLEAN', [], [], 'ok')
+('e-events-define-method', 'tcl9.0', 'AGREE_CLEAN', 'AGREE_CLEAN', [], [], 'ok')
+('e-events-mixin', 'tcl9.0', 'AGREE_CLEAN', 'AGREE_CLEAN', [], [], 'ok')
+('e-xform-define-method', 'tcl9.0', 'AGREE_CLEAN', 'AGREE_CLEAN', [], [], 'ok')
+('e-xform-mixin', 'tcl9.0', 'AGREE_CLEAN', 'AGREE_CLEAN', [], [], 'ok')
+('f-core-bare-noargs', 'tcl9.0', 'AGREE_ERR', 'AGREE_ERR', [('E002', 1, 0)], [('E001', 1, 0)], 'error')
+('f-core-destroy-extra', 'tcl9.0', 'AGREE_ERR', 'AGREE_ERR', [('E003', 1, 26)], [('E003', 1, 26)], 'error')
+('f-core-wrong-sub-args', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 29)], [], 'error')
+('f-events-bare-noargs', 'tcl9.0', 'AGREE_ERR', 'AGREE_ERR', [('E002', 1, 0)], [('E001', 1, 0)], 'error')
+('f-events-destroy-extra', 'tcl9.0', 'AGREE_ERR', 'AGREE_ERR', [('E003', 1, 28)], [('E003', 1, 28)], 'error')
+('f-events-wrong-sub-args', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 31)], [], 'error')
+('g-req-catch', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 25)], [], 'ok')
+('g-req-core', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 25)], [], 'ok')
+('g-req-events', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 27)], [], 'ok')
+('g-req-in-proc', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 2, 29)], [], 'ok')
+('g-req-pinned', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 25)], [], 'ok')
+('g-req-xform', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 30)], [], 'ok')
+('m-core-create-destroy-chain', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 26)], [], 'error')
+('m-create-inst-ok', 'tcl9.0', 'FALSE_POS', 'AGREE_CLEAN', [('E003', 1, 34)], [], 'ok')
+('m-create-inst-unknown', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 34)], [], 'error')
+('m-create-inst-watch-short', 'tcl9.0', 'AGREE_ERR', 'MISS', [('E003', 1, 34)], [], 'error')

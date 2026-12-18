@@ -1,0 +1,217 @@
+### fixed ed.tcl hover /tmp/tmp.tcrPjHXJ10/ed.tcl 5 12
+=== Hover ===
+  **`::tcl::chan::events`** — built-in command
+
+TclOO base class for channel handlers that post events.
+
+```tcl
+tcl::chan::events create objectName ?arg ...?
+```
+
+Subcommands: create, destroy, new
+
+### fixed ed.tcl hover /tmp/tmp.tcrPjHXJ10/ed.tcl 5 32
+=== Hover ===
+  (no hover)
+### fixed ed.tcl hover /tmp/tmp.tcrPjHXJ10/ed.tcl 6 4
+=== Hover ===
+  (no hover)
+### fixed ed.tcl hover /tmp/tmp.tcrPjHXJ10/ed.tcl 8 4
+=== Hover ===
+  (no hover)
+### fixed ed.tcl hover /tmp/tmp.tcrPjHXJ10/ed.tcl 2 20
+=== Hover ===
+  **`::tcl::chan::events`** — built-in command
+
+TclOO base class for channel handlers that post events.
+
+```tcl
+tcl::chan::events create objectName ?arg ...?
+```
+
+Subcommands: create, destroy, new
+
+### fixed ed.tcl completion /tmp/tmp.tcrPjHXJ10/ed.tcl 9 18
+=== Completions (3 items) ===
+  create                          Function      -- Create an instance with the given command name.
+  destroy                         Function      -- Destroy the class and its instances.
+  new                             Function      -- Create an instance with a generated command name.
+### fixed ed.tcl completion /tmp/tmp.tcrPjHXJ10/ed.tcl 10 3
+=== Completions (6 items) ===
+  allow                           Function      -- method — tcl::chan::events
+  destroy                         Function      -- method — tcl::chan::events
+  disallow                        Function      -- method — tcl::chan::events
+  finalize                        Function      -- method — tcl::chan::events
+  initialize                      Function      -- method — tcl::chan::events
+  watch                           Function      -- method — tcl::chan::events
+### fixed ed.tcl definition /tmp/tmp.tcrPjHXJ10/ed.tcl 5 12
+=== Definition (0 locations) ===
+  (none)
+### fixed ed.tcl definition /tmp/tmp.tcrPjHXJ10/ed.tcl 2 20
+=== Definition (0 locations) ===
+  (none)
+### fixed ed.tcl definition /tmp/tmp.tcrPjHXJ10/ed.tcl 7 8
+=== Definition (1 locations) ===
+  ed.tcl  1:17-1:18
+### fixed ed.tcl definition /tmp/tmp.tcrPjHXJ10/ed.tcl 8 4
+=== Definition (0 locations) ===
+  (none)
+### fixed ed2.tcl hover /tmp/tmp.ZCh8LJaHSL/ed2.tcl 1 12
+=== Hover ===
+  **`::tcl::chan::core`** — built-in command
+
+TclOO base class for channel handlers.
+
+```tcl
+tcl::chan::core create objectName ?arg ...?
+```
+
+Subcommands: create, destroy, new
+
+### fixed ed2.tcl hover /tmp/tmp.ZCh8LJaHSL/ed2.tcl 2 5
+=== Hover ===
+  (no hover)
+### fixed ed2.tcl definition /tmp/tmp.ZCh8LJaHSL/ed2.tcl 1 12
+=== Definition (0 locations) ===
+  (none)
+### fixed ed2.tcl definition /tmp/tmp.ZCh8LJaHSL/ed2.tcl 6 6
+=== Definition (0 locations) ===
+  (none)
+### fixed ed2.tcl definition /tmp/tmp.ZCh8LJaHSL/ed2.tcl 6 4
+=== Definition (1 locations) ===
+  ed2.tcl  6:4-6:5
+### fixed ed2.tcl hover /tmp/tmp.ZCh8LJaHSL/ed2.tcl 6 4
+=== Hover ===
+  **Variable** `u`
+
+0 reference(s)
+
+**Inferred intrep**: object
+### fixed ed2.tcl hover /tmp/tmp.ZCh8LJaHSL/ed2.tcl 7 4
+=== Hover ===
+  **method** `::U::hi` (0 param(s))
+### base ed.tcl hover /tmp/tmp.PbTHd40z1H/ed.tcl 5 12
+=== Hover ===
+  **`::tcl::chan::events`** — built-in command
+
+Create a channel event core object with the given command name.
+
+```tcl
+tcl::chan::events objectName
+```
+
+### base ed.tcl hover /tmp/tmp.PbTHd40z1H/ed.tcl 5 32
+=== Hover ===
+  (no hover)
+### base ed.tcl hover /tmp/tmp.PbTHd40z1H/ed.tcl 6 4
+=== Hover ===
+  (no hover)
+### base ed.tcl hover /tmp/tmp.PbTHd40z1H/ed.tcl 8 4
+=== Hover ===
+  (no hover)
+### base ed.tcl hover /tmp/tmp.PbTHd40z1H/ed.tcl 2 20
+=== Hover ===
+  **`::tcl::chan::events`** — built-in command
+
+Create a channel event core object with the given command name.
+
+```tcl
+tcl::chan::events objectName
+```
+
+### base ed.tcl completion /tmp/tmp.PbTHd40z1H/ed.tcl 9 18
+=== Completions (2112 items) ===
+  ::tcl::dict::append             Function      -- built-in
+  ::tcl::dict::create             Function      -- built-in
+  ::tcl::dict::exists             Function      -- built-in
+  ::tcl::dict::filter             Function      -- built-in
+  ::tcl::dict::for                Function      -- built-in
+  ::tcl::dict::get                Function      -- built-in
+  ::tcl::dict::incr               Function      -- built-in
+  ::tcl::dict::info               Function      -- built-in
+  ::tcl::dict::keys               Function      -- built-in
+  ::tcl::dict::lappend            Function      -- built-in
+  ::tcl::dict::map                Function      -- built-in
+  ::tcl::dict::merge              Function      -- built-in
+  ::tcl::dict::remove             Function      -- built-in
+  ::tcl::dict::replace            Function      -- built-in
+  ::tcl::dict::set                Function      -- built-in
+  ::tcl::dict::size               Function      -- built-in
+  ::tcl::dict::unset              Function      -- built-in
+  ::tcl::dict::update             Function      -- built-in
+  ::tcl::dict::values             Function      -- built-in
+  ::tcl::dict::with               Function      -- built-in
+  ::tcl::mathfunc::abs            Function      -- built-in
+  ::tcl::mathfunc::acos           Function      -- built-in
+  ::tcl::mathfunc::asin           Function      -- built-in
+  ::tcl::mathfunc::atan           Function      -- built-in
+### base ed.tcl completion /tmp/tmp.PbTHd40z1H/ed.tcl 10 3
+=== Completions (2112 items) ===
+  ::tcl::dict::append             Function      -- built-in
+  ::tcl::dict::create             Function      -- built-in
+  ::tcl::dict::exists             Function      -- built-in
+  ::tcl::dict::filter             Function      -- built-in
+  ::tcl::dict::for                Function      -- built-in
+  ::tcl::dict::get                Function      -- built-in
+  ::tcl::dict::incr               Function      -- built-in
+  ::tcl::dict::info               Function      -- built-in
+  ::tcl::dict::keys               Function      -- built-in
+  ::tcl::dict::lappend            Function      -- built-in
+  ::tcl::dict::map                Function      -- built-in
+  ::tcl::dict::merge              Function      -- built-in
+  ::tcl::dict::remove             Function      -- built-in
+  ::tcl::dict::replace            Function      -- built-in
+  ::tcl::dict::set                Function      -- built-in
+  ::tcl::dict::size               Function      -- built-in
+  ::tcl::dict::unset              Function      -- built-in
+  ::tcl::dict::update             Function      -- built-in
+  ::tcl::dict::values             Function      -- built-in
+  ::tcl::dict::with               Function      -- built-in
+  ::tcl::mathfunc::abs            Function      -- built-in
+  ::tcl::mathfunc::acos           Function      -- built-in
+  ::tcl::mathfunc::asin           Function      -- built-in
+  ::tcl::mathfunc::atan           Function      -- built-in
+### base ed.tcl definition /tmp/tmp.PbTHd40z1H/ed.tcl 5 12
+=== Definition (0 locations) ===
+  (none)
+### base ed.tcl definition /tmp/tmp.PbTHd40z1H/ed.tcl 2 20
+=== Definition (0 locations) ===
+  (none)
+### base ed.tcl definition /tmp/tmp.PbTHd40z1H/ed.tcl 7 8
+=== Definition (1 locations) ===
+  ed.tcl  1:17-1:18
+### base ed.tcl definition /tmp/tmp.PbTHd40z1H/ed.tcl 8 4
+=== Definition (0 locations) ===
+  (none)
+### base ed2.tcl hover /tmp/tmp.RbAfpVHeVs/ed2.tcl 1 12
+=== Hover ===
+  **`::tcl::chan::core`** — built-in command
+
+Create a channel core object with the given command name.
+
+```tcl
+tcl::chan::core objectName
+```
+
+### base ed2.tcl hover /tmp/tmp.RbAfpVHeVs/ed2.tcl 2 5
+=== Hover ===
+  (no hover)
+### base ed2.tcl definition /tmp/tmp.RbAfpVHeVs/ed2.tcl 1 12
+=== Definition (0 locations) ===
+  (none)
+### base ed2.tcl definition /tmp/tmp.RbAfpVHeVs/ed2.tcl 6 6
+=== Definition (0 locations) ===
+  (none)
+### base ed2.tcl definition /tmp/tmp.RbAfpVHeVs/ed2.tcl 6 4
+=== Definition (1 locations) ===
+  ed2.tcl  6:4-6:5
+### base ed2.tcl hover /tmp/tmp.RbAfpVHeVs/ed2.tcl 6 4
+=== Hover ===
+  **Variable** `u`
+
+0 reference(s)
+
+**Inferred intrep**: object
+### base ed2.tcl hover /tmp/tmp.RbAfpVHeVs/ed2.tcl 7 4
+=== Hover ===
+  **method** `::U::hi` (0 param(s))

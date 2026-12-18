@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test t1 {d} -body {if {[llength $::argv] > 5} {set x 1}; puts $x}

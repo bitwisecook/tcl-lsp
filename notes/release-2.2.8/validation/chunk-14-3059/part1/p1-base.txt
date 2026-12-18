@@ -1,0 +1,20 @@
+wrote <SCRATCH>/v3059/r1-base/pos.md
+The report contains the source of the named file and of every workspace file its load tree reads, but no other workspace file. Library files are listed by path, version and hash unless you ask for their text. Paths are made relative to the workspace (your home directory becomes ~), and no environment variables or credentials are included. Review it before posting.
+rc=0
+wrote <SCRATCH>/v3059/r1-base/nopos.md
+The report contains the source of the named file and of every workspace file its load tree reads, but no other workspace file. Library files are listed by path, version and hash unless you ask for their text. Paths are made relative to the workspace (your home directory becomes ~), and no environment variables or credentials are included. Review it before posting.
+<SCRATCH>/v3059/r1-base/pos.md:128:lappend auto_path <SCRATCH>/v3059/r1-base/ext/lib
+<SCRATCH>/v3059/r1-base/pos.md:161:    "uri": "file://<SCRATCH>/v3059/r1-base/ext/lib/out.tcl"
+<SCRATCH>/v3059/r1-base/pos.md:194:    "uri": "file://<SCRATCH>/v3059/r1-base/ext/lib/out.tcl"
+<SCRATCH>/v3059/r1-base/pos.md:385:        "text": "lappend auto_path <SCRATCH>/v3059/r1-base/ext/lib\nputs [outproc]\n"
+<SCRATCH>/v3059/r1-base/pos.md:405:        "uri": "file://<SCRATCH>/v3059/r1-base/ext/lib/out.tcl"
+<SCRATCH>/v3059/r1-base/pos.md:427:        "uri": "file://<SCRATCH>/v3059/r1-base/ext/lib/out.tcl"
+<SCRATCH>/v3059/r1-base/nopos.md:128:lappend auto_path <SCRATCH>/v3059/r1-base/ext/lib
+<SCRATCH>/v3059/r1-base/nopos.md:321:        "text": "lappend auto_path <SCRATCH>/v3059/r1-base/ext/lib\nputs [outproc]\n"
+file:// count pos: 4 nopos: 0
+120:  2:7 auto_load outproc → unresolved: outsideWorkspace (out.tcl, relative to the directory of [external]/1c154b025704046f6754f4db674a808f844dfb298f96ed67ed080861d7ea15fc/tclIndex)
+373:        "tclIndex": "[external]/1c154b025704046f6754f4db674a808f844dfb298f96ed67ed080861d7ea15fc/tclIndex",
+no differences
+replay-pos rc=0
+no differences
+replay-nopos rc=0

@@ -1,0 +1,4 @@
+proc Make {} {apply {{} {set ::absent 1}}}
+Make
+Make
+puts $absent

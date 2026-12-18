@@ -1,0 +1,152 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/D1-ws-symlink-to-outside/fixed/def-outproc.md\n+++ replay\n@@ -176,23 +176,21 @@\n       {\n         \"cause\": \"packageRequire\",\n         \"from\": 0,\n-        \"outcome\": \"unresolved\",\n+        \"outcome\": \"read\",\n         \"package\": {\n-          \"declaredBy\": \"link/lib/pk/pkgIndex.tcl\",\n+          \"declaredBy\": \"pk/pkgIndex.tcl\",\n           \"exact\": false,\n           \"name\": \"pk\",\n           \"requested\": \"1.0\",\n           \"resolution\": \"pkgIndex\",\n           \"version\": \"1.0\"\n         },\n-        \"reason\": \"outsideWorkspace\",\n         \"site\": {\n           \"column\": 1,\n           \"line\": 2,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/lib/pk/pk.tcl\",\n-        \"to\": null,\n+        \"to\": 1,\n         \"written\": \"pk\"\n       },\n       {\n@@ -205,7 +203,7 @@\n           \"line\": 3,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/src.tcl\",\n+        \"target\": \"<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl\",\n         \"targetBase\": \"written\",\n         \"to\": null,\n         \"written\": \"<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl\"\n@@ -235,8 +233,9 @@\n           \"line\": 5,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/lib/out.tcl\",\n-        \"tclIndex\": \"link/lib/tclIndex\",\n+        \"target\": \"out.tcl\",\n+        \"targetBase\": \"tclIndex\",\n+        \"tclIndex\": \"[external]/14db4421e606fa360893f0d685cd8cdf620ade90872f7d968a01307b7756ba79/tclIndex\",\n         \"to\": null,\n         \"written\": \"outproc\"\n       }\n@@ -249,6 +248,14 @@\n         \"path\": \"main.tcl\",\n         \"sha256\": \"49b2e3995c99867afb900a29f217c61bcc78cd4796ec36a2f94d40e84702cbe2\",\n         \"text\": \"lappend auto_path {<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/lib}\\npackage require pk 1.0\\nsource {<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl}\\nnamespace import ::nsx::nsproc\\nputs [outproc]\\npkproc 1\\nsrcproc 2\\nnsproc 3\\n\"\n+      },\n+      {\n+        \"id\": 1,\n+        \"kind\": \"library\",\n+        \"library\": \"pk\",\n+        \"path\": \"pk/pk.tcl\",\n+        \"sha256\": \"ef5163f1836c6b4cfa00a0ba2bb662cb9bc54024460169e656f1d2638737178d\",\n+        \"version\": \"1.0\"\n       }\n     ],\n     \"truncated\": false\n@@ -268,7 +275,7 @@\n             \"line\": 0\n           }\n         },\n-        \"uri\": \"link/lib/out.tcl\"\n+        \"uri\": \"[external]/14db4421e606fa360893f0d685cd8cdf620ade90872f7d968a01307b7756ba79/out.tcl\"\n       }\n     ],\n     \"diagnostics\": [],\n@@ -290,7 +297,7 @@\n             \"line\": 0\n           }\n         },\n-        \"uri\": \"link/lib/out.tcl\"\n+        \"uri\": \"[external]/14db4421e606fa360893f0d685cd8cdf620ade90872f7d968a01307b7756ba79/out.tcl\"\n       },\n       {\n         \"range\": {"
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/D1-ws-symlink-to-outside/fixed/ref-srcproc.md\n+++ replay\n@@ -176,23 +176,21 @@\n       {\n         \"cause\": \"packageRequire\",\n         \"from\": 0,\n-        \"outcome\": \"unresolved\",\n+        \"outcome\": \"read\",\n         \"package\": {\n-          \"declaredBy\": \"link/lib/pk/pkgIndex.tcl\",\n+          \"declaredBy\": \"pk/pkgIndex.tcl\",\n           \"exact\": false,\n           \"name\": \"pk\",\n           \"requested\": \"1.0\",\n           \"resolution\": \"pkgIndex\",\n           \"version\": \"1.0\"\n         },\n-        \"reason\": \"outsideWorkspace\",\n         \"site\": {\n           \"column\": 1,\n           \"line\": 2,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/lib/pk/pk.tcl\",\n-        \"to\": null,\n+        \"to\": 1,\n         \"written\": \"pk\"\n       },\n       {\n@@ -205,7 +203,7 @@\n           \"line\": 3,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/src.tcl\",\n+        \"target\": \"<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl\",\n         \"targetBase\": \"written\",\n         \"to\": null,\n         \"written\": \"<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl\"\n@@ -235,8 +233,9 @@\n           \"line\": 5,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/lib/out.tcl\",\n-        \"tclIndex\": \"link/lib/tclIndex\",\n+        \"target\": \"out.tcl\",\n+        \"targetBase\": \"tclIndex\",\n+        \"tclIndex\": \"[external]/14db4421e606fa360893f0d685cd8cdf620ade90872f7d968a01307b7756ba79/tclIndex\",\n         \"to\": null,\n         \"written\": \"outproc\"\n       }\n@@ -249,6 +248,14 @@\n         \"path\": \"main.tcl\",\n         \"sha256\": \"49b2e3995c99867afb900a29f217c61bcc78cd4796ec36a2f94d40e84702cbe2\",\n         \"text\": \"lappend auto_path {<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/lib}\\npackage require pk 1.0\\nsource {<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl}\\nnamespace import ::nsx::nsproc\\nputs [outproc]\\npkproc 1\\nsrcproc 2\\nnsproc 3\\n\"\n+      },\n+      {\n+        \"id\": 1,\n+        \"kind\": \"library\",\n+        \"library\": \"pk\",\n+        \"path\": \"pk/pk.tcl\",\n+        \"sha256\": \"ef5163f1836c6b4cfa00a0ba2bb662cb9bc54024460169e656f1d2638737178d\",\n+        \"version\": \"1.0\"\n       }\n     ],\n     \"truncated\": false"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/D1-ws-symlink-to-outside/fixed/nopos.md\n+++ replay\n@@ -176,23 +176,21 @@\n       {\n         \"cause\": \"packageRequire\",\n         \"from\": 0,\n-        \"outcome\": \"unresolved\",\n+        \"outcome\": \"read\",\n         \"package\": {\n-          \"declaredBy\": \"link/lib/pk/pkgIndex.tcl\",\n+          \"declaredBy\": \"pk/pkgIndex.tcl\",\n           \"exact\": false,\n           \"name\": \"pk\",\n           \"requested\": \"1.0\",\n           \"resolution\": \"pkgIndex\",\n           \"version\": \"1.0\"\n         },\n-        \"reason\": \"outsideWorkspace\",\n         \"site\": {\n           \"column\": 1,\n           \"line\": 2,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/lib/pk/pk.tcl\",\n-        \"to\": null,\n+        \"to\": 1,\n         \"written\": \"pk\"\n       },\n       {\n@@ -205,7 +203,7 @@\n           \"line\": 3,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/src.tcl\",\n+        \"target\": \"<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl\",\n         \"targetBase\": \"written\",\n         \"to\": null,\n         \"written\": \"<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl\"\n@@ -235,8 +233,9 @@\n           \"line\": 5,\n           \"path\": \"main.tcl\"\n         },\n-        \"target\": \"link/lib/out.tcl\",\n-        \"tclIndex\": \"link/lib/tclIndex\",\n+        \"target\": \"out.tcl\",\n+        \"targetBase\": \"tclIndex\",\n+        \"tclIndex\": \"[external]/14db4421e606fa360893f0d685cd8cdf620ade90872f7d968a01307b7756ba79/tclIndex\",\n         \"to\": null,\n         \"written\": \"outproc\"\n       }\n@@ -249,6 +248,14 @@\n         \"path\": \"main.tcl\",\n         \"sha256\": \"49b2e3995c99867afb900a29f217c61bcc78cd4796ec36a2f94d40e84702cbe2\",\n         \"text\": \"lappend auto_path {<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/lib}\\npackage require pk 1.0\\nsource {<SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl}\\nnamespace import ::nsx::nsproc\\nputs [outproc]\\npkproc 1\\nsrcproc 2\\nnsproc 3\\n\"\n+      },\n+      {\n+        \"id\": 1,\n+        \"kind\": \"library\",\n+        \"library\": \"pk\",\n+        \"path\": \"pk/pk.tcl\",\n+        \"sha256\": \"ef5163f1836c6b4cfa00a0ba2bb662cb9bc54024460169e656f1d2638737178d\",\n+        \"version\": \"1.0\"\n       }\n     ],\n     \"truncated\": false"
+ },
+ "fixed:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w\n"
+ },
+ "fixed:ON-EXTERNAL-FILE-nopos": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w\n"
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D1\\-symlink\\-in\\-ws\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w/link/src.tcl → unresolved: outsideWorkspace (link/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/D1-symlink-in-ws-to-outside/w\n"
+ }
+}

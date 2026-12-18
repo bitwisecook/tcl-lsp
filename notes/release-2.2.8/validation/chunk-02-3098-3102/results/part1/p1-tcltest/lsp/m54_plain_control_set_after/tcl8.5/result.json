@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-tcltest/lsp/m54_plain_control_set_after/tcl8.5",
+  "file": "m54_plain_control_set_after.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "m54_plain_control_set_after.tcl",
+        "line0": 0,
+        "col0": 5,
+        "end_line0": 0,
+        "end_col0": 7,
+        "text": "$x",
+        "line1": 1,
+        "col1": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'x' is read before it is set"
+      },
+      {
+        "file": "m54_plain_control_set_after.tcl",
+        "line0": 1,
+        "col0": 4,
+        "end_line0": 1,
+        "end_col0": 5,
+        "text": "x",
+        "line1": 2,
+        "col1": 5,
+        "severity": "hint",
+        "code": "W220",
+        "message": "Assignment to 'x' is never read"
+      }
+    ]
+  }
+}

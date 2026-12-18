@@ -1,0 +1,3 @@
+package require tcltest
+proc Make {} {apply {{} {uplevel 2 {set absent 1}}}}
+puts $absent

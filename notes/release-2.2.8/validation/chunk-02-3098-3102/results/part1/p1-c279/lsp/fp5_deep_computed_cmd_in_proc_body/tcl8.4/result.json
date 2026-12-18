@@ -1,0 +1,35 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-c279/lsp/fp5_deep_computed_cmd_in_proc_body/tcl8.4",
+  "file": "fp5_deep_computed_cmd_in_proc_body.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 1,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "fp5_deep_computed_cmd_in_proc_body.tcl",
+        "line0": 1,
+        "col0": 18,
+        "end_line0": 1,
+        "end_col0": 22,
+        "text": "$::c",
+        "line1": 2,
+        "col1": 19,
+        "severity": "warning",
+        "code": "W307",
+        "message": "Non-literal command name \u2014 cannot statically analyse"
+      }
+    ]
+  }
+}

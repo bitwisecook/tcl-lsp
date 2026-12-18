@@ -1,0 +1,2 @@
+package require tcltest
+::tcltest::test qualified-1 {} -body {list $absent} -result {}

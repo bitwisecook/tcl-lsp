@@ -1,0 +1,3104 @@
+[
+ {
+  "id": "A-001-brace-lappend-if-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-002-brace-lappend-ifelse-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-003-brace-lappend-ifelif-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-004-brace-lappend-switch-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-005-brace-lappend-catch-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-006-brace-lappend-catchif-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-007-brace-lappend-break-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-008-brace-lappend-continue-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-009-brace-linsert-if-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-010-brace-linsert-ifelse-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-011-brace-linsert-ifelif-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-012-brace-linsert-switch-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-013-brace-linsert-catch-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-014-brace-linsert-catchif-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-015-brace-linsert-break-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-016-brace-linsert-continue-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-017-brace-concat-if-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-018-brace-concat-ifelse-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-019-brace-concat-ifelif-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-020-brace-concat-switch-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-021-brace-concat-catch-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-022-brace-concat-catchif-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-023-brace-concat-break-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-024-brace-concat-continue-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-025-dq-lappend-if-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-026-dq-lappend-ifelse-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-027-dq-lappend-ifelif-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-028-dq-lappend-switch-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-029-dq-lappend-catch-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-030-dq-lappend-catchif-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-031-dq-lappend-break-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-032-dq-lappend-continue-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-033-dq-linsert-if-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-034-dq-linsert-ifelse-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-035-dq-linsert-ifelif-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-036-dq-linsert-switch-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-037-dq-linsert-catch-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-038-dq-linsert-catchif-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-039-dq-linsert-break-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-040-dq-linsert-continue-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-041-dq-concat-if-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-042-dq-concat-ifelse-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-043-dq-concat-ifelif-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-044-dq-concat-switch-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-045-dq-concat-catch-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-046-dq-concat-catchif-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-047-dq-concat-break-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-048-dq-concat-continue-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-049-list-lappend-if-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-050-list-lappend-ifelse-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-051-list-lappend-ifelif-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-052-list-lappend-switch-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-053-list-lappend-catch-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-054-list-lappend-catchif-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-055-list-lappend-break-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-056-list-lappend-continue-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-057-list-linsert-if-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-058-list-linsert-ifelse-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-059-list-linsert-ifelif-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-060-list-linsert-switch-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-061-list-linsert-catch-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-062-list-linsert-catchif-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-063-list-linsert-break-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-064-list-linsert-continue-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-065-list-concat-if-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-066-list-concat-ifelse-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-067-list-concat-ifelif-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-068-list-concat-switch-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-069-list-concat-catch-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-070-list-concat-catchif-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-071-list-concat-break-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-072-list-concat-continue-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-073-ne-lappend-if-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-074-ne-lappend-ifelse-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-075-ne-lappend-ifelif-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-076-ne-lappend-switch-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-077-ne-lappend-catch-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-078-ne-lappend-catchif-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-079-ne-lappend-break-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-080-ne-lappend-continue-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-081-ne-linsert-if-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-082-ne-linsert-ifelse-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-083-ne-linsert-ifelif-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-084-ne-linsert-switch-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-085-ne-linsert-catch-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-086-ne-linsert-catchif-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-087-ne-linsert-break-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-088-ne-linsert-continue-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-089-ne-concat-if-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-090-ne-concat-ifelse-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-091-ne-concat-ifelif-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-092-ne-concat-switch-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-093-ne-concat-catch-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-094-ne-concat-catchif-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-095-ne-concat-break-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-096-ne-concat-continue-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-097-nelist-lappend-if-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-098-nelist-lappend-ifelse-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-099-nelist-lappend-ifelif-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-100-nelist-lappend-switch-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-101-nelist-lappend-catch-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-102-nelist-lappend-catchif-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-103-nelist-lappend-break-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-104-nelist-lappend-continue-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-105-nelist-linsert-if-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-106-nelist-linsert-ifelse-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-107-nelist-linsert-ifelif-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-108-nelist-linsert-switch-for-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-109-nelist-linsert-catch-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-110-nelist-linsert-catchif-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-111-nelist-linsert-break-foreach-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-112-nelist-linsert-continue-while-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-113-nelist-concat-if-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-114-nelist-concat-ifelse-nested2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-115-nelist-concat-ifelif-foreach2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-116-nelist-concat-switch-foreach-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-117-nelist-concat-catch-while-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-118-nelist-concat-catchif-for-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-119-nelist-concat-break-nested2-top",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-120-nelist-concat-continue-foreach2-proc",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-121-ne-lset-if-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-122-ne-lset-ifelse-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-123-ne-lset-ifelif-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-124-ne-lset-switch-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-125-ne-lset-catch-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-126-ne-lset-catchif-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-127-ne-lset-break-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-128-ne-lset-continue-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-129-nelist-lset-if-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-130-nelist-lset-ifelse-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-131-nelist-lset-ifelif-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-132-nelist-lset-switch-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-133-nelist-lset-catch-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-134-nelist-lset-catchif-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-135-nelist-lset-break-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-136-nelist-lset-continue-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "A-137-brace-dictlappend-if-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-138-brace-dictlappend-ifelse-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-139-brace-dictlappend-switch-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-140-brace-dictlappend-catch-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-141-brace-dictlappend-break-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-142-dq-dictlappend-if-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-143-dq-dictlappend-ifelse-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-144-dq-dictlappend-switch-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-145-dq-dictlappend-catch-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-146-dq-dictlappend-break-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-147-list-dictlappend-if-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-148-list-dictlappend-ifelse-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-149-list-dictlappend-switch-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-150-list-dictlappend-catch-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-151-list-dictlappend-break-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-152-ne-dictlappend-if-while",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-153-ne-dictlappend-ifelse-for",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-154-ne-dictlappend-switch-nested2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-155-ne-dictlappend-catch-foreach2",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "A-156-ne-dictlappend-break-foreach",
+  "cat": "A",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "B-001-foreach-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-002-foreach-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-003-foreach-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-004-foreach-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-005-while-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-006-while-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-007-while-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-008-while-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-009-for-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-010-for-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-011-for-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-012-for-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-013-nested2-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-014-nested2-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-015-nested2-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-016-nested2-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-017-nested3-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-018-nested3-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-019-nested3-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-020-nested3-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-021-nested4-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-022-nested4-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-023-nested4-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-024-nested4-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-025-foreach2-top-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-026-foreach2-top-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-027-foreach2-proc-if",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "B-028-foreach2-proc-uncond",
+  "cat": "B",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-001-llength-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-002-llength-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-003-llength-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-004-lindex-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-005-lindex-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-006-lindex-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-007-foreach-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-008-foreach-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-009-foreach-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-010-expr-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-011-expr-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-012-expr-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-013-join-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-014-join-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-015-join-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-016-lsort-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-017-lsort-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-018-lsort-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-019-lrange-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-020-lrange-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-021-lrange-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-022-lsearch-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-023-lsearch-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-024-lsearch-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-025-puts-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-026-puts-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-027-puts-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-028-interp-if",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-029-interp-switch",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-030-interp-proc-while",
+  "cat": "C",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "C-031-strlen-top",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-032-strlen-proc",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-033-strmap-top",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-034-strmap-proc",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-035-strmatch-top",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-036-strmatch-proc",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-037-regexp-top",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-038-regexp-proc",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-039-strtoupper-top",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-040-strtoupper-proc",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-041-strlen-uncond",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-042-strmap-uncond",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-043-strmatch-uncond",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-044-regexp-uncond",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "C-045-strtoupper-uncond",
+  "cat": "C",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "D-001-three-accums",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-002-five-accums",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-003-pair-same-cond",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-004-complementary-arms",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-005-reset-in-loop",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-006-reset-conditional",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-007-lrange-reassign",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-008-lsort-reassign",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-009-lreplace-reassign",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-010-split-join-reassign",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-011-list-reassign-cond",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-012-braced-reassign-cond",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-013-dq-reassign-cond",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-014-cond-then-uncond",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-015-uncond-then-cond",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-016-list-use-in-loop",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-017-foreach-over-acc-in-loop",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-018-counter-alongside",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-019-int-alongside",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-020-expr-elements",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-021-copy-after-loop",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-022-two-sequential-loops",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-023-nested-pairs",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-024-both-arms-lappend",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-025-while1-break",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-026-while-continue",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-027-proc-return-acc",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-028-proc-return-llength",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-029-proc-return-lindex",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-030-proc-implicit-return",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-031-post-expr-ternary",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-032-post-while-llength",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-033-post-lassign",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-034-post-lsort-reassign",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-035-post-array",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-036-post-dict-create",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "D-037-post-multi-lindex",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-038-post-lsearch-concat",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-039-post-lappend",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "D-040-post-linsert",
+  "cat": "D",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "E-001-strlen-in-loop-uncond",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-002-strlen-in-loop-cond",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-003-strupper-in-loop-cond",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-004-strrange-in-loop-cond",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-005-append-in-loop-cond",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-006-append-then-lappend",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-007-append-to-list-top",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-008-strlen-after-lappend-top",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-009-strlen-then-llength-top",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-010-list-or-string-arms",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-011-list-then-string-interp",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-012-g-cond-proc",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-013-string-then-list",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-014-string-list-alternate-top",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-015-int-list-loop-exit",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-016-lindex-on-int-in-loop",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-017-int-to-lindex-top",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-018-int-list-proc",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-019-list-string-arms-proc",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-020-j-like",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-021-kcs-s102",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-022-kcs-s102-cond",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-023-kcs-s101",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-024-kcs-s100",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-025-int-reassign-in-loop",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-026-int-or-list-join",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-027-str-literal-cond-join",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-028-append-arm",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-029-strlen-after-loop-with-append-sibling",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-030-for-strtrim-reassign",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-031-while-strmap-reassign",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-032-nested-strupper-reassign",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-033-list-int-list-cycle",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-034-alternate-int-list-top",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-035-for-int-list",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-036-while-int-list",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-037-nested-int-list",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "E-038-str-then-llength-in-loop",
+  "cat": "E",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-001-empty-foreach-body-never",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-002-foreach-over-empty-var",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-003-while0",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-004-empty-body",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-005-empty-if-body",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-006-empty-then-arm",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-007-empty-else-arm",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-008-break-continue-only",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-009-defined-one-arm-uncond-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-010-defined-one-arm-never",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-011-undefined-init-lappend",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-012-defined-in-loop-one-arm",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-013-unset-in-loop-last",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-014-unset-in-loop-middle",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-015-unset-every-iteration",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-016-unset-nocomplain-then-lappend",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-017-global-acc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-018-global-init-in-proc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-019-upvar-acc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-020-upvar0-acc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-021-namespace-variable-acc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-022-pass-to-proc-after",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-023-pass-to-proc-in-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-024-append-via-upvar-proc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-025-append-via-pure-proc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-026-eval-lappend",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-027-uplevel-lappend",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-028-dynamic-cmd-lappend",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-029-expand-lappend-skip84",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "F-030-lappend-no-values",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-031-lappend-many",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-032-lappend-empty-elem",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-033-lappend-only-empty",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-034-swap-accumulators",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-035-alias-copy-roundtrip",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-036-lindex-end-in-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-037-llength-break-in-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-038-lsearch-guard-unique",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-039-ni-guard-skip84",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "F-040-llength-guard",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-041-lindex-guard",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-042-eq-empty-guard",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-043-eq-empty-guard-simple",
+  "cat": "F",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "F-044-deep-4-foreach-proc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-045-deep-5-foreach",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-046-three-level-each-own-acc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-047-three-level-shared-acc",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-048-chain-50-seq-if-noloop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-049-chain-200-seq-if-noloop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-050-chain-30-if-in-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-051-chain-100-if-in-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-052-chain-300-if-in-loop",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-053-chain-100-elseif",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-054-accs-20",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-055-accs-60",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-056-accs-150",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-057-chain-40-ifelse-phi",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-058-nest-6",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-059-nest-8",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-060-nest-10",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-061-deepif-25",
+  "cat": "F",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "F-062-chain-30-with-append",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-063-deep-3-append-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-064-deep-3-string-mid-level",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-065-deep-3-strlen-inner",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-066-global-append-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-067-upvar-string-reassign",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-068-nonempty-init-string-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-069-list-init-string-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-070-dq-init-string-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-071-listcmd-init-string-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-072-int-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-073-switch-string-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "F-074-catch-string-arm",
+  "cat": "F",
+  "expect": "warn",
+  "needs85": false
+ },
+ {
+  "id": "G-001-brace-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-002-brace-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-003-brace-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-004-brace-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-005-dq-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-006-dq-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-007-dq-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-008-dq-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-009-list-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-010-list-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-011-list-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-012-list-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-013-ne2-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-014-ne2-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-015-ne2-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-016-ne2-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-017-ne1-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-018-ne1-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-019-ne1-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-020-ne1-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-021-num-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-022-num-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-023-num-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-024-num-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-025-word-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-026-word-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-027-word-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-028-word-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-029-dqne-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-030-dqne-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-031-dqne-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-032-dqne-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-033-nelist-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-034-nelist-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-035-nelist-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-036-nelist-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-037-lrange-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-038-lrange-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-039-lrange-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-040-lrange-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-041-split-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-042-split-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-043-split-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-044-split-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-045-lsortc-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-046-lsortc-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-047-lsortc-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-048-lsortc-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-049-copyvar-uncond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-050-copyvar-cond-foreach",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-051-copyvar-cond-foreach-lindex",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-052-copyvar-cond-proc",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-053-dict-brace-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-054-dictset-brace-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-055-dictset-brace-cond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-056-dictincr-brace-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-057-dict-dq-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-058-dictset-dq-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-059-dictset-dq-cond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-060-dictincr-dq-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-061-dict-list-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-062-dictset-list-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-063-dictset-list-cond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-064-dictincr-list-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-065-dict-ne2-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-066-dictset-ne2-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-067-dictset-ne2-cond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-068-dictincr-ne2-uncond",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "G-069-ne2-straightline",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-070-ne2-cond-noloop",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-071-worklist-queue-ne",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-072-worklist-stack-empty",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-073-three-sequential-loops",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-074-uncond-then-cond-loop",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-075-listcmd-two-seq-cond-loops",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "G-076-param-accumulator",
+  "cat": "G",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-001-upvar0-alias-in-loop",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-002-return-in-loop",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-003-while1-break-uncond",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-004-while1-break-cond",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-005-init-two-arms-then-loop",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-006-init-from-var",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-007-array-elem-acc",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-008-array-set-acc",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-009-string-accumulator-append",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-010-string-accumulator-interp",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-011-string-accumulator-cat-skip84",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "H-012-empty-or-int-strlen",
+  "cat": "H",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "H-013-empty-or-int-expr",
+  "cat": "H",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "H-014-post-loop-string-reassign",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-015-post-loop-string-then-list",
+  "cat": "H",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "H-016-post-loop-strtrim-then-list",
+  "cat": "H",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "H-017-post-llength-expr",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-018-post-expr-two-llength",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-019-post-alternating-list-ops",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-020-both-accs-concat",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-021-inner-break-nested",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-022-inner-continue-nested",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-023-try-skip84-85",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "H-024-catch-both-arms",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-025-lreplace-on-empty-start",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-026-foreach-pairs",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-027-foreach-parallel",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-028-dict-for-skip84",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "H-029-for-for-diag",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-030-while-while-diag",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-031-counter-and-list-interp",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-032-switch-all-arms-append",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-033-switch-empty-arms",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-034-switch-regexp",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-035-elseif-all-append",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-036-ternary-lappend",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-037-lappend-in-condition",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-038-return-feeds-foreach",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-039-return-level0",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-040-ns-proc",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-041-oo-method-skip84-85",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "H-042-apply-upvar-skip84",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "H-043-traced-var-skip84",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "H-044-post-unset",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": false
+ },
+ {
+  "id": "H-045-post-lsort-lreverse-skip84",
+  "cat": "H",
+  "expect": "clear",
+  "needs85": true
+ },
+ {
+  "id": "X-001-empty-file",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-002-comment-only",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-003-unbalanced-brace-eof",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-004-unbalanced-loop-eof",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-005-unbalanced-foreach-header",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-006-extra-close-brace",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-007-oneliner-undefined",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-008-oneliner",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-009-unset-set-in-arm",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-010-recursive-accumulator",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-011-nest-8-explicit",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-012-accs-400",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-013-nest-14",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-014-chain-150-ifelse-phi",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ },
+ {
+  "id": "X-015-deepif-80",
+  "cat": "X",
+  "expect": "judg",
+  "needs85": false
+ }
+]

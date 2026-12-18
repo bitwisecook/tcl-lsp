@@ -1,0 +1,2096 @@
+{
+ "a-core-create1": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-core-create1-unq": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-core-create0-bare": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  }
+ },
+ "a-core-create2": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-core-new0": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-core-new1": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-core-create-var": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-core-create-nopkg": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ],
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ],
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  }
+ },
+ "a-events-create1": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-events-create1-unq": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-events-create0-bare": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::events create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::chan::events create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  }
+ },
+ "a-events-create2": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-events-new0": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-events-new1": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-events-create-var": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-events-create-nopkg": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ],
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ],
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+    ]
+   ]
+  }
+ },
+ "a-xform-create1": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-xform-create1-unq": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-xform-create0-bare": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::transform::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for '::tcl::transform::core create': expected at least 1, got 0 \u2014 usage: create objectName ?arg ...?"
+    ]
+   ]
+  }
+ },
+ "a-xform-create2": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-xform-new0": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "a-xform-new1": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-xform-create-var": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ]
+   ]
+  }
+ },
+ "a-xform-create-nopkg": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ],
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     4,
+     "hint",
+     "W211",
+     "Variable 'o' is set but never used"
+    ],
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+    ]
+   ]
+  }
+ },
+ "b-core-m01": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-core-m09": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-core-m10": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-events-m00": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-events-m04": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-events-m05": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-events-m10": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-events-m17": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "b-events-m18": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "c-chan-create-sub": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "c-transform-chan": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     9,
+     13,
+     "warning",
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     13,
+     12,
+     "hint",
+     "W304",
+     "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     13,
+     12,
+     "warning",
+     "W313",
+     "file delete with a variable path ($p) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     9,
+     13,
+     "warning",
+     "W103",
+     "open with a dynamic argument (variable or command substitution): if the value starts with \"|\", it will execute a command pipeline. Validate input or use explicit I/O commands."
+    ],
+    [
+     13,
+     12,
+     "hint",
+     "W304",
+     "'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+    ],
+    [
+     13,
+     12,
+     "warning",
+     "W313",
+     "file delete with a variable path ($p) risks path-traversal. Normalise with [file normalize] and verify it stays within the intended directory."
+    ]
+   ]
+  }
+ },
+ "e-core-define-method": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-core-subclass-super": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-core-subclass-create-noname": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 1, got 0"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 1, got 0"
+    ]
+   ]
+  }
+ },
+ "e-core-subclass-ctor-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     26,
+     "hint",
+     "W211",
+     "Variable 'x' is set but never used"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 2, got 1"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     26,
+     "hint",
+     "W211",
+     "Variable 'x' is set but never used"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 2, got 1"
+    ]
+   ]
+  }
+ },
+ "e-core-subclass-nopkg": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     15,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     15,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  }
+ },
+ "e-core-mixin": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-events-define-method": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-events-subclass-super": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-events-subclass-create-noname": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 1, got 0"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 1, got 0"
+    ]
+   ]
+  }
+ },
+ "e-events-subclass-ctor-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     26,
+     "hint",
+     "W211",
+     "Variable 'x' is set but never used"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 2, got 1"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     26,
+     "hint",
+     "W211",
+     "Variable 'x' is set but never used"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 2, got 1"
+    ]
+   ]
+  }
+ },
+ "e-events-subclass-nopkg": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     15,
+     "warning",
+     "W120",
+     "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     15,
+     "warning",
+     "W120",
+     "\"::tcl::chan::events\" requires `package require tcl::chan::events`"
+    ]
+   ]
+  }
+ },
+ "e-events-mixin": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-xform-define-method": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-xform-subclass-super": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "e-xform-subclass-create-noname": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 1, got 0"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 1, got 0"
+    ]
+   ]
+  }
+ },
+ "e-xform-subclass-ctor-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     26,
+     "hint",
+     "W211",
+     "Variable 'x' is set but never used"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 2, got 1"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     26,
+     "hint",
+     "W211",
+     "Variable 'x' is set but never used"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'H create': expected at least 2, got 1"
+    ]
+   ]
+  }
+ },
+ "e-xform-subclass-nopkg": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     15,
+     "warning",
+     "W120",
+     "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     15,
+     "warning",
+     "W120",
+     "\"::tcl::transform::core\" requires `package require tcl::transform::core`"
+    ]
+   ]
+  }
+ },
+ "e-xform-mixin": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-core-bare-noargs": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E001",
+     "'::tcl::chan::core' requires a subcommand"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E001",
+     "'::tcl::chan::core' requires a subcommand"
+    ]
+   ]
+  }
+ },
+ "f-core-wrong-sub": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-core-wrong-sub-args": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-core-destroy": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-core-destroy-extra": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     26,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::core destroy': expected at most 0, got 1 \u2014 usage: destroy"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     26,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::core destroy': expected at most 0, got 1 \u2014 usage: destroy"
+    ]
+   ]
+  }
+ },
+ "f-events-bare-noargs": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E001",
+     "'::tcl::chan::events' requires a subcommand"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E001",
+     "'::tcl::chan::events' requires a subcommand"
+    ]
+   ]
+  }
+ },
+ "f-events-wrong-sub": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-events-wrong-sub-args": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-events-destroy": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "f-events-destroy-extra": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     28,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::events destroy': expected at most 0, got 1 \u2014 usage: destroy"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     28,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::events destroy': expected at most 0, got 1 \u2014 usage: destroy"
+    ]
+   ]
+  }
+ },
+ "g-req-core": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "g-req-events": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "g-req-xform": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "g-req-virtchannel_core": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "g-req-pinned": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "g-req-catch": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     0,
+     "hint",
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     0,
+     "hint",
+     "W302",
+     "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+    ]
+   ]
+  }
+ },
+ "g-req-none": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     0,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     0,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  }
+ },
+ "g-req-in-proc": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "k-md5": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "k-md5-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'md5::md5': expected at least 1, got 0 \u2014 usage: md5::md5 ?options? ?--? string"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'md5::md5': expected at least 1, got 0 \u2014 usage: md5::md5 ?options? ?--? string"
+    ]
+   ]
+  }
+ },
+ "k-struct-stack-new": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "k-tcl-chan-string-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'tcl::chan::string': expected at least 1, got 0 \u2014 usage: tcl::chan::string content"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'tcl::chan::string': expected at least 1, got 0 \u2014 usage: tcl::chan::string content"
+    ]
+   ]
+  }
+ },
+ "k-chan-zero-new": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 \u2014 usage: tcl::chan::cat chan..."
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'tcl::chan::cat': expected at least 1, got 0 \u2014 usage: tcl::chan::cat chan..."
+    ]
+   ]
+  }
+ },
+ "l-class-via-var": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     3,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ],
+    [
+     3,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  }
+ },
+ "l-class-via-var-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     2,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  }
+ },
+ "l-user-class-same-name": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "l-deep-chain": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "l-deep-chain-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "l-multi-super": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-create-inst-unknown": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-create-inst-watch-short": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-create-inst-ok": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-inherit-allow": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-inherit-bad-arity": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-unknown-method": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-my-calls": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-my-bad": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-my-private": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-next-watch": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-define-watch": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-ctor-args": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-ctor-next-extra": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-variable": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-unexport": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-export": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-destructor": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-self": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-classmethod": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-metaclass": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-sub-new": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-mixin-events": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-mixin-events-define": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-objdefine-mixin": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     3,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  }
+ },
+ "m-sub-xform-chan": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-sub-core-unknown-xform-m": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-core-new-chain": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  }
+ },
+ "m-core-create-destroy-chain": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     0,
+     "warning",
+     "W307",
+     "Non-literal command name \u2014 cannot statically analyse"
+    ]
+   ]
+  }
+ },
+ "m-events-new-then-chan-read": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "m-events-unnamed-self-ref": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ }
+}

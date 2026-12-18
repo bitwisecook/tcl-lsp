@@ -1,0 +1,4 @@
+package require tcltest
+namespace import ::tcltest::*
+test first-1 {} -body {set z 1} -result 1
+test second-1 {} -body {list $absent} -result {}

@@ -1,0 +1,9 @@
+package require tcltest
+namespace import ::tcltest::*
+test anchor-1 {} -setup {
+    set a 1
+} -body {
+    list $a $absent
+} -cleanup {
+    unset a
+} -result {}

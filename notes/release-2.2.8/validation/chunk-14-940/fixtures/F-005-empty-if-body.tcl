@@ -1,0 +1,6 @@
+set ys {}
+foreach i {1 2 3} {
+    if {$i == 2} {
+    }
+}
+puts [llength $ys]

@@ -1,0 +1,3 @@
+package require tcl::chan::events
+set o [::tcl::chan::events new]
+$o allow read write

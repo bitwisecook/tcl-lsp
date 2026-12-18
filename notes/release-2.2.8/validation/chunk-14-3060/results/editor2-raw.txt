@@ -1,0 +1,61 @@
+### fixed ed3.tcl hover /tmp/tmp.uY57pKTGG3/ed3.tcl 5 29
+=== Hover ===
+  (no hover)
+### fixed ed3.tcl hover /tmp/tmp.uY57pKTGG3/ed3.tcl 6 4
+=== Hover ===
+  (no hover)
+### fixed ed3.tcl hover /tmp/tmp.uY57pKTGG3/ed3.tcl 8 5
+=== Hover ===
+  (no hover)
+### fixed ed3.tcl completion /tmp/tmp.uY57pKTGG3/ed3.tcl 9 3
+=== Completions (2 items) ===
+  destroy                         Function      -- method — oo::object builtin
+  read                            Function      -- method — ::H
+### fixed ed3.tcl completion /tmp/tmp.uY57pKTGG3/ed3.tcl 11 5
+=== Completions (2 items) ===
+  destroy                         Function      -- method — oo::object builtin
+  read                            Function      -- method — ::H
+### fixed ed3.tcl completion /tmp/tmp.uY57pKTGG3/ed3.tcl 13 3
+=== Completions (6 items) ===
+  allow                           Function      -- method — tcl::chan::events
+  destroy                         Function      -- method — tcl::chan::events
+  disallow                        Function      -- method — tcl::chan::events
+  finalize                        Function      -- method — tcl::chan::events
+  initialize                      Function      -- method — tcl::chan::events
+  watch                           Function      -- method — tcl::chan::events
+### fixed ed3.tcl hover /tmp/tmp.uY57pKTGG3/ed3.tcl 10 3
+=== Hover ===
+  (no hover)
+### base ed3.tcl hover /tmp/tmp.JyqpTFDlVW/ed3.tcl 5 29
+=== Hover ===
+  (no hover)
+### base ed3.tcl hover /tmp/tmp.JyqpTFDlVW/ed3.tcl 6 4
+=== Hover ===
+  (no hover)
+### base ed3.tcl hover /tmp/tmp.JyqpTFDlVW/ed3.tcl 8 5
+=== Hover ===
+  (no hover)
+### base ed3.tcl completion /tmp/tmp.JyqpTFDlVW/ed3.tcl 9 3
+=== Completions (2 items) ===
+  destroy                         Function      -- method — oo::object builtin
+  read                            Function      -- method — ::H
+### base ed3.tcl completion /tmp/tmp.JyqpTFDlVW/ed3.tcl 11 5
+=== Completions (2 items) ===
+  destroy                         Function      -- method — oo::object builtin
+  read                            Function      -- method — ::H
+### base ed3.tcl completion /tmp/tmp.JyqpTFDlVW/ed3.tcl 13 3
+=== Completions (2112 items) ===
+  ::tcl::dict::append             Function      -- built-in
+  ::tcl::dict::create             Function      -- built-in
+  ::tcl::dict::exists             Function      -- built-in
+  ::tcl::dict::filter             Function      -- built-in
+  ::tcl::dict::for                Function      -- built-in
+  ::tcl::dict::get                Function      -- built-in
+  ::tcl::dict::incr               Function      -- built-in
+  ::tcl::dict::info               Function      -- built-in
+  ::tcl::dict::keys               Function      -- built-in
+  ::tcl::dict::lappend            Function      -- built-in
+  ::tcl::dict::map                Function      -- built-in
+### base ed3.tcl hover /tmp/tmp.JyqpTFDlVW/ed3.tcl 10 3
+=== Hover ===
+  (no hover)

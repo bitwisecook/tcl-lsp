@@ -1,0 +1,121 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/E6-relative-dotdot/fixed/def-outproc.md\n+++ replay\n@@ -176,21 +176,21 @@\n       {\n         \"cause\": \"packageRequire\",\n         \"from\": 0,\n-        \"outcome\": \"read\",\n+        \"outcome\": \"unresolved\",\n         \"package\": {\n-          \"declaredBy\": \"pk/pkgIndex.tcl\",\n           \"exact\": false,\n           \"name\": \"pk\",\n           \"requested\": \"1.0\",\n-          \"resolution\": \"pkgIndex\",\n-          \"version\": \"1.0\"\n-        },\n+          \"resolution\": \"none\",\n+          \"version\": null\n+        },\n+        \"reason\": \"packageNotFound\",\n         \"site\": {\n           \"column\": 1,\n           \"line\": 2,\n           \"path\": \"main.tcl\"\n         },\n-        \"to\": 1,\n+        \"to\": null,\n         \"written\": \"pk\"\n       },\n       {\n@@ -220,23 +220,6 @@\n         },\n         \"to\": null,\n         \"written\": \"::nsx::nsproc\"\n-      },\n-      {\n-        \"cause\": \"autoLoad\",\n-        \"command\": \"outproc\",\n-        \"from\": 0,\n-        \"outcome\": \"unresolved\",\n-        \"reason\": \"outsideWorkspace\",\n-        \"site\": {\n-          \"column\": 7,\n-          \"line\": 5,\n-          \"path\": \"main.tcl\"\n-        },\n-        \"target\": \"out.tcl\",\n-        \"targetBase\": \"tclIndex\",\n-        \"tclIndex\": \"[external]/82ad6f40694582c23da1027a5455b467c580284b38400b61f2c6a30e4a962d84/tclIndex\",\n-        \"to\": null,\n-        \"written\": \"outproc\"\n       }\n     ],\n     \"nodes\": [\n@@ -247,14 +230,6 @@\n         \"path\": \"main.tcl\",\n         \"sha256\": \"abe8759b1ca016d02a96e6255b7148175aa010f73f7ba5573175c421051320df\",\n         \"text\": \"lappend auto_path {../ext/lib}\\npackage require pk 1.0\\nsource {../ext/src.tcl}\\nnamespace import ::nsx::nsproc\\nputs [outproc]\\npkproc 1\\nsrcproc 2\\nnsproc 3\\n\"\n-      },\n-      {\n-        \"id\": 1,\n-        \"kind\": \"library\",\n-        \"library\": \"pk\",\n-        \"path\": \"pk/pk.tcl\",\n-        \"sha256\": \"ef5163f1836c6b4cfa00a0ba2bb662cb9bc54024460169e656f1d2638737178d\",\n-        \"version\": \"1.0\"\n       }\n     ],\n     \"truncated\": false\n@@ -262,56 +237,10 @@\n   \"minimized\": null,\n   \"outputs\": {\n     \"codeLenses\": [],\n-    \"definition\": [\n-      {\n-        \"range\": {\n-          \"end\": {\n-            \"character\": 12,\n-            \"line\": 0\n-          },\n-          \"start\": {\n-            \"character\": 5,\n-            \"line\": 0\n-          }\n-        },\n-        \"uri\": \"[external]/82ad6f40694582c23da1027a5455b467c580284b38400b61f2c6a30e4a962d84/out.tcl\"\n-      }\n-    ],\n+    \"definition\": null,\n     \"diagnostics\": [],\n-    \"hover\": {\n-      \"contents\": {\n-        \"kind\": \"markdown\",\n-        \"value\": \"```tcl\\nproc ::outproc {} {...}\\n```\"\n-      }\n-    },\n-    \"references\": [\n-      {\n-        \"range\": {\n-          \"end\": {\n-            \"character\": 12,\n-            \"line\": 0\n-          },\n-          \"start\": {\n-            \"character\": 5,\n-            \"line\": 0\n-          }\n-        },\n-        \"uri\": \"[external]/82ad6f40694582c23da1027a5455b467c580284b38400b61f2c6a30e4a962d84/out.tcl\"\n-      },\n-      {\n-        \"range\": {\n-          \"end\": {\n-            \"character\": 13,\n-            \"line\": 4\n-          },\n-          \"start\": {\n-            \"character\": 6,\n-            \"line\": 4\n-          }\n-        },\n-        \"uri\": \"main.tcl\"\n-      }\n-    ]\n+    \"hover\": null,\n+    \"references\": []\n   },\n   \"request\": {\n     \"file\": \"main.tcl\","
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/E6-relative-dotdot/fixed/ref-srcproc.md\n+++ replay\n@@ -176,21 +176,21 @@\n       {\n         \"cause\": \"packageRequire\",\n         \"from\": 0,\n-        \"outcome\": \"read\",\n+        \"outcome\": \"unresolved\",\n         \"package\": {\n-          \"declaredBy\": \"pk/pkgIndex.tcl\",\n           \"exact\": false,\n           \"name\": \"pk\",\n           \"requested\": \"1.0\",\n-          \"resolution\": \"pkgIndex\",\n-          \"version\": \"1.0\"\n-        },\n+          \"resolution\": \"none\",\n+          \"version\": null\n+        },\n+        \"reason\": \"packageNotFound\",\n         \"site\": {\n           \"column\": 1,\n           \"line\": 2,\n           \"path\": \"main.tcl\"\n         },\n-        \"to\": 1,\n+        \"to\": null,\n         \"written\": \"pk\"\n       },\n       {\n@@ -220,23 +220,6 @@\n         },\n         \"to\": null,\n         \"written\": \"::nsx::nsproc\"\n-      },\n-      {\n-        \"cause\": \"autoLoad\",\n-        \"command\": \"outproc\",\n-        \"from\": 0,\n-        \"outcome\": \"unresolved\",\n-        \"reason\": \"outsideWorkspace\",\n-        \"site\": {\n-          \"column\": 7,\n-          \"line\": 5,\n-          \"path\": \"main.tcl\"\n-        },\n-        \"target\": \"out.tcl\",\n-        \"targetBase\": \"tclIndex\",\n-        \"tclIndex\": \"[external]/82ad6f40694582c23da1027a5455b467c580284b38400b61f2c6a30e4a962d84/tclIndex\",\n-        \"to\": null,\n-        \"written\": \"outproc\"\n       }\n     ],\n     \"nodes\": [\n@@ -247,14 +230,6 @@\n         \"path\": \"main.tcl\",\n         \"sha256\": \"abe8759b1ca016d02a96e6255b7148175aa010f73f7ba5573175c421051320df\",\n         \"text\": \"lappend auto_path {../ext/lib}\\npackage require pk 1.0\\nsource {../ext/src.tcl}\\nnamespace import ::nsx::nsproc\\nputs [outproc]\\npkproc 1\\nsrcproc 2\\nnsproc 3\\n\"\n-      },\n-      {\n-        \"id\": 1,\n-        \"kind\": \"library\",\n-        \"library\": \"pk\",\n-        \"path\": \"pk/pk.tcl\",\n-        \"sha256\": \"ef5163f1836c6b4cfa00a0ba2bb662cb9bc54024460169e656f1d2638737178d\",\n-        \"version\": \"1.0\"\n       }\n     ],\n     \"truncated\": false"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/E6-relative-dotdot/fixed/nopos.md\n+++ replay\n@@ -176,21 +176,21 @@\n       {\n         \"cause\": \"packageRequire\",\n         \"from\": 0,\n-        \"outcome\": \"read\",\n+        \"outcome\": \"unresolved\",\n         \"package\": {\n-          \"declaredBy\": \"pk/pkgIndex.tcl\",\n           \"exact\": false,\n           \"name\": \"pk\",\n           \"requested\": \"1.0\",\n-          \"resolution\": \"pkgIndex\",\n-          \"version\": \"1.0\"\n-        },\n+          \"resolution\": \"none\",\n+          \"version\": null\n+        },\n+        \"reason\": \"packageNotFound\",\n         \"site\": {\n           \"column\": 1,\n           \"line\": 2,\n           \"path\": \"main.tcl\"\n         },\n-        \"to\": 1,\n+        \"to\": null,\n         \"written\": \"pk\"\n       },\n       {\n@@ -220,23 +220,6 @@\n         },\n         \"to\": null,\n         \"written\": \"::nsx::nsproc\"\n-      },\n-      {\n-        \"cause\": \"autoLoad\",\n-        \"command\": \"outproc\",\n-        \"from\": 0,\n-        \"outcome\": \"unresolved\",\n-        \"reason\": \"outsideWorkspace\",\n-        \"site\": {\n-          \"column\": 7,\n-          \"line\": 5,\n-          \"path\": \"main.tcl\"\n-        },\n-        \"target\": \"out.tcl\",\n-        \"targetBase\": \"tclIndex\",\n-        \"tclIndex\": \"[external]/82ad6f40694582c23da1027a5455b467c580284b38400b61f2c6a30e4a962d84/tclIndex\",\n-        \"to\": null,\n-        \"written\": \"outproc\"\n       }\n     ],\n     \"nodes\": [\n@@ -247,14 +230,6 @@\n         \"path\": \"main.tcl\",\n         \"sha256\": \"abe8759b1ca016d02a96e6255b7148175aa010f73f7ba5573175c421051320df\",\n         \"text\": \"lappend auto_path {../ext/lib}\\npackage require pk 1.0\\nsource {../ext/src.tcl}\\nnamespace import ::nsx::nsproc\\nputs [outproc]\\npkproc 1\\nsrcproc 2\\nnsproc 3\\n\"\n-      },\n-      {\n-        \"id\": 1,\n-        \"kind\": \"library\",\n-        \"library\": \"pk\",\n-        \"path\": \"pk/pk.tcl\",\n-        \"sha256\": \"ef5163f1836c6b4cfa00a0ba2bb662cb9bc54024460169e656f1d2638737178d\",\n-        \"version\": \"1.0\"\n       }\n     ],\n     \"truncated\": false"
+ },
+ "fixed:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/E6-relative-dotdot/w\n"
+ },
+ "fixed:ON-EXTERNAL-FILE-nopos": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/E6-relative-dotdot/w\n"
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.outputs.definition[0].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E6\\-relative\\-dotdot",
+    "file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.definition[0].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[0].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E6\\-relative\\-dotdot",
+    "file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[0].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl"
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E6\\-relative\\-dotdot",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E6\\-relative\\-dotdot",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/lib/out.tcl\""
+   ]
+  ],
+  "verbatim": 0
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "base:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/E6-relative-dotdot/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/E6-relative-dotdot/w\n"
+ }
+}

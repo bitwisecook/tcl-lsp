@@ -1,0 +1,212 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/w\n"
+ },
+ "fixed:ON-EXTERNAL-FILE-nopos": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/w\n"
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/D3\\-home\\-symlink\\-to\\-outside/h",
+    "  3:8 source <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/h/hlink/src.tcl → unresolved: outsideWorkspace (~/hlink/src.tcl)"
+   ]
+  ],
+  "verbatim": 8
+ },
+ "base:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/ext/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/D3-home-symlink-to-outside/w\n"
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/E2-unicode/w\n"
+ },
+ "fixed:ON-EXTERNAL-FILE-nopos": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/E2-unicode/w\n"
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "bundle.outputs.definition[0].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.definition[0].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[0].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[0].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/E2-unicode/lib-%C3%BCn%C3%AE%C3%A7%C3%B6d%C3%A9-%E6%BC%A2%E5%AD%97/lib/out.tcl\""
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/E2\\-unicode",
+    "  3:8 source <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl)"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ON-EXTERNAL-FILE-def": {
+  "rc": 2,
+  "err": "error: <SCRATCH>/v3059/run1/L/E2-unicode/lib-ünîçödé-漢字/src.tcl is not under the workspace root <SCRATCH>/v3059/run1/L/E2-unicode/w\n"
+ }
+}

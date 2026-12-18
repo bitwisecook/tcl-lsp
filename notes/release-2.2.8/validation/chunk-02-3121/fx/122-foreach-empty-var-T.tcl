@@ -1,0 +1,2 @@
+foreach v {} {}
+puts $v

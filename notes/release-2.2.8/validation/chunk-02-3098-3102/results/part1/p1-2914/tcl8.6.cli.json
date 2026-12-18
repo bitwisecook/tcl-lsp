@@ -1,0 +1,233 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.6",
+      "command": "/home/user/rc/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/computed-definer.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/import-only.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/local-only.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/original.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/namespace-fallback.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/before-package.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/package-only.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/builtin-substitution.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/literal-registered-package.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/computed-definer.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/import-only.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/local-only.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/original.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/namespace-fallback.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/before-package.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/package-only.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/builtin-substitution.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/literal-registered-package.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/before-package.tcl",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 6,
+      "line0": 3,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/builtin-substitution.tcl",
+      "dialect": "tcl8.6",
+      "line1": 5,
+      "col1": 6,
+      "line0": 4,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/import-only.tcl",
+      "dialect": "tcl8.6",
+      "line1": 5,
+      "col1": 6,
+      "line0": 4,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/literal-registered-package.tcl",
+      "dialect": "tcl8.6",
+      "line1": 5,
+      "col1": 6,
+      "line0": 4,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/local-only.tcl",
+      "dialect": "tcl8.6",
+      "line1": 3,
+      "col1": 6,
+      "line0": 2,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/namespace-fallback.tcl",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 6,
+      "line0": 3,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/original.tcl",
+      "dialect": "tcl8.6",
+      "line1": 5,
+      "col1": 6,
+      "line0": 4,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/package-only.tcl",
+      "dialect": "tcl8.6",
+      "line1": 4,
+      "col1": 6,
+      "line0": 3,
+      "col0": 5,
+      "severity": "warning",
+      "code": "W210",
+      "message": "Variable 'absent' is read before it is set",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    }
+  ],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/before-package.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/builtin-substitution.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/computed-definer.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/import-only.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/literal-registered-package.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/local-only.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/namespace-fallback.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/original.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/2914/package-only.tcl",
+      "dialect": "tcl8.6",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 1
+    }
+  ],
+  "oracle": []
+}

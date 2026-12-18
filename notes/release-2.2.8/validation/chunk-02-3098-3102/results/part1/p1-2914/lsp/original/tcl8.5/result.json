@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-2914/lsp/original/tcl8.5",
+  "file": "original.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "original.tcl",
+        "line0": 3,
+        "col0": 4,
+        "end_line0": 3,
+        "end_col0": 5,
+        "text": "q",
+        "line1": 4,
+        "col1": 5,
+        "severity": "hint",
+        "code": "W211",
+        "message": "Variable 'q' is set but never used"
+      },
+      {
+        "file": "original.tcl",
+        "line0": 4,
+        "col0": 5,
+        "end_line0": 4,
+        "end_col0": 12,
+        "text": "$absent",
+        "line1": 5,
+        "col1": 6,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'absent' is read before it is set"
+      }
+    ]
+  }
+}

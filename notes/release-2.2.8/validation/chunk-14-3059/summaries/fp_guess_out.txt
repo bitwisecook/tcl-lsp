@@ -1,0 +1,7 @@
+MATCH /opt/tcl3059-ext/lib
+no    /opt/tcl3059-ext
+no    /usr/lib/tcl8.6
+no    /usr/local/lib
+no    /opt/f5/lib
+no    /opt/tcl/lib
+no    /opt/customer/lib

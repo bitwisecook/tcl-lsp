@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-tcltest/lsp/m50_dict_for_body/tcl8.4",
+  "file": "m50_dict_for_body.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "m50_dict_for_body.test",
+        "line0": 1,
+        "col0": 30,
+        "end_line0": 1,
+        "end_col0": 34,
+        "text": "dict",
+        "line1": 2,
+        "col1": 31,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'dict' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"
+      },
+      {
+        "file": "m50_dict_for_body.test",
+        "line0": 1,
+        "col0": 60,
+        "end_line0": 1,
+        "end_col0": 62,
+        "text": "$v",
+        "line1": 2,
+        "col1": 61,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'v' is read before it is set"
+      }
+    ]
+  }
+}

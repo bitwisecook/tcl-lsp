@@ -1,0 +1,76 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl8.4",
+      "command": "/home/user/rc/target/debug/tcl diag --json --dialect tcl8.4 --show-suppressed /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp4_renamedproc_pkg_tcl_opaque.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp5_deep_computed_cmd_in_proc_body.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp5_pkg_deep_computed_cmd_in_proc_body.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp6_pkg_deep_eval_in_proc_body.tcl /tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp6_deep_eval_in_proc_body.tcl",
+      "exit_code": 1,
+      "files": [
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp4_renamedproc_pkg_tcl_opaque.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp5_deep_computed_cmd_in_proc_body.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp6_pkg_deep_eval_in_proc_body.tcl",
+        "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp6_deep_eval_in_proc_body.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [
+      "W210"
+    ],
+    "severities": []
+  },
+  "diagnostics": [],
+  "summary": [
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp4_renamedproc_pkg_tcl_opaque.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 0,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp5_deep_computed_cmd_in_proc_body.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp5_pkg_deep_computed_cmd_in_proc_body.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp6_deep_eval_in_proc_body.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    },
+    {
+      "file": "/tmp/claude-0/s/252694261972/scratchpad/v3112/replay/c279/fp6_pkg_deep_eval_in_proc_body.tcl",
+      "dialect": "tcl8.4",
+      "exit_code": 1,
+      "diagnostics": 1,
+      "suppressed": 1,
+      "shown_after_filter": 0
+    }
+  ],
+  "oracle": []
+}

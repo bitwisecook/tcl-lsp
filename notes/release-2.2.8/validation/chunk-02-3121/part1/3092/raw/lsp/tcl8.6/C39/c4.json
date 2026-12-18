@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc2/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T23:39:40Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-17T23:28:31Z"
+  },
+  "warnings": [],
+  "server_dir": "/home/user/audit/notes/release-2.2.8/validation/chunk-02-3121/part1/3092/fixtures/C39/c4",
+  "file": "c4.tcl",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "c4.tcl",
+        "line0": 1,
+        "col0": 4,
+        "end_line0": 1,
+        "end_col0": 7,
+        "text": "foo",
+        "line1": 2,
+        "col1": 5,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+      },
+      {
+        "file": "c4.tcl",
+        "line0": 3,
+        "col0": 13,
+        "end_line0": 3,
+        "end_col0": 15,
+        "text": "$g",
+        "line1": 4,
+        "col1": 14,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'g' is read before it is set"
+      }
+    ]
+  }
+}

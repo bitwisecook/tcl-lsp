@@ -1,0 +1,68 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ }
+}

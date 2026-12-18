@@ -1,0 +1,282 @@
+{
+ "fixed|coroutine/coro_auto.tcl": [
+  false,
+  []
+ ],
+ "fixed|coroutine/coroutine.tcl": [
+  false,
+  []
+ ],
+ "fixed|csv/csv.tcl": [
+  false,
+  [
+   [
+    195,
+    11,
+    "Variable 'chan' is read before it is set"
+   ],
+   [
+    209,
+    32,
+    "Variable 'm' is read before it is set"
+   ],
+   [
+    279,
+    11,
+    "Variable 'chan' is read before it is set"
+   ],
+   [
+    293,
+    2,
+    "Variable 'q' is read before it is set"
+   ],
+   [
+    632,
+    29,
+    "Variable 'm' is read before it is set"
+   ],
+   [
+    632,
+    32,
+    "Variable 'line' is read before it is set"
+   ],
+   [
+    737,
+    5,
+    "Variable 'q' is read before it is set"
+   ],
+   [
+    737,
+    30,
+    "Variable 'line' is read before it is set"
+   ]
+  ]
+ ],
+ "fixed|dns/ip.tcl": [
+  false,
+  []
+ ],
+ "fixed|sasl/ntlm.tcl": [
+  false,
+  []
+ ],
+ "fixed|practcl/build/class/project/library.tcl": [
+  false,
+  []
+ ],
+ "fixed|stringprep/tools/gen_unicode_test.tcl": [
+  false,
+  [
+   [
+    115,
+    48,
+    "Variable 'test1' is read before it is set; did you mean 'test'?"
+   ],
+   [
+    119,
+    47,
+    "Variable 'test' is read before it is set; did you mean 'test1'?"
+   ]
+  ]
+ ],
+ "base|coroutine/coro_auto.tcl": [
+  true,
+  [
+   [
+    351,
+    30,
+    "Variable 's' is read before it is set"
+   ]
+  ]
+ ],
+ "base|coroutine/coroutine.tcl": [
+  true,
+  [
+   [
+    417,
+    30,
+    "Variable 's' is read before it is set"
+   ]
+  ]
+ ],
+ "base|csv/csv.tcl": [
+  true,
+  [
+   [
+    195,
+    11,
+    "Variable 'chan' is read before it is set"
+   ],
+   [
+    209,
+    32,
+    "Variable 'm' is read before it is set"
+   ],
+   [
+    279,
+    11,
+    "Variable 'chan' is read before it is set"
+   ],
+   [
+    293,
+    2,
+    "Variable 'q' is read before it is set"
+   ],
+   [
+    529,
+    24,
+    "Variable 'start' is read before it is set"
+   ],
+   [
+    632,
+    29,
+    "Variable 'm' is read before it is set"
+   ],
+   [
+    632,
+    32,
+    "Variable 'line' is read before it is set"
+   ],
+   [
+    737,
+    5,
+    "Variable 'q' is read before it is set"
+   ],
+   [
+    737,
+    30,
+    "Variable 'line' is read before it is set"
+   ]
+  ]
+ ],
+ "base|dns/ip.tcl": [
+  true,
+  [
+   [
+    527,
+    40,
+    "Variable 'hex' is read before it is set"
+   ]
+  ]
+ ],
+ "base|sasl/ntlm.tcl": [
+  true,
+  [
+   [
+    356,
+    32,
+    "Variable 'bin' is read before it is set"
+   ]
+  ]
+ ],
+ "base|practcl/build/class/project/library.tcl": [
+  true,
+  [
+   [
+    118,
+    50,
+    "Variable 'header' is read before it is set"
+   ]
+  ]
+ ],
+ "base|stringprep/tools/gen_unicode_test.tcl": [
+  true,
+  [
+   [
+    115,
+    48,
+    "Variable 'test1' is read before it is set; did you mean 'test'?"
+   ],
+   [
+    115,
+    55,
+    "Variable 'i' is read before it is set"
+   ],
+   [
+    119,
+    47,
+    "Variable 'test' is read before it is set; did you mean 'test1'?"
+   ]
+  ]
+ ],
+ "base0|coroutine/coro_auto.tcl": [
+  false,
+  []
+ ],
+ "base0|coroutine/coroutine.tcl": [
+  false,
+  []
+ ],
+ "base0|csv/csv.tcl": [
+  false,
+  [
+   [
+    195,
+    11,
+    "Variable 'chan' is read before it is set"
+   ],
+   [
+    209,
+    32,
+    "Variable 'm' is read before it is set"
+   ],
+   [
+    279,
+    11,
+    "Variable 'chan' is read before it is set"
+   ],
+   [
+    293,
+    2,
+    "Variable 'q' is read before it is set"
+   ],
+   [
+    632,
+    29,
+    "Variable 'm' is read before it is set"
+   ],
+   [
+    632,
+    32,
+    "Variable 'line' is read before it is set"
+   ],
+   [
+    737,
+    5,
+    "Variable 'q' is read before it is set"
+   ],
+   [
+    737,
+    30,
+    "Variable 'line' is read before it is set"
+   ]
+  ]
+ ],
+ "base0|dns/ip.tcl": [
+  false,
+  []
+ ],
+ "base0|sasl/ntlm.tcl": [
+  false,
+  []
+ ],
+ "base0|practcl/build/class/project/library.tcl": [
+  false,
+  []
+ ],
+ "base0|stringprep/tools/gen_unicode_test.tcl": [
+  false,
+  [
+   [
+    115,
+    48,
+    "Variable 'test1' is read before it is set; did you mean 'test'?"
+   ],
+   [
+    119,
+    47,
+    "Variable 'test' is read before it is set; did you mean 'test1'?"
+   ]
+  ]
+ ]
+}

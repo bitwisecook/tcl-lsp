@@ -2542,5 +2542,19 @@
     "status": "reproduced",
     "title": "Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older)",
     "evidence": "Reported by chunk 14 (#2996 review), reproduced by the steward on 504254ba. `namespace eval a {}; proc p {} {set a::b 3; return}; p; puts $a::b`: tclsh 3; after tcl opt, can't read \"a::b\" (8.4, 8.6, 9.1)."
+  },
+  {
+    "key": "C302",
+    "github_issue": 3135,
+    "status": "reproduced",
+    "title": "Issue reports still carry external content: hover text from outside definitions, guessable fingerprints (older)",
+    "evidence": "Found by the independent validation of #3129 (notes/release-2.2.8/validation/chunk-14-3059/). External out.tcl doc comment `# outproc: reads /home/alice/secret-project/data.txt ...` appears verbatim in the Hover section and bundle of `tcl report main.tcl:6:2` on ed81f841 and 504254ba; fingerprint is unsalted sha256 of the directory URI."
+  },
+  {
+    "key": "C303",
+    "github_issue": 3136,
+    "status": "reproduced",
+    "title": "tcl report --replay fails on unchanged reports with relative or outside-linked library paths (older)",
+    "evidence": "Found by the independent validation of #3129 (notes/release-2.2.8/validation/chunk-14-3059/). `lappend auto_path ../ext/lib` then a report at an autoloaded call: `--replay` exits 1, dropping the autoLoad edge, on ed81f841 and 504254ba."
   }
 ]

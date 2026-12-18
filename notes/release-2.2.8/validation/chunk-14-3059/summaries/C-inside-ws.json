@@ -1,0 +1,155 @@
+{
+ "fixed:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/C-inside-ws/fixed/def-outproc.md\n+++ replay\n@@ -196,21 +196,23 @@\n       {\n         \"cause\": \"source\",\n         \"from\": 0,\n-        \"outcome\": \"read\",\n+        \"outcome\": \"unresolved\",\n+        \"reason\": \"outsideWorkspace\",\n         \"site\": {\n           \"column\": 8,\n           \"line\": 3,\n           \"path\": \"main.tcl\"\n         },\n-        \"to\": 3,\n+        \"target\": \"<SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl\",\n+        \"targetBase\": \"written\",\n+        \"to\": null,\n         \"written\": \"<SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl\"\n       },\n       {\n         \"cause\": \"namespaceImport\",\n         \"from\": 0,\n-        \"outcome\": \"alreadyLoaded\",\n+        \"outcome\": \"read\",\n         \"pattern\": \"::nsx::nsproc\",\n-        \"repeat\": \"repeat\",\n         \"site\": {\n           \"column\": 18,\n           \"line\": 4,\n@@ -231,6 +233,23 @@\n         },\n         \"tclIndex\": \"vendor/lib/tclIndex\",\n         \"to\": 5,\n+        \"written\": \"outproc\"\n+      },\n+      {\n+        \"cause\": \"autoLoad\",\n+        \"command\": \"outproc\",\n+        \"from\": 0,\n+        \"outcome\": \"unresolved\",\n+        \"reason\": \"outsideWorkspace\",\n+        \"site\": {\n+          \"column\": 7,\n+          \"line\": 5,\n+          \"path\": \"main.tcl\"\n+        },\n+        \"target\": \"out.tcl\",\n+        \"targetBase\": \"tclIndex\",\n+        \"tclIndex\": \"[external]/0d113fb5f866512f0c8832ce18c8591aa5dd8598dcf4653b1447ade9b6cbf43f/tclIndex\",\n+        \"to\": null,\n         \"written\": \"outproc\"\n       }\n     ],"
+ },
+ "fixed:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/C-inside-ws/fixed/ref-srcproc.md\n+++ replay\n@@ -196,21 +196,23 @@\n       {\n         \"cause\": \"source\",\n         \"from\": 0,\n-        \"outcome\": \"read\",\n+        \"outcome\": \"unresolved\",\n+        \"reason\": \"outsideWorkspace\",\n         \"site\": {\n           \"column\": 8,\n           \"line\": 3,\n           \"path\": \"main.tcl\"\n         },\n-        \"to\": 3,\n+        \"target\": \"<SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl\",\n+        \"targetBase\": \"written\",\n+        \"to\": null,\n         \"written\": \"<SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl\"\n       },\n       {\n         \"cause\": \"namespaceImport\",\n         \"from\": 0,\n-        \"outcome\": \"alreadyLoaded\",\n+        \"outcome\": \"read\",\n         \"pattern\": \"::nsx::nsproc\",\n-        \"repeat\": \"repeat\",\n         \"site\": {\n           \"column\": 18,\n           \"line\": 4,\n@@ -231,6 +233,23 @@\n         },\n         \"tclIndex\": \"vendor/lib/tclIndex\",\n         \"to\": 5,\n+        \"written\": \"outproc\"\n+      },\n+      {\n+        \"cause\": \"autoLoad\",\n+        \"command\": \"outproc\",\n+        \"from\": 0,\n+        \"outcome\": \"unresolved\",\n+        \"reason\": \"outsideWorkspace\",\n+        \"site\": {\n+          \"column\": 7,\n+          \"line\": 5,\n+          \"path\": \"main.tcl\"\n+        },\n+        \"target\": \"out.tcl\",\n+        \"targetBase\": \"tclIndex\",\n+        \"tclIndex\": \"[external]/0d113fb5f866512f0c8832ce18c8591aa5dd8598dcf4653b1447ade9b6cbf43f/tclIndex\",\n+        \"to\": null,\n         \"written\": \"outproc\"\n       }\n     ],"
+ },
+ "fixed:ref-pkproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:ref-nsproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:import-line": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:pkg-require": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:source-word": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:hover-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4,
+  "replay_rc": 1,
+  "replay": "--- <SCRATCH>/v3059/run1/raw/C-inside-ws/fixed/nopos.md\n+++ replay\n@@ -196,21 +196,23 @@\n       {\n         \"cause\": \"source\",\n         \"from\": 0,\n-        \"outcome\": \"read\",\n+        \"outcome\": \"unresolved\",\n+        \"reason\": \"outsideWorkspace\",\n         \"site\": {\n           \"column\": 8,\n           \"line\": 3,\n           \"path\": \"main.tcl\"\n         },\n-        \"to\": 3,\n+        \"target\": \"<SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl\",\n+        \"targetBase\": \"written\",\n+        \"to\": null,\n         \"written\": \"<SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl\"\n       },\n       {\n         \"cause\": \"namespaceImport\",\n         \"from\": 0,\n-        \"outcome\": \"alreadyLoaded\",\n+        \"outcome\": \"read\",\n         \"pattern\": \"::nsx::nsproc\",\n-        \"repeat\": \"repeat\",\n         \"site\": {\n           \"column\": 18,\n           \"line\": 4,\n@@ -231,6 +233,23 @@\n         },\n         \"tclIndex\": \"vendor/lib/tclIndex\",\n         \"to\": 5,\n+        \"written\": \"outproc\"\n+      },\n+      {\n+        \"cause\": \"autoLoad\",\n+        \"command\": \"outproc\",\n+        \"from\": 0,\n+        \"outcome\": \"unresolved\",\n+        \"reason\": \"outsideWorkspace\",\n+        \"site\": {\n+          \"column\": 7,\n+          \"line\": 5,\n+          \"path\": \"main.tcl\"\n+        },\n+        \"target\": \"out.tcl\",\n+        \"targetBase\": \"tclIndex\",\n+        \"tclIndex\": \"[external]/0d113fb5f866512f0c8832ce18c8591aa5dd8598dcf4653b1447ade9b6cbf43f/tclIndex\",\n+        \"to\": null,\n         \"written\": \"outproc\"\n       }\n     ],"
+ },
+ "fixed:ON-EXTERNAL-FILE-def": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "fixed:ON-EXTERNAL-FILE-nopos": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ },
+ "base:def-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ref-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/C\\-inside",
+    "  3:8 source <SCRATCH>/v3059/run1/L/C-inside/w/vendor/src.tcl → vendor/src.tcl"
+   ]
+  ],
+  "verbatim": 4
+ },
+ "base:ON-EXTERNAL-FILE-def": {
+  "rc": 0,
+  "leaks": [],
+  "verbatim": 0
+ }
+}

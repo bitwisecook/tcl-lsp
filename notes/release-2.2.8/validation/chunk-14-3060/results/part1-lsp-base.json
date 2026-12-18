@@ -1,0 +1,154 @@
+{
+ "repro": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     35,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::core': expected at most 1, got 2 \u2014 usage: tcl::chan::core objectName"
+    ],
+    [
+     5,
+     39,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::events': expected at most 1, got 2 \u2014 usage: tcl::chan::events objectName"
+    ],
+    [
+     6,
+     45,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::transform::core': expected at most 1, got 2 \u2014 usage: tcl::transform::core objectName"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     35,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::core': expected at most 1, got 2 \u2014 usage: tcl::chan::core objectName"
+    ],
+    [
+     5,
+     39,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::events': expected at most 1, got 2 \u2014 usage: tcl::chan::events objectName"
+    ],
+    [
+     6,
+     45,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::transform::core': expected at most 1, got 2 \u2014 usage: tcl::transform::core objectName"
+    ]
+   ]
+  }
+ },
+ "forms2": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     35,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::core': expected at most 1, got 2 \u2014 usage: tcl::chan::core objectName"
+    ],
+    [
+     5,
+     39,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::events': expected at most 1, got 2 \u2014 usage: tcl::chan::events objectName"
+    ],
+    [
+     6,
+     45,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::transform::core': expected at most 1, got 2 \u2014 usage: tcl::transform::core objectName"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     35,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::core': expected at most 1, got 2 \u2014 usage: tcl::chan::core objectName"
+    ],
+    [
+     5,
+     39,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::chan::events': expected at most 1, got 2 \u2014 usage: tcl::chan::events objectName"
+    ],
+    [
+     6,
+     45,
+     "error",
+     "E003",
+     "Too many arguments for '::tcl::transform::core': expected at most 1, got 2 \u2014 usage: tcl::transform::core objectName"
+    ]
+   ]
+  }
+ },
+ "c-noname": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "c-norequire": {
+  "tcl8.6": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  },
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     0,
+     7,
+     "warning",
+     "W120",
+     "\"::tcl::chan::core\" requires `package require tcl::chan::core`"
+    ]
+   ]
+  }
+ }
+}

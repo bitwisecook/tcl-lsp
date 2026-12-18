@@ -1,0 +1,226 @@
+layout | tool | build | class | section | #reports
+A-outside | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+A-outside | cli | base | echo-of-source-text | md:Load tree | 3
+A-outside | cli | base | file-uri | bundle.outputs.definition | 1
+A-outside | cli | base | file-uri | bundle.outputs.references | 1
+A-outside | cli | base | file-uri | md:Outputs | 1
+A-outside | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+A-outside | cli | fixed | echo-of-source-text | md:Load tree | 9
+A-outside | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+A-outside | lsp | base | echo-of-source-text | md:Load tree | 9
+A-outside | lsp | base | file-uri | bundle.outputs.definition | 2
+A-outside | lsp | base | file-uri | bundle.outputs.references | 2
+A-outside | lsp | base | file-uri | md:Outputs | 2
+A-outside | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+A-outside | lsp | fixed | echo-of-source-text | md:Load tree | 9
+A2-opt | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+A2-opt | cli | base | echo-of-source-text | md:Load tree | 3
+A2-opt | cli | base | file-uri | bundle.outputs.definition | 1
+A2-opt | cli | base | file-uri | bundle.outputs.references | 1
+A2-opt | cli | base | file-uri | md:Outputs | 1
+A2-opt | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+A2-opt | cli | fixed | echo-of-source-text | md:Load tree | 9
+A2-opt | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+A2-opt | lsp | base | echo-of-source-text | md:Load tree | 9
+A2-opt | lsp | base | file-uri | bundle.outputs.definition | 2
+A2-opt | lsp | base | file-uri | bundle.outputs.references | 2
+A2-opt | lsp | base | file-uri | md:Outputs | 2
+A2-opt | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+A2-opt | lsp | fixed | echo-of-source-text | md:Load tree | 9
+B1-home-ws-outside-home | cli | base | echo-of-source-text | md:Load tree | 3
+B1-home-ws-outside-home | cli | fixed | echo-of-source-text | md:Load tree | 9
+B1-home-ws-outside-home | lsp | base | echo-of-source-text | md:Load tree | 9
+B1-home-ws-outside-home | lsp | fixed | echo-of-source-text | md:Load tree | 9
+B2-ws-in-home | cli | base | echo-of-source-text | md:Load tree | 3
+B2-ws-in-home | cli | fixed | echo-of-source-text | md:Load tree | 9
+B2-ws-in-home | lsp | base | echo-of-source-text | md:Load tree | 9
+B2-ws-in-home | lsp | fixed | echo-of-source-text | md:Load tree | 9
+C-inside | cli | base | echo-of-source-text | md:Load tree | 3
+C-inside | cli | fixed | echo-of-source-text | md:Load tree | 9
+C-inside | lsp | base | echo-of-source-text | md:Load tree | 9
+C-inside | lsp | fixed | echo-of-source-text | md:Load tree | 9
+D1-symlink-in-ws-to-outside | cli | base | echo-of-source-text | md:Load tree | 3
+D1-symlink-in-ws-to-outside | cli | fixed | echo-of-source-text | md:Load tree | 9
+D1-symlink-in-ws-to-outside | lsp | base | echo-of-source-text | md:Load tree | 9
+D1-symlink-in-ws-to-outside | lsp | fixed | echo-of-source-text | md:Load tree | 9
+D2-symlink-outside-to-ws | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+D2-symlink-outside-to-ws | cli | base | echo-of-source-text | md:Load tree | 3
+D2-symlink-outside-to-ws | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+D2-symlink-outside-to-ws | cli | fixed | echo-of-source-text | md:Load tree | 9
+D2-symlink-outside-to-ws | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+D2-symlink-outside-to-ws | lsp | base | echo-of-source-text | md:Load tree | 9
+D2-symlink-outside-to-ws | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+D2-symlink-outside-to-ws | lsp | fixed | echo-of-source-text | md:Load tree | 9
+D3-home-symlink-to-outside | cli | base | echo-of-source-text | md:Load tree | 3
+D3-home-symlink-to-outside | cli | fixed | echo-of-source-text | md:Load tree | 9
+D3-home-symlink-to-outside | lsp | base | echo-of-source-text | md:Load tree | 9
+D3-home-symlink-to-outside | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E1-spaces | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E1-spaces | cli | base | echo-of-source-text | md:Load tree | 3
+E1-spaces | cli | base | file-uri | bundle.outputs.definition | 1
+E1-spaces | cli | base | file-uri | bundle.outputs.references | 1
+E1-spaces | cli | base | file-uri | md:Outputs | 1
+E1-spaces | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E1-spaces | cli | fixed | echo-of-source-text | md:Load tree | 9
+E1-spaces | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E1-spaces | lsp | base | echo-of-source-text | md:Load tree | 9
+E1-spaces | lsp | base | file-uri | bundle.outputs.definition | 2
+E1-spaces | lsp | base | file-uri | bundle.outputs.references | 2
+E1-spaces | lsp | base | file-uri | md:Outputs | 2
+E1-spaces | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E1-spaces | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E10-hash-q | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E10-hash-q | cli | base | echo-of-source-text | md:Load tree | 3
+E10-hash-q | cli | base | file-uri | bundle.outputs.definition | 1
+E10-hash-q | cli | base | file-uri | bundle.outputs.references | 1
+E10-hash-q | cli | base | file-uri | md:Outputs | 1
+E10-hash-q | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E10-hash-q | cli | fixed | echo-of-source-text | md:Load tree | 9
+E10-hash-q | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E10-hash-q | lsp | base | echo-of-source-text | md:Load tree | 9
+E10-hash-q | lsp | base | file-uri | bundle.outputs.definition | 2
+E10-hash-q | lsp | base | file-uri | bundle.outputs.references | 2
+E10-hash-q | lsp | base | file-uri | md:Outputs | 2
+E10-hash-q | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E10-hash-q | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E2-unicode | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E2-unicode | cli | base | echo-of-source-text | md:Load tree | 3
+E2-unicode | cli | base | file-uri | bundle.outputs.definition | 1
+E2-unicode | cli | base | file-uri | bundle.outputs.references | 1
+E2-unicode | cli | base | file-uri | md:Outputs | 1
+E2-unicode | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E2-unicode | cli | fixed | echo-of-source-text | md:Load tree | 9
+E2-unicode | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E2-unicode | lsp | base | echo-of-source-text | md:Load tree | 9
+E2-unicode | lsp | base | file-uri | bundle.outputs.definition | 2
+E2-unicode | lsp | base | file-uri | bundle.outputs.references | 2
+E2-unicode | lsp | base | file-uri | md:Outputs | 2
+E2-unicode | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E2-unicode | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E3-pct20 | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E3-pct20 | cli | base | echo-of-source-text | md:Load tree | 3
+E3-pct20 | cli | base | file-uri | bundle.outputs.definition | 1
+E3-pct20 | cli | base | file-uri | bundle.outputs.references | 1
+E3-pct20 | cli | base | file-uri | md:Outputs | 1
+E3-pct20 | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E3-pct20 | cli | fixed | echo-of-source-text | md:Load tree | 9
+E3-pct20 | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E3-pct20 | lsp | base | echo-of-source-text | md:Load tree | 9
+E3-pct20 | lsp | base | file-uri | bundle.outputs.definition | 2
+E3-pct20 | lsp | base | file-uri | bundle.outputs.references | 2
+E3-pct20 | lsp | base | file-uri | md:Outputs | 2
+E3-pct20 | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E3-pct20 | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E4-pct-misc | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E4-pct-misc | cli | base | echo-of-source-text | md:Load tree | 3
+E4-pct-misc | cli | base | file-uri | bundle.outputs.definition | 1
+E4-pct-misc | cli | base | file-uri | bundle.outputs.references | 1
+E4-pct-misc | cli | base | file-uri | md:Outputs | 1
+E4-pct-misc | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E4-pct-misc | cli | fixed | echo-of-source-text | md:Load tree | 9
+E4-pct-misc | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E4-pct-misc | lsp | base | echo-of-source-text | md:Load tree | 9
+E4-pct-misc | lsp | base | file-uri | bundle.outputs.definition | 2
+E4-pct-misc | lsp | base | file-uri | bundle.outputs.references | 2
+E4-pct-misc | lsp | base | file-uri | md:Outputs | 2
+E4-pct-misc | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E4-pct-misc | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E5-dotdot | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E5-dotdot | cli | base | echo-of-source-text | md:Load tree | 3
+E5-dotdot | cli | base | file-uri | bundle.outputs.definition | 1
+E5-dotdot | cli | base | file-uri | bundle.outputs.references | 1
+E5-dotdot | cli | base | file-uri | md:Outputs | 1
+E5-dotdot | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E5-dotdot | cli | fixed | echo-of-source-text | md:Load tree | 9
+E5-dotdot | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E5-dotdot | lsp | base | echo-of-source-text | md:Load tree | 9
+E5-dotdot | lsp | base | file-uri | bundle.outputs.definition | 2
+E5-dotdot | lsp | base | file-uri | bundle.outputs.references | 2
+E5-dotdot | lsp | base | file-uri | md:Outputs | 2
+E5-dotdot | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E5-dotdot | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E6-relative-dotdot | cli | base | file-uri | bundle.outputs.definition | 1
+E6-relative-dotdot | cli | base | file-uri | bundle.outputs.references | 1
+E6-relative-dotdot | cli | base | file-uri | md:Outputs | 1
+E6-relative-dotdot | lsp | base | file-uri | bundle.outputs.definition | 2
+E6-relative-dotdot | lsp | base | file-uri | bundle.outputs.references | 2
+E6-relative-dotdot | lsp | base | file-uri | md:Outputs | 2
+E7-trailing-slash | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E7-trailing-slash | cli | base | echo-of-source-text | md:Load tree | 3
+E7-trailing-slash | cli | base | file-uri | bundle.outputs.definition | 1
+E7-trailing-slash | cli | base | file-uri | bundle.outputs.references | 1
+E7-trailing-slash | cli | base | file-uri | md:Outputs | 1
+E7-trailing-slash | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E7-trailing-slash | cli | fixed | echo-of-source-text | md:Load tree | 9
+E7-trailing-slash | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E7-trailing-slash | lsp | base | echo-of-source-text | md:Load tree | 9
+E7-trailing-slash | lsp | base | file-uri | bundle.outputs.definition | 2
+E7-trailing-slash | lsp | base | file-uri | bundle.outputs.references | 2
+E7-trailing-slash | lsp | base | file-uri | md:Outputs | 2
+E7-trailing-slash | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E7-trailing-slash | lsp | fixed | echo-of-source-text | md:Load tree | 9
+E8-double-slash | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+E8-double-slash | cli | base | echo-of-source-text | md:Load tree | 3
+E8-double-slash | cli | base | file-uri | bundle.outputs.definition | 1
+E8-double-slash | cli | base | file-uri | bundle.outputs.references | 1
+E8-double-slash | cli | base | file-uri | md:Outputs | 1
+E8-double-slash | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E8-double-slash | cli | fixed | echo-of-source-text | md:Load tree | 9
+E8-double-slash | lsp | base | echo-of-source-text | bundle.loadTree.edges | 9
+E8-double-slash | lsp | base | echo-of-source-text | md:Load tree | 9
+E8-double-slash | lsp | base | file-uri | bundle.outputs.definition | 2
+E8-double-slash | lsp | base | file-uri | bundle.outputs.references | 2
+E8-double-slash | lsp | base | file-uri | md:Outputs | 2
+E8-double-slash | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 9
+E8-double-slash | lsp | fixed | echo-of-source-text | md:Load tree | 9
+F-windows | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+F-windows | cli | base | echo-of-source-text | md:Load tree | 3
+F-windows | cli | base | file-uri | md:Load tree | 3
+F-windows | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 5
+F-windows | cli | fixed | echo-of-source-text | md:Load tree | 5
+F-windows | cli | fixed | file-uri | md:Load tree | 5
+F-windows | lsp | base | echo-of-source-text | bundle.loadTree.edges | 5
+F-windows | lsp | base | echo-of-source-text | md:Load tree | 5
+F-windows | lsp | base | file-uri | md:Load tree | 5
+F-windows | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 5
+F-windows | lsp | fixed | echo-of-source-text | md:Load tree | 5
+F-windows | lsp | fixed | file-uri | md:Load tree | 5
+G-multi | cli | base | echo-of-source-text | bundle.loadTree.edges | 5
+G-multi | cli | base | echo-of-source-text | md:Load tree | 5
+G-multi | cli | base | file-uri | bundle.outputs.definition | 1
+G-multi | cli | base | file-uri | bundle.outputs.references | 1
+G-multi | cli | base | file-uri | md:Outputs | 1
+G-multi | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 6
+G-multi | cli | fixed | echo-of-source-text | md:Load tree | 6
+G-multi | lsp | base | echo-of-source-text | bundle.loadTree.edges | 6
+G-multi | lsp | base | echo-of-source-text | md:Load tree | 6
+G-multi | lsp | base | file-uri | bundle.outputs.definition | 1
+G-multi | lsp | base | file-uri | bundle.outputs.references | 1
+G-multi | lsp | base | file-uri | md:Outputs | 1
+G-multi | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 6
+G-multi | lsp | fixed | echo-of-source-text | md:Load tree | 6
+H-twice | cli | base | echo-of-source-text | bundle.loadTree.edges | 3
+H-twice | cli | base | echo-of-source-text | md:Load tree | 3
+H-twice | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 7
+H-twice | cli | fixed | echo-of-source-text | md:Load tree | 7
+H-twice | lsp | base | echo-of-source-text | bundle.loadTree.edges | 7
+H-twice | lsp | base | echo-of-source-text | md:Load tree | 7
+H-twice | lsp | base | file-uri | bundle.outputs.definition | 1
+H-twice | lsp | base | file-uri | bundle.outputs.references | 1
+H-twice | lsp | base | file-uri | md:Outputs | 1
+H-twice | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 7
+H-twice | lsp | fixed | echo-of-source-text | md:Load tree | 7
+I-index-source | cli | base | echo-of-source-text | bundle.loadTree.edges | 4
+I-index-source | cli | base | echo-of-source-text | md:Load tree | 4
+I-index-source | cli | base | file-uri | bundle.outputs.definition | 1
+I-index-source | cli | base | file-uri | bundle.outputs.references | 1
+I-index-source | cli | base | file-uri | md:Outputs | 1
+I-index-source | cli | fixed | echo-of-source-text | bundle.loadTree.edges | 7
+I-index-source | cli | fixed | echo-of-source-text | md:Load tree | 7
+I-index-source | lsp | base | echo-of-source-text | bundle.loadTree.edges | 7
+I-index-source | lsp | base | echo-of-source-text | md:Load tree | 7
+I-index-source | lsp | base | file-uri | bundle.outputs.definition | 2
+I-index-source | lsp | base | file-uri | bundle.outputs.references | 2
+I-index-source | lsp | base | file-uri | md:Outputs | 2
+I-index-source | lsp | fixed | echo-of-source-text | bundle.loadTree.edges | 7
+I-index-source | lsp | fixed | echo-of-source-text | md:Load tree | 7

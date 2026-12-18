@@ -1,0 +1,15 @@
+{
+ "sampled": 42,
+ "mismatches": [
+  [
+   "fixed",
+   "tcl9.0",
+   "b-events-inline-bad.tcl"
+  ],
+  [
+   "base",
+   "tcl9.0",
+   "b-events-inline-bad.tcl"
+  ]
+ ]
+}

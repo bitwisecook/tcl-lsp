@@ -1,0 +1,5 @@
+package require tcltest
+namespace import ::tcltest::*
+test t1 {} -body {set a(k) 1} -result 1
+test t2 {} -body {unset -nocomplain a}
+test t3 {} -body {puts $a(k)}

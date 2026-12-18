@@ -1,0 +1,2 @@
+proc Make {} {}
+puts $absent

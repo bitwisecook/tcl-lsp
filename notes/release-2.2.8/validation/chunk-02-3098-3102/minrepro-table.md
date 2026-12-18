@@ -1,0 +1,36 @@
+| repro | CLI W210 b0 / b1 / fixed (tcl8.6, 1-based line:col) | LSP W210 b0 / b1 / fixed (tcl8.6, 0-based line:col) | tclsh 8.6 |
+|---|---|---|---|
+| C1_issue3098_shape1 | absent@5:6 / - / - | 4:5 / - / - | rc=0 ok |
+| C2_issue3102_foreach | i@4:11 / i@4:11 / - | 3:10 / 3:10 / - | rc=0 ok |
+| C3_issue3103 | x@4:25 / x@4:25 / - | 3:24 / 3:24 / - | rc=0 ok |
+| C4_issue3104 | m@3:41 / m@3:41 / - | 2:40 / 2:40 / - | rc=0 ok |
+| C5_issue3105 | - / - / x@3:25 | - / - / 2:24 | rc=0 can't read "x": no such variable |
+| M1_3102_second_test_eager_name | i@5:7 / i@5:7 / i@5:7 | 4:6 / 4:6 / 4:6 | rc=0 ok |
+| M2_3102_foreach_two_tests | i@4:12 / i@4:12 / i@5:12 | 3:11 / 3:11 / 4:11 | rc=0 ok |
+| M3_3102_second_test_eager_desc | i@5:12 / i@5:12 / i@5:12 | 4:11 / 4:11 / 4:11 | rc=0 ok |
+| M4_3103_lsp_proc_cross_test | x@5:29 / x@5:29 / - | 4:28 / 4:28 / 4:28 | rc=0 ok |
+| M5_3102_second_test_qualified | i@4:18 / i@4:18 / i@4:18 | 3:17 / 3:17 / 3:17 | rc=0 ok |
+| N1_3112_cmdsetloc_top | absent@3:6 / - / - | 2:5 / - / - | rc=1 can't read "absent": no such variable |
+| N1p_3112_cmdsetloc_pkg | absent@4:6 / - / - | 3:5 / - / - | rc=1 can't read "absent": no such variable |
+| N2_3112_evalargs_local | absent@3:6 / - / - | 2:5 / - / - | rc=1 can't read "absent": no such variable |
+| N3_3112_uplevel_computed_frame | absent@5:6 / - / - | 4:5 / - / - | rc=1 can't read "absent": no such variable |
+| N4_3113_regexp_elem_other | m(2)@3:44 / m(2)@3:44 / - | 2:43 / 2:43 / - | rc=0 can't read "m(2)": no such element in array |
+| N4b_3113_regexp_elem_whole | m@3:44 / m@3:44 / - | 2:43 / 2:43 / - | rc=0 can't read "m": variable is array |
+| N5_3113_computed_constraint | - / - / x@3:54 | - / - / 2:53 | rc=0 ok |
+| O1_readfirst_global_setter | - / - / - | - / - / - | rc=1 can't read "absent": no such variable |
+| O2_upvar_alias_write | g@3:6 / g@3:6 / g@3:6 | 2:5 / 2:5 / 2:5 | rc=0 ok |
+| O3_three_chain_block | x@5:25 / x@5:25 / x@5:25 | 4:24 / 4:24 / 4:24 | rc=0 ok |
+| O4_user_defined_test_proc | x@3:1 / x@3:1 / x@3:1 | 2:0 / 2:0 / 2:0 | rc=0 ok |
+| X1_catch_setter | absent@3:6 / absent@3:6 / absent@3:6 | 2:5 / 2:5 / 2:5 | rc=0 ok |
+| X1b_if_computed_setter | absent@4:6 / absent@4:6 / absent@4:6 | 3:5 / 3:5 / 3:5 | rc=0 ok |
+| X1c_foreach_computed_head | absent@4:6 / absent@4:6 / absent@4:6 | 3:5 / 3:5 / 3:5 | rc=0 ok |
+| X2_apply_setter | absent@3:6 / absent@3:6 / absent@3:6 | 2:5 / 2:5 / 2:5 | rc=0 ok |
+| X3_redefined_setter | - / - / - | - / - / - | rc=1 can't read "absent": no such variable |
+| X4_globimport_testConstraint | - / - / - | - / - / - | rc=0 can't read "x": no such variable |
+| X4b_globimport_cleanupTests | - / - / - | - / - / - | rc=0 can't read "x": no such variable |
+| X4c_constraint_skip_glob_vs_qual | - / - / - | - / - / - | rc=0 can't read "x": no such variable |
+| X5_makefile_setup_cleanup | f@3:75 / f@3:75 / f@3:75 | 2:74 / 2:74 / 2:74 | rc=0 ok |
+| X6_array_dynamic_index | a@4:34 / a@4:34 / a@4:34 | 3:33 / 3:33 / 3:33 | rc=0 ok |
+| X7_name_collision | - / - / - | - / - / - | rc=0 can't read "t2": no such variable |
+| X7b_desc_collision | - / - / - | - / - / - | rc=0 can't read "d": no such variable |
+| X8_catch_cross_test | x@4:25 / x@4:25 / x@4:25 | 3:24 / 3:24 / 3:24 | rc=0 ok |

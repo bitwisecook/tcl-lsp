@@ -1,0 +1,372 @@
+{
+ "fixed:L3-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "fixed:L4-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "fixed:L5-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "fixed:L5-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "fixed:L6-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "fixed:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7,
+  "replay_rc": 0,
+  "replay": "no differences"
+ },
+ "base:L3-source": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "base:L5-puts": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "base:L5-outproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "bundle.outputs.definition[0].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.definition[0].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.definition[1].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.definition[1].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[0].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[0].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[1].uri",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl"
+   ],
+   [
+    "bundle.outputs.references[1].uri",
+    "file://",
+    "file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext1/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl\""
+   ],
+   [
+    "md:Outputs",
+    "file://",
+    "    \"uri\": \"file://<SCRATCH>/v3059/run1/L/G-multi/ext2/lib/out.tcl\""
+   ]
+  ],
+  "verbatim": 7
+ },
+ "base:L6-srcproc": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ },
+ "base:nopos": {
+  "rc": 0,
+  "leaks": [
+   [
+    "bundle.loadTree.edges[0].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl"
+   ],
+   [
+    "bundle.loadTree.edges[1].target",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  3:8 source <SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext1/src.tcl)"
+   ],
+   [
+    "md:Load tree",
+    "/tmp/claude\\-0/s/252694261972/scratchpad/v3059/run1/L/G\\-multi",
+    "  4:8 source <SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl → unresolved: outsideWorkspace (<SCRATCH>/v3059/run1/L/G-multi/ext2/src.tcl)"
+   ]
+  ],
+  "verbatim": 7
+ }
+}

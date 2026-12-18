@@ -1,0 +1,48 @@
+{
+  "tool": "tcl-probe lsp diagnostics",
+  "binary": {
+    "path": "/home/user/rc/target/debug/tcl-lsp-server",
+    "mtime": "2026-12-17T21:19:23Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/util.rs",
+    "newest_source_mtime": "2026-12-16T12:47:15Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/claude-0/s/252694261972/scratchpad/v3112/out/p1-recorded/lsp/2959-nested-setup-qualified/tcl8.4",
+  "file": "nested-setup-controls-qualified.test",
+  "position_encoding": "utf-16",
+  "position": null,
+  "result": {
+    "count": 2,
+    "version": 1,
+    "publish": "settled",
+    "diagnostics": [
+      {
+        "file": "nested-setup-controls-qualified.test",
+        "line0": 7,
+        "col0": 4,
+        "end_line0": 7,
+        "end_col0": 9,
+        "text": "catch",
+        "line1": 8,
+        "col1": 5,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      },
+      {
+        "file": "nested-setup-controls-qualified.test",
+        "line0": 13,
+        "col0": 9,
+        "end_line0": 13,
+        "end_col0": 21,
+        "text": "$cleanupOnly",
+        "line1": 14,
+        "col1": 10,
+        "severity": "warning",
+        "code": "W210",
+        "message": "Variable 'cleanupOnly' is read before it is set"
+      }
+    ]
+  }
+}
