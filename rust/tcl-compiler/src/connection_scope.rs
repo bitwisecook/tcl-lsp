@@ -92,19 +92,21 @@ pub struct ConnectionScope {
 /// should be the subset of `CompilationUnit::procedures` whose
 /// qualified names start with ``::when::``.
 ///
-/// **Branch-condition vars.**  A dedicated branch-condition scan
-/// (walking `Terminator::Branch.condition`) is omitted — branch-condition
-/// vars at version 0 are already part of the SSA statement uses,
-/// so the sweep is rarely load-bearing.
+/// **Branch-condition vars.**  A branch condition is a terminator, not an
+/// SSA statement, so its reads are not in any statement's uses. Each
+/// condition's variables, read under `config`, count as uses before a local
+/// definition when the block reaches the condition with no local version of
+/// them (#3010).
 #[must_use]
 pub fn build_connection_scope<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<String, FunctionUnit, S>,
+    config: tcl_lexer::LexerConfig,
 ) -> ConnectionScope {
     let registry = EventRegistry::build();
     let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
     for (qname, fu) in when_procedures {
         let event = when_event_name(qname).to_string();
-        let summary = extract_event_summary(&event, fu);
+        let summary = extract_event_summary(&event, fu, config);
         // Multiple ``when EVENT`` handlers for the same event
         // get merged — union the def / use / unset sets.
         if let Some(prev) = summaries.get(&event) {
@@ -233,7 +235,11 @@ fn scan_expr_info_exists(node: &crate::expr_ast::ExprNode, out: &mut HashSet<Str
     }
 }
 
-fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
+fn extract_event_summary(
+    event: &str,
+    fu: &FunctionUnit,
+    config: tcl_lexer::LexerConfig,
+) -> EventVarSummary {
     let mut defs: HashSet<String> = HashSet::new();
     let mut uses_v0: HashSet<String> = HashSet::new();
     let mut unsets: HashSet<String> = HashSet::new();
@@ -307,6 +313,30 @@ fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
         }
     }
 
+    // A branch condition reads its variables after the block's statements, so
+    // a variable with no local version at the block's exit is read before any
+    // local definition: `if {$mode == 1}` imports `mode` from another event
+    // just as `log local0. $mode` does.
+    for (id, block) in &fu.cfg.blocks {
+        let Some(crate::cfg::Terminator::Branch { condition, .. }) = &block.terminator else {
+            continue;
+        };
+        let exit = fu.ssa.blocks.get(id).map(|ssa| &ssa.exit_versions);
+        for name in condition.vars_with_config(config) {
+            if name.starts_with("::") {
+                continue;
+            }
+            let version = fu
+                .ssa
+                .var_symbol(&name)
+                .and_then(|sym| exit.and_then(|versions| versions.get(&sym)).copied())
+                .unwrap_or(0);
+            if version == 0 {
+                uses_v0.insert(name);
+            }
+        }
+    }
+
     EventVarSummary {
         event: event.to_string(),
         defs,
@@ -370,7 +400,7 @@ mod tests {
     #[test]
     fn build_connection_scope_empty_when_no_when_procs() {
         let cu = cu("proc foo {} {}");
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
         assert!(cs.summaries.is_empty());
         assert!(cs.cross_event_defs.is_empty());
         assert!(cs.cross_event_imports.is_empty());
@@ -387,12 +417,34 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$ip\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
         // ``ip`` is in cross_event_imports / cross_event_defs.
         assert!(cs.cross_event_defs.contains("ip"));
         assert!(cs.cross_event_imports.contains("ip"));
         // No static:: var ⇒ no racy_static_defs.
         assert!(cs.racy_static_defs.is_empty());
+    }
+
+    /// #3010: a read in a branch condition imports the variable when the
+    /// event has no local version of it there; one set earlier in the same
+    /// event does not.
+    #[test]
+    fn build_connection_scope_counts_branch_condition_reads() {
+        let source = "
+            when CLIENT_ACCEPTED { set mode 1; set local 1 }
+            when SERVER_CONNECTED {
+                set local 2
+                if {$mode == 1 && $local} { log local0. one }
+            }
+        ";
+        let cu = cu(source);
+        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
+        assert!(cs.cross_event_defs.contains("mode"));
+        assert!(cs.cross_event_imports.contains("mode"));
+        let server = &cs.summaries["SERVER_CONNECTED"];
+        assert!(server.uses_before_def.contains("mode"));
+        assert!(!server.uses_before_def.contains("local"));
+        assert!(!cs.cross_event_defs.contains("local"));
     }
 
     #[test]
@@ -405,7 +457,7 @@ mod tests {
             when HTTP_RESPONSE { log local0. \"$static::counter\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
         assert!(cs.racy_static_defs.contains("static::counter"));
     }
 
@@ -418,7 +470,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$static::config\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
         assert!(!cs.racy_static_defs.contains("static::config"));
     }
 
@@ -429,7 +481,7 @@ mod tests {
         // qualified spelling and mistakes the unset for a live def.
         let unsets_for = |source: &str| {
             let cu = cu(source);
-            build_connection_scope(&when_procs(&cu))
+            build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default())
                 .summaries
                 .get("HTTP_REQUEST")
                 .expect("HTTP_REQUEST summary")
@@ -455,7 +507,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$a $b\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), tcl_lexer::LexerConfig::default());
         let s = cs
             .summaries
             .get("CLIENT_ACCEPTED")

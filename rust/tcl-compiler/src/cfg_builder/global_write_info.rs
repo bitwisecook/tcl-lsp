@@ -430,6 +430,44 @@ fn registered_keys(qname: &str) -> Vec<String> {
     super::qualified_lookup_keys(qname)
 }
 
+/// The locals of the procedure `body` that a scope alias anywhere in it may
+/// link to another cell, or `None` when a runtime-selected local name may be
+/// any of them.
+///
+/// A callee's summary names an outer cell by the spelling its own body used
+/// (`variable n` gives `n`), so a caller's local of that spelling is the
+/// same cell only through a link of the caller's own. This is the same
+/// flow-insensitive scan the summary makes of the callee.
+pub(super) fn linked_locals(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &ExecutionNamespace,
+) -> Option<BTreeSet<String>> {
+    let mut state = State::default();
+    let mut renamed_aliases = OuterAliasProjection::default();
+    accumulate_state(
+        body,
+        &mut state,
+        &mut renamed_aliases,
+        &mut BodySubstitutions::new(registry),
+        aliases,
+        namespace,
+    );
+    if renamed_aliases.dynamic_local_opaque || !renamed_aliases.dynamic_local_targets.is_empty() {
+        return None;
+    }
+    Some(
+        state
+            .into_iter()
+            .filter(|(_, flag)| !flag.is_empty())
+            .map(|(name, _)| name)
+            .chain(renamed_aliases.targets.into_keys())
+            .chain(renamed_aliases.opaque_locals)
+            .collect(),
+    )
+}
+
 fn body_global_writes_and_calls(
     body: &Script,
     substitutions: &mut BodySubstitutions<'_>,
