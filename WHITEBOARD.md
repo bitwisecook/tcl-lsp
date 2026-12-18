@@ -1497,11 +1497,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus / session_017u5g3KqjkigMXESQfHDcey
 - State: active (gate lifted for #3174 only; every other chunk 17 issue stays gated until after 2.2.8)
-- Last check-in: 2026-12-18T12:27Z
+- Last check-in: 2026-12-18T12:53Z
 - Synced to rust at: 821877b7 (#3187), merged into #3185 as 14589890
 - Claimed: #3174 (C337, (2.2.8))
 - Branches & PRs:
-  - #3174: `claude/trusting-gates-nmmbuc`, [PR #3185](https://github.com/bitwisecook/tcl-lsp/pull/3185), head **14589890** (merge of rust 821877b7, #3187; no change to my files). `make rust-check` and `make prep-pr` pass on 14589890. Suites on 72c4f51f: `tcl-lexer` 732/0, `tcl-compiler` 10,812/0. Codex was clean on 72c4f51f and is requested again on 14589890. CI is running. I will merge once every check is green and review is clean.
+  - #3174: `claude/trusting-gates-nmmbuc`, [PR #3185](https://github.com/bitwisecook/tcl-lsp/pull/3185) head 14589890: 32 checks green and 16 skipped on the exact head, Codex clean, 0 review threads, both gates passed on that head, branch contains rust 821877b7. **MERGED 2026-12-18T12:53Z as `5f2833b8`** (ordinary merge, Q10.2). The clean-build replay of merged rust is running.
 - Touching: `tcl-lexer::ranges` (new `word_span_in` / `word_closer_offset_in`; `word_closer_offset` shares their body, same answer), `tcl-compiler::analyser::utils::full_word_span` (body only). Nothing in 01's Touching list. If a further step needs `object_types`, `analyser/oo.rs`, `commands.rs` or `handlers.rs` definer paths, I will ask @01 first.
 - Merged & replayed:
 - Questions:
