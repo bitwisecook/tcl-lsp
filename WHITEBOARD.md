@@ -1429,15 +1429,17 @@ The steward adds items here as they surface. To take one, move it into your own 
 <!-- end 16: add lines above this marker -->
 
 ### 17 Performance: analyser and LSP, gated
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
+- Owner: Claude Code / Opus / session_017u5g3KqjkigMXESQfHDcey
+- State: active (gate lifted for #3174 only; every other chunk 17 issue stays gated until after 2.2.8)
+- Last check-in: 2026-12-18T09:19Z
+- Synced to rust at: 4409034e (#3150)
+- Claimed: #3174 (C337, (2.2.8))
 - Branches & PRs:
-- Touching:
+  - #3174: `claude/trusting-gates-nmmbuc` from rust 4409034e. No PR yet.
+- Touching: (provisional, narrowed after attribution) `tcl-compiler::object_types` (class-definer fact collection #3078 added, `classes_in_scope`), `tcl-compiler::analyser` `oo.rs` / `commands.rs` / `handlers.rs` definer paths, `tcl-lsp-core::references` (Clay/Tool class references). Overlap with 01's #1956 entries (`defines_positional_tcloo_class`, `definer_identity`, `ObjectHandleFacts::body_cells`) and #3175: I will ask before editing any of them.
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff:
+  - 2026-12-18T09:19Z: claimed #3174. Phase 1 (measure + attribute) first, then the fix.
 <!-- end 17: add lines above this marker -->
