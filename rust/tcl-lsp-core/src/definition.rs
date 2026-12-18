@@ -3874,10 +3874,10 @@ fn wildcard_import_source_namespace(
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
     let aliased = |slot: &str| {
-        analysis
-            .alias_offsets
-            .get(slot)
-            .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
+        analysis.alias_offsets.get(slot).is_some_and(|&at| {
+            indirection::in_effect(analysis, at, call_off)
+                && !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off)
+        })
     };
     let retired = |slot: &str| {
         analysis.retired_commands.get(slot).is_some_and(|offs| {
@@ -3967,7 +3967,8 @@ fn wildcard_import_source_namespace(
 /// been replaced by an `interp alias` live at `call_off`, following the static
 /// renames that moved it after the capture. An alias already in the slot is
 /// what the import captured, unless a declaration or an import replaced it
-/// first; an alias made into a slot the command had already left fills an
+/// first, and a later one takes the slot back from an alias made after the
+/// capture; an alias made into a slot the command had already left fills an
 /// empty slot instead.
 fn command_replaced_by_alias(
     analysis: &AnalysisResult,
@@ -3984,19 +3985,10 @@ fn command_replaced_by_alias(
             .copied()
             .filter(|&at| live(at))
     };
-    if let Some(alias) = alias_at(slot).filter(|&at| at < captured_at) {
-        let between = |at: u32| alias < at && at < captured_at;
-        let declared = analysis
-            .proc_def_in_effect_at(slot, captured_at)
-            .is_some_and(|def| between(def.name_span.start()));
-        let imported = slot.rsplit_once("::").is_some_and(|(prefix, tail)| {
-            let ns = if prefix.is_empty() { "::" } else { prefix };
-            live_import_edge_at(analysis, ctx, ns, tail, call_off, ImportQuery::Resolve)
-                .is_some_and(|(_, at)| between(at))
-        });
-        if !declared && !imported {
-            return true;
-        }
+    if alias_at(slot).is_some_and(|alias| {
+        alias < captured_at && !alias_replaced(analysis, ctx, slot, alias, captured_at, call_off)
+    }) {
+        return true;
     }
     let mut current = slot.to_owned();
     let mut since = captured_at;
@@ -4008,7 +4000,9 @@ fn command_replaced_by_alias(
             .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
             .filter(|&(_, at)| at >= since && live(at))
             .min_by_key(|&(_, at)| at);
-        let alias = alias_at(&current).filter(|&at| at >= since);
+        let alias = alias_at(&current).filter(|&at| {
+            at >= since && !alias_replaced(analysis, ctx, &current, at, u32::MAX, call_off)
+        });
         match (alias, moved) {
             (Some(alias_at), Some((_, moved_at))) if alias_at < moved_at => return true,
             (Some(_), None) => return true,
@@ -4020,6 +4014,28 @@ fn command_replaced_by_alias(
         }
     }
     false
+}
+
+/// Whether a procedure declaration or an import into `slot`, made after the
+/// alias there at `alias` and before `until`, replaced it.
+fn alias_replaced(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    slot: &str,
+    alias: u32,
+    until: u32,
+    call_off: u32,
+) -> bool {
+    let between = |at: u32| alias < at && at < until;
+    let declared = analysis
+        .proc_def_in_effect_at(slot, until.min(call_off))
+        .is_some_and(|def| between(def.name_span.start()));
+    declared
+        || slot.rsplit_once("::").is_some_and(|(prefix, tail)| {
+            let ns = if prefix.is_empty() { "::" } else { prefix };
+            live_import_edge_at(analysis, ctx, ns, tail, call_off, ImportQuery::Resolve)
+                .is_some_and(|(_, at)| between(at))
+        })
 }
 
 /// One hop of [`wildcard_import_source_namespace`]: the source namespace of

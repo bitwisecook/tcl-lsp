@@ -360,3 +360,41 @@ fn an_alias_over_a_command_moved_before_the_import_leaves_it_issue_3109() {
         "the call runs the new `::src::p`: {lines:?}"
     );
 }
+
+#[test]
+fn a_procedure_over_a_later_alias_takes_the_import_back_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: the import follows `::src::p` through the alias
+    // to the procedure declared over it, so `dst::p` returns `new`.
+    let lines = reference_lines_at(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         interp alias {} ::src::p {} ::other\n\
+         proc ::src::p {} {return new}\n\
+         puts [dst::p]\n\
+         rename dst::p {}\n",
+        4,
+        12,
+    );
+    assert!(
+        lines.contains(&5),
+        "the call runs the new `::src::p`: {lines:?}"
+    );
+}
+
+#[test]
+fn a_forced_import_over_an_alias_on_the_call_slot_keeps_it_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: the forced import replaces the alias on
+    // `::dst::p`, so `dst::p` returns `src`.
+    let lines = reference_lines_at(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         interp alias {} ::dst::p {} ::other\n\
+         namespace eval dst {namespace import -force ::src::p}\n\
+         puts [dst::p]\n\
+         rename dst::p {}\n",
+        0,
+        25,
+    );
+    assert!(lines.contains(&4), "the call runs `::src::p`: {lines:?}");
+}

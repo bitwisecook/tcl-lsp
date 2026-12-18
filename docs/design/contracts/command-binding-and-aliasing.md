@@ -134,7 +134,8 @@ the source included, ends the walk when the import that reached it captured an
 alias there (one that no later procedure declaration or import into the slot
 had replaced before the capture), or when an alias has since replaced the
 captured command, either where it stands or where a static rename made after
-the capture moved it. An alias made into a slot the command had already left
+the capture moved it, and no later procedure declaration or import there has
+taken the slot back. The same holds for an alias on the call's own slot. An alias made into a slot the command had already left
 fills an empty slot and does not, and a rename made before the capture moved
 some other command (#3109).
 
