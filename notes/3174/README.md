@@ -65,7 +65,7 @@ The validator's 5.5 s `references` was the request queued behind settle work. Se
 ## Byte identity and #3078's controls
 
 - `tcl diag --json` exit status and stdout, rust vs fix (`scripts/ident.sh`, `raw/ident-result.txt`): 1,090 of 1,091 files are identical. The set is the 506 validation fixtures, `fixtures/p1*`, the validation corpus (Tcl/Tk 8.6 and 9.0 libraries) and all 69 Tcllib 2.0 `.tcl` files that mention `clay` or `tool`. `fumagic/filetypes.tcl` (1.3 MB) hits the 600 s timeout on both binaries and is not compared.
-- LSP replay (`scripts/lsp_controls.py`, `raw/lsp-controls.log`): fresh server per file and binary, comparing `documentSymbol`, the published diagnostics, and definition plus references at every class and method symbol. Identical for all 43 `g7` shadow/replaced-definer fixtures, all 50 `g8` plain-TclOO fixtures, the 12 `r3` repros (replaced-top, replaced-in-ns-eval, local `proc define`, and the in-proc cases that are #3176) and `httpd.tcl` (19 classes, 96 methods; `connect` has 1 definition and 3 references). Practcl: see below.
+- LSP replay (`scripts/lsp_controls.py`, `raw/lsp-controls.log`): fresh server per file and binary, comparing `documentSymbol`, the published diagnostics, and definition plus references at every class and method symbol. Identical for all 43 `g7` shadow/replaced-definer fixtures, all 50 `g8` plain-TclOO fixtures, the 12 `r3` repros (replaced-top, replaced-in-ns-eval, local `proc define`, and the in-proc cases that are #3176) `httpd.tcl` (19 classes, 96 methods; `connect` has 1 definition and 3 references) and Practcl (45 classes, 254 methods; see below).
 
 ## Guards
 
@@ -78,4 +78,4 @@ The validator's 5.5 s `references` was the request queued behind settle work. Se
 
 ## Practcl
 
-A single-server run, `scripts/lsp_one.py`, `practcl.tcl` with the tcl9.0 directive: first diagnostics 126.6 s on rust and 92.7 s on fix. `documentSymbol` gives 45 classes and 254 methods on both. The full navigation comparison is in `raw/lsp-controls-practcl.log`.
+A single-server run, `scripts/lsp_one.py`, `practcl.tcl` with the tcl9.0 directive: first diagnostics 126.6 s on rust and 92.7 s on fix. `documentSymbol` gives 45 classes and 254 methods on both. The full comparison (`scripts/lsp_controls.py`, `raw/lsp-controls-practcl.log`) covers `documentSymbol`, the published diagnostics, and definition plus references at all 299 class and method symbols. It is identical on rust and fix.
