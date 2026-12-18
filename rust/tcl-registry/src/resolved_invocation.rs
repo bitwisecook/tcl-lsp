@@ -720,6 +720,25 @@ pub struct ResolvedInvocation<'r, 'w> {
     pub(crate) selected: SelectedDescriptors<'r>,
 }
 
+/// Operands that contribute entries to a dictionary result regardless of
+/// the contents of the preceding dictionary operands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DictionaryOverlay {
+    /// One dictionary operand. The index is relative to the written head.
+    Dictionary(usize),
+    /// An alternating key/value tail, starting at this post-head index.
+    Pairs(usize),
+}
+
+/// Dictionary operands and the default backing binding an ensemble call needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedDictionaryOverlay {
+    /// Operands that contribute entries to the result.
+    pub operands: DictionaryOverlay,
+    /// The qualified subcommand backing. A direct invocation has no second binding.
+    pub ensemble_backing: Option<String>,
+}
+
 /// The command (or class) and subcommand (or instance method) descriptors an
 /// invocation resolved to.
 #[derive(Debug, Clone, Copy)]
@@ -865,6 +884,36 @@ impl InvocationFacts {
 }
 
 impl<'r, 'w> ResolvedInvocation<'r, 'w> {
+    /// Project the final dictionary operand of a merge or the key/value
+    /// operands of a replacement. Consumers still need to establish the
+    /// runtime binding and the literal values of these words.
+    #[must_use]
+    pub fn dictionary_overlay(&self) -> Option<ResolvedDictionaryOverlay> {
+        let spec = self.selected.spec;
+        let namespace = spec.implementation_namespace?;
+        if namespace != "::tcl::dict" {
+            return None;
+        }
+        let (operation, first_operand) = if spec.name == "dict" {
+            (self.subcommand.resolved()?.canonical_name, 1)
+        } else {
+            (spec.name.strip_prefix("::tcl::dict::")?, 0)
+        };
+        let count = self.words.arguments().len().checked_sub(first_operand)?;
+        let operands = match operation {
+            "merge" if count >= 2 => DictionaryOverlay::Dictionary(first_operand + count - 1),
+            "replace" if count >= 3 && count % 2 == 1 => {
+                DictionaryOverlay::Pairs(first_operand + 1)
+            }
+            _ => return None,
+        };
+        Some(ResolvedDictionaryOverlay {
+            operands,
+            ensemble_backing: (first_operand > 0)
+                .then(|| tcl_syntax::naming::qualify(namespace, operation)),
+        })
+    }
+
     pub(crate) fn new(
         words: InvocationWords<'w>,
         spec: &'r CommandSpec,

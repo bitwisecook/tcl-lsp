@@ -124,6 +124,24 @@ pub(super) struct PendingEnsembleSubcommand {
     pub argc: Option<usize>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub(super) struct LoadTimeEnsembleMap {
+    /// Keys proved by the last map write. `None` means no reachable map write.
+    pub added_keys: Option<HashSet<String>>,
+    /// A reachable assignment may limit dispatch to explicit subcommands.
+    pub possibly_restricted: bool,
+    /// A reachable assignment may place parameter words before the subcommand.
+    pub possibly_parameterised: bool,
+    /// A reachable assignment may disable matching abbreviated subcommands.
+    pub possibly_prefixless: bool,
+}
+
+impl LoadTimeEnsembleMap {
+    pub(super) fn allows_map_evidence(&self) -> bool {
+        !self.possibly_restricted && !self.possibly_parameterised
+    }
+}
+
 /// One W315 candidate from an `oo::objdefine` walk, held
 /// until the whole document is walked so
 /// [`Analyser::flush_objdefine_abort_diagnostics`] can consult
@@ -1042,6 +1060,8 @@ pub struct Analyser {
     /// ...` → target) is still flagged, mirroring a literal call to the
     /// target.
     pub ensemble_command_maps: HashMap<String, HashMap<String, String>>,
+    /// Map additions and dispatch restrictions that W001 reads during load.
+    pub(super) load_time_ensemble_maps: HashMap<String, LoadTimeEnsembleMap>,
     /// Vars where ``oo::objdefine`` was applied — the per-instance
     /// method table may extend the class definition.
     pub objdefined_vars: HashSet<String>,
@@ -1964,6 +1984,7 @@ impl Analyser {
             class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
+            load_time_ensemble_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),
             export_word_references: HashSet::new(),
@@ -3844,6 +3865,7 @@ impl Analyser {
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
