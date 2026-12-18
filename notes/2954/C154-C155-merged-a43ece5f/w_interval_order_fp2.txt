@@ -1,0 +1,31 @@
+######## w_interval_order_fp2.tcl
+set l {a b c}
+for {set i 0} {$i < 5} {incr i} {}
+puts [set i 0] [lindex $l $i]
+tclsh8.4: can not find channel named "0"     while executing 
+tclsh9.1: can not find channel named "0"     while executing 
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-18T03:58:32Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-18T03:20:10Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.4 notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.5 notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  -> exit 0
+
+(no rows match)
+
+FILE                                                                   DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl8.4   0         0            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl8.5   0         0            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl8.6   0         0            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl9.0   0         0            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl9.1   0         0            0           0
+
+FILE                                                                   DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                FIRST_LINE
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl8.4   tclsh8.4  error   3          RUNTIME_ERROR_NO_DIAG  can not find channel named "0"
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl8.5   tclsh8.5  error   3          RUNTIME_ERROR_NO_DIAG  can not find channel named "0"
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl8.6   tclsh8.6  error   3          RUNTIME_ERROR_NO_DIAG  can not find channel named "0"
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl9.0   tclsh9.0  error   3          RUNTIME_ERROR_NO_DIAG  can not find channel named "0"
+notes/2954/C154-C155-merged-a43ece5f/witnesses/w_interval_order_fp2.tcl  tcl9.1   tclsh9.1  error   3          RUNTIME_ERROR_NO_DIAG  can not find channel named "0"
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T03:58:32Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-18T03:20:10Z)
+file     w_interval_order_fp2.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)

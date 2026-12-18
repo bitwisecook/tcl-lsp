@@ -1,0 +1,34 @@
+######## b2.tcl
+set l {a b c}
+for {set i 0} {$i < 5} {incr i} {}
+set x {[lindex $l $i]}
+puts $x
+tclsh8.4: [lindex $l $i] 
+tclsh9.1: [lindex $l $i] 
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-18T03:58:32Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-18T03:20:10Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.4 notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.5 notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  -> exit 0
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  -> exit 0
+
+(no rows match)
+
+FILE                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl8.4   0         1            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl8.5   0         1            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl8.6   0         1            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl9.0   0         1            0           0
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl9.1   0         1            0           0
+
+FILE                                                 DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/b2.tcl  tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T03:58:32Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-18T03:20:10Z)
+file     b2.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE    LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+b2.tcl  1:5         0:4         hint      W220  Assignment to 'l' is never read

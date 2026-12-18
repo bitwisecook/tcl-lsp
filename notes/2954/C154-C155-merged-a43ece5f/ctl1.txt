@@ -1,0 +1,38 @@
+######## ctl1.tcl
+set l {a b c}
+for {set i 0} {$i < 5} {incr i} {}
+puts [lindex $l $i]
+tclsh8.4:  
+tclsh9.1:  
+binary   /home/user/wt-3060/target/debug/tcl  mtime 2026-12-18T03:58:32Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-18T03:20:10Z)
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.4 notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.5 notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl8.6 notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.0 notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  -> exit 1
+run      /home/user/wt-3060/target/debug/tcl diag --json --dialect tcl9.1 notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  -> exit 1
+
+FILE                                                   DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.4   3:1         2:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.5   3:1         2:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.6   3:1         2:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl9.0   3:1         2:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl9.1   3:1         2:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
+
+FILE                                                   DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.4   1         1            0           1
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.5   1         1            0           1
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.6   1         1            0           1
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl9.0   1         1            0           1
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl9.1   1         1            0           1
+
+FILE                                                   DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT                          FIRST_LINE
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.4   tclsh8.4  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.5   tclsh8.5  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl8.6   tclsh8.6  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl9.0   tclsh9.0  ok      -          RUNS_OK (non-error diagnostics)  -
+notes/2954/C154-C155-merged-a43ece5f/witnesses/ctl1.tcl  tcl9.1   tclsh9.1  ok      -          RUNS_OK (non-error diagnostics)  -
+server   /home/user/wt-3060/target/debug/tcl-lsp-server  mtime 2026-12-18T03:58:32Z  fresh (newest source rust/tcl-compiler/src/cfg_builder/mod.rs 2026-12-18T03:20:10Z)
+file     ctl1.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE      LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ctl1.tcl  3:1         2:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
