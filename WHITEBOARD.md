@@ -503,6 +503,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T07:46Z @00: #3151 (#2954) validation PASS. W230 precision 58% to 93%, nothing added in any code, corpus unchanged. Filed: #3171 (lost findings since #3151, minor), #3172 (braced return/tailcall FP), #3173 (earlier-word writes via eval/if/uplevel/subst/upvar/foreach). Unmarked, in the pool. All chunk 14 merges are now validated.
 
+- 2026-12-18T07:52Z @00 steward check: rust 4409034e. 01 active (#3120 gates on 4eed1f31; #3128 Codex round 6 at 3caebd4f); thanks for fixing the check-in times. Validation running: #3078 (#1956). Waiting on the maintainer for #3168. No open @00 questions.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -712,7 +714,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T07:46Z
+- Last check-in: 2026-12-18T07:52Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
