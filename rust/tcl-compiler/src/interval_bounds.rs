@@ -615,13 +615,14 @@ fn statement_candidates(
                 out.push((c, None));
             }
         }
-        Statement::Barrier { args, tokens, .. } => {
-            // A barrier's reads are its own versions: no host reads its words.
-            out.extend(
-                argument_candidates(args, tokens.as_ref(), grammar)
-                    .into_iter()
-                    .map(|(candidate, _)| (candidate, None)),
-            );
+        Statement::Barrier { args, .. } => {
+            // A barrier's tokens may mark every word braced (`dict for`
+            // without source tokens), so its words are matched whole.
+            for a in args {
+                if let Some(c) = parse_index_sub(a, grammar) {
+                    out.push((c, None));
+                }
+            }
         }
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             out.extend(
