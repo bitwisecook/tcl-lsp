@@ -2329,27 +2329,15 @@ impl<'a> CfgBuilder<'a> {
         self.build_function_in_role(crate::cfg::TOP_LEVEL_NAME, script, true)
     }
 
-    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
-        self.is_proc_body = !top_level || self.top_level_is_proc_body;
-        let entry = self.new_block("entry");
-        let tail = self.lower_script(script, &entry);
-        if let Some(tail) = tail {
-            let exit = self.new_block("exit");
-            self.ensure_goto(&tail, &exit, None);
-        }
-
-        // Seed the function's interner in block-creation order (by `BlockId`),
-        // so the frozen interner's ids match the ones the builder stamped into
-        // every terminator / loop node / exception edge.
-        let mut func = Function::new(name, &entry);
-        func.top_level = top_level;
+    /// Intern the builder's blocks into `func` in creation order, then move
+    /// them in.
+    fn freeze_blocks(&mut self, func: &mut Function) {
         let mut ordered: Vec<(BlockId, &String)> =
             self.block_ids.iter().map(|(n, id)| (*id, n)).collect();
         ordered.sort_by_key(|(id, _)| *id);
         for (_, n) in &ordered {
             func.intern_block((*n).clone());
         }
-
         func.blocks = self
             .blocks
             .drain()
@@ -2367,6 +2355,24 @@ impl<'a> CfgBuilder<'a> {
                 )
             })
             .collect();
+    }
+
+    fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
+        self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        let entry = self.new_block("entry");
+        let tail = self.lower_script(script, &entry);
+        if let Some(tail) = tail {
+            let exit = self.new_block("exit");
+            self.ensure_goto(&tail, &exit, None);
+        }
+
+        // Seed the function's interner in block-creation order (by `BlockId`),
+        // so the frozen interner's ids match the ones the builder stamped into
+        // every terminator / loop node / exception edge.
+        let mut func = Function::new(name, &entry);
+        func.top_level = top_level;
+        func.variable_namespace = self.invocation_namespace.for_head("").map(str::to_owned);
+        self.freeze_blocks(&mut func);
 
         func.loop_nodes = std::mem::take(&mut self.loop_nodes)
             .into_iter()

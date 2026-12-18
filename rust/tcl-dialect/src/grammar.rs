@@ -1087,6 +1087,14 @@ pub enum VarSyntax {
 }
 
 impl VarSyntax {
+    /// The rule of an already-resolved `profile`, or the 9.x default when the
+    /// caller has none: the bare-name counterpart of
+    /// [`BracedVarStyle::of_profile`].
+    #[must_use]
+    pub fn of_profile(profile: Option<&crate::DialectProfile>) -> Self {
+        profile.map_or(Self::default(), |p| p.grammar.var_syntax)
+    }
+
     /// Whether `$(...)` at a word start is an expression substitution.
     #[must_use]
     pub const fn has_expr_sugar(self) -> bool {
