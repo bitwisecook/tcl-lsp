@@ -1,0 +1,1 @@
+{"a-xform-create-ns-rel.tcl": {"exit": 1, "diags": [[3, 5, "warning", "W120", "\"tcl::chan::core\" requires `package require tcl::chan::core`"]]}}

@@ -1,0 +1,1 @@
+{"g-req-ns-eval.tcl": {"exit": 1, "diags": [[3, 30, "error", "E003", "Too many arguments for '::tcl::chan::core': expected at most 1, got 2 \u2014 usage: tcl::chan::core objectName"]]}}

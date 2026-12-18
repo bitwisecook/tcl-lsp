@@ -1,0 +1,1 @@
+{"e-events-mixin.tcl": {"exit": 1, "diags": [[7, 10, "warning", "W001", "Unknown subcommand 'mm' for widget '::tcl::chan::events'"]]}}

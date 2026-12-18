@@ -1,0 +1,1 @@
+{"e-events-subclass-nopkg.tcl": {"exit": 1, "diags": [[2, 16, "warning", "W120", "\"::tcl::chan::events\" requires `package require tcl::chan::events`"]]}}

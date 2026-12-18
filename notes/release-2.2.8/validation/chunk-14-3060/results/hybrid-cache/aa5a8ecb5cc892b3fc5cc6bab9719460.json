@@ -1,0 +1,1 @@
+{"e-core-subclass-ctor-extra.tcl": {"exit": 1, "diags": [[2, 1, "warning", "W002", "'oo::class' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)"], [4, 27, "hint", "W211", "Variable 'x' is set but never used"], [6, 1, "error", "E003", "Too many arguments for 'H create': expected at most 2, got 3"]]}}

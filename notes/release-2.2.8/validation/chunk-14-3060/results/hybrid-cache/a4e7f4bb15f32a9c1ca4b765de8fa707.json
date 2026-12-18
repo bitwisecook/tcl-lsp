@@ -1,0 +1,1 @@
+{"a-events-create-ns-rel.tcl": {"exit": 1, "diags": [[3, 5, "warning", "W002", "'tcl::chan::events' is disabled in the active dialect profile (available in: Tcl 8.5, Tcl 8.6, Tcl 9.0, Tcl 9.1)"]]}}

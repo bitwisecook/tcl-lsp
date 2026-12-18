@@ -1,0 +1,1 @@
+{"l-oo-copy.tcl": {"exit": 0, "diags": [[3, 5, "hint", "W211", "Variable 'c' is set but never used"]]}}

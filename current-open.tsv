@@ -144,3 +144,14 @@
 3134	Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc
 3135	Issue reports still carry external content: hover text from outside definitions, guessable fingerprints
 3136	tcl report --replay fails on unchanged reports with relative or outside-linked library paths
+3138	Tcllib virtchannel classes: wrong subcommand, events constructor args and oo::define method arity no longer checked (new with #3127)
+3139	Instance methods of registry-modelled TclOO classes are not checked (unknown method, arity)
+3140	False E002: tcl::chan::cat with no arguments
+3137	ttk theme settings scripts are not highlighted properly (external, georgtree)
+3142	W210 false negative: read after a computed-head or eval-args setter call (new with #3112)
+3143	W210 false negative: regexp array-element write hides another element read in a test body (new with #3113)
+3144	W210 false positive: test body guarded by a computed constraint (new with #3113)
+3145	W210 false positive on eager words of the second and later test in a block (#3102 partial)
+3146	W210: settled LSP reports cross-test reads inside a proc that the CLI clears
+3147	W210 false negative: glob-imported tcltest helpers silence later reads in tests
+3148	W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply

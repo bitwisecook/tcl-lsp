@@ -2556,5 +2556,82 @@
     "status": "reproduced",
     "title": "tcl report --replay fails on unchanged reports with relative or outside-linked library paths (older)",
     "evidence": "Found by the independent validation of #3129 (notes/release-2.2.8/validation/chunk-14-3059/). `lappend auto_path ../ext/lib` then a report at an autoloaded call: `--replay` exits 1, dropping the autoLoad edge, on ed81f841 and 504254ba."
+  },
+  {
+    "key": "C304",
+    "github_issue": 3138,
+    "status": "reproduced",
+    "title": "Tcllib virtchannel classes: wrong subcommand, events constructor args and oo::define method arity no longer checked (new with #3127)",
+    "evidence": "Found by the independent validation of #3127 (notes/release-2.2.8/validation/chunk-14-3060/). `::tcl::chan::core frobnicate a b`: base E003 2:30, fixed clean; tclsh unknown method."
+  },
+  {
+    "key": "C305",
+    "github_issue": 3139,
+    "status": "reproduced",
+    "title": "Instance methods of registry-modelled TclOO classes are not checked (unknown method, arity) (older)",
+    "evidence": "Found by the independent validation of #3127 (notes/release-2.2.8/validation/chunk-14-3060/). `$e nosuch` on a ::tcl::chan::events instance: clean on base and fixed; tclsh unknown method."
+  },
+  {
+    "key": "C306",
+    "github_issue": 3140,
+    "status": "reproduced",
+    "title": "False E002: tcl::chan::cat with no arguments (older)",
+    "evidence": "Found by the independent validation of #3127 (notes/release-2.2.8/validation/chunk-14-3060/). `tcl::chan::cat` with no args: E002 2:8 on base and fixed; Tcllib proc takes args, tclsh runs."
+  },
+  {
+    "key": "C307",
+    "github_issue": 3137,
+    "status": "reproduced",
+    "title": "ttk theme settings scripts are not highlighted properly (external, georgtree)",
+    "evidence": "External report. Reproduced by the steward on ed81f841: the `ttk::style theme settings name {...}` body is one string semantic token; `namespace eval` bodies are tokenised."
+  },
+  {
+    "key": "C308",
+    "github_issue": 3142,
+    "status": "reproduced",
+    "title": "W210 false negative: read after a computed-head or eval-args setter call (new with #3112)",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `proc Make {} {set c set; $c absent 1}; Make; puts $absent`: 67b9a2b7 W210 3:6; 899dcbed and 504254ba silent; tclsh cannot read."
+  },
+  {
+    "key": "C309",
+    "github_issue": 3143,
+    "status": "reproduced",
+    "title": "W210 false negative: regexp array-element write hides another element read in a test body (new with #3113)",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `test t1 {d} -body {regexp {a} a m(1); puts $m(2)}`: 899dcbed W210 3:44; 504254ba silent; tclsh test fails."
+  },
+  {
+    "key": "C310",
+    "github_issue": 3144,
+    "status": "reproduced",
+    "title": "W210 false positive: test body guarded by a computed constraint (new with #3113)",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `testConstraint hasx [info exists x]; test t1 {d} -constraints hasx -body {puts $x}`: 504254ba W210 3:54; earlier clean; tclsh clean."
+  },
+  {
+    "key": "C311",
+    "github_issue": 3145,
+    "status": "reproduced",
+    "title": "W210 false positive on eager words of the second and later test in a block (#3102 partial)",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `set i 1; test t1 {d} -body {}; test u$i {d} -body {}`: W210 i 5:7 on all three builds; tclsh clean."
+  },
+  {
+    "key": "C312",
+    "github_issue": 3146,
+    "status": "reproduced",
+    "title": "W210: settled LSP reports cross-test reads inside a proc that the CLI clears",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). proc-wrapped t1 sets x, t2 reads: 504254ba CLI silent, settled LSP W210 4:28; tclsh clean."
+  },
+  {
+    "key": "C313",
+    "github_issue": 3147,
+    "status": "reproduced",
+    "title": "W210 false negative: glob-imported tcltest helpers silence later reads in tests (older)",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `namespace import ::tcltest::*; testConstraint no 0; test t2 {d} -body {puts $x}`: silent on all builds; tclsh fails."
+  },
+  {
+    "key": "C314",
+    "github_issue": 3148,
+    "status": "reproduced",
+    "title": "W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply (older)",
+    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `proc Make {} {uplevel 1 {set absent 1}}; catch {Make}; puts $absent`: W210 3:6 on all builds; tclsh clean."
   }
 ]

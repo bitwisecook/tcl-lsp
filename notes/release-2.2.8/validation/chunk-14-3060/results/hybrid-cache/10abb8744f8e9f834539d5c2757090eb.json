@@ -1,0 +1,1 @@
+{"e-core-subclass-ctor.tcl": {"exit": 0, "diags": [[4, 27, "hint", "W211", "Variable 'x' is set but never used"]]}}

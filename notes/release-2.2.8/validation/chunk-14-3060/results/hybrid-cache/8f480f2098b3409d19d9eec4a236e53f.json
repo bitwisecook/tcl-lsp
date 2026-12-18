@@ -1,0 +1,1 @@
+{"e-xform-subclass-nopkg.tcl": {"exit": 1, "diags": [[2, 16, "warning", "W120", "\"::tcl::transform::core\" requires `package require tcl::transform::core`"]]}}

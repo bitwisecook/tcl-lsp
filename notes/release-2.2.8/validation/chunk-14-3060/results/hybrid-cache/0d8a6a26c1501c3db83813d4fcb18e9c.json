@@ -1,0 +1,1 @@
+{"e-xform-subclass-method-bad.tcl": {"exit": 1, "diags": [[7, 1, "error", "E003", "Too many arguments for 'h hello': expected at most 0, got 1"]]}}

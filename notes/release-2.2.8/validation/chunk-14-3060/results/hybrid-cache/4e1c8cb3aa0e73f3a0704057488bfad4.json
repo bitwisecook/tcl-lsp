@@ -1,0 +1,1 @@
+{"e-core-singleton-objdefine.tcl": {"exit": 1, "diags": [[3, 1, "warning", "W002", "'oo::objdefine' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)"]]}}

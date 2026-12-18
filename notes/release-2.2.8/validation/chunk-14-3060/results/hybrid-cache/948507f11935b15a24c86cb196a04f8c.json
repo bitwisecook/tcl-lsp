@@ -1,0 +1,1 @@
+{"e-core-subclass-ctor-extra.tcl": {"exit": 1, "diags": [[4, 27, "hint", "W211", "Variable 'x' is set but never used"], [6, 1, "error", "E003", "Too many arguments for 'H create': expected at most 2, got 3"]]}}

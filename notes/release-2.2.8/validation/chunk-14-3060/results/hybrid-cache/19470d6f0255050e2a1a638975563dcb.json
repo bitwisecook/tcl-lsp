@@ -1,0 +1,1 @@
+{"l-oo-copy.tcl": {"exit": 1, "diags": [[3, 5, "hint", "W211", "Variable 'c' is set but never used"], [3, 8, "warning", "W002", "'oo::copy' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)"]]}}

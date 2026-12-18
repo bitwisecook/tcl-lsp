@@ -1,0 +1,1 @@
+{"e-xform-subclass-method-bad.tcl": {"exit": 1, "diags": [[2, 1, "warning", "W002", "'oo::class' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)"], [7, 1, "error", "E003", "Too many arguments for 'h hello': expected at most 0, got 1"]]}}

@@ -1,0 +1,46 @@
+{
+ "p7-oo-define-method-arity": {
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": []
+  }
+ },
+ "p1c-user-class-control": {
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     1,
+     2,
+     "warning",
+     "W308",
+     "Unknown method 'frobnicate' on class object '::C'"
+    ]
+   ]
+  }
+ },
+ "p3b-user-class-control": {
+  "tcl9.0": {
+   "exit": 0,
+   "publish": "settled",
+   "diags": [
+    [
+     4,
+     3,
+     "warning",
+     "W308",
+     "Unknown method 'nosuch' on class '::C'"
+    ],
+    [
+     5,
+     0,
+     "error",
+     "E002",
+     "Too few arguments for 'o m': expected at least 1, got 0"
+    ]
+   ]
+  }
+ }
+}

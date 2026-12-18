@@ -2480,5 +2480,60 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed by the steward from the independent validation of #3129 (#3059). C303. Predates #3129."
+  },
+  "3138": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C304. New with #3127 (false negatives); maintainer asked."
+  },
+  "3139": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C305. Predates #3127."
+  },
+  "3140": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C306. Predates #3127."
+  },
+  "3137": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C307. External report; steward reproduced and replied."
+  },
+  "3142": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C308. New with #3112 (false negative); maintainer asked."
+  },
+  "3143": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C309. New with #3113 (false negative); maintainer asked."
+  },
+  "3144": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C310. New with #3113 (false positive); maintainer asked."
+  },
+  "3145": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C311. In #3102's claimed area; maintainer asked."
+  },
+  "3146": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C312. In #3103's claimed area; LSP-only."
+  },
+  "3147": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C313. Predates #3113."
+  },
+  "3148": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed or triaged by the steward. C314. Predates #3112; may share #3118's mechanism."
   }
 }

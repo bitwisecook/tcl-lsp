@@ -1,0 +1,390 @@
+fixture	dialect	base_score	fixed_score	verdict	reason	base_diags(err/warn)	fixed_diags(err/warn)	tclsh
+a-core-create-after-destroy.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-core-create-after-destroy.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:33		error
+a-core-create-after-destroy.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:33		error
+a-core-create-after-destroy.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:33		error
+a-core-create-brace.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-core-create-brace.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create-brace.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create-brace.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create-catch.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:38		error
+a-core-create-catch.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-core-create-catch.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-core-create-catch.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-core-create-ns-rel.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:28		error
+a-core-create-ns-rel.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:28		ok
+a-core-create-ns-rel.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:28		ok
+a-core-create-ns-rel.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:28		ok
+a-core-create-ns.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:37		ok
+a-core-create-ns.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:37		ok
+a-core-create-proc.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:38		ok
+a-core-create-proc.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:38		ok
+a-core-create-relname.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-core-create-relname.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create-relname.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create-relname.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create-twice.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26;E003@3:26		error
+a-core-create-twice.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26;E003@3:26		error
+a-core-create-twice.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26;E003@3:26		error
+a-core-create-twice.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26;E003@3:26		error
+a-core-create-var.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:33		error
+a-core-create-var.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:33		ok
+a-core-create-var.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:33		ok
+a-core-create-var.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:33		ok
+a-core-create0-bare.tcl	tcl8.5	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-core-create0-bare.tcl	tcl8.6	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-core-create0-bare.tcl	tcl9.0	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-core-create0-bare.tcl	tcl9.1	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-core-create0.tcl	tcl8.5	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:8	error
+a-core-create0.tcl	tcl8.6	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-core-create0.tcl	tcl9.0	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-core-create0.tcl	tcl9.1	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-core-create1-unq.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:31		error
+a-core-create1-unq.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+a-core-create1-unq.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+a-core-create1-unq.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+a-core-create1.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-core-create1.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create1.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create1.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create2.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-core-create2.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create2.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create2.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create3.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-core-create3.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create3.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-create3.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-core-new1.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:30		error
+a-core-new1.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:30		ok
+a-core-new1.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:30		ok
+a-core-new1.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:30		ok
+a-core-new2.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:30		error
+a-core-new2.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:30		ok
+a-core-new2.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:30		ok
+a-core-new2.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:30		ok
+a-events-create-after-destroy.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+a-events-create-after-destroy.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:35		error
+a-events-create-after-destroy.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:35		error
+a-events-create-after-destroy.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:35		error
+a-events-create-brace.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+a-events-create-brace.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create-brace.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create-brace.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create-catch.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:40		error
+a-events-create-catch.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:40		ok
+a-events-create-catch.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:40		ok
+a-events-create-catch.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:40		ok
+a-events-create-ns-rel.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:30		error
+a-events-create-ns-rel.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+a-events-create-ns-rel.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+a-events-create-ns-rel.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+a-events-create-ns.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:39		ok
+a-events-create-ns.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:39		ok
+a-events-create-proc.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:40		ok
+a-events-create-proc.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:40		ok
+a-events-create-relname.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+a-events-create-relname.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create-relname.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create-relname.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create-twice.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:28;E003@3:28		error
+a-events-create-twice.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28;E003@3:28		error
+a-events-create-twice.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28;E003@3:28		error
+a-events-create-twice.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28;E003@3:28		error
+a-events-create-var.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:35		error
+a-events-create-var.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:35		ok
+a-events-create-var.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:35		ok
+a-events-create-var.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:35		ok
+a-events-create0-bare.tcl	tcl8.5	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-events-create0-bare.tcl	tcl8.6	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-events-create0-bare.tcl	tcl9.0	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-events-create0-bare.tcl	tcl9.1	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-events-create0.tcl	tcl8.5	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:8	error
+a-events-create0.tcl	tcl8.6	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-events-create0.tcl	tcl9.0	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-events-create0.tcl	tcl9.1	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-events-create1-unq.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+a-events-create1-unq.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-events-create1-unq.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-events-create1-unq.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+a-events-create1.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+a-events-create1.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create1.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create1.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-events-create2.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create2.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create2.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create2.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create3.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create3.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create3.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-create3.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:35		error
+a-events-new1.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new1.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new1.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new1.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new2.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new2.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new2.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-events-new2.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: events ctor takes no args in Tcllib 2.0, registry says ?arg ...?	E003@2:32		error
+a-xform-create-after-destroy.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:38		error
+a-xform-create-after-destroy.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:38		error
+a-xform-create-after-destroy.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:38		error
+a-xform-create-brace.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create-brace.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create-brace.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create-catch.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:43		ok
+a-xform-create-catch.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:43		ok
+a-xform-create-catch.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:43		ok
+a-xform-create-ns.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:42		ok
+a-xform-create-ns.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:42		ok
+a-xform-create-proc.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:43		ok
+a-xform-create-proc.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:43		ok
+a-xform-create-relname.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create-relname.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create-relname.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create-twice.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:31;E003@3:31		error
+a-xform-create-twice.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:31;E003@3:31		error
+a-xform-create-twice.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:31;E003@3:31		error
+a-xform-create-var.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:38		ok
+a-xform-create-var.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:38		ok
+a-xform-create-var.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:38		ok
+a-xform-create0-bare.tcl	tcl8.6	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-xform-create0-bare.tcl	tcl9.0	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-xform-create0-bare.tcl	tcl9.1	MISS	AGREE_ERR	improvement	new true E002 (create with no name)		E002@2:1	error
+a-xform-create0.tcl	tcl8.6	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-xform-create0.tcl	tcl9.0	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-xform-create0.tcl	tcl9.1	AGREE_CLEAN	FALSE_POS	regression	E002 inside catch: generic analyser behaviour (same for `catch {string length}`), tclsh error is caught		E002@2:8	ok
+a-xform-create1-unq.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:36		ok
+a-xform-create1-unq.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:36		ok
+a-xform-create1-unq.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:36		ok
+a-xform-create1.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create1.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create1.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create2.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create2.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create2.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create3.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create3.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-create3.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:38		ok
+a-xform-new1.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-xform-new1.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-xform-new1.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-xform-new2.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-xform-new2.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+a-xform-new2.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+d-core-info-instances.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26;W002@3:7	W002@3:7	error
+d-core-info-instances.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+d-core-info-instances.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+d-core-info-instances.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+d-events-info-instances.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:28;W002@3:7	W002@3:7	error
+d-events-info-instances.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+d-events-info-instances.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+d-events-info-instances.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+d-xform-info-instances.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+d-xform-info-instances.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+d-xform-info-instances.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+e-core-define-method.tcl	tcl8.6	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-core-define-method.tcl	tcl9.0	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-core-define-method.tcl	tcl9.1	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-core-define-then-bad.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-core-define-then-bad.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-core-mixin.tcl	tcl8.6	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+e-core-mixin.tcl	tcl9.0	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+e-core-mixin.tcl	tcl9.1	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+e-events-define-method.tcl	tcl8.6	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-events-define-method.tcl	tcl9.0	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-events-define-self-method.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	W002@2:1;E003@3:28	W002@2:1	error
+e-events-define-then-bad.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-events-define-then-bad.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-events-mixin.tcl	tcl8.6	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+e-events-mixin.tcl	tcl9.0	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+e-xform-define-method.tcl	tcl8.6	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-xform-define-method.tcl	tcl9.0	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@4:10		ok
+e-xform-define-then-bad.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-xform-define-then-bad.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-xform-define-then-bad.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: `oo::define <registry class> method extra ...` then `$o extra 1 2` was E003 (true) on base, silent on fixed	E003@4:1;W001@4:4		error
+e-xform-mixin.tcl	tcl8.6	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+e-xform-mixin.tcl	tcl9.0	AGREE_CLEAN	AGREE_CLEAN	neutral		W001@7:10		ok
+f-core-bare-noargs.tcl	tcl8.5	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-core-bare-noargs.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-core-bare-noargs.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-core-bare-noargs.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-core-create-prefix.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:24		error
+f-core-create-prefix.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:24		error
+f-core-create-prefix.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:24		error
+f-core-create-prefix.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:24		error
+f-core-destroy-extra.tcl	tcl8.5	AGREE_ERR	AGREE_ERR	neutral		E003@2:27	E003@2:27	error
+f-core-destroy-extra.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E003@2:27	E003@2:27	error
+f-core-destroy-extra.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E003@2:27	E003@2:27	error
+f-core-destroy-extra.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E003@2:27	E003@2:27	error
+f-core-method-on-class.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-method-on-class.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-method-on-class.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-method-on-class.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-self-create.tcl	tcl8.5	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+f-core-self-create.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+f-core-self-create.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+f-core-self-create.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+f-core-upper-create.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-core-upper-create.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-core-upper-create.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-core-upper-create.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-core-wrong-sub-args.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-wrong-sub-args.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-wrong-sub-args.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-core-wrong-sub-args.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:30		error
+f-events-bare-noargs.tcl	tcl8.5	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-events-bare-noargs.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-events-bare-noargs.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-events-bare-noargs.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-events-create-prefix.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-events-create-prefix.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-events-create-prefix.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-events-create-prefix.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:26		error
+f-events-destroy-extra.tcl	tcl8.5	AGREE_ERR	AGREE_ERR	neutral		E003@2:29	E003@2:29	error
+f-events-destroy-extra.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E003@2:29	E003@2:29	error
+f-events-destroy-extra.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E003@2:29	E003@2:29	error
+f-events-destroy-extra.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E003@2:29	E003@2:29	error
+f-events-method-on-class.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-method-on-class.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-method-on-class.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-method-on-class.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-self-create.tcl	tcl8.5	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28		error
+f-events-self-create.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28		error
+f-events-self-create.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28		error
+f-events-self-create.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:28		error
+f-events-upper-create.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:28		error
+f-events-upper-create.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:28		error
+f-events-upper-create.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:28		error
+f-events-upper-create.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:28		error
+f-events-wrong-sub-args.tcl	tcl8.5	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-wrong-sub-args.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-wrong-sub-args.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-events-wrong-sub-args.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:32		error
+f-xform-bare-noargs.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-xform-bare-noargs.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-xform-bare-noargs.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E002@2:1	E001@2:1	error
+f-xform-create-prefix.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:29		error
+f-xform-create-prefix.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:29		error
+f-xform-create-prefix.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:29		error
+f-xform-destroy-extra.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E003@2:32	E003@2:32	error
+f-xform-destroy-extra.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E003@2:32	E003@2:32	error
+f-xform-destroy-extra.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E003@2:32	E003@2:32	error
+f-xform-method-on-class.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:35		error
+f-xform-method-on-class.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:35		error
+f-xform-method-on-class.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:35		error
+f-xform-self-create.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:31		error
+f-xform-self-create.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:31		error
+f-xform-self-create.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:31		error
+f-xform-upper-create.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:31		error
+f-xform-upper-create.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:31		error
+f-xform-upper-create.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:31		error
+f-xform-wrong-sub-args.tcl	tcl8.6	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:35		error
+f-xform-wrong-sub-args.tcl	tcl9.0	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:35		error
+f-xform-wrong-sub-args.tcl	tcl9.1	AGREE_ERR	MISS	regression	NEW MISS: wrong class subcommand lost its (accidental) E003; allow_unknown_subcommands=true	E003@2:35		error
+g-req-after-use.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@1:33;E003@3:26		error
+g-req-after-use.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@1:33;E003@3:26		ok
+g-req-after-use.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@1:33;E003@3:26		ok
+g-req-after-use.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@1:33;E003@3:26		ok
+g-req-all-three-reordered.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:28;W002@4:1	W002@4:1	error
+g-req-all-three-reordered.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:28;E003@4:31		ok
+g-req-all-three-reordered.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:28;E003@4:31		ok
+g-req-all-three-reordered.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:28;E003@4:31		ok
+g-req-catch-if.tcl	tcl8.5	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-catch-if.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-catch-if.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-catch-if.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-catch.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26		error
+g-req-catch.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-catch.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-catch.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-core.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26		error
+g-req-core.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-core.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-core.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-events.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:28		error
+g-req-events.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+g-req-events.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+g-req-events.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+g-req-exact.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26		error
+g-req-exact.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-exact.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-exact.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-in-proc.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:30		error
+g-req-in-proc.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+g-req-in-proc.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+g-req-in-proc.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+g-req-ns-eval.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+g-req-ns-eval.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:30		ok
+g-req-pinned-bad.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26		error
+g-req-pinned-bad.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+g-req-pinned-bad.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+g-req-pinned-bad.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26		error
+g-req-pinned-range.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:28		error
+g-req-pinned-range.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+g-req-pinned-range.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+g-req-pinned-range.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+g-req-pinned.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26		error
+g-req-pinned.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-pinned.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-pinned.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:26		ok
+g-req-tcl-oo.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:26		error
+g-req-tcl-oo.tcl	tcl8.6	AGREE_ERR	MISS	regression	`package require tcl::oo` does not exist on tclsh8.6 (9.0+ only); base E003 was incidental	E003@3:26		error
+g-req-tcl-oo.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	`package require tcl::oo` does not exist on tclsh8.6 (9.0+ only); base E003 was incidental	E003@3:26		ok
+g-req-tcl-oo.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	`package require tcl::oo` does not exist on tclsh8.6 (9.0+ only); base E003 was incidental	E003@3:26		ok
+g-req-tcloo.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:26		error
+g-req-tcloo.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:26		ok
+g-req-tcloo.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:26		ok
+g-req-tcloo.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@3:26		ok
+g-req-xform.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+g-req-xform.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+g-req-xform.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:31		ok
+k-all-registered-nearby.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:26;E003@3:26		error
+k-all-registered-nearby.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26;E003@3:26		error
+k-all-registered-nearby.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26;E003@3:26		error
+k-all-registered-nearby.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@2:26;E003@3:26		error
+l-class-in-after.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+l-class-in-after.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+l-class-in-after.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+l-class-in-after.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+l-class-via-uplevel.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:40		error
+l-class-via-uplevel.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:40		ok
+l-class-via-uplevel.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:40		ok
+l-class-via-uplevel.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:40		ok
+l-destroy-class-then-use.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@3:26		error
+l-destroy-class-then-use.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@3:26		error
+l-destroy-class-then-use.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@3:26		error
+l-destroy-class-then-use.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was accidental (tclsh error is runtime state / version); neither binary models it	E003@3:26		error
+l-empty-class-name-quoted.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:28		error
+l-empty-class-name-quoted.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+l-empty-class-name-quoted.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+l-empty-class-name-quoted.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:28		ok
+l-eval-create-args.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:33		error
+l-eval-create-args.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+l-eval-create-args.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+l-eval-create-args.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:33		ok
+l-eval-create.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:34		error
+l-eval-create.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:34		ok
+l-eval-create.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:34		ok
+l-eval-create.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:34		ok
+l-puts-class-name.tcl	tcl8.5	AGREE_ERR	AGREE_ERR	neutral		E002@2:7	E001@2:7	error
+l-puts-class-name.tcl	tcl8.6	AGREE_ERR	AGREE_ERR	neutral		E002@2:7	E001@2:7	error
+l-puts-class-name.tcl	tcl9.0	AGREE_ERR	AGREE_ERR	neutral		E002@2:7	E001@2:7	error
+l-puts-class-name.tcl	tcl9.1	AGREE_ERR	AGREE_ERR	neutral		E002@2:7	E001@2:7	error
+m-core-create-destroy-chain.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	W307@2:1;E003@2:27	W307@2:1	error
+m-core-create-destroy-chain.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	W307@2:1;E003@2:27	W307@2:1	error
+m-core-create-destroy-chain.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	W307@2:1;E003@2:27	W307@2:1	error
+m-core-create-destroy-chain.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	W307@2:1;E003@2:27	W307@2:1	error
+m-create-inst-ok.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+m-create-inst-ok.tcl	tcl8.6	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+m-create-inst-ok.tcl	tcl9.0	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+m-create-inst-ok.tcl	tcl9.1	FALSE_POS	AGREE_CLEAN	improvement	false E003 removed (the #3060 fix)	E003@2:35		ok
+m-create-inst-unknown.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+m-create-inst-unknown.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	E003@2:35		error
+m-create-inst-unknown.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	E003@2:35		error
+m-create-inst-unknown.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	E003@2:35		error
+m-create-inst-watch-short.tcl	tcl8.5	AGREE_ERR	MISS	regression	tclsh8.5 here has no TclOO, so every fixture errors there; base E003 was incidental	E003@2:35		error
+m-create-inst-watch-short.tcl	tcl8.6	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	E003@2:35		error
+m-create-inst-watch-short.tcl	tcl9.0	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	E003@2:35		error
+m-create-inst-watch-short.tcl	tcl9.1	AGREE_ERR	MISS	regression	base E003 was on the create call itself (the false positive); fixed has no check on the instance call (allow_unknown_methods=true)	E003@2:35		error

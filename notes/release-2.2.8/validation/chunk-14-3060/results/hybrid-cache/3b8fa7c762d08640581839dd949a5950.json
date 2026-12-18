@@ -1,0 +1,1 @@
+{"a-xform-create-proc.tcl": {"exit": 1, "diags": [[3, 43, "error", "E003", "Too many arguments for '::tcl::transform::core': expected at most 1, got 2 \u2014 usage: tcl::transform::core objectName"]]}}

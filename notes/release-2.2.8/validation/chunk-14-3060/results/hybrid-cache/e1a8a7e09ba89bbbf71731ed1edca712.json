@@ -1,0 +1,1 @@
+{"e-xform-define-then-bad.tcl": {"exit": 1, "diags": [[4, 1, "error", "E003", "Too many arguments for 'o extra': expected at most 0, got 2"], [4, 4, "warning", "W001", "Unknown subcommand 'extra' for widget '::tcl::transform::core'"]]}}

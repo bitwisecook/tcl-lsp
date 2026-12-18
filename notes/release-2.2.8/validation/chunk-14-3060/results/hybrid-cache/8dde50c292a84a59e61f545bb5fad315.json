@@ -1,0 +1,1 @@
+{"a-events-create-proc.tcl": {"exit": 1, "diags": [[3, 40, "error", "E003", "Too many arguments for '::tcl::chan::events': expected at most 1, got 2 \u2014 usage: tcl::chan::events objectName"]]}}

@@ -47,6 +47,17 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3134](https://github.com/bitwisecook/tcl-lsp/issues/3134) | C301 | Miscompile: O126 deletes a store to a relatively qualified namespace variable in a proc (older) |
 | [#3135](https://github.com/bitwisecook/tcl-lsp/issues/3135) | C302 | Issue reports still carry external content: hover text from outside definitions, guessable fingerprints (older) |
 | [#3136](https://github.com/bitwisecook/tcl-lsp/issues/3136) | C303 | tcl report --replay fails on unchanged reports with relative or outside-linked library paths (older) |
+| [#3138](https://github.com/bitwisecook/tcl-lsp/issues/3138) | C304 | Tcllib virtchannel classes: wrong subcommand, events constructor args and oo::define method arity no longer checked (new with #3127) |
+| [#3139](https://github.com/bitwisecook/tcl-lsp/issues/3139) | C305 | Instance methods of registry-modelled TclOO classes are not checked (unknown method, arity) (older) |
+| [#3140](https://github.com/bitwisecook/tcl-lsp/issues/3140) | C306 | False E002: tcl::chan::cat with no arguments (older) |
+| [#3137](https://github.com/bitwisecook/tcl-lsp/issues/3137) | C307 | ttk theme settings scripts are not highlighted properly (external, georgtree) |
+| [#3142](https://github.com/bitwisecook/tcl-lsp/issues/3142) | C308 | W210 false negative: read after a computed-head or eval-args setter call (new with #3112) |
+| [#3143](https://github.com/bitwisecook/tcl-lsp/issues/3143) | C309 | W210 false negative: regexp array-element write hides another element read in a test body (new with #3113) |
+| [#3144](https://github.com/bitwisecook/tcl-lsp/issues/3144) | C310 | W210 false positive: test body guarded by a computed constraint (new with #3113) |
+| [#3145](https://github.com/bitwisecook/tcl-lsp/issues/3145) | C311 | W210 false positive on eager words of the second and later test in a block (#3102 partial) |
+| [#3146](https://github.com/bitwisecook/tcl-lsp/issues/3146) | C312 | W210: settled LSP reports cross-test reads inside a proc that the CLI clears |
+| [#3147](https://github.com/bitwisecook/tcl-lsp/issues/3147) | C313 | W210 false negative: glob-imported tcltest helpers silence later reads in tests (older) |
+| [#3148](https://github.com/bitwisecook/tcl-lsp/issues/3148) | C314 | W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply (older) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |
