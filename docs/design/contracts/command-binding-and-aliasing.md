@@ -123,6 +123,57 @@ has already placed the document's own at the call. Go-to-definition at such a
 retired call answers none of the document's own declarations, whichever tier
 asks (#973).
 
+A call through a qualified import (`dst::p` after `namespace eval dst
+{namespace import ::src::p}`) resolves in its own document through the import
+edge live at the call, as a bare call inside `dst` does. A later `rename dst::p
+…` retires the link for the workspace but not for the calls that ran before it.
+A relative qualified call resolves this way only from `::` with no `namespace
+path`, and only while no procedure, alias or nearer slot holds the name first;
+anywhere else it is left to the ordinary resolvers. A slot along the chain,
+the source included, ends the walk when the import that reached it captured an
+alias there (one that no later procedure declaration or import into the slot
+had replaced before the capture), or when an alias has since replaced the
+captured command, either where it stands or where a static rename made after
+the capture moved it, and no later procedure declaration or import there has
+taken the slot back. The same holds for an alias on the call's own slot. Only
+an alias that certainly ran counts: one inside a procedure that may never be
+called replaces nothing. An import made after its source was deleted (and not
+declared again) reaches nothing. A declaration replaces an alias only once it
+is in effect at the call. An alias made into a slot the command had already left
+fills an empty slot and does not, and a rename made before the capture moved
+some other command (#3109).
+
+A load-level `rename OLD NEW` whose `NEW` already names a command fails
+(`can't rename to "NEW": command already exists`) and changes nothing: it
+neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
+when it is `OLD` itself, a procedure (not a class, whose destruction the walk
+does not model) declared earlier in straight-line
+code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof, and
+not after another command of a `catch` body, which may have stopped it) and
+still live, or a builtin that a fresh interpreter of the document's dialect
+holds in its global command table (`dict` is not in Tcl 8.4's; nor is `my`,
+`next` or a bare `tcl::mathop` operator in any) that nothing has retired.
+No library procedure counts (an autoloaded one such as `parray`, an
+application-defined callback such as `bgerror`, or even `unknown`, since the
+registry does not record which ones Tcl defines at startup), and no package's
+command does. Only a `NEW` in the global
+namespace is judged, since any other namespace may have gone with a `namespace
+delete` the walk does not model, and a relative `NEW` only from there. After an
+`interp hide` in the main interpreter, or a `namespace import` into the global
+namespace (a later `namespace forget` or `namespace delete` may free the name),
+nothing is judged. Nor is a destination when an earlier word other than a
+command head has `NEW` as its value (`interp create NEW`, `coroutine NEW`,
+`oo::class create NEW`, an alias or import of it), or has a value the walk
+cannot resolve, because the command made there may have replaced the
+destination and then gone away. A script that is not a braced body or
+expression the walk reads (`eval "rename b {}"`, `proc k {} $s`) is such a
+word, and so is a string holding a command substitution. Every name in any
+other string counts as named, since the string may later run as a script.
+Code from outside the document ends the proof too: a `source`d file, or a call
+to a command that neither the registry nor this document declares. Packages
+loaded by `package require` are assumed not to delete global commands. A
+self-rename is judged only once both names resolve from `::` (#3110).
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
