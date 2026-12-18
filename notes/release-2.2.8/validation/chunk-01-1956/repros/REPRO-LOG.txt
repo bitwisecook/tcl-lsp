@@ -1,0 +1,61 @@
+##### r1/dictgetnull-top.tcl
+--- oracle tclsh8.6:
+1
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+dictgetnull-top.tcl:3:12: warning W001     Unknown subcommand 'getnull' for 'dict'
+diagnostics=1 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+dictgetnull-top.tcl:3:12: warning W001     Unknown subcommand 'getnull' for 'dict'
+diagnostics=1 across 1 input(s)
+##### r2/tool-option.tcl
+--- oracle tclsh8.6:
+red
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+tool-option.tcl:3:5: warning W120     "option" requires `package require Tk`
+diagnostics=1 across 1 input(s)
+##### r2/catch-clay.tcl
+--- oracle tclsh8.6:
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+catch-clay.tcl:2:1: warning W210     Variable 'x' is read before it is set
+diagnostics=1 across 1 input(s)
+##### r2/catch-oo.tcl
+--- oracle tclsh8.6:
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+catch-oo.tcl:1:1: warning W210     Variable 'x' is read before it is set
+diagnostics=1 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+catch-oo.tcl:1:1: warning W210     Variable 'x' is read before it is set
+diagnostics=1 across 1 input(s)
+##### r2/catch-oo-define.tcl
+--- oracle tclsh8.6:
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+catch-oo-define.tcl:2:1: warning W210     Variable 'x' is read before it is set
+diagnostics=1 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+catch-oo-define.tcl:2:1: warning W210     Variable 'x' is read before it is set
+diagnostics=1 across 1 input(s)
+##### r3/w120-cli-lsp-tclOO.tcl
+--- oracle tclsh8.6:
+invalid command name "clay::define"
+    while executing
+"clay::define Foo {
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+no diagnostics
+diagnostics=0 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+w120-cli-lsp-tclOO.tcl:3:1: warning W120     "clay::define" requires `package require clay`
+diagnostics=1 across 1 input(s)
+##### r4/refs-nseval-plain.tcl
+--- oracle tclsh8.6:
+--- CLI base (--dialect tcl8.6, 1-based line:col):
+refs-nseval-plain.tcl:7:5: warning W307     Non-literal command name — cannot statically analyse
+diagnostics=1 across 1 input(s)
+--- CLI fixed (--dialect tcl8.6, 1-based line:col):
+no diagnostics
+diagnostics=0 across 1 input(s)

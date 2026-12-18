@@ -1,0 +1,2 @@
+orig-practcl.tcl tcl9.0 base cpu 95.5s wall 96.3s timeout=False
+orig-practcl.tcl tcl9.0 fixed cpu 135.6s wall 136.5s timeout=False

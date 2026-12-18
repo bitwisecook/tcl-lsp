@@ -2787,5 +2787,40 @@
     "status": "reproduced",
     "title": "W230 FP when earlier word writes index via eval/if/uplevel/subst/upvar/foreach",
     "evidence": "notes/release-2.2.8/validation/chunk-14-2954/REPORT.md E1/E2"
+  },
+  {
+    "key": "C337",
+    "github_issue": 3174,
+    "status": "reproduced",
+    "title": "Clay/Tool files take ~3x analysis CPU since #3078",
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md H"
+  },
+  {
+    "key": "C338",
+    "github_issue": 3175,
+    "status": "reproduced",
+    "title": "False W120 on option in tool::define body (since #3078)",
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md B"
+  },
+  {
+    "key": "C339",
+    "github_issue": 3176,
+    "status": "reproduced",
+    "title": "Replaced/shadowed clay::define inside proc still declares class (since #3078)",
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md A"
+  },
+  {
+    "key": "C340",
+    "github_issue": 3177,
+    "status": "reproduced",
+    "title": "False W210 on method parameter when class definition is inside catch",
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md C"
+  },
+  {
+    "key": "C341",
+    "github_issue": 3178,
+    "status": "reproduced",
+    "title": "CLI and LSP disagree on W120 for clay::define after package require TclOO",
+    "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md F"
   }
 ]

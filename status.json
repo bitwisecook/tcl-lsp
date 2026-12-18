@@ -2230,7 +2230,7 @@
   },
   "1956": {
     "status": "verified complete",
-    "note": "Chunk 01 took over the codex branch as `claude/2.2.8-01-1956`. Commit `2ea1683c` resolves positional class definers through the document command table, so the namespace-local and replacement controls no longer add a `Ghost` class. The fresh `be8c84a7` replay matched every control, Practcl adds exactly the 32 Clay classes, and 18,570 tests passed. `rust` `13bd4b78` was merged as `efe14de4`, where `make rust-check` and `make prep-pr` passed. [PR #3078](https://github.com/bitwisecook/tcl-lsp/pull/3078) [Evidence](notes/1956/README.md) 2026-12-17T10:01Z: #3078 merged at rust c3039519 by the steward (maintainer's instruction). The merge auto-closed #1956; the steward reopened it pending chunk 01's clean replay. 2026-12-17: chunk 01 post-merge replay on fresh `rust` `eb43eccf` (contains `c3039519`): all 46 product rows are identical to the `be8c84a7` receipt (no `Ghost`, httpd 19 classes with `connect` 1/3, cat `Post` 1/3), and Practcl keeps 483 symbols and 45 classes. `tool.tcl` needs about 20 s to settle, so a 120 s window was used. Issue closed as completed. [Replay](notes/1956/repros/eb43eccf-replay.json) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/1956#issuecomment-7813237307)",
+    "note": "Chunk 01 took over the codex branch as `claude/2.2.8-01-1956`. Commit `2ea1683c` resolves positional class definers through the document command table, so the namespace-local and replacement controls no longer add a `Ghost` class. The fresh `be8c84a7` replay matched every control, Practcl adds exactly the 32 Clay classes, and 18,570 tests passed. `rust` `13bd4b78` was merged as `efe14de4`, where `make rust-check` and `make prep-pr` passed. [PR #3078](https://github.com/bitwisecook/tcl-lsp/pull/3078) [Evidence](notes/1956/README.md) 2026-12-17T10:01Z: #3078 merged at rust c3039519 by the steward (maintainer's instruction). The merge auto-closed #1956; the steward reopened it pending chunk 01's clean replay. 2026-12-17: chunk 01 post-merge replay on fresh `rust` `eb43eccf` (contains `c3039519`): all 46 product rows are identical to the `be8c84a7` receipt (no `Ghost`, httpd 19 classes with `connect` 1/3, cat `Post` 1/3), and Practcl keeps 483 symbols and 45 classes. `tool.tcl` needs about 20 s to settle, so a 120 s window was used. Issue closed as completed. [Replay](notes/1956/repros/eb43eccf-replay.json) [Issue comment](https://github.com/bitwisecook/tcl-lsp/issues/1956#issuecomment-7813237307) Independent validation of #3078: PARTIAL ([report](notes/release-2.2.8/validation/chunk-01-1956/REPORT.md)). Navigation works: 399 of 434 clay/tool fixture classes found (base 39), 624 of 662 definition sites; plain TclOO controls unchanged; 240 corpus W210 false positives removed. New with #3078: #3174 (3x CPU), #3175 (tool option W120), #3176 (replaced definer in a proc), #3177 (catch W210, older bug extended), #3178 (CLI/LSP W120).",
     "owner": "2.2.8 chunk 01, claude/2.2.8-01-1956"
   },
   "3026": {
@@ -2644,6 +2644,31 @@
     "owner": "unassigned"
   },
   "3173": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3174": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3175": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3176": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3177": {
+    "status": "reproduced",
+    "note": "Filed from 2.2.8 independent validation; see findings.json.",
+    "owner": "unassigned"
+  },
+  "3178": {
     "status": "reproduced",
     "note": "Filed from 2.2.8 independent validation; see findings.json.",
     "owner": "unassigned"

@@ -1,0 +1,5 @@
+fixed tcllib-control 150 timeouts 0 cpu 1204.9
+fixed tcl86 24 timeouts 1 cpu 382.6
+fixed tk86 115 timeouts 0 cpu 604.0
+fixed tcl90 30 timeouts 1 cpu 398.6
+fixed tk90 124 timeouts 0 cpu 764.6

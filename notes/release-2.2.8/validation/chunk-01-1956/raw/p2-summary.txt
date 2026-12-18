@@ -1,0 +1,37 @@
+fixtures compared 506
+by group {'g1': 58, 'g10': 102, 'g11': 22, 'g2': 82, 'g3': 18, 'g4': 16, 'g5': 70, 'g6': 20, 'g7': 43, 'g8': 50, 'g9': 25}
+clay/tool {'fixtures': 456, 'oracle_classes': 434, 'oracle_methods': 487, 'base_classes_found': 39, 'base_methods_found': 38, 'base_extra_classes': 0, 'fixed_classes_found': 399, 'fixed_methods_found': 438, 'fixed_extra_classes': 99}
+control(g8) {'fixtures': 50, 'oracle_classes': 49, 'oracle_methods': 45, 'base_classes_found': 49, 'base_methods_found': 45, 'base_extra_classes': 4, 'fixed_classes_found': 49, 'fixed_methods_found': 45, 'fixed_extra_classes': 4}
+fixed missing classes in 32 fixtures:
+   g1-clay-in-namespace-eval-uplevel ['Foo'] oracle_err= 
+   g1-clay-in-uplevel ['Foo'] oracle_err= 
+   g1-clay-nscurrent ['Foo'] oracle_err= 
+   g1-tool-in-namespace-eval-uplevel ['Foo'] oracle_err= 
+   g1-tool-in-uplevel ['Foo'] oracle_err= 
+   g1-tool-nscurrent ['Foo'] oracle_err= 
+   g5-clay-alias-list ['Foo'] oracle_err= 
+   g5-clay-alias-proc ['Foo'] oracle_err= 
+   g5-clay-alias-var ['Foo'] oracle_err= 
+   g5-clay-apply ['Foo'] oracle_err= 
+   g5-clay-computed-cmd ['Foo'] oracle_err= 
+   g5-clay-expand-args ['Foo'] oracle_err= 
+   g5-clay-name-leading-colons-single ['Foo'] oracle_err= 
+   g5-clay-namespace-import ['Foo'] oracle_err= 
+   g5-clay-namespace-import-ns ['Foo'] oracle_err= 
+   g5-clay-namespace-path ['Foo'] oracle_err= 
+   g5-clay-proc-wrapper-factory ['Foo'] oracle_err= 
+   g5-tool-alias-list ['Foo'] oracle_err= 
+   g5-tool-alias-proc ['Foo'] oracle_err= 
+   g5-tool-alias-var ['Foo'] oracle_err= 
+   g5-tool-apply ['Foo'] oracle_err= 
+   g5-tool-computed-cmd ['Foo'] oracle_err= 
+   g5-tool-expand-args ['Foo'] oracle_err= 
+   g5-tool-name-leading-colons-single ['Foo'] oracle_err= 
+   g5-tool-namespace-import ['Foo'] oracle_err= 
+   g5-tool-namespace-import-ns ['Foo'] oracle_err= 
+   g5-tool-namespace-path ['Foo'] oracle_err= 
+   g5-tool-proc-wrapper-factory ['Foo'] oracle_err= 
+   g6-dialect-create-definer ['Foo', 'class', 'object'] oracle_err= 
+   g6-oo-dialect-clay-style ['class', 'object'] oracle_err= 
+   g7-clay-user-ns-same-name ['Foo'] oracle_err= 
+   g7-tool-user-ns-same-name ['Foo'] oracle_err= 

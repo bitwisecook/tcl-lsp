@@ -1,0 +1,2 @@
+httpd.tcl base first-diag 2.3s pubs 2 def 1.59s refs 0.01s docsym 0.00s server cpu 7.4s
+httpd.tcl fixed first-diag 13.4s pubs 2 def 7.31s refs 5.45s docsym 0.01s server cpu 35.7s
