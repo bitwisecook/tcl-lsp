@@ -89,7 +89,6 @@
 2998	[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release
 2999	[audit C35] Complete release-sensitive binary format behaviour
 3000	[audit C36/C56/C57/C66/C67/C165] Match string command value representation across Tcl releases
-3001	[audit C38/C41/C51/C52/C74] Preserve frame-sensitive and ordered effects in optimiser substitutions
 3002	[audit C44/C79/C80/C81/C84/C118] Match package command version, ordering and error parity
 3003	[audit C53/C153] Use release-aware collection command results in constant folding
 3004	[audit C54/C159] Match substitution completion and expression result semantics in the runtimes

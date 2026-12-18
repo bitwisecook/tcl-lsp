@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**426 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 376 findings.
+**427 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 376 findings.
 
-0 issues have no individual review yet. 88 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 87 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -20,10 +20,10 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 426 |
+| verified complete | 427 |
 | other chat | 39 |
 | performance test | 34 |
-| investigating | 21 |
+| investigating | 20 |
 | partly fixed | 9 |
 | reproduced | 7 |
 | fixing | 6 |
@@ -534,7 +534,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [investigating] [#2998](https://github.com/bitwisecook/tcl-lsp/issues/2998) [audit C29/C30] Recheck the remaining upstream TclVM suite failures by release — Tracks C29, C30. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 ran the 154-case upstream matrix on fresh `32922c361`. [Release totals and failing IDs](notes/2998/chunk-12/README.md). Tcl 9.0.5 init finishes with three failures, tcltest still stops at file attributes, and Tcl 9.1 library startup stops at tcl::InitAutoPath. Runtime fixes remain.
 - [investigating] [#2999](https://github.com/bitwisecook/tcl-lsp/issues/2999) [audit C35] Complete release-sensitive binary format behaviour — C35, C156 and the scalar-versus-counted float field repro are collected in [the binary controls](notes/2999/README.md). Chunk 12 reproduced both products on fresh `32922c361` across seven C Tcl builds. [Current baseline](notes/2999/chunk-12/README.md). C35 still differs on Tcl 8.4/8.5, the single-precision tie stays finite on every reference, and the uncounted double field still reads its argument as a list.
 - [investigating] [#3000](https://github.com/bitwisecook/tcl-lsp/issues/3000) [audit C36/C56/C57/C66/C67/C165] Match string command value representation across Tcl releases — Tracks C36, C56, C57, C66, C67, C165. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 collected a fresh baseline from both runtimes at 32922c361 against seven C Tcl builds. See [the fixture and transcripts](notes/3000/chunk-12/README.md). C36, C56, C57, C66 and C165 still have representation differences. The warmed ASCII C67 control agrees; the exact length-cache path remains to verify.
-- [investigating] [#3001](https://github.com/bitwisecook/tcl-lsp/issues/3001) [audit C38/C41/C51/C52/C74] Preserve frame-sensitive and ordered effects in optimiser substitutions — Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence.
+- [verified complete] [#3001](https://github.com/bitwisecook/tcl-lsp/issues/3001) [audit C38/C41/C51/C52/C74] Preserve frame-sensitive and ordered effects in optimiser substitutions — Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18: chunk 03's PR #3149 merged at `rust` `20e45ead`. On a clean merged release build, 1,400 opt cells (56 scripts on Tcl 8.4–9.1 under 5 profiles) match: 1,315 byte for byte, and 85 after normalising line numbers in identical `package require` errors. C52 folds a local that a namespace callee cannot reach, with 5 linked controls. The C74 inline and extract refusals pass. C38, C41 and C51 were already fixed on `fc403abd`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). Closed.
 - [investigating] [#3002](https://github.com/bitwisecook/tcl-lsp/issues/3002) [audit C44/C79/C80/C81/C84/C118] Match package command version, ordering and error parity — Tracks C44, C79, C80, C81, C84, C118. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Five pinned releases replayed with fresh TclVM and standalone builds. Recheck C44 and C79 after the release package work merges. [Controls and results](notes/3002/chunk-10/README.md).
 - [investigating] [#3003](https://github.com/bitwisecook/tcl-lsp/issues/3003) [audit C53/C153] Use release-aware collection command results in constant folding — Tracks C53, C153, C162. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [investigating] [#3004](https://github.com/bitwisecook/tcl-lsp/issues/3004) [audit C54/C159] Match substitution completion and expression result semantics in the runtimes — Tracks C54, C159. See the [residual issue index](notes/residual-issues.md) for linked evidence.

@@ -524,7 +524,7 @@ issue	github_state	state_reason	labels	audit_status
 2998	open			investigating
 2999	open			investigating
 3000	open			investigating
-3001	open			investigating
+3001	closed	completed		verified complete
 3002	open			investigating
 3003	open			investigating
 3004	open			investigating

@@ -2131,8 +2131,9 @@
     "note": "Tracks C36, C56, C57, C66, C67, C165. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 collected a fresh baseline from both runtimes at 32922c361 against seven C Tcl builds. See [the fixture and transcripts](notes/3000/chunk-12/README.md). C36, C56, C57, C66 and C165 still have representation differences. The warmed ASCII C67 control agrees; the exact length-cache path remains to verify."
   },
   "3001": {
-    "status": "investigating",
-    "note": "Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18: chunk 03's PR #3149 merged at `rust` `20e45ead`. On a clean merged release build, 1,400 opt cells (56 scripts on Tcl 8.4–9.1 under 5 profiles) match: 1,315 byte for byte, and 85 after normalising line numbers in identical `package require` errors. C52 folds a local that a namespace callee cannot reach, with 5 linked controls. The C74 inline and extract refusals pass. C38, C41 and C51 were already fixed on `fc403abd`. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3001#issuecomment-7829256592). Closed.",
+    "owner": "2.2.8 chunk 03"
   },
   "3002": {
     "status": "investigating",
