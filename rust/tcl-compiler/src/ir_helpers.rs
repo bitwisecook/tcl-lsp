@@ -1436,6 +1436,18 @@ impl EvaluatedCommandSubstitutions {
         })
     }
 
+    /// [`Self::all_commands`], each flagged when it is reached only through a
+    /// brace-quoted word the callee evaluates in this frame (an expression or
+    /// a protected script), where an earlier operand or command may stop it.
+    pub(crate) fn all_commands_flagging_in_frame(
+        &self,
+    ) -> impl Iterator<Item = (&Vec<CommandWord>, bool)> {
+        self.evaluation_order.iter().map(|index| match *index {
+            CommandSubstitutionIndex::Ordinary(index) => (&self.commands[index], false),
+            CommandSubstitutionIndex::InFrame(index) => (&self.in_frame_commands[index], true),
+        })
+    }
+
     /// Whether the statement's target word runs a command before its value
     /// word is substituted (`set a([incr i]) v`).
     pub(crate) fn runs_in_target_word(&self) -> bool {

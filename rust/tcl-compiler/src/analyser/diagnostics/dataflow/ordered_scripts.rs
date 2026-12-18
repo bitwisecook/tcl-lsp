@@ -29,7 +29,7 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::read_verdict::{ReadFrame, TraceEvidence};
+use super::read_verdict::{OrderedEntry, ReadFrame, TraceEvidence};
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
@@ -101,6 +101,7 @@ impl Flow {
 struct Condition {
     truth: Option<bool>,
     edges: EdgeFacts,
+    truthy_outputs: Vec<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -115,6 +116,7 @@ struct Reads<'a> {
     registry: &'a CommandRegistry,
     declared_heads: &'a FxHashSet<String>,
     execution_namespace: &'a str,
+    command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     map: &'a SourceMap<'a>,
     entry: &'a dyn Fn(&str) -> Existence,
     first: &'a mut std::collections::HashMap<String, Span>,
@@ -542,6 +544,75 @@ impl Reads<'_> {
         Condition {
             truth: constant_condition(&expr, policy),
             edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
+            truthy_outputs: self.truthy_outputs(&expr, base, flow).unwrap_or_default(),
+        }
+    }
+
+    fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<Vec<String>> {
+        let ExprNode::Command { text, start, .. } = expr else {
+            return None;
+        };
+        let facts = flow.normal.as_ref()?;
+        if facts.opaque
+            || facts.dispatch_uncertain
+            || self.unbind_evidence == UnbindEvidence::TracePossible
+        {
+            return None;
+        }
+        let script = text.strip_prefix('[')?.strip_suffix(']')?;
+        let config = self.analyser.lexer_config();
+        let segments = segment_commands_with_offset_and_config(script, base + start + 1, config);
+        let [segment] = segments.as_slice() else {
+            return None;
+        };
+        let tokens = CommandTokens::from_segmented(self.map, config, segment);
+        let (head, args) = tokens.word_exprs.split_first()?;
+        let lookup = resolved_head(self.analyser, head, 0)?;
+        let source_head = effective_invocation_word(head, &config, self.analyser.word_rules());
+        let source_head = source_head.as_registry_word().literal()?;
+        let trusted = self.command_mutations.is_some_and(|mutations| {
+            mutations.observed_binding_is_the_builtin(&lookup)
+                && bareword_resolution_candidates(self.execution_namespace, source_head)
+                    .iter()
+                    .all(|candidate| mutations.observed_binding_is_the_builtin(candidate))
+        });
+        if !trusted || is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
+            return None;
+        }
+        let args = arguments(args);
+        let words = InvocationWords::structured(InvocationWord::Literal(&lookup), &args);
+        let resolution = self
+            .registry
+            .resolve_structured_invocation(words, self.registry.own_surface_query());
+        let call = resolution.resolved()?;
+        if !call
+            .semantics
+            .value
+            .semantics()?
+            .truthy_result_writes_outputs()
+        {
+            return None;
+        }
+        let names = call
+            .arg_roles()?
+            .into_iter()
+            .filter(|&(_, role)| role == ArgRole::VarWrite)
+            .filter_map(|(index, _)| words.arguments().literal_at(index))
+            .filter(|name| {
+                tcl_syntax::naming::is_bare_var_name(name)
+                    && !tcl_syntax::naming::is_qualified(name.as_bytes())
+            })
+            .map(str::to_owned)
+            .collect();
+        Some(names)
+    }
+
+    fn refine_true(&self, path: &mut Option<Facts>, condition: &Condition) {
+        self.refine_existence(path, &condition.edges.on_true);
+        if let Some(facts) = path {
+            for name in &condition.truthy_outputs {
+                facts.write(name.clone(), Existence::Bound(BindingKind::Scalar));
+            }
         }
     }
 
@@ -915,10 +986,10 @@ impl Reads<'_> {
                 break;
             };
             if clause.timing == ClauseTiming::PerIteration {
-                self.refine_existence(&mut body.normal, &loop_condition.edges.on_true);
+                self.refine_true(&mut body.normal, &loop_condition);
                 self.bind_loop_names(call, &mut body);
             } else if clause.timing == ClauseTiming::Selected {
-                self.refine_existence(&mut body.normal, &condition.edges.on_true);
+                self.refine_true(&mut body.normal, &condition);
                 self.refine_existence(&mut flow.normal, &condition.edges.on_false);
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body, true);
             }
@@ -1783,18 +1854,29 @@ fn projection(
 
 fn eager_entry_index(
     fu: &FunctionUnit,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
     block: BlockId,
     name: &str,
     index: i32,
     prelude: &std::ops::Range<usize>,
 ) -> i32 {
     // The existence rung is sparse at statements that do not use the name.
-    // Rewind only if the synthetic prelude changes this particular place.
+    // Rewind when the synthetic prelude can change this particular place.
     let affected = !prelude.is_empty()
         && fu.ssa.var_symbol(name).is_some_and(|symbol| {
             fu.ssa.blocks[&block].statements[prelude.clone()]
                 .iter()
-                .any(|statement| statement.defs.contains_key(&symbol))
+                .any(|statement| {
+                    statement.defs.contains_key(&symbol)
+                        || crate::sccp::may_clobber_existence(
+                            &statement.statement,
+                            (&fu.ssa, &fu.cfg),
+                            registry,
+                            config,
+                            (name, Existence::Bound(BindingKind::Either)),
+                        )
+                })
         });
     if affected {
         i32::try_from(prelude.start).expect("the prelude precedes the host")
@@ -1813,6 +1895,33 @@ struct ProjectionCall<'a> {
 }
 
 impl ProjectionCall<'_> {
+    fn entry_existence(
+        &self,
+        analyser: &Analyser,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        registry: &CommandRegistry,
+        name: &str,
+    ) -> Existence {
+        let point = eager_entry_index(
+            fu,
+            registry,
+            analyser.lexer_config(),
+            self.block,
+            name,
+            self.index,
+            &self.prelude,
+        );
+        let entry = if matches!(self.projection, Projection::Phases(_)) {
+            OrderedEntry::SelectedScript
+        } else if point < self.index {
+            OrderedEntry::BeforePrelude
+        } else {
+            OrderedEntry::Invocation
+        };
+        analyser.ordered_entry_existence(fu, frame, self.block, point, name, entry)
+    }
+
     fn trace_evidence(
         &self,
         trace_possible: bool,
@@ -1963,7 +2072,6 @@ pub(super) fn collect(
             index,
             args,
             projection,
-            ref prelude,
             ..
         } = call;
         let selected_script = matches!(projection, Projection::Phases(_));
@@ -1974,11 +2082,7 @@ pub(super) fn collect(
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
         let entry = |name: &str| {
-            let point = eager_entry_index(fu, block, name, index, prelude);
-            if !selected_script {
-                return analyser.script_entry_existence(fu, frame, block, point, name);
-            }
-            let fact = analyser.projected_entry_existence(fu, frame, block, point, name);
+            let fact = call.entry_existence(analyser, fu, frame, registry, name);
             if fact == Existence::Unbound && inherited.contains(name) {
                 Existence::Pending
             } else {
@@ -2000,6 +2104,7 @@ pub(super) fn collect(
             registry,
             declared_heads: &declared_heads,
             execution_namespace: frame.execution_namespace,
+            command_mutations: frame.command_mutations,
             map: &map,
             entry: &entry,
             first: &mut ordered,
