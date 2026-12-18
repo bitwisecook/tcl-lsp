@@ -3945,15 +3945,16 @@ fn wildcard_import_source_namespace(
         // The chain terminates where a real definition lives: everything the
         // caller can look the name up in.
         let qualified = tcl_syntax::naming::qualify(&hop, tail);
+        // A slot an alias has replaced, or a rename has emptied, no longer
+        // holds what the import was made from: the import follows the new
+        // command, re-exported or not.
+        if aliased(&qualified) || retired(&qualified) {
+            return None;
+        }
         if analysis.all_procs.contains_key(&qualified)
             || analysis.all_classes.contains_key(&qualified)
         {
             return Some(hop);
-        }
-        // A re-exported slot an alias has replaced, or a rename has emptied,
-        // no longer forwards to the next hop.
-        if aliased(&qualified) || retired(&qualified) {
-            return None;
         }
         current = hop;
         lookup = tail;

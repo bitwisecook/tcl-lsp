@@ -129,9 +129,9 @@ edge live at the call, as a bare call inside `dst` does. A later `rename dst::p
 …` retires the link for the workspace but not for the calls that ran before it.
 A relative qualified call resolves this way only from `::` with no `namespace
 path`, and only while no procedure, alias or nearer slot holds the name first;
-anywhere else it is left to the ordinary resolvers. A re-exported
-slot along the chain that an alias has replaced, or a rename has emptied, ends
-the walk there (#3109).
+anywhere else it is left to the ordinary resolvers. A slot along the chain,
+the source included, that an alias has replaced or a rename has emptied ends the
+walk there (#3109).
 
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every

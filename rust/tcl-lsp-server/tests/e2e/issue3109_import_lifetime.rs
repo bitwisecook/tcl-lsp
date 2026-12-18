@@ -230,3 +230,25 @@ fn an_alias_over_an_intermediate_import_takes_its_later_calls_issue_3109() {
         "the call after the alias runs `::other`: {lines:?}"
     );
 }
+
+#[test]
+fn an_alias_over_the_import_source_takes_its_later_calls_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: `dst::p` returns `src`, then `other` once the
+    // alias replaces `::src::p` itself; the import follows the new command.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         puts [dst::p]\n\
+         interp alias {} ::src::p {} ::other\n\
+         puts [dst::p]\n",
+    );
+    assert!(
+        lines.contains(&3),
+        "the call before the alias runs `::src::p`: {lines:?}"
+    );
+    assert!(
+        !lines.contains(&5),
+        "the call after the alias runs `::other`: {lines:?}"
+    );
+}
