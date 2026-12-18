@@ -11,3 +11,5 @@ The fresh synced PR head `ad7f5eee6214d8ae1a970a5958de839d6930f569`
 matched all 24 Tcl 9.0 results again. C6's glob refusal and both allowed
 renames also passed on all four ensemble-capable product profiles.
 [Result hashes](synced-3058-replay.tsv) · [C6 replay](../review/nested-setters/synced-3058-c6.txt)
+
+The clean merged server on `e77f5a89bcf1e911582c102d67c0fa2f3518fbc6` reproduced all 24 navigation responses. [Merged results](../merged-c242/residuals.tsv) · [Raw captures](../merged-c242/residuals/) · [#2992 verification](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-7842063838)

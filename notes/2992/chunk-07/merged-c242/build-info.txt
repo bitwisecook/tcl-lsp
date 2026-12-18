@@ -1,0 +1,19 @@
+e77f5a89bcf1e911582c102d67c0fa2f3518fbc6
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+dc31a4a7166ab84e376bf7bfbf25fa7ce1e51e5b20444f5b2302cd7523ea430f  tmp/chunk07/c242/abbreviated.tcl
+a52f8cbe3e9fd136eba1bcbe1120395f1ac6b17fc5fe21c4b7405b1e9fd59aa9  tmp/chunk07/c242/builtin-dict-ensemble.tcl
+3fd4c714e588b20a744a38fa048dc823ea2cbfeb65d76746c9f3f5e6b49601e8  tmp/chunk07/c242/deferred_dict_map_does_not_hide_ambiguous_subcommand.tcl
+738e83c24c37daad0a0ef08daee1d25390060bb4448955e75e4448ab1808f0ce  tmp/chunk07/c242/dict-backing.tcl
+2c3286ea837fcbec22b8f5d72311a3132941fc66ff01bf60fecc8a5e2da89f5b  tmp/chunk07/c242/dict-prefix.tcl
+1887379aab120451bf8d30edd4ca62ba7f9a084ce8c37b4de8deedd42a9b871d  tmp/chunk07/c242/dict_map_configure_uses_the_visible_builtin.tcl
+c2aa704f1e97d7835cd9e75da446115eaab1990460d5e81b935ec5cc8d50e52e  tmp/chunk07/c242/expanded-map.tcl
+af83aa297464c304228829781e991ac807c0eddaa1207658ac6790a313d5972a  tmp/chunk07/c242/explicit-subcommands.tcl
+f40fcac58bbf10a92059fe71b9d88dde6692c3c4e7ff41e8722f047310620569  tmp/chunk07/c242/map-query.tcl
+97433735ddac9917b778b12e92bff2bf7a4e61dbca79597683cee25334dcf468  tmp/chunk07/c242/nested-setters.tcl
+df9f48e62b807ac4d9cca30b929b22dea1e7a0bdb74397e668cbe617323f837d  tmp/chunk07/c242/opaque-dispatch.tcl
+6fabc2eb111872e138ecef4ab8bb735338fe9591b1e16031079d137b152be2ed  tmp/chunk07/c242/parameters.tcl
+b49f35d74992f0879c6a2bda41841a3ba50594c6a3ccd54da8b40bfb9af6a79f  tmp/chunk07/c242/redirected-replace.tcl
+tcl 2.2.7-851+ge77f5a89
+00f61fbd7417eef8e3de0d723c521d1ba78fd4e2efd72fcfbc1eef53ddad39e5  /workspace/tcl-lsp-07-replay/target/debug/tcl
+fd6496053885b61042c04e697f131942dffb1f9f865e3d7f5d5a76e0edf3ddda  /workspace/tcl-lsp-07-replay/target/debug/tcl-lsp-server

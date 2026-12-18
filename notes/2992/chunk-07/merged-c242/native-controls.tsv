@@ -1,0 +1,29 @@
+8.5.19	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+8.5.19	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+8.5.19	glob	(0, b'1\n', b'')	source result {}
+8.5.19	literal	(0, b'1\n', b'')	source result {}
+8.6.16	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+8.6.16	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+8.6.16	glob	(0, b'1\n', b'')	source result {}
+8.6.16	literal	(0, b'1\n', b'')	source result {}
+8.6.18	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+8.6.18	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+8.6.18	glob	(0, b'1\n', b'')	source result {}
+8.6.18	literal	(0, b'1\n', b'')	source result {}
+9.0.4	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+9.0.4	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+9.0.4	glob	(0, b'1\n', b'')	source result {}
+9.0.4	literal	(0, b'1\n', b'')	source result {}
+9.0.5	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+9.0.5	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+9.0.5	glob	(0, b'1\n', b'')	source result {}
+9.0.5	literal	(0, b'1\n', b'')	source result {}
+9.1b0	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+9.1b0	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+9.1b0	glob	(0, b'1\n', b'')	source result {}
+9.1b0	literal	(0, b'1\n', b'')	source result {}
+9.1.0	exact	(0, b'user {supplied sample}\nbuiltin 1\nadded {supplied sample} size 1\nrestored 1\n', b'')
+9.1.0	map-query	(0, b'{A sample} {B sample}\n1 1\n', b'')
+9.1.0	glob	(0, b'1\n', b'')	source result {}
+9.1.0	literal	(0, b'1\n', b'')	source result {}
+8.4.20	exact	exit 1 for unavailable ensemble; empty stdout

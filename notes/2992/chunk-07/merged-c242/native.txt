@@ -1,0 +1,8 @@
+8.4.20	status=1	stdout=0 bytes	stderr=527 bytes
+8.5.19	status=0	stdout=75 bytes	stderr=0 bytes
+8.6.18	status=0	stdout=75 bytes	stderr=0 bytes
+9.0.5	status=0	stdout=75 bytes	stderr=0 bytes
+9.1.0	status=0	stdout=75 bytes	stderr=0 bytes
+8.6.16	status=0	stdout=75 bytes	stderr=0 bytes
+9.0.4	status=0	stdout=75 bytes	stderr=0 bytes
+9.1b0	status=0	stdout=75 bytes	stderr=0 bytes

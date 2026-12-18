@@ -1,0 +1,7 @@
+8.5.19	(1, b'', b'bad option "-parameters": must be -map, -namespace, -prefixes, -subcommands, or -unknown\n    while executing\n"namespace ensemble configure ::dict -parameters {param}"\n    (file "/workspace/tcl-lsp-07-audit/notes/2992/chunk-07/handoff/configure-model/parameters-native.tcl" line 4)\n')
+8.6.16	(0, b'1\nsample\n1\n', b'')
+8.6.18	(0, b'1\nsample\n1\n', b'')
+9.0.4	(0, b'1\nsample\n1\n', b'')
+9.0.5	(0, b'1\nsample\n1\n', b'')
+9.1b0	(0, b'1\nsample\n1\n', b'')
+9.1.0	(0, b'1\nsample\n1\n', b'')

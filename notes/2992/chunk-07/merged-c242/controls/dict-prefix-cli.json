@@ -1,0 +1,112 @@
+{
+  "tool": "tcl-probe diag",
+  "binary": {
+    "path": "/workspace/tcl-lsp-07-replay/target/debug/tcl",
+    "mtime": "2026-12-18T13:35:47Z",
+    "stale": false,
+    "newest_source": "rust/xtask/src/registry_axes.rs",
+    "newest_source_mtime": "2026-12-18T13:33:45Z"
+  },
+  "warnings": [],
+  "positions": "positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units",
+  "runs": [
+    {
+      "dialect": "tcl9.0",
+      "command": "/workspace/tcl-lsp-07-replay/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed tmp/chunk07/c242/dict-prefix.tcl",
+      "exit_code": 1,
+      "files": [
+        "/workspace/tcl-lsp-07-replay/tmp/chunk07/c242/dict-prefix.tcl"
+      ]
+    }
+  ],
+  "filters": {
+    "codes": [],
+    "severities": []
+  },
+  "diagnostics": [
+    {
+      "file": "tmp/chunk07/c242/dict-prefix.tcl",
+      "dialect": "tcl9.0",
+      "line1": 7,
+      "col1": 1,
+      "line0": 6,
+      "col0": 0,
+      "severity": "hint",
+      "code": "W302",
+      "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict-prefix.tcl",
+      "dialect": "tcl9.0",
+      "line1": 7,
+      "col1": 13,
+      "line0": 6,
+      "col0": 12,
+      "severity": "warning",
+      "code": "W001",
+      "message": "Unknown subcommand 'alpha' for 'dict'",
+      "suppressed": false,
+      "reason": null,
+      "producer": null,
+      "codes": null
+    },
+    {
+      "file": "tmp/chunk07/c242/dict-prefix.tcl",
+      "dialect": "tcl9.0",
+      "line1": null,
+      "col1": null,
+      "line0": null,
+      "col0": null,
+      "severity": null,
+      "code": null,
+      "message": "optimiser not run on this surface",
+      "suppressed": true,
+      "reason": "optimiser-off",
+      "producer": "optimiser",
+      "codes": [
+        "O101",
+        "O102",
+        "O103",
+        "O104",
+        "O107",
+        "O108",
+        "O109",
+        "O110",
+        "O112",
+        "O113",
+        "O114",
+        "O115",
+        "O116",
+        "O117",
+        "O118",
+        "O119",
+        "O120",
+        "O121",
+        "O122",
+        "O123",
+        "O124",
+        "O125",
+        "O126",
+        "O127",
+        "O128",
+        "O129",
+        "O130"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "file": "tmp/chunk07/c242/dict-prefix.tcl",
+      "dialect": "tcl9.0",
+      "exit_code": 1,
+      "diagnostics": 2,
+      "suppressed": 1,
+      "shown_after_filter": 3
+    }
+  ],
+  "oracle": []
+}
