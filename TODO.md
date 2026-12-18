@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 408 findings.
+**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 409 findings.
 
 0 issues have no individual review yet. 85 issues assigned here were open at the latest GitHub check.
 
@@ -447,6 +447,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C344 TclOO/Clay class-body per-method-unit analysis cost. [Issue #3181](https://github.com/bitwisecook/tcl-lsp/issues/3181). Chunk 17 #3174 Phase 1 (board ### 17, 2026-12-18T09:51Z); out of #3174 scope by Q17.1
 - [reproduced] C345 if-condition call through computed upvar 1 target folds caller read. [Issue #3184](https://github.com/bitwisecook/tcl-lsp/issues/3184). Board Q03.5 (chunk 03, 2026-12-18T10:24Z); fixtures e_compup__cond/e_compup__dead in notes/release-2.2.8/validation/chunk-03-3001/
 - [reproduced] C346 Standalone runtime: array set on scalar names wrong variable in error. [Issue #3186](https://github.com/bitwisecook/tcl-lsp/issues/3186). notes/release-2.2.8/validation/chunk-07-3182/REPORT.md
+- [reproduced] C347 W001 suppressed when ensemble map write or -subcommands clear is in a deferred or loop body (since #3061). [Issue #3188](https://github.com/bitwisecook/tcl-lsp/issues/3188). notes/release-2.2.8/validation/chunk-07-2992/REPORT.md
 
 ## Added since the initial inventory (146)
 
