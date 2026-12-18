@@ -3392,7 +3392,7 @@ impl Analyser {
                         InterpreterExecution::Definite
                     }
                 });
-                let timing = registry.script_timing(
+                let timing = registry.script_timing_with_reachability(
                     body_cmd,
                     &body_args,
                     idx,
@@ -7481,7 +7481,12 @@ fn collect_nested_bodies(
             }
         } else {
             let entry = effects.get(&index).copied().unwrap_or(default_execution);
-            let timing = registry.script_timing(name, args, index, registry.own_surface_query());
+            let timing = registry.script_timing_with_reachability(
+                name,
+                args,
+                index,
+                registry.own_surface_query(),
+            );
             let body = script_entry_execution(timing, entry).within(execution);
             collect_nested_script(walk, token, out, depth, body);
         }

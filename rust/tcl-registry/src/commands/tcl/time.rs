@@ -156,3 +156,32 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::DEFAULT
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::CommandRegistry;
+
+    #[test]
+    fn count_selects_body_reachability() {
+        let registry = CommandRegistry::build_default();
+        let body = "set value 1";
+        for (args, timing) in [
+            (&[body][..], ScriptTiming::SameInvocation),
+            (&[body, "010"][..], ScriptTiming::SameInvocation),
+            (&[body, "-010"][..], ScriptTiming::ReferenceOnly),
+            (&[body, "0"][..], ScriptTiming::ReferenceOnly),
+            (&[body, "$count"][..], ScriptTiming::ConditionalInvocation),
+        ] {
+            assert_eq!(
+                registry.script_timing_with_reachability("time", args, 0, None),
+                Some(timing),
+                "{args:?}"
+            );
+        }
+        assert_eq!(
+            registry.script_timing("time", &[body, "$count"], 0, None),
+            Some(ScriptTiming::SameInvocation)
+        );
+    }
+}

@@ -8116,7 +8116,7 @@ impl Analyser {
                 body_index,
                 Some(self.analysis_context().context().authoring_query()),
             )
-            .is_none_or(tcl_registry::ScriptTiming::may_run_now)
+            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
     }
 
     /// Whether a body the registry gives **no** control-arm semantics for is
