@@ -28,7 +28,7 @@ mod rewrite;
 use common::{
     RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
 };
-use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
+use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
 use std::path::Path;
 
 #[test]
@@ -444,7 +444,8 @@ fn opt_keeps_a_local_a_tailcalling_callee_reaches() {
 
 /// #3134: a relatively qualified name (`a::b`, `c::d` inside `a`) names a
 /// namespace variable that outlives the procedure, as a rooted `::a::b`
-/// does, so O126 keeps the store. tclsh 8.4 to 9.1 print the stored value
+/// does, so O126, the manager's const-dead-store coupling and O108
+/// (`aggressive`, after the read is folded) keep the store. tclsh 8.4 to 9.1 print the stored value
 /// where the rewrite had deleted it. A local array whose index holds `::`
 /// is still a local, and its unused store still goes.
 #[test]
@@ -488,13 +489,17 @@ fn opt_keeps_a_store_to_a_relatively_qualified_variable() {
                 Some((true, printed.to_owned())),
                 "tclsh{series}: {source}"
             );
-            rewrite_behaves_alike(source, series, &tclsh);
+            for profile in ["full", "aggressive"] {
+                rewrite_behaves_alike_under(source, series, &tclsh, profile);
+            }
         }
-        let optimised = rewrite_behaves_alike(control, series, &tclsh);
-        assert!(
-            !optimised.contains("set y(a::b) 3"),
-            "tclsh{series}:\n{optimised}"
-        );
+        for profile in ["full", "aggressive"] {
+            let optimised = rewrite_behaves_alike_under(control, series, &tclsh, profile);
+            assert!(
+                !optimised.contains("set y(a::b) 3"),
+                "tclsh{series} {profile}:\n{optimised}"
+            );
+        }
     }
 }
 
