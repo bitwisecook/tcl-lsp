@@ -129,8 +129,11 @@ neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
 when it is `OLD` itself, a procedure (not a class, whose destruction the walk
 does not model) declared earlier in straight-line
 code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof) and
-still live, or a builtin a fresh interpreter holds (not an autoloaded library
-procedure such as `parray`, nor a package's command) that nothing has retired. Only a `NEW` in the global
+still live, or a builtin a fresh interpreter holds that nothing has retired.
+No library procedure counts (an autoloaded one such as `parray`, an
+application-defined callback such as `bgerror`, or even `unknown`, since the
+registry does not record which ones Tcl defines at startup), and no package's
+command does. Only a `NEW` in the global
 namespace is judged, since any other namespace may have gone with a `namespace
 delete` the walk does not model, and a relative `NEW` only from there. After an
 `interp hide` in the main interpreter, or a `namespace import` into the global

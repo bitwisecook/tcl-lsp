@@ -5777,14 +5777,24 @@ impl Analyser {
             return false;
         }
         // Only a command a fresh interpreter holds: an autoloaded library
-        // procedure (`parray`) or a package's command is not there yet.
-        let autoloaded = self
-            .analysis_context()
+        // procedure (`parray`), an application-defined callback (`bgerror`)
+        // or a package's command is not there yet. Library procedures are
+        // never proof, since the registry does not say which ones Tcl defines
+        // at startup.
+        let context = self.analysis_context();
+        let autoloaded = context
             .commands()
             .effective_semantics()
             .autoloaded_library_commands()
             .contains(&absolute);
-        !autoloaded && !self.is_package_gated_non_ambient(tail)
+        let library_proc = context
+            .context()
+            .resolve_spec(context.commands(), tail)
+            .is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
+            });
+        !autoloaded && !library_proc && !self.is_package_gated_non_ambient(tail)
     }
 
     /// Handle `rename OLD NEW` — record a static rename so calls to
