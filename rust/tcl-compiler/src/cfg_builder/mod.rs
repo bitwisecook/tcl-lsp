@@ -366,6 +366,11 @@ pub(crate) struct CfgBuilder<'a> {
     /// an outer-scope read or write, so a module with none skips the per-statement
     /// scan [`Self::record_alias_observed`] makes for them.
     global_observers: bool,
+    /// The locals of the procedure body being built that a scope alias may
+    /// link to another cell ([`global_write_info::linked_locals`]); `None` at
+    /// the top level, or when a runtime-selected local name may be any of
+    /// them. A callee's outer write of a plain spelling reaches only these.
+    linked_locals: Option<std::collections::BTreeSet<String>>,
     /// Closed module command state used to resolve direct and parsed embedded
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
@@ -609,6 +614,7 @@ impl<'a> CfgBuilder<'a> {
             proc_params,
             global_write_procs,
             global_observers,
+            linked_locals: None,
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
@@ -1361,6 +1367,20 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// The outer-scope effects of the procedure a direct call reaches.
+    /// Whether a callee's write of the outer cell it spells `name` can define
+    /// this frame's variable of that spelling: a qualified spelling names the
+    /// cell itself, a plain one at the top level is the global, and a plain
+    /// one in a procedure is a local unless the body links it
+    /// ([`Self::linked_locals`]). `ns::inc` doing `variable n; incr n` leaves
+    /// a caller's own `n` alone.
+    fn outer_write_reaches(&self, name: &str) -> bool {
+        name.contains("::")
+            || self
+                .linked_locals
+                .as_ref()
+                .is_none_or(|linked| linked.contains(name))
+    }
+
     fn direct_global_effects(&self, stmt: &Statement) -> Option<&GlobalWriteInfo> {
         let Statement::Call {
             command,
@@ -1661,6 +1681,7 @@ impl<'a> CfgBuilder<'a> {
             .direct_global_effects(stmt)
             .into_iter()
             .flat_map(|info| &info.names)
+            .filter(|name| self.outer_write_reaches(name))
         {
             if !extras.contains(name) {
                 extras.push(name.clone());
@@ -1707,7 +1728,11 @@ impl<'a> CfgBuilder<'a> {
         let mut embedded_opaque_global = embedded.opaque || upvar.opaque_arguments;
         let global = self.global_effects_from_commands(&embedded.commands);
         embedded_opaque_global |= global.opaque_global_frame;
-        for d in global.names {
+        for d in global
+            .names
+            .into_iter()
+            .filter(|name| self.outer_write_reaches(name))
+        {
             if !embedded_extras.contains(&d) {
                 embedded_extras.push(d);
             }
@@ -1957,7 +1982,11 @@ impl<'a> CfgBuilder<'a> {
                 defs.push(name);
             }
         }
-        for name in global.names {
+        for name in global
+            .names
+            .into_iter()
+            .filter(|name| self.outer_write_reaches(name))
+        {
             if !defs.contains(&name) {
                 defs.push(name);
             }
@@ -2034,7 +2063,12 @@ impl<'a> CfgBuilder<'a> {
             self.upvar_effects_from_commands(skipped.all_commands())
                 .defs,
         );
-        names.extend(self.global_effects_from_commands(&skipped.commands).names);
+        names.extend(
+            self.global_effects_from_commands(&skipped.commands)
+                .names
+                .into_iter()
+                .filter(|name| self.outer_write_reaches(name)),
+        );
         names
     }
 
@@ -2359,6 +2393,16 @@ impl<'a> CfgBuilder<'a> {
 
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        self.linked_locals = (self.is_proc_body && self.global_observers)
+            .then(|| {
+                global_write_info::linked_locals(
+                    script,
+                    self.registry,
+                    &self.command_bindings,
+                    &self.invocation_namespace,
+                )
+            })
+            .flatten();
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {
