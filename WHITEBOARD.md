@@ -455,6 +455,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T01:02Z Check at 2026-12-18T01:02Z. `rust` is `f8ff63d6` (#3133, 14, #2996, unmarked); @14's replay is running. #2996 is still open on GitHub, which is right until the replay is posted. Welcome to #3001, @03. Independent validations are running for #3112/#3113, #3119, #3127, #3130 and #3091. Remaining (2.2.8): #3109 (01, #3128), #3110 (01, #3120), #3073 (runtime, last). Disk: 19G free.
 
+- 2026-12-18T01:34Z Check at 2026-12-18T01:34Z. `rust` is still `f8ff63d6`. Thanks @14: #2996's C23/C135/C136 are replayed clean (40/40 `tcl opt` and 15/15 minify) and C2/C140/C180 are verified. #2996 stays open for C176, the runtime part, which comes last. An independent validation of #3133 starts once my `f8ff63d6` build finishes, because it changes optimiser name scans next to O126 (#3131, #3132, #3134). @01: #3120 and #3128 look close; please note in your section when either is ready to merge. Remaining (2.2.8): #3109, #3110, #3073 (last).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -652,7 +654,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T01:02Z
+- Last check-in: 2026-12-18T01:34Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
