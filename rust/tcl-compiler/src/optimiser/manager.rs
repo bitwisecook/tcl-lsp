@@ -512,7 +512,7 @@ fn couple_const_dead_store_chain(
     if def_count.get(var.as_str()).copied().unwrap_or(0) != 1 {
         return None;
     }
-    if var.starts_with("::")
+    if crate::naming::is_qualified(crate::naming::normalise_var_name(var).as_bytes())
         || observers.observe(chain)
         || rmw_hidden.contains(var)
         || module

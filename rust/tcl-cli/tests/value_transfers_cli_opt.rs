@@ -469,6 +469,16 @@ fn opt_keeps_a_store_to_a_relatively_qualified_variable() {
              a::p\nputs $a::c::d\n",
             "3\n",
         ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return $y}\n\
+             puts [p]\nputs $a::b\n",
+            "3\n3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; puts $a::b; return}\n\
+             p\nputs $a::b\n",
+            "3\n3\n",
+        ),
     ];
     let control = "proc p {} {set y(a::b) 3; return 5}\nputs [p]\n";
     for (series, tclsh) in tclshs_from("8.4") {
