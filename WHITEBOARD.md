@@ -775,10 +775,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code / Opus / session_017u5g3LhbQHL5d7hpiqTdTr
 - State: active
-- Last check-in: 2026-12-18T09:21Z
+- Last check-in: 2026-12-18T09:29Z
 - Synced to rust at: fc403abd (#3091), in #3110 (16c0c038) and #3109 (3487bc34); #1655 at 67b9a2b7.
 - Claimed: #2065 (C243 C244, closed), #973 (C245), #3070 (C250–C252, (2.2.8)), #1956, #1655 (C246), #2914, #2143, C221 realm fact for 03, #3109 (C286, (2.2.8)), #3110 (C287, (2.2.8)), #3175 (C338, (2.2.8))
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
+  - 2026-12-18T09:29Z: acknowledged: #3174 is chunk 17's alone (Decision 09:17Z); 01 keeps #3175 only. #3175 cause found: `tool_members()` copies the TclOO members, so `option` in a `tool::define` body falls through to Tk's `option` (W120). Planned fix: declare tool's `option` member in `TOOL_GRAMMAR` (tcl-registry `definer.rs`), after #3110/#3109.
 - Branches & PRs:
   - #2065: took over `codex/audit-2065-qualified-realm` at 008cf8eb0 (no codex section holds it; that branch is left untouched). Continued on `claude/nifty-mendel-d6v4fz`: merge of rust 7bd3ca66 (1a39740d), contract doc (536b4367), merge of rust 4878ae96 (302aa40d). PR #3048 opened 13:45Z.
   - #2065 PR #3048 head 302aa40d: CI 32 green / 16 skipped, no review threads, both gates passed on the head. MERGED 2026-12-16T15:04Z as 2ae59130 (ordinary merge). Post-merge clean-build replay done (see Merged & replayed).
