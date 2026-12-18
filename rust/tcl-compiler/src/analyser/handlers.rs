@@ -7711,6 +7711,43 @@ impl Analyser {
                     self.forget_formals_written_in_substitutions(&words, formals, depth);
                 }
             }
+            // A script argument that runs now may write too, even one whose
+            // error is caught: `catch {set ninja {error stop}}`. A stored one
+            // (`proc`'s body) runs later.
+            for index in
+                registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Body)
+            {
+                let (Some(tok), Some(text)) = (seg.arg_tokens().get(index), seg.args().get(index))
+                else {
+                    continue;
+                };
+                if !self.body_runs_now(seg, index) {
+                    continue;
+                }
+                // Only a literal script can be read: a braced word, or one bare
+                // word with nothing to substitute (`if {…} return`).
+                let single = seg
+                    .single_token_word
+                    .get(index + 1)
+                    .copied()
+                    .unwrap_or(false);
+                let start = match tok.kind {
+                    TokenType::Str if single => tok.span.start().saturating_add(1),
+                    TokenType::Esc if single && !text.contains('\\') => tok.span.start(),
+                    _ => {
+                        forget_all(formals);
+                        return;
+                    }
+                };
+                let commands = crate::segmenter::segment_commands_with_offset_and_config(
+                    text,
+                    start,
+                    self.lexer_config(),
+                );
+                for inner in commands {
+                    self.forget_formals_written_at(&inner, formals, depth + 1);
+                }
+            }
         }
         let Some(registry) = self.registry.as_ref() else {
             forget_all(formals);
@@ -7828,9 +7865,6 @@ impl Analyser {
                         if !controls.complete {
                             return None;
                         }
-                        // The conditions run before any arm: `if {[error stop]}`
-                        // never reaches one.
-                        self.expr_words_complete_normally(qname, &seg, depth, stack)?;
                         let completion = self.selected_arms_completion(
                             &controls.arms,
                             (qname, &std::collections::HashMap::new()),
@@ -7869,6 +7903,8 @@ impl Analyser {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
             return None;
         }
+        // An expression word runs its own substitutions: `expr {[error stop]}`.
+        self.expr_words_complete_normally(qname, seg, depth, stack)?;
         let groups: Vec<Token> = seg
             .all_tokens
             .iter()
@@ -7935,6 +7971,17 @@ impl Analyser {
         let registry = self.registry.clone()?;
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         let no_bindings = std::collections::HashMap::new();
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        // Only `if` stops at a constant-true condition; its later arms never run.
+        let stops_at_true = registry
+            .resolve_call(seg.name(), &args, dialect)
+            .is_some_and(|call| {
+                matches!(
+                    call.lowering_hook,
+                    Some(tcl_registry::hooks::LoweringHookId::If)
+                )
+            });
         for index in registry.arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::Expr) {
             let (tok, text) = (seg.arg_tokens().get(index)?, seg.args().get(index)?);
             if tok.kind == TokenType::Str && text.contains('[') {
@@ -7959,8 +8006,9 @@ impl Analyser {
                     }
                 }
             }
-            if self.static_expr_value(text, qname, &no_bindings, &mut Vec::new(), depth)
-                == Some(true)
+            if stops_at_true
+                && self.static_expr_value(text, qname, &no_bindings, &mut Vec::new(), depth)
+                    == Some(true)
             {
                 break;
             }

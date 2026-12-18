@@ -7067,6 +7067,54 @@ mod class_factories {
     }
 
     #[test]
+    fn clay_prefix_forgets_a_formal_a_nested_body_writes() {
+        // tclsh 8.4.20 to 9.1.0: the caught `set` rebinds `ninja`, so `eval
+        // $ninja` raises `stop`.
+        for (body, reaches_factory) in [
+            ("catch {set other 1}; eval $ninja", true),
+            ("catch {set ninja {error stop}}; eval $ninja", false),
+            ("foreach ninja {{error stop}} {}; eval $ninja", false),
+        ] {
+            let prefix = format!(
+                "proc ::T::prefix {{{{ninja {{}}}}}} {{{body}}}\n::T::prefix\n::T::mkdialect ::T::D\n"
+            );
+            let source = COMPUTED_METACLASS.replace("::T::mkdialect ::T::D\n", &prefix);
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn clay_prefix_checks_expression_words_of_any_command() {
+        // tclsh 8.4.20 to 9.1.0: `expr {[error stop]}` raises `stop`; under
+        // `1 ||` the substitution never runs.
+        let prefix = "proc ::T::prefix {ninja} {eval $ninja}\n\
+                          ::T::prefix {%s}\n\
+                          ::T::mkdialect ::T::D\n";
+        for (script, reaches_factory) in [
+            ("expr {1 || [error stop]}", true),
+            ("expr {[set q 1]}", true),
+            ("expr {[error stop]}", false),
+            ("set x [expr {[error stop]}]", false),
+        ] {
+            let source = COMPUTED_METACLASS
+                .replace("::T::mkdialect ::T::D\n", &prefix.replace("%s", script));
+            assert_eq!(
+                analysis(&source, "tcl9.0")
+                    .class_factories()
+                    .contains_key("::T::D::class"),
+                reaches_factory,
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
     fn clay_prefix_uses_the_default_to_select_the_dialect_branch() {
         let source = COMPUTED_METACLASS
             .replace(
