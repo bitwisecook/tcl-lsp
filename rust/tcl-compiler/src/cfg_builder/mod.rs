@@ -2029,6 +2029,10 @@ impl<'a> CfgBuilder<'a> {
             Some(&observe),
         );
         let upvar = self.upvar_effects_from_commands(embedded.all_commands());
+        // A condition's callees reach this frame as a statement's do
+        // ([`Self::apply_upvar_invalidation`]): `if {[ginc]} {}` where `ginc`
+        // runs `upvar 1 $v x; incr x` writes a caller local no def names.
+        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &upvar, embedded.opaque);
         self.record_local_alias_observers(&upvar);
         let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it

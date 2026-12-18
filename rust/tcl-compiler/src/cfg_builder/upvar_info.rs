@@ -355,8 +355,10 @@ impl UpvarInfo {
         crate::dynamic_names::DynamicNameBarrier {
             writes: self.caller_frame_unspelled_writes()
                 || self.caller_frame_spelled_writes == SpelledCallerWrites::UnlessShadowed,
-            destroys: self.caller_frame_opaque_reads,
-            reads: self.caller_frame_opaque_reads,
+            // A link to a caller name the summary cannot place reads and
+            // unsets it as freely as it writes it: `upvar 1 $v x; return $x`.
+            destroys: self.caller_frame_opaque_reads || self.has_unresolvable_caller_target,
+            reads: self.caller_frame_opaque_reads || self.has_unresolvable_caller_target,
         }
     }
 
