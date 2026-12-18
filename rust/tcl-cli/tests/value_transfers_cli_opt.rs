@@ -442,6 +442,62 @@ fn opt_keeps_a_local_a_tailcalling_callee_reaches() {
     }
 }
 
+/// #3134: a relatively qualified name (`a::b`, `c::d` inside `a`) names a
+/// namespace variable that outlives the procedure, as a rooted `::a::b`
+/// does, so O126 keeps the store. tclsh 8.4 to 9.1 print the stored value
+/// where the rewrite had deleted it. A local array whose index holds `::`
+/// is still a local, and its unused store still goes.
+#[test]
+fn opt_keeps_a_store_to_a_relatively_qualified_variable() {
+    let programs = [
+        (
+            "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set x 1; set a::b $x; set x 2; return}\n\
+             p\nputs $a::b\n",
+            "1\n",
+        ),
+        (
+            "namespace eval a::c {variable d 0}\nproc p {} {set a::c::d 3; return}\np\n\
+             puts $a::c::d\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {namespace eval c {variable d 0}; proc p {} {set c::d 3; return}}\n\
+             a::p\nputs $a::c::d\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return $y}\n\
+             puts [p]\nputs $a::b\n",
+            "3\n3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; puts $a::b; return}\n\
+             p\nputs $a::b\n",
+            "3\n3\n",
+        ),
+    ];
+    let control = "proc p {} {set y(a::b) 3; return 5}\nputs [p]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+        let optimised = rewrite_behaves_alike(control, series, &tclsh);
+        assert!(
+            !optimised.contains("set y(a::b) 3"),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
 /// #2307: a procedure that falls off the end of its body returns its final
 /// command's result, so no store in that command is dead, even in a nested
 /// arm. A store before the final command that nothing reads still goes.
