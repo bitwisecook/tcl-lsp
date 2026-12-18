@@ -2434,16 +2434,19 @@ fn scan_call_statement(
     };
     let beyond = facts.impure_beyond_links;
     scan_call_facts(command, args, ctx, facts);
-    // A `[cmd …]` substitution in an argument runs before the command, so it
-    // is a call site of this unit exactly as in an assigned value
-    // (`log local0. [call echo $x]`, `puts [helper]`). A braced word is not
-    // substituted. Without word tokens every word is scanned: an extra edge
-    // only keeps a procedure reachable (#3010).
+    // A `[cmd …]` substitution in an argument runs before the command, so the
+    // procedures it calls are reachable from this unit (`log local0. [call
+    // echo $x]`, `puts [helper]`). Only the call edges are kept: a plain
+    // statement's nested effects stay out of the summary, as before. A braced
+    // word is not substituted. Without word tokens every word is scanned: an
+    // extra edge only keeps a procedure reachable (#3010).
+    let mut nested = LocalFacts::default();
     for (index, arg) in args.iter().enumerate() {
         if !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index)) {
-            scan_value_substitutions(arg, ctx, facts, 0);
+            scan_value_substitutions(arg, ctx, &mut nested, 0);
         }
     }
+    facts.direct_calls.extend(nested.direct_calls);
     // Linking a local to the place a parameter names one frame up does
     // nothing the caller sees by itself: what the body does through the link
     // is what the caller sees.
