@@ -954,7 +954,7 @@ impl FunctionUnit {
         if crate::ssa::is_complexity_guarded(&cfg) {
             return Self::trivial_guarded(name, cfg);
         }
-        let ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, Some(params));
+        let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, Some(params));
         let def_use = build_def_use_chains(&ssa, Some((&cfg, registry)), config);
         // The registry carries its dialect profile's fold policy: the octal
         // rule, which fixes how a bare leading-zero literal (`08`, `010`) is
@@ -1012,6 +1012,7 @@ impl FunctionUnit {
             }),
             module: crate::sccp::ModuleRun::reading(procedures),
         });
+        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
         let (types, types_read_module) = crate::type_infer::propagate_types_in_module(
             (&cfg, &ssa, &sccp),
             registry,
@@ -1033,17 +1034,7 @@ impl FunctionUnit {
             &ssa,
         );
         let rendered_props = propagate_rendered_props(&cfg, &ssa, &sccp, registry);
-        let instance_classes = instance_classes_for_function(&cfg, registry, None, false);
-        let taints = propagate_taints(
-            &TaintGraph::new(&cfg, &ssa, &sccp),
-            registry,
-            Some(&rendered_props),
-            None,
-            None,
-            None,
-            None,
-            &instance_classes,
-        );
+        let taints = Self::local_taints(&cfg, &ssa, &sccp, &rendered_props, registry);
         Self {
             name,
             cfg,
@@ -1063,6 +1054,27 @@ impl FunctionUnit {
             method_facts: None,
             semantic_facts: SemanticAnalysisBundle::unavailable(None),
         }
+    }
+
+    /// Intra-procedural taint propagation with no interprocedural inputs.
+    fn local_taints(
+        cfg: &CfgFunction,
+        ssa: &SsaFunction,
+        sccp: &SccpResult,
+        rendered_props: &HashMap<ValueKey, RenderedValueProps>,
+        registry: &CommandRegistry,
+    ) -> HashMap<ValueKey, TaintLattice> {
+        let instance_classes = instance_classes_for_function(cfg, registry, None, false);
+        propagate_taints(
+            &TaintGraph::new(cfg, ssa, sccp),
+            registry,
+            Some(rendered_props),
+            None,
+            None,
+            None,
+            None,
+            &instance_classes,
+        )
     }
 
     /// A trivial guarded unit for a body the complexity guard skips: trivial
