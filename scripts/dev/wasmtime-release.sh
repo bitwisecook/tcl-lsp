@@ -12,7 +12,7 @@
 # the new release fails as "no pin" instead of as a checksum mismatch. A stale
 # pin once did exactly that and read like a tampered download.
 
-WASMTIME_VERSION="51.0.1"
+WASMTIME_VERSION="51.0.2"
 
 wasmtime_asset_name() {
     printf 'wasmtime-v%s-%s.tar.xz\n' "$WASMTIME_VERSION" "$1"
@@ -24,15 +24,15 @@ wasmtime_asset_url() {
 }
 
 # Source: the sha256 digests GitHub publishes for each asset of the immutable
-# release https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.1,
-# read 2026-12-07.
+# release https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.2,
+# read 2026-12-18.
 # When bumping, take every hash from the new release's page the same way.
 wasmtime_asset_sha256() {
     case "$1" in
-        wasmtime-v51.0.1-x86_64-linux.tar.xz)
-            echo 8c811009ab8a6eb455848db88de26b4f907fda6369327eb8f836e2c1c05f48f8 ;;
-        wasmtime-v51.0.1-aarch64-linux.tar.xz)
-            echo 84646ecd42823fb3cbec4479d0c0c629f0e99bf441a73e3bbee0366658ca729a ;;
+        wasmtime-v51.0.2-x86_64-linux.tar.xz)
+            echo e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe ;;
+        wasmtime-v51.0.2-aarch64-linux.tar.xz)
+            echo fdf4d72d805860fe370c1f97d4ff92558525f817a58d0f0020add8479bc6f875 ;;
         *) return 1 ;;
     esac
 }
