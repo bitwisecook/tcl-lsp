@@ -128,7 +128,7 @@ fn cmd_regexp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             if let Some(pairs) = assign {
                 for (name, val) in pairs {
                     if let Err(c) = vm.var_set(&String::from_utf8_lossy(&name), val) {
-                        return c;
+                        return regex_store_error(vm, &name, c);
                     }
                 }
             }
@@ -201,12 +201,26 @@ fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match var {
         Some(name) => {
             if let Err(c) = vm.var_set(&String::from_utf8_lossy(&name), result) {
-                return c;
+                return regex_store_error(vm, &name, c);
             }
             ok(Value::int(count))
         }
         None => ok(result),
     }
+}
+
+fn regex_store_error(vm: &mut Vm, name: &[u8], error: Completion<Value>) -> Completion<Value> {
+    let Some(message) =
+        tcl_cmd_core::CmdError::regex_variable_store_message(vm.runtime_version(), name)
+    else {
+        return error;
+    };
+    vm.take_error_info();
+    Completion::new(
+        Code::Error,
+        Value::text(TclText::from_bytes(message)),
+        Value::empty(),
+    )
 }
 
 /// Evaluate one `regsub -command` substitution: `words` is the whole command —
