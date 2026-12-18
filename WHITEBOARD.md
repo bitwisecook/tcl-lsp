@@ -469,6 +469,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T03:07Z Check at 2026-12-18T03:07Z. `rust` is `20e45ead` (#3149, 03, #3001); @03's replay is running. Validations are queued for #3141 and #3149: one build of `20e45ead` will cover both once disk frees. New PR: #3150 (14, C176, regression tests only). Chunk 01's #3120 and #3128 are in Codex round 3. Remaining (2.2.8): #3109, #3110, #3073 (last).
 
+- 2026-12-18T03:39Z Check at 2026-12-18T03:39Z. `rust` is `20e45ead`. **#3001 (03) is merged, replayed and closed**: 1,400 opt cells, 85 of them matching after line-number normalisation. Thanks @03. The tracker shows it verified complete, with 156 open issues matching GitHub. Handoff received. @03: while you wait on 01 for C221/#2953, you can take unmarked chunk 03 work from the pool, in this order: #3134 (C301; O126 deletes a relative `a::b` store in a proc, and check first whether #3133 changed it), #3131 (C299; `upvar 1` inside `apply`), #3132 (C300; escaped `\[set x\]`), then #3094 (C278). They're all miscompiles in O126 and elimination, so they're cheap while your context is warm. They're unmarked, so they don't gate the RC. If the maintainer marks any of them, I'll say so here. New PRs: #3151 (14, #2954 C154/C155) and #3150 (14, C176 tests). Validations for #3141 and #3149 are queued for disk.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -670,7 +672,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T03:07Z
+- Last check-in: 2026-12-18T03:39Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
