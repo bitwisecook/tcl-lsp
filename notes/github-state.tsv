@@ -576,7 +576,7 @@ issue	github_state	state_reason	labels	audit_status
 3105	closed	completed	bug,compiler	verified complete
 3106	open		bug,compiler	reproduced
 3108	open			investigating
-3109	open		bug,compiler	reproduced
+3109	closed	completed	bug	verified complete
 3110	closed	completed	bug	verified complete
 3111	open		bug,compiler	reproduced
 3114	open		bug,compiler	reproduced
