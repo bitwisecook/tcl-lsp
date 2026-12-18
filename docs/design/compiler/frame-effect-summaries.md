@@ -61,7 +61,12 @@ respect the ordering — a level may only ever be *widened*:
    scan the summary makes of the callee); a qualified name always counts, as
    does every name at the top level or when a runtime-chosen local name is
    linked. `ns::inc` doing `variable n; incr n` therefore leaves a caller's
-   own `n` foldable (#3001 C52).
+   own `n` foldable (#3001 C52). The scan sees only the caller's own text,
+   so it holds only when every command the caller runs reaches a module
+   procedure or a registry command with no command-prefix argument
+   (`runs_only_known_bodies`); a computed head, an object, an ensemble or a
+   forward can run `uplevel 1 {global n}`, and then every name counts
+   (#3168).
 2. **Opaque frame** — the effect is real but no name is enumerable
    (`has_unresolvable_caller_target`, `caller_frame_opaque_writes/reads`,
    `GlobalWriteInfo::opaque_global_frame`). The call site widens with a
