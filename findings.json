@@ -2434,9 +2434,9 @@
   {
     "key": "C286",
     "github_issue": 3109,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Navigation lost at a live call to a qualified import that is renamed or deleted later (new with #3056)",
-    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `namespace eval dst {namespace import ::src::p}; dst::p; rename dst::p {}`: settled LSP definition/hover/references at the live `dst::p` are empty on eb43eccf and 67b9a2b7; 5327196f gives proc ::src::p. tclsh runs it. Verified by hand by the steward (settled LSP, both builds)."
+    "evidence": "Found by the independent validation of #3056 (notes/release-2.2.8/validation/chunk-01-973/). `namespace eval dst {namespace import ::src::p}; dst::p; rename dst::p {}`: settled LSP definition/hover/references at the live `dst::p` are empty on eb43eccf and 67b9a2b7; 5327196f gives proc ::src::p. tclsh runs it. Verified by hand by the steward (settled LSP, both builds). Fixed by PR #3128, merged as cbc8620c. The clean replay of merged rust (fresh build in a separate worktree) matches tclsh 8.4.20/9.1.0: references include the call in k1/k1b (runs src) and exclude it in k2 (call fails) and c2 (runs other); m01 definition at the call answers the declaration; 18 issue3109 e2e pass (notes/3109/replay-cbc8620c.txt). Deferred P2s in #3196."
   },
   {
     "key": "C287",

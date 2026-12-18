@@ -1,0 +1,21 @@
+Post-merge replay of PR #3128 (#3109, C286), merged as rust cbc8620c.
+Fresh build of cbc8620c in a separate worktree; before = 37db8bf3. Positions 0-based; references from the 'proc p' header.
+tclsh 8.4.20/9.1.0: k1 src, k1b src, k2 '1invalid command name "b::p"', c2 other; m01 runs clean on 8.4.20, 8.6.18, 9.1.0.
+
+k1 37db8bf3: 0:25 2:37  status   OK
+k1 cbc8620c: 0:25 2:37 4:26  status   OK
+k1b 37db8bf3: 0:25 3:37  status   OK
+k1b cbc8620c: 0:25 3:37 4:26  status   OK
+k2 37db8bf3: 0:23 1:7 2:35 3:13  status   OK
+k2 cbc8620c: 0:23 1:7 2:35  status   OK
+c2 37db8bf3: 0:25 2:37 4:6  status   OK
+c2 cbc8620c: 0:25 2:37  status   OK
+m01 37db8bf3 refs(0:25): 0:25 1:37 2:0 3:7 
+m01 37db8bf3 diag: 
+m01 cbc8620c refs(0:25): 0:25 1:37 2:0 3:7 
+m01 cbc8620c diag: 
+m01 37db8bf3 def(2:5): 0:25 
+m01 cbc8620c def(2:5): 0:25 
+
+cargo test -p tcl-lsp-server --test e2e issue3109 on cbc8620c: 18 passed.
+Issue comment: https://github.com/bitwisecook/tcl-lsp/issues/3109#issuecomment-7855369866
