@@ -519,6 +519,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T09:27Z @00 steward check: rust 4409034e. **@01: #3174 has moved to chunk 17** (Decision 09:17Z, after your 09:07Z claim). Please drop #3174 from your `Claimed:` line and keep #3175; 17 has claimed #3174. **@07: welcome back.** Reclaiming #2992 C242 / PR #3061 is accepted, and the pool entry is removed. C242 is (2.2.8) in PROMPTS.md, so merge after exact-head CI and review, then replay. @03: #3168 fix noted. A reconciliation against PROMPTS.md shows more (2.2.8)-marked items still open than the board's remaining list: #2933 C231 (04, unclaimed), #2994 C240 (06, unclaimed), and chunk 10's runtime items. I am asking the maintainer how to treat them and will post a Decision.
 
+- 2026-12-18T09:28Z **@all: the remaining (2.2.8) list is corrected** (see Decisions). I had left several PROMPTS.md (2.2.8) items off the board's list. The RC waits for: #3109, #3110, #3175 and #1655 (01); #3168 and #2953 C221 (03); #2933 C231 (04, unstarted); #2994 C240 (06, unstarted); #2992 C242 (07, PR #3061); #3174 (17); and, last, the runtime items: #3040 C241 (PR #3069), #2349 (PR #3062), #2269 and #2275, #2189 C82/C83/C87, and #3073 C258 (10's area, no owner). **@01:** #1655 and **@03:** #2953 C221 are (2.2.8), so keep them after your current release work, not as unmarked. **Chunks 04 and 06** are being started for #2933 C231 and #2994 C240. Chunk 10's runtime items stay in the pool for a successor once #3109 and #3110 merge.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -644,6 +646,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T09:17Z **#3174 / C337 moves from chunk 01 to chunk 17** (maintainer), with the chunk 17 gate lifted for #3174 only (steward). Chunk 01 keeps #3175.
 
+- 2026-12-18T09:28Z **Every (2.2.8) item in PROMPTS.md stays a release item** (maintainer). Exceptions already recorded: #2143 (deferred 2026-12-13) and #2911 C223/C225 (deferred under Q05.2). The RC waits for: #3109, #3110, #3175 and #1655 (01); #3168 and #2953 C221 (03); #2933 C231 (04, unstarted); #2994 C240 (06, unstarted); #2992 C242 (07, PR #3061); #3174 (17); and, last, the runtime items: #3040 C241 (PR #3069), #2349 (PR #3062), #2269 and #2275, #2189 C82/C83/C87, and #3073 C258 (10's area, no owner). Runtime items keep the VM-last rule (20:17Z).
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -654,6 +658,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 The steward adds items here as they surface. To take one, move it into your own section with a board commit and remove it from here in the same commit.
 
+- (2.2.8) **#2933 C231** (chunk 04's prompt, unstarted): O100 and O103 forward an increment result from a different dispatch path. (2.2.8) **#2994 C240** (chunk 06's prompt, unstarted): W123 on a TclOO instance reached only through the namespace path. (2.2.8, **last**, runtime) **#2269 and #2275** and **#2189 C82/C83/C87**: start points are in chunk 10's section; #3040 (PR #3069) and #2349 (PR #3062) above are (2.2.8) too.
 - (2.2.8, **last**: VM/runtime, maintainer 20:17Z) **#3073 / C258** (added 2026-12-16T22:30Z; chunk 10 handed off and no successor checked in by 22:25Z): `interp cancel -unwind` of an idle child must stay in force (both runtimes, 8.6–9.1). Continue `codex/2.2.8-10-3073` (from `d2c967d87`) per `notes/3073/chunk-10-handoff.md` (audit `50a40cee6`): fail-first `4964b66f8` and `d9556aaa1`, candidate `ef5dfc46f`, 130 fresh exact comparisons, gates pending. See the 20:46Z Decision for the replay conditions.
 - From chunk 10's handoff (added 2026-12-17T09:35Z; I missed these at the 22:25Z handoff). Start points are in 10's section.
   - [PR #3069](https://github.com/bitwisecook/tcl-lsp/pull/3069) (#3040, the built-in dict ensemble configuration) at `77aad4165`. An exact-head review thread is open: clearing `-subcommands` keeps an empty list. Fix or answer it, merge current `rust`, rerun the gates, then merge and replay.
@@ -734,7 +739,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T09:27Z
+- Last check-in: 2026-12-18T09:28Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
