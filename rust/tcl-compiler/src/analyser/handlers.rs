@@ -5719,8 +5719,16 @@ impl Analyser {
         if old == new {
             return true;
         }
-        // A hidden command no longer occupies its name.
-        if self.main_interp_hides || self.dynamic_interp_ops {
+        // A hidden command no longer occupies its name, and a global import
+        // may since have been forgotten or lost with its source namespace.
+        if self.main_interp_hides
+            || self.dynamic_interp_ops
+            || self
+                .result
+                .namespace_imports
+                .iter()
+                .any(|import| import.ns == "::" && import.range.start() < offset)
+        {
             return false;
         }
         if !new.starts_with("::") && self.command_resolution_namespace(scope_path) != "::" {

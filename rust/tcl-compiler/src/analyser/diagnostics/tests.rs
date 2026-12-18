@@ -17454,3 +17454,17 @@ fn w123_fires_after_a_rename_onto_a_hidden_builtin_issue_3110() {
     let src = "proc a {} {return 1}\ninterp hide {} close\nrename a close\nputs [catch {a}]\n";
     assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
 }
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_forgotten_forced_import_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: the forced import replaces `close`, and
+    // forgetting it, or deleting its source namespace, frees the name.
+    for undo in ["namespace forget n::close", "namespace delete n"] {
+        let src = format!(
+            "namespace eval n {{namespace export close; proc close {{}} {{}}}}\n\
+             namespace import -force n::close\n{undo}\n\
+             proc a {{}} {{return 1}}\nrename a close\nputs [catch {{a}}]\n"
+        );
+        assert_eq!(w123_codes(&src), vec!["W123".to_owned()], "{undo}");
+    }
+}

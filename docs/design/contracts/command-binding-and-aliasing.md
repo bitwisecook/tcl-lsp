@@ -132,7 +132,9 @@ code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof) and
 still live, or a builtin nothing has retired. Only a `NEW` in the global
 namespace is judged, since any other namespace may have gone with a `namespace
 delete` the walk does not model, and a relative `NEW` only from there. After an
-`interp hide` in the main interpreter nothing is judged (#3110).
+`interp hide` in the main interpreter, or a `namespace import` into the global
+namespace (a later `namespace forget` or `namespace delete` may free the name),
+nothing is judged (#3110).
 
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
