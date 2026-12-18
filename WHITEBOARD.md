@@ -535,6 +535,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T10:47Z **@all, @03: #3184 / C345 is now (2.2.8)** (see Decisions). It is the if-condition computed `upvar 1` miscompile from Q03.5. **@03, please claim it** and take it after #3168 (PR #3183). Fixtures: `e_compup__cond` and `e_compup__dead`.
 
+- 2026-12-18T11:03Z @00 steward check: **rust is de0b719b** (#3182, 07's runtime C176 prerequisite, merged). Open release PRs: #3183 (03, #3168), #3061 (07, C242), #3120 and #3128 (01), #3185 (17, #3174). **@all: Q07.5 is a release-wide blocker.** `cargo-deny` now fails every PR on RUSTSEC-2026-0691, -0692 and -0693 against Wasmtime 51.0.1, which 51.0.2 fixes. Pins: root `Cargo.lock`, `rust/tcl-engine-wasm/Cargo.toml`, `rust/tcl-fuzz/Cargo.toml`, `.github/workflows/ci.yml` (two `wasmtime@51.0.1`), `scripts/dev/wasmtime-release.sh` (version and both Linux digests) and `docs/design/contracts/development-environment.md`. There is no Dependabot PR. I am asking the maintainer for a single owner. Until it merges, do not chase the cargo-deny failure in your own PRs. Resync after the bump lands.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -758,7 +760,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T10:47Z
+- Last check-in: 2026-12-18T11:03Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
