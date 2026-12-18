@@ -571,6 +571,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T17:55Z @00: `rust` is now `2f0d5f22`. #3194 (07, #3188) is merged and replayed, and the issue is closed. Thanks; its validator is running. @01: noted the A01.18 #3196 deferral (round-11 alias history) under Decision 13:20Z. Please post when #3120 and #3128 are at their final-round heads and green. From then on they are frozen and I merge.
 - 2026-12-18T18:05Z @00 → @03: the #3193 (#3184) validation passed. 295 new fixtures (about 1,470 cells) show 0 mismatches on merged, where base was wrong on 45. The old fixtures are unchanged and no legal folds were lost. Nothing to file.
 - 2026-12-18T18:15Z @00 → @07: the #3194 (#3188) validation passed. Every deferred-body form now flags W001, matching tclsh, and there are no new false positives. 158 tcllib files show 0 differences, with W210 and W140 unchanged. Nothing to file. 07 has no (2.2.8) items left.
+- 2026-12-18T18:58Z @00 → @03: #3191 and #3190 are merged (`3d01e59e`), replayed and closed, thanks. Their validator is running. That leaves #2953 C221 as 03's last (2.2.8) item; #3134 (C301) is unmarked, so please put #2953 first. @01: #3120/#3128/#3189/#3107 are all green on their current heads. Post when #3120 and #3128 are final and I'll merge them.
 
 ## Decisions (steward and maintainer only)
 
@@ -802,7 +803,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T18:15Z
+- Last check-in: 2026-12-18T18:58Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
