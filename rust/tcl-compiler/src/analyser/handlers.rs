@@ -5718,9 +5718,6 @@ impl Analyser {
         if new.is_empty() || self.result.offset_is_inside_any_definition_body(offset) {
             return false;
         }
-        if old == new {
-            return true;
-        }
         // A hidden command no longer occupies its name, and a global import
         // may since have been forgotten or lost with its source namespace.
         if self.main_interp_hides
@@ -5737,6 +5734,13 @@ impl Analyser {
             return false;
         }
         let absolute = crate::naming::normalise_qualified_name(new);
+        // A command renamed onto its own name: compared once both resolve
+        // from `::`, since `namespace eval n {rename a a}` moves `::a`.
+        if (old.starts_with("::") || self.command_resolution_namespace(scope_path) == "::")
+            && crate::naming::normalise_qualified_name(old) == absolute
+        {
+            return true;
+        }
         // Only `::` outlives every `namespace delete`, which the walk does
         // not model: `n::b` may be gone with its namespace.
         if absolute.trim_start_matches("::").contains("::") {
@@ -5754,6 +5758,10 @@ impl Analyser {
                 || self.data_word_offsets.get(tail).is_some_and(|offsets| {
                     offsets.iter().any(|&at| at < offset && Some(at) != except)
                 })
+                || self
+                    .data_strings
+                    .iter()
+                    .any(|(at, text)| *at < offset && Some(*at) != except && text.contains(tail))
         };
         let declared = |def_off: u32| def_off < offset;
         let defined = self
@@ -5775,7 +5783,14 @@ impl Analyser {
             .retired_commands
             .get(&absolute)
             .is_none_or(|offsets| offsets.iter().all(|&at| at > offset));
-        if !never_retired || named_as_data(None) || !self.builtin_command_names().contains(tail) {
+        // A fresh interpreter's own global command table, not every name the
+        // dialect can call: `my`, `next` and the bare `tcl::mathop` operators
+        // are not in it.
+        let fresh = self
+            .registry
+            .as_deref()
+            .is_some_and(|registry| registry.declares_command_at(&absolute));
+        if !never_retired || named_as_data(None) || !fresh {
             return false;
         }
         // Only a command a fresh interpreter holds: an autoloaded library

@@ -891,6 +891,9 @@ pub struct Analyser {
     /// names a command as data may have made or removed it (#3110).
     pub(crate) data_word_offsets: HashMap<String, Vec<u32>>,
     pub(crate) first_unresolved_data_word: Option<u32>,
+    /// Strings with whitespace, which may later run as scripts: a name they
+    /// contain anywhere counts as named.
+    pub(crate) data_strings: Vec<(u32, String)>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1945,6 +1948,7 @@ impl Analyser {
             straight_line_definitions: HashSet::new(),
             data_word_offsets: HashMap::new(),
             first_unresolved_data_word: None,
+            data_strings: Vec::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),

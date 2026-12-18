@@ -130,7 +130,8 @@ when it is `OLD` itself, a procedure (not a class, whose destruction the walk
 does not model) declared earlier in straight-line
 code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof, and
 not after another command of a `catch` body, which may have stopped it) and
-still live, or a builtin a fresh interpreter holds that nothing has retired.
+still live, or a builtin a fresh interpreter holds in its global command table
+(not `my`, `next` or a bare `tcl::mathop` operator) that nothing has retired.
 No library procedure counts (an autoloaded one such as `parray`, an
 application-defined callback such as `bgerror`, or even `unknown`, since the
 registry does not record which ones Tcl defines at startup), and no package's
@@ -143,7 +144,14 @@ nothing is judged. Nor is a destination when an earlier word other than a
 command head has `NEW` as its value (`interp create NEW`, `coroutine NEW`,
 `oo::class create NEW`, an alias or import of it), or has a value the walk
 cannot resolve, because the command made there may have replaced the
-destination and then gone away (#3110).
+destination and then gone away. A script that is not a braced body or
+expression the walk reads (`eval "rename b {}"`, `proc k {} $s`) is such a
+word, and so is a string holding a command substitution. Every name in any
+other string counts as named, since the string may later run as a script.
+Code from outside the document ends the proof too: a `source`d file, or a call
+to a command that neither the registry nor this document declares. Packages
+loaded by `package require` are assumed not to delete global commands. A
+self-rename is judged only once both names resolve from `::` (#3110).
 
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
