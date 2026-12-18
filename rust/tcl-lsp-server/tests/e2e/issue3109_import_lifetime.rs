@@ -166,11 +166,16 @@ fn an_alias_over_the_import_takes_its_later_calls_issue_3109() {
 }
 
 fn reference_lines_from_source(src: &str) -> Vec<u64> {
+    reference_lines_at(src, 0, 25)
+}
+
+/// References to the procedure declared on `line`:`col`, by line.
+fn reference_lines_at(src: &str, line: u32, col: u32) -> Vec<u64> {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     lsp.open_ready(&uri, src);
     lsp.await_diagnostics(&uri);
-    locations(&lsp.references(&uri, 0, 25, true))
+    locations(&lsp.references(&uri, line, col, true))
         .iter()
         .filter_map(|loc| loc.range["start"]["line"].as_u64())
         .collect()
@@ -314,4 +319,44 @@ fn a_procedure_over_an_earlier_alias_keeps_its_import_issue_3109() {
         .filter_map(|loc| loc.range["start"]["line"].as_u64())
         .collect();
     assert!(lines.contains(&4), "the call runs `::src::p`: {lines:?}");
+}
+
+#[test]
+fn a_forced_import_over_an_earlier_alias_keeps_the_chain_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: the forced import replaces the alias on
+    // `::mid::p`, so `dst::p` follows it to `src`.
+    let lines = reference_lines_at(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         interp alias {} ::mid::p {} ::other\n\
+         namespace eval mid {namespace import -force ::src::p; namespace export p}\n\
+         namespace eval dst {namespace import ::mid::p}\n\
+         puts [dst::p]\n\
+         rename dst::p {}\n",
+        0,
+        25,
+    );
+    assert!(lines.contains(&5), "the call runs `::src::p`: {lines:?}");
+}
+
+#[test]
+fn an_alias_over_a_command_moved_before_the_import_leaves_it_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: the import captures the second `::src::p`, so the
+    // alias over the first one's new name leaves `dst::p` returning `new`.
+    let lines = reference_lines_at(
+        "namespace eval src {proc p {} {return old}; namespace export p}\n\
+         rename ::src::p ::src::pp\n\
+         namespace eval src {proc p {} {return new}}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         proc other {} {return other}\n\
+         interp alias {} ::src::pp {} ::other\n\
+         puts [dst::p]\n\
+         rename dst::p {}\n",
+        2,
+        25,
+    );
+    assert!(
+        lines.contains(&6),
+        "the call runs the new `::src::p`: {lines:?}"
+    );
 }

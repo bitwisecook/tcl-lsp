@@ -3933,7 +3933,7 @@ fn wildcard_import_source_namespace(
             // has no bearing on it.
             &[][..]
         };
-        let hop = import_hop(
+        let (hop, captured_at) = import_hop(
             analysis,
             ctx,
             &current,
@@ -3948,7 +3948,7 @@ fn wildcard_import_source_namespace(
         // A command an alias has replaced, where it stands or wherever a
         // rename moved it, no longer holds what the import was made from:
         // the import follows the new command, re-exported or not.
-        if command_replaced_by_alias(analysis, &qualified, call_off) {
+        if command_replaced_by_alias(analysis, ctx, &qualified, captured_at, call_off) {
             return None;
         }
         if analysis.all_procs.contains_key(&qualified)
@@ -3963,13 +3963,43 @@ fn wildcard_import_source_namespace(
     None
 }
 
-/// Whether the command at `slot` has been replaced by an `interp alias` live
-/// at `call_off`, following the static renames that moved it: an alias made
-/// into a slot the command had already left fills an empty slot instead.
-fn command_replaced_by_alias(analysis: &AnalysisResult, slot: &str, call_off: u32) -> bool {
+/// Whether the command an import captured from `slot` at `captured_at` has
+/// been replaced by an `interp alias` live at `call_off`, following the static
+/// renames that moved it after the capture. An alias already in the slot is
+/// what the import captured, unless a declaration or an import replaced it
+/// first; an alias made into a slot the command had already left fills an
+/// empty slot instead.
+fn command_replaced_by_alias(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    slot: &str,
+    captured_at: u32,
+    call_off: u32,
+) -> bool {
     let live = |at: u32| indirection::in_effect(analysis, at, call_off);
+    let alias_at = |name: &str| {
+        analysis
+            .alias_offsets
+            .get(name)
+            .copied()
+            .filter(|&at| live(at))
+    };
+    if let Some(alias) = alias_at(slot).filter(|&at| at < captured_at) {
+        let between = |at: u32| alias < at && at < captured_at;
+        let declared = analysis
+            .proc_def_in_effect_at(slot, captured_at)
+            .is_some_and(|def| between(def.name_span.start()));
+        let imported = slot.rsplit_once("::").is_some_and(|(prefix, tail)| {
+            let ns = if prefix.is_empty() { "::" } else { prefix };
+            live_import_edge_at(analysis, ctx, ns, tail, call_off, ImportQuery::Resolve)
+                .is_some_and(|(_, at)| between(at))
+        });
+        if !declared && !imported {
+            return true;
+        }
+    }
     let mut current = slot.to_owned();
-    let mut since = 0;
+    let mut since = captured_at;
     for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
         let moved = analysis
             .renamed_commands
@@ -3978,17 +4008,7 @@ fn command_replaced_by_alias(analysis: &AnalysisResult, slot: &str, call_off: u3
             .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
             .filter(|&(_, at)| at >= since && live(at))
             .min_by_key(|&(_, at)| at);
-        // A procedure declared there after the alias replaces it in turn.
-        let alias = analysis
-            .alias_offsets
-            .get(current.as_str())
-            .copied()
-            .filter(|&at| at >= since && live(at))
-            .filter(|&at| {
-                analysis
-                    .proc_def_in_effect_at(&current, call_off)
-                    .is_none_or(|def| def.name_span.start() < at)
-            });
+        let alias = alias_at(&current).filter(|&at| at >= since);
         match (alias, moved) {
             (Some(alias_at), Some((_, moved_at))) if alias_at < moved_at => return true,
             (Some(_), None) => return true,
@@ -4013,7 +4033,7 @@ fn import_hop<S: AsRef<str>>(
     word: &str,
     call_off: u32,
     query: ImportQuery,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     let candidates = tcl_syntax::naming::command_resolution_candidates(namespace, path, word);
     live_import_over_candidates(
         analysis,
@@ -4035,7 +4055,7 @@ fn live_import_over_candidates<'c>(
     word: &str,
     call_off: u32,
     query: ImportQuery,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     for candidate in candidates {
         let Some((prefix, tail)) = candidate.rsplit_once("::") else {
             continue;
@@ -4044,8 +4064,9 @@ fn live_import_over_candidates<'c>(
             continue;
         }
         let candidate_ns = if prefix.is_empty() { "::" } else { prefix };
-        if let Some(hop) = live_import_at(analysis, ctx, candidate_ns, word, call_off, query) {
-            return Some(hop);
+        if let Some(edge) = live_import_edge_at(analysis, ctx, candidate_ns, word, call_off, query)
+        {
+            return Some(edge);
         }
     }
     None
@@ -4162,6 +4183,18 @@ fn live_import_at(
     call_off: u32,
     query: ImportQuery,
 ) -> Option<String> {
+    live_import_edge_at(analysis, ctx, importing_ns, word, call_off, query).map(|(ns, _)| ns)
+}
+
+/// [`live_import_at`] with the offset of the import that installed the edge.
+fn live_import_edge_at(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    importing_ns: &str,
+    word: &str,
+    call_off: u32,
+    query: ImportQuery,
+) -> Option<(String, u32)> {
     use crate::namespace_import::{AliasEvent, AliasEventKind};
     let events = slot_events(analysis, ctx, importing_ns, word, query);
     // Which imports actually install something: an unforced import onto a
@@ -4217,7 +4250,7 @@ fn live_import_at(
             }
         }
     }
-    let (_, source_ns) = latest?;
+    let (installed_at, source_ns) = latest?;
     // Only the winning source's own installs order against its removals: an
     // import of the same name from a *different* namespace is a different
     // edge, and letting it out-date this edge's forget would resurrect it.
@@ -4267,7 +4300,7 @@ fn live_import_at(
         &RunOrder::default(),
         Some(in_document_point(analysis, ctx, call_off)),
     )
-    .then(|| source_ns.to_owned())
+    .then(|| (source_ns.to_owned(), installed_at))
 }
 
 /// The document key every in-document import event carries **when no
