@@ -3886,11 +3886,20 @@ fn wildcard_import_source_namespace(
             return None;
         }
         // …and the first slot holding a command decides: in `n`, a real
-        // `::n::dst::p` runs ahead of the imported `::dst::p`.
+        // `::n::dst::p` runs ahead of the imported `::dst::p`, and an
+        // `interp alias` onto the slot replaces the import.
+        let aliased = |slot: &str| {
+            analysis
+                .alias_offsets
+                .get(slot)
+                .is_some_and(|&at| indirection::in_effect(analysis, at, call_off))
+        };
         if slots
             .iter()
-            .find(|slot| holds_command(analysis, slot, call_off))
-            .is_some_and(|slot| imported_command_at(analysis, slot, call_off).is_none())
+            .find(|slot| aliased(slot) || holds_command(analysis, slot, call_off))
+            .is_some_and(|slot| {
+                aliased(slot) || imported_command_at(analysis, slot, call_off).is_none()
+            })
         {
             return None;
         }

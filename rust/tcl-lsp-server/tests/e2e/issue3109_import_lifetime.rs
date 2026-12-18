@@ -136,3 +136,31 @@ fn a_nearer_procedure_keeps_its_qualified_call_issue_3109() {
     );
     assert_eq!(definition_line(&mut lsp, &uri, 3, 25), Some(Value::from(2)));
 }
+
+#[test]
+fn an_alias_over_the_import_takes_its_later_calls_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: `dst::p` returns `src`, then `other` once the
+    // alias replaces the imported command.
+    let src = "namespace eval src {proc p {} {return src}; namespace export p}\n\
+               proc other {} {return other}\n\
+               namespace eval dst {namespace import ::src::p}\n\
+               puts [dst::p]\n\
+               interp alias {} ::dst::p {} ::other\n\
+               puts [dst::p]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    let lines: Vec<u64> = locations(&lsp.references(&uri, 0, 25, true))
+        .iter()
+        .filter_map(|loc| loc.range["start"]["line"].as_u64())
+        .collect();
+    assert!(
+        lines.contains(&3),
+        "the call before the alias runs `::src::p`: {lines:?}"
+    );
+    assert!(
+        !lines.contains(&5),
+        "the call after the alias runs `::other`: {lines:?}"
+    );
+}
