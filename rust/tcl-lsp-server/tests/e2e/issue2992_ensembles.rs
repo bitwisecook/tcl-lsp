@@ -328,3 +328,77 @@ catch {dict alpha sample}
         .collect();
     assert_eq!(unknown, [7, 11], "{diag:?}");
 }
+
+#[test]
+fn non_guaranteed_body_does_not_install_dict_map_keys_c347() {
+    let setter = "namespace ensemble configure ::dict -map [dict replace [namespace ensemble configure ::dict -map] beta ::value]";
+    let mut lsp = Lsp::tcl();
+    let mut missing = Vec::new();
+    for (command, suffix) in [
+        ("after idle", ""),
+        ("after 0", ""),
+        ("fileevent stdin readable", ""),
+        ("time", " 0"),
+        ("foreach item $::argv", ""),
+    ] {
+        let source = format!(
+            "proc ::value {{k}} {{ return $k }}\n{command} {{{setter}}}{suffix}\nputs [dict beta x]\n"
+        );
+        let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), &source, "tcl9.0");
+        if !diagnostics.iter().any(|diagnostic| {
+            diagnostic["code"].as_str() == Some("W001")
+                && diagnostic["range"]["start"] == serde_json::json!({"line": 2, "character": 11})
+        }) {
+            missing.push(command);
+        }
+    }
+    assert!(missing.is_empty(), "missing W001 for {missing:?}");
+}
+
+#[test]
+fn non_guaranteed_body_does_not_clear_dict_restrictions_c347() {
+    let mut lsp = Lsp::tcl();
+    let mut missing = Vec::new();
+    for (option, value) in [("-subcommands", "size"), ("-parameters", "param")] {
+        for (command, suffix) in [
+            ("after idle", ""),
+            ("fileevent stdin readable", ""),
+            ("time", " 0"),
+            ("foreach item $::argv", ""),
+        ] {
+            let source = format!(
+                "proc ::value {{k}} {{ return $k }}\n\
+                 set saved [namespace ensemble configure ::dict -map]\n\
+                 namespace ensemble configure ::dict -map [dict replace $saved alpha ::value]\n\
+                 namespace ensemble configure ::dict {option} {{{value}}}\n\
+                 {command} {{namespace ensemble configure ::dict {option} {{}}}}{suffix}\n\
+                 puts [dict alpha x]\n"
+            );
+            let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), &source, "tcl9.0");
+            if !diagnostics.iter().any(|diagnostic| {
+                diagnostic["code"].as_str() == Some("W001")
+                    && diagnostic["range"]["start"]
+                        == serde_json::json!({"line": 5, "character": 11})
+            }) {
+                missing.push((option, command));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "missing W001 for {missing:?}");
+}
+
+#[test]
+fn time_with_positive_count_installs_dict_map_keys_c347() {
+    let setter = "namespace ensemble configure ::dict -map [dict replace [namespace ensemble configure ::dict -map] beta ::value]";
+    let mut lsp = Lsp::tcl();
+    for suffix in ["", " 1", " 0x2"] {
+        let source = format!(
+            "proc ::value {{k}} {{ return $k }}\ntime {{{setter}}}{suffix}\nputs [dict beta x]\n"
+        );
+        let diagnostics = lsp.open_ready_lang(&unique_uri("tcl"), &source, "tcl9.0");
+        assert!(
+            diagnostics.iter().all(|d| d["code"].as_str() != Some("W001")),
+            "{suffix:?}: {diagnostics:?}"
+        );
+    }
+}
