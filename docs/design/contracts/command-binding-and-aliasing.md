@@ -135,7 +135,11 @@ alias there (one that no later procedure declaration or import into the slot
 had replaced before the capture), or when an alias has since replaced the
 captured command, either where it stands or where a static rename made after
 the capture moved it, and no later procedure declaration or import there has
-taken the slot back. The same holds for an alias on the call's own slot. An alias made into a slot the command had already left
+taken the slot back. The same holds for an alias on the call's own slot. Only
+an alias that certainly ran counts: one inside a procedure that may never be
+called replaces nothing. An import made after its source was deleted (and not
+declared again) reaches nothing. A declaration replaces an alias only once it
+is in effect at the call. An alias made into a slot the command had already left
 fills an empty slot and does not, and a rename made before the capture moved
 some other command (#3109).
 

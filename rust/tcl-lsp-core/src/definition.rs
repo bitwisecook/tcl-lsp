@@ -3875,7 +3875,7 @@ fn wildcard_import_source_namespace(
     let tail = tcl_syntax::naming::key_tail(word);
     let aliased = |slot: &str| {
         analysis.alias_offsets.get(slot).is_some_and(|&at| {
-            indirection::in_effect(analysis, at, call_off)
+            alias_surely_in_effect(analysis, at, call_off)
                 && !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off)
         })
     };
@@ -3951,6 +3951,11 @@ fn wildcard_import_source_namespace(
         if command_replaced_by_alias(analysis, ctx, &qualified, captured_at, call_off) {
             return None;
         }
+        // A source deleted before the import ran was never imported: the
+        // edge reaches nothing.
+        if deleted_before(analysis, &qualified, captured_at, call_off) {
+            return None;
+        }
         if analysis.all_procs.contains_key(&qualified)
             || analysis.all_classes.contains_key(&qualified)
         {
@@ -3978,12 +3983,14 @@ fn command_replaced_by_alias(
     call_off: u32,
 ) -> bool {
     let live = |at: u32| indirection::in_effect(analysis, at, call_off);
+    // An alias only replaces a command when it certainly ran: one in a
+    // procedure that may never be called does not.
     let alias_at = |name: &str| {
         analysis
             .alias_offsets
             .get(name)
             .copied()
-            .filter(|&at| live(at))
+            .filter(|&at| alias_surely_in_effect(analysis, at, call_off))
     };
     if alias_at(slot).is_some_and(|alias| {
         alias < captured_at && !alias_replaced(analysis, ctx, slot, alias, captured_at, call_off)
@@ -4016,6 +4023,31 @@ fn command_replaced_by_alias(
     false
 }
 
+/// Whether `slot`'s command was deleted before `captured_at`, with no
+/// procedure declared there again in between.
+fn deleted_before(analysis: &AnalysisResult, slot: &str, captured_at: u32, call_off: u32) -> bool {
+    let redeclared = analysis
+        .proc_def_in_effect_at(slot, captured_at)
+        .map(|def| def.name_span.start());
+    analysis.retired_commands.get(slot).is_some_and(|offsets| {
+        offsets.iter().any(|&at| {
+            at < captured_at
+                && indirection::in_effect(analysis, at, call_off)
+                && redeclared.is_none_or(|def| def < at || def > captured_at)
+        })
+    })
+}
+
+/// Whether the `interp alias` at `at` certainly ran before `call_off`.
+fn alias_surely_in_effect(analysis: &AnalysisResult, at: u32, call_off: u32) -> bool {
+    indirection::surely_in_effect_within(
+        at,
+        analysis.innermost_definition_body_span(at),
+        call_off,
+        analysis.innermost_definition_body_span(call_off),
+    )
+}
+
 /// Whether a procedure declaration or an import into `slot`, made after the
 /// alias there at `alias` and before `until`, replaced it.
 fn alias_replaced(
@@ -4029,7 +4061,8 @@ fn alias_replaced(
     let between = |at: u32| alias < at && at < until;
     let declared = analysis
         .proc_def_in_effect_at(slot, until.min(call_off))
-        .is_some_and(|def| between(def.name_span.start()));
+        .map(|def| def.name_span.start())
+        .is_some_and(|at| between(at) && indirection::in_effect(analysis, at, call_off));
     declared
         || slot.rsplit_once("::").is_some_and(|(prefix, tail)| {
             let ns = if prefix.is_empty() { "::" } else { prefix };

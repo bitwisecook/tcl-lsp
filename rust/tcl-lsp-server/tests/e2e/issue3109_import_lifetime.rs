@@ -398,3 +398,60 @@ fn a_forced_import_over_an_alias_on_the_call_slot_keeps_it_issue_3109() {
     );
     assert!(lines.contains(&4), "the call runs `::src::p`: {lines:?}");
 }
+
+fn definition_line_in(src: &str, line: u32, col: u32) -> Option<Value> {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    definition_line(&mut lsp, &uri, line, col)
+}
+
+#[test]
+fn an_alias_in_a_procedure_that_may_never_run_leaves_the_import_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0 print `src`: neither `mock` nor `setup` runs.
+    for src in [
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         proc mock {} {interp alias {} ::src::p {} ::other}\n\
+         namespace eval dst {puts [p]}\n",
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         proc setup {} {interp alias {} ::src::p {} ::other}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         namespace eval dst {puts [p]}\n",
+    ] {
+        assert_eq!(
+            definition_line_in(src, 4, 26),
+            Some(Value::from(0)),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn an_import_made_after_its_source_was_deleted_reaches_nothing_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0: `1invalid command name "b::p"`.
+    let src = "namespace eval a {proc p {} {return a}; namespace export p}\n\
+               rename a::p {}\n\
+               namespace eval b {namespace import ::a::p}\n\
+               puts [catch {b::p} m]$m\n";
+    assert_eq!(definition_line_in(src, 3, 14), None);
+    assert!(
+        !reference_lines_at(src, 0, 23).contains(&3),
+        "the call reaches no procedure"
+    );
+}
+
+#[test]
+fn a_declaration_after_the_call_leaves_the_alias_in_place_issue_3109() {
+    // tclsh 8.4.20 to 9.1.0 print `other`.
+    let src = "namespace eval src {proc p {} {return src}; namespace export p}\n\
+               proc other {} {return other}\n\
+               namespace eval dst {namespace import ::src::p}\n\
+               interp alias {} ::dst::p {} ::other\n\
+               puts [dst::p]\n\
+               proc ::dst::p {} {return new}\n";
+    assert!(!reference_lines_at(src, 0, 25).contains(&4), "{src}");
+}
