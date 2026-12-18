@@ -3624,9 +3624,10 @@ fn proc_visible_via_wildcard_import<'a>(
     call_off: u32,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     let source_ns = wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
-    analysis
-        .all_procs
-        .get(&tcl_syntax::naming::qualify(&source_ns, word))
+    analysis.all_procs.get(&tcl_syntax::naming::qualify(
+        &source_ns,
+        tcl_syntax::naming::key_tail(word),
+    ))
 }
 
 /// Whether a live `namespace import -force` covering `word` has taken the
@@ -3868,13 +3869,59 @@ fn wildcard_import_source_namespace(
     word: &str,
     call_off: u32,
 ) -> Option<String> {
+    // A qualified call (`dst::p`) names the importing namespace itself, so
+    // only its first hop reads the qualifier, and `namespace path` never
+    // applies to it (#3109).
+    let tail = tcl_syntax::naming::key_tail(word);
+    let aliased = |slot: &str| {
+        analysis.alias_offsets.get(slot).is_some_and(|&at| {
+            alias_surely_in_effect(analysis, at, call_off)
+                && !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off)
+        })
+    };
+    let retired = |slot: &str| {
+        analysis.retired_commands.get(slot).is_some_and(|offs| {
+            offs.iter()
+                .any(|&at| indirection::in_effect(analysis, at, call_off))
+        })
+    };
     if word.contains("::") {
-        return None;
+        // A relative qualified word is resolved through an import only from
+        // `::` with no `namespace path`: anywhere else a nearer slot (a
+        // rename destination, a path candidate) may hold the command first.
+        if !word.starts_with("::")
+            && (!namespace.trim_start_matches("::").is_empty()
+                || analysis
+                    .namespace_paths
+                    .get(namespace)
+                    .is_some_and(|path| !path.is_empty()))
+        {
+            return None;
+        }
+        let slots = tcl_syntax::naming::command_resolution_candidates::<&str>(namespace, &[], word);
+        // …a load-level `rename dst::p …` before the call has taken the
+        // imported command out of that slot…
+        if slots.iter().any(|slot| retired(slot)) {
+            return None;
+        }
+        // …and the first slot holding a command decides: in `n`, a real
+        // `::n::dst::p` runs ahead of the imported `::dst::p`, and an
+        // `interp alias` onto the slot replaces the import.
+        if slots
+            .iter()
+            .find(|slot| aliased(slot) || holds_command(analysis, slot, call_off))
+            .is_some_and(|slot| {
+                aliased(slot) || imported_command_at(analysis, slot, call_off).is_none()
+            })
+        {
+            return None;
+        }
     }
+    let mut lookup = word;
     let mut current = namespace.to_owned();
     let mut first_hop = true;
     for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
-        let path = if first_hop {
+        let path = if first_hop && !word.contains("::") {
             analysis
                 .namespace_paths
                 .get(current.as_str())
@@ -3886,27 +3933,142 @@ fn wildcard_import_source_namespace(
             // has no bearing on it.
             &[][..]
         };
-        let hop = import_hop(
+        let (hop, captured_at) = import_hop(
             analysis,
             ctx,
             &current,
             path,
-            word,
+            lookup,
             call_off,
             ImportQuery::Resolve,
         )?;
         // The chain terminates where a real definition lives: everything the
         // caller can look the name up in.
-        let qualified = tcl_syntax::naming::qualify(&hop, word);
+        let qualified = tcl_syntax::naming::qualify(&hop, tail);
+        // A command an alias has replaced, where it stands or wherever a
+        // rename moved it, no longer holds what the import was made from:
+        // the import follows the new command, re-exported or not.
+        if command_replaced_by_alias(analysis, ctx, &qualified, captured_at, call_off) {
+            return None;
+        }
+        // A source deleted before the import ran was never imported: the
+        // edge reaches nothing.
+        if deleted_before(analysis, &qualified, captured_at, call_off) {
+            return None;
+        }
         if analysis.all_procs.contains_key(&qualified)
             || analysis.all_classes.contains_key(&qualified)
         {
             return Some(hop);
         }
         current = hop;
+        lookup = tail;
         first_hop = false;
     }
     None
+}
+
+/// Whether the command an import captured from `slot` at `captured_at` has
+/// been replaced by an `interp alias` live at `call_off`, following the static
+/// renames that moved it after the capture. An alias already in the slot is
+/// what the import captured, unless a declaration or an import replaced it
+/// first, and a later one takes the slot back from an alias made after the
+/// capture; an alias made into a slot the command had already left fills an
+/// empty slot instead.
+fn command_replaced_by_alias(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    slot: &str,
+    captured_at: u32,
+    call_off: u32,
+) -> bool {
+    let live = |at: u32| indirection::in_effect(analysis, at, call_off);
+    // An alias only replaces a command when it certainly ran: one in a
+    // procedure that may never be called does not.
+    let alias_at = |name: &str| {
+        analysis
+            .alias_offsets
+            .get(name)
+            .copied()
+            .filter(|&at| alias_surely_in_effect(analysis, at, call_off))
+    };
+    if alias_at(slot).is_some_and(|alias| {
+        alias < captured_at && !alias_replaced(analysis, ctx, slot, alias, captured_at, call_off)
+    }) {
+        return true;
+    }
+    let mut current = slot.to_owned();
+    let mut since = captured_at;
+    for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
+        let moved = analysis
+            .renamed_commands
+            .iter()
+            .filter(|(_, old)| **old == current)
+            .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
+            .filter(|&(_, at)| at >= since && live(at))
+            .min_by_key(|&(_, at)| at);
+        let alias = alias_at(&current).filter(|&at| {
+            at >= since && !alias_replaced(analysis, ctx, &current, at, u32::MAX, call_off)
+        });
+        match (alias, moved) {
+            (Some(alias_at), Some((_, moved_at))) if alias_at < moved_at => return true,
+            (Some(_), None) => return true,
+            (_, Some((new, moved_at))) => {
+                current = new.clone();
+                since = moved_at;
+            }
+            (None, None) => return false,
+        }
+    }
+    false
+}
+
+/// Whether `slot`'s command was deleted before `captured_at`, with no
+/// procedure declared there again in between.
+fn deleted_before(analysis: &AnalysisResult, slot: &str, captured_at: u32, call_off: u32) -> bool {
+    let redeclared = analysis
+        .proc_def_in_effect_at(slot, captured_at)
+        .map(|def| def.name_span.start());
+    analysis.retired_commands.get(slot).is_some_and(|offsets| {
+        offsets.iter().any(|&at| {
+            at < captured_at
+                && indirection::in_effect(analysis, at, call_off)
+                && redeclared.is_none_or(|def| def < at || def > captured_at)
+        })
+    })
+}
+
+/// Whether the `interp alias` at `at` certainly ran before `call_off`.
+fn alias_surely_in_effect(analysis: &AnalysisResult, at: u32, call_off: u32) -> bool {
+    indirection::surely_in_effect_within(
+        at,
+        analysis.innermost_definition_body_span(at),
+        call_off,
+        analysis.innermost_definition_body_span(call_off),
+    )
+}
+
+/// Whether a procedure declaration or an import into `slot`, made after the
+/// alias there at `alias` and before `until`, replaced it.
+fn alias_replaced(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    slot: &str,
+    alias: u32,
+    until: u32,
+    call_off: u32,
+) -> bool {
+    let between = |at: u32| alias < at && at < until;
+    let declared = analysis
+        .proc_def_in_effect_at(slot, until.min(call_off))
+        .map(|def| def.name_span.start())
+        .is_some_and(|at| between(at) && indirection::in_effect(analysis, at, call_off));
+    declared
+        || slot.rsplit_once("::").is_some_and(|(prefix, tail)| {
+            let ns = if prefix.is_empty() { "::" } else { prefix };
+            live_import_edge_at(analysis, ctx, ns, tail, call_off, ImportQuery::Resolve)
+                .is_some_and(|(_, at)| between(at))
+        })
 }
 
 /// One hop of [`wildcard_import_source_namespace`]: the source namespace of
@@ -3920,13 +4082,13 @@ fn import_hop<S: AsRef<str>>(
     word: &str,
     call_off: u32,
     query: ImportQuery,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     let candidates = tcl_syntax::naming::command_resolution_candidates(namespace, path, word);
     live_import_over_candidates(
         analysis,
         ctx,
         candidates.iter().map(String::as_str),
-        word,
+        tcl_syntax::naming::key_tail(word),
         call_off,
         query,
     )
@@ -3942,7 +4104,7 @@ fn live_import_over_candidates<'c>(
     word: &str,
     call_off: u32,
     query: ImportQuery,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     for candidate in candidates {
         let Some((prefix, tail)) = candidate.rsplit_once("::") else {
             continue;
@@ -3951,8 +4113,9 @@ fn live_import_over_candidates<'c>(
             continue;
         }
         let candidate_ns = if prefix.is_empty() { "::" } else { prefix };
-        if let Some(hop) = live_import_at(analysis, ctx, candidate_ns, word, call_off, query) {
-            return Some(hop);
+        if let Some(edge) = live_import_edge_at(analysis, ctx, candidate_ns, word, call_off, query)
+        {
+            return Some(edge);
         }
     }
     None
@@ -4069,6 +4232,18 @@ fn live_import_at(
     call_off: u32,
     query: ImportQuery,
 ) -> Option<String> {
+    live_import_edge_at(analysis, ctx, importing_ns, word, call_off, query).map(|(ns, _)| ns)
+}
+
+/// [`live_import_at`] with the offset of the import that installed the edge.
+fn live_import_edge_at(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    importing_ns: &str,
+    word: &str,
+    call_off: u32,
+    query: ImportQuery,
+) -> Option<(String, u32)> {
     use crate::namespace_import::{AliasEvent, AliasEventKind};
     let events = slot_events(analysis, ctx, importing_ns, word, query);
     // Which imports actually install something: an unforced import onto a
@@ -4124,7 +4299,7 @@ fn live_import_at(
             }
         }
     }
-    let (_, source_ns) = latest?;
+    let (installed_at, source_ns) = latest?;
     // Only the winning source's own installs order against its removals: an
     // import of the same name from a *different* namespace is a different
     // edge, and letting it out-date this edge's forget would resurrect it.
@@ -4174,7 +4349,7 @@ fn live_import_at(
         &RunOrder::default(),
         Some(in_document_point(analysis, ctx, call_off)),
     )
-    .then(|| source_ns.to_owned())
+    .then(|| (source_ns.to_owned(), installed_at))
 }
 
 /// The document key every in-document import event carries **when no
@@ -4718,7 +4893,10 @@ pub(crate) fn resolve_class_target_at<'a>(
     let source_ns = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
     analysis
         .all_classes
-        .get_key_value(&tcl_syntax::naming::qualify(&source_ns, word))
+        .get_key_value(&tcl_syntax::naming::qualify(
+            &source_ns,
+            tcl_syntax::naming::key_tail(word),
+        ))
 }
 
 /// Deterministic tail match, in place of a first-`HashMap`-hit one: of

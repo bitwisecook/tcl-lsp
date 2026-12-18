@@ -123,6 +123,26 @@ has already placed the document's own at the call. Go-to-definition at such a
 retired call answers none of the document's own declarations, whichever tier
 asks (#973).
 
+A call through a qualified import (`dst::p` after `namespace eval dst
+{namespace import ::src::p}`) resolves in its own document through the import
+edge live at the call, as a bare call inside `dst` does. A later `rename dst::p
+…` retires the link for the workspace but not for the calls that ran before it.
+A relative qualified call resolves this way only from `::` with no `namespace
+path`, and only while no procedure, alias or nearer slot holds the name first;
+anywhere else it is left to the ordinary resolvers. A slot along the chain,
+the source included, ends the walk when the import that reached it captured an
+alias there (one that no later procedure declaration or import into the slot
+had replaced before the capture), or when an alias has since replaced the
+captured command, either where it stands or where a static rename made after
+the capture moved it, and no later procedure declaration or import there has
+taken the slot back. The same holds for an alias on the call's own slot. Only
+an alias that certainly ran counts: one inside a procedure that may never be
+called replaces nothing. An import made after its source was deleted (and not
+declared again) reaches nothing. A declaration replaces an alias only once it
+is in effect at the call. An alias made into a slot the command had already left
+fills an empty slot and does not, and a rename made before the capture moved
+some other command (#3109).
+
 A load-level `rename OLD NEW` whose `NEW` already names a command fails
 (`can't rename to "NEW": command already exists`) and changes nothing: it
 neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
