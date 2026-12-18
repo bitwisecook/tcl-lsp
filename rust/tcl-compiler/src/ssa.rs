@@ -271,6 +271,9 @@ pub struct SsaFunction {
     /// reaches may read it, so a store to it is observed. What the code writes
     /// is the fresh version after the marker ([`Self::value_clobbers`]).
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// Reads of a cell another spelling of the same frame may have written
+    /// ([`crate::cell_reads`]).
+    pub(crate) cell_reads: crate::cell_reads::CellReads,
 }
 
 /// Analysis value transitions: prior and fresh versions at each marker.
@@ -327,6 +330,7 @@ impl SsaFunction {
             var_names: Vec::new(),
             var_to_symbol: FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            cell_reads: HashMap::new(),
         }
     }
 
@@ -3625,6 +3629,7 @@ pub(crate) fn build_ssa_for_entry(
         })
         .collect();
     result.dominator_tree = tree;
+    result.cell_reads = crate::cell_reads::compute(effective, &result, registry);
     result
 }
 
@@ -3789,6 +3794,7 @@ fn build_ssa_inner(
         var_names: walk.interner.names,
         var_to_symbol: walk.interner.to_symbol,
         unseen_call_versions,
+        cell_reads: HashMap::new(),
     }
 }
 
@@ -4067,6 +4073,7 @@ mod tests {
             var_names: Vec::new(),
             var_to_symbol: rustc_hash::FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            cell_reads: HashMap::new(),
         };
         assert_eq!(func.name, "::test");
     }
