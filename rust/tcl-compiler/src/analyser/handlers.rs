@@ -5991,6 +5991,7 @@ impl Analyser {
         // `coroutine NEW`, `oo::class create NEW`, an alias or import) may
         // have replaced the command and since taken it away.
         let tail = absolute.trim_start_matches("::");
+        let in_dialect = self.builtin_command_names().contains(tail);
         let named_as_data = |except: Option<u32>| {
             tail.contains(char::is_whitespace)
                 || self
@@ -6024,13 +6025,14 @@ impl Analyser {
             .retired_commands
             .get(&absolute)
             .is_none_or(|offsets| offsets.iter().all(|&at| at > offset));
-        // A fresh interpreter's own global command table, not every name the
-        // dialect can call: `my`, `next` and the bare `tcl::mathop` operators
-        // are not in it.
-        let fresh = self
-            .registry
-            .as_deref()
-            .is_some_and(|registry| registry.declares_command_at(&absolute));
+        // A fresh interpreter's own global command table, in this dialect
+        // (`dict` is not in Tcl 8.4's) and not every name it can call: `my`,
+        // `next` and the bare `tcl::mathop` operators are not in it.
+        let fresh = in_dialect
+            && self
+                .registry
+                .as_deref()
+                .is_some_and(|registry| registry.declares_command_at(&absolute));
         if !never_retired || named_as_data(None) || !fresh {
             return false;
         }

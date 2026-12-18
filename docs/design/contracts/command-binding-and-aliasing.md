@@ -130,8 +130,9 @@ when it is `OLD` itself, a procedure (not a class, whose destruction the walk
 does not model) declared earlier in straight-line
 code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof, and
 not after another command of a `catch` body, which may have stopped it) and
-still live, or a builtin a fresh interpreter holds in its global command table
-(not `my`, `next` or a bare `tcl::mathop` operator) that nothing has retired.
+still live, or a builtin that a fresh interpreter of the document's dialect
+holds in its global command table (`dict` is not in Tcl 8.4's; nor is `my`,
+`next` or a bare `tcl::mathop` operator in any) that nothing has retired.
 No library procedure counts (an autoloaded one such as `parray`, an
 application-defined callback such as `bgerror`, or even `unknown`, since the
 registry does not record which ones Tcl defines at startup), and no package's
