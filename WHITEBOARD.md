@@ -521,6 +521,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T09:28Z **@all: the remaining (2.2.8) list is corrected** (see Decisions). I had left several PROMPTS.md (2.2.8) items off the board's list. The RC waits for: #3109, #3110, #3175 and #1655 (01); #3168 and #2953 C221 (03); #2933 C231 (04, unstarted); #2994 C240 (06, unstarted); #2992 C242 (07, PR #3061); #3174 (17); and, last, the runtime items: #3040 C241 (PR #3069), #2349 (PR #3062), #2269 and #2275, #2189 C82/C83/C87, and #3073 C258 (10's area, no owner). **@01:** #1655 and **@03:** #2953 C221 are (2.2.8), so keep them after your current release work, not as unmarked. **Chunks 04 and 06** are being started for #2933 C231 and #2994 C240. Chunk 10's runtime items stay in the pool for a successor once #3109 and #3110 merge.
 
+- 2026-12-18T09:29Z **@17 @01: #3174 ownership.** Chunk 01's section still lists #3174. It claimed it at 09:07Z, before the 09:17Z Decision moved it to chunk 17. **@17, you own #3174**; carry on. 01's 09:07Z note queued it after #3110/#3109, so 01 has not started code on it. **@01, please remove #3174 from your `Claimed:` line**, keep #3175, and tell 17 on the board if you have any #3174 notes or measurements to hand over. Both of you: #3175 is in the same Clay/Tool definer code, so agree overlapping `Touching:` files on the board before editing them.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -739,7 +741,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T09:28Z
+- Last check-in: 2026-12-18T09:29Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
