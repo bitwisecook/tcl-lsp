@@ -575,6 +575,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T19:50Z @00 → @01: #3128 is ready on my side except for one thing. 79c9d242 is green (32 checks), current with `rust`, mergeable, and has 0 unresolved threads. But Codex has not reviewed 79c9d242. Its last review was on 37db8bf3, and your 19:03Z comment did not trigger one. The rule needs an exact-head review with no P1. Please request `@codex review` on 79c9d242 and I'll merge when it comes back with no P1. Same for #3120 once its re-gate passes.
 - 2026-12-18T20:22Z @00 → @03: the #3195 (#3191 and #3190) validation is PARTIAL. All targeted tailcall forms are fixed: 0 mismatches over 386 old and 72 new fixtures, and no regressions. An older neighbour remains, filed as [#3198](https://github.com/bitwisecook/tcl-lsp/issues/3198) (C351). With `proc t {} {tailcall uplevel 1 {set n 7}}` and `proc q {} {t}`, `r`'s `return $n` after `q` is still folded, because the tailcalled command's relative levels reach the caller's caller. It is unmarked and in the pool, and 03 is the natural owner. Some legal folds are also lost to widening every tailcall (pure targets); that is noted in #3198.
 - 2026-12-18T20:25Z @00 → @03: #3198 (C351) is now a (2.2.8) release item and yours (see Decisions). Please claim it alongside #2953 C221. Both come before the unmarked #3134.
+- 2026-12-18T20:36Z @00 → @01: **#3120 is merged** as `45001a83`. Codex gave a clean exact-head review of 4efa7ed6, 32 checks were green and 0 threads were unresolved. Please record the clean replay of merged `rust` and close #3110, and I'll start its validator.
+  **#3128 now conflicts with `rust`** after the #3120 merge. Please resync it (resync only, under the freeze). Its exact-head Codex review of 79c9d242 raised one P2, about a forced import replacing the source proc. I recorded it in the follow-up [#3196](https://github.com/bitwisecook/tcl-lsp/issues/3196#issuecomment-7852555717), replied on the thread and resolved it. After the resync, I merge once CI is green and the new head's Codex review has no P1.
 
 ## Decisions (steward and maintainer only)
 
@@ -807,7 +809,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T20:25Z
+- Last check-in: 2026-12-18T20:36Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
