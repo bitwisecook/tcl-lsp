@@ -4462,9 +4462,10 @@ impl CommandRegistry {
             && resolved.spec.definition_body.is_some()
             && resolved.spec.body_kind == crate::BodyKind::Structural
             && let Some(timing) = resolved.spec.script_timing_resolver
-            && timing(args)
-                .into_iter()
-                .any(|(index, phase)| usize::from(index) == body_index && phase.may_run_now())
+            && timing(args).into_iter().any(|(index, phase)| {
+                usize::from(index) == body_index
+                    && phase == crate::hover::ScriptTiming::SameInvocation
+            })
         {
             return Some(ControlArmSemantics::FrameBoundary);
         }

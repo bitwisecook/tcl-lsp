@@ -114,14 +114,6 @@ pub enum ScriptTiming {
     ReferenceOnly,
 }
 
-impl ScriptTiming {
-    /// Whether this script can run before the receiving invocation returns.
-    #[must_use]
-    pub const fn may_run_now(self) -> bool {
-        matches!(self, Self::SameInvocation | Self::ConditionalInvocation)
-    }
-}
-
 /// A value substituted into a stored callback immediately before Tcl evaluates
 /// it, whose bytes originate outside the program.
 ///
