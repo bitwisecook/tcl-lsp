@@ -5698,9 +5698,10 @@ impl Analyser {
     }
 
     /// Whether a load-level `rename OLD NEW` at `offset` certainly fails
-    /// because `NEW` already names a command: `OLD` itself, a procedure or
-    /// class declared earlier in straight-line code and still live, or a builtin nothing has
-    /// retired. Only a `NEW` in the global namespace is judged, and a
+    /// because `NEW` already names a command: `OLD` itself, a procedure
+    /// declared earlier in straight-line code and still live, or a builtin
+    /// nothing has retired. A class is no proof: the walk does not model its
+    /// destruction. Only a `NEW` in the global namespace is judged, and a
     /// relative one only from there.
     fn rename_destination_exists(
         &mut self,
@@ -5729,13 +5730,6 @@ impl Analyser {
             .result
             .proc_def_in_effect_at(&absolute, offset)
             .map(|def| def.name_span.start())
-            .or_else(|| {
-                self.result
-                    .all_classes
-                    .get(&absolute)
-                    .filter(|class| !class.via_define)
-                    .map(|class| class.name_span.start())
-            })
             .is_some_and(|def_off| {
                 declared(def_off)
                     && self.straight_line_definitions.contains(&def_off)

@@ -17437,3 +17437,12 @@ fn w123_fires_after_a_rename_onto_a_name_in_a_deleted_namespace_issue_3110() {
     let src = "namespace eval n {proc b {} {return 2}}\nnamespace delete n\nnamespace eval n {}\nproc a {} {return 1}\nrename a n::b\nputs [catch {a}]\n";
     assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
 }
+
+#[test]
+fn w123_fires_after_a_rename_onto_a_destroyed_class_issue_3110() {
+    // tclsh 8.6.18 to 9.1.0: `B destroy` removes the command, so the rename
+    // succeeds and `a` is `invalid command name`.
+    let src =
+        "oo::class create B {}\nB destroy\nproc a {} {return 1}\nrename a B\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
