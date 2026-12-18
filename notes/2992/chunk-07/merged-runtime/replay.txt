@@ -1,0 +1,7 @@
+Clean standalone runtime replay on de0b719b4a4c55b45137ff3fc447fe197898ae98
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
+Runtime tests with libtommath passed: 1064
+Runtime tests without libtommath passed: 872
+test the_runtime_reads_each_script_as_each_tclsh_does ... ok
+/tmp/c242-runtime-merged-full.log:test braced_array_reads_use_the_literal_element_for_lookup_and_traces ... ok
+/tmp/c242-runtime-merged-no-tommath.log:test braced_array_reads_use_the_literal_element_for_lookup_and_traces ... ok
