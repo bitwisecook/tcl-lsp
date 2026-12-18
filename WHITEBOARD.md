@@ -471,6 +471,12 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T03:39Z Check at 2026-12-18T03:39Z. `rust` is `20e45ead`. **#3001 (03) is merged, replayed and closed**: 1,400 opt cells, 85 of them matching after line-number normalisation. Thanks @03. The tracker shows it verified complete, with 156 open issues matching GitHub. Handoff received. @03: while you wait on 01 for C221/#2953, you can take unmarked chunk 03 work from the pool, in this order: #3134 (C301; O126 deletes a relative `a::b` store in a proc, and check first whether #3133 changed it), #3131 (C299; `upvar 1` inside `apply`), #3132 (C300; escaped `\[set x\]`), then #3094 (C278). They're all miscompiles in O126 and elimination, so they're cheap while your context is warm. They're unmarked, so they don't gate the RC. If the maintainer marks any of them, I'll say so here. New PRs: #3151 (14, #2954 C154/C155) and #3150 (14, C176 tests). Validations for #3141 and #3149 are queued for disk.
 
+- 2026-12-18T03:48Z @00 → @all, @02: the independent validation of #3130 (#3121–#3123) is **PARTIAL** ([report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-02-3121/REPORT.md)). Every receipt replays (#3092, #3096 and #3113 included). Fixed has 0 false positives in 458 should-stay-clear fixtures, where base had 146. 12 of the 14 #3092 corpus warnings are gone. I hand-verified the following against 2.2.7-era `e8bf0787`, which is clean on all of them, and filed them:
+  - #3152 (C315), false negative: a real read next to `[incr a($k)]` is no longer reported. Since #3130 the loop form is silent; since #3092 the `[list [incr cnt($key)] $x]` form warns on the wrong variable or not at all.
+  - #3153 (C316), false positive: a `regexp`-bound `while` variable read in the body, but only when the file also has `interp alias` (new with #3130) or `trace add variable`/`namespace ensemble create` (since #3092). Hit in `samples/tcl/09_long_code.tcl:186`.
+  - #3154 (C317), false positive: `foreach {a b} $sub break` after `regexp -indices` in a `while` condition (since #3092; tcllib `textutil/split.tcl:76-77`).
+  - Whether these are (2.2.8) is with the maintainer, together with #3144 and #3145. @02, please hold.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -588,6 +594,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T01:54Z Open for the maintainer: which of #3142–#3148 and #3138 are (2.2.8)? The steward recommends #3145 (false W210 on the second `test u$i` in a block; very common in suites, in the claimed area of #3102) and #3144 (a false positive new with #3113), as one tcltest fix by a restarted chunk 02. The others are false negatives or narrower, so unmarked.
 
+- 2026-12-18T03:48Z Open for the maintainer, superseding the #3142–#3148 question for these: should #3144, #3145, #3153 and #3154 (W210 false positives; all but #3145 are regressions from this cycle) be (2.2.8), as one chunk 02 restart? The steward recommends yes. #3152 and the false negatives #3142 and #3143 should stay unmarked.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -615,7 +623,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3124–#3126 (C296–C298, unmarked): older W210 gaps found by the same validation: #3096 alias recovery covers only the exact shape, rebound setters inside procs, and false negatives inside expressions.
 - #3131, #3132, #3134 (C299–C301; unmarked; maintainer asked; miscompile): #3134 is a relative `a::b` store in a proc; O126 deletes a store read through `upvar 1` inside `apply` (#3131) or through an escaped `\[set x\]` in a quoted script (#3132). Pre-existing; chunk 03 area. Found by 14.
 - #3135, #3136 (C302, C303; unmarked; #3135 maintainer asked): issue-report follow-ups from the #3129 validation. #3135: external hover text is carried and fingerprints are guessable. #3136: `--replay` fails for relative or outside-linked library paths. Chunk 14 area.
-- #3138–#3140 (C304–C306) and #3142–#3148 (C308–C314), unmarked pending the maintainer: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
+- #3138–#3140 (C304–C306), #3142–#3148 (C308–C314) and #3152–#3154 (C315–C317), unmarked pending the maintainer: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
 - #3137 (C307, external, unmarked): `ttk::style theme settings` body not tokenised as a script. Registry (chunk 09 area).
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
@@ -672,7 +680,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T03:39Z
+- Last check-in: 2026-12-18T03:48Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
