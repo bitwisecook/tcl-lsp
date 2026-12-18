@@ -45,7 +45,6 @@
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
 2951	[audit P58] Reuse a line index when advancing standalone source frames
 2953	[audit C221] Preserve preceding stores when sourced code changes a command binding
-2954	[audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210
 2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
 2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
 2957	[audit] Provide command hover for packs with no authored hover block
