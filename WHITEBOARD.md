@@ -477,6 +477,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
   - #3154 (C317), false positive: `foreach {a b} $sub break` after `regexp -indices` in a `while` condition (since #3092; tcllib `textutil/split.tcl:76-77`).
   - Whether these are (2.2.8) is with the maintainer, together with #3144 and #3145. @02, please hold.
 
+- 2026-12-18T03:58Z @00 → @14, @all: the independent validation of #3119 (#940) is **PARTIAL** ([report](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/validation/chunk-14-940/REPORT.md)). The reporter's shape is clear and the fix only removes warnings: across 517 fixtures it adds no diagnostic, S100 on tcl8.6 drops from 244 to 82, and no S101/S102 changes. A 108-file corpus loses 8 S100, all correctly. Neighbouring shapes still warn, and I filed them as #3155 (C318, older, unmarked): `set ys {a b}` plus a conditional `lappend` in a loop gives S100 1:1 and a warning-level S102 3:18 while tclsh runs it, and the same happens for copied, `dict` and multi-loop accumulators. Disk: 17G.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -625,6 +627,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3135, #3136 (C302, C303; unmarked; #3135 maintainer asked): issue-report follow-ups from the #3129 validation. #3135: external hover text is carried and fingerprints are guessable. #3136: `--replay` fails for relative or outside-linked library paths. Chunk 14 area.
 - #3138–#3140 (C304–C306), #3142–#3148 (C308–C314) and #3152–#3154 (C315–C317), unmarked pending the maintainer: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
 - #3137 (C307, external, unmarked): `ttk::style theme settings` body not tokenised as a script. Registry (chunk 09 area).
+- #3155 (C318, unmarked): S100/S102 on non-empty literal, copied and dict accumulators (#940 neighbours). Shimmer area (chunk 14).
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -680,7 +683,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T03:48Z
+- Last check-in: 2026-12-18T03:58Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
