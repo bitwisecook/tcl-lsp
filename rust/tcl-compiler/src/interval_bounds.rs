@@ -439,58 +439,24 @@ fn parse_index_sub(text: &str, grammar: tcl_dialect::LexerGrammar) -> Option<Can
     }
 }
 
-/// The candidate a lifted `[lindex …]` / `[string index …]` substitution is,
-/// read from its own words.
-fn lifted_candidate(
-    call: &crate::word_subst::LiftedCall,
-    config: &tcl_lexer::LexerConfig,
-) -> Option<Candidate> {
-    if call
-        .words
-        .as_ref()
-        .and_then(|words| words.expand_word.as_ref())
-        .is_some_and(|expand| expand.iter().any(|&e| e))
-    {
-        return None;
-    }
-    match (call.command.as_str(), call.args.as_slice()) {
-        ("lindex", [list, index]) => Some(Candidate {
-            command: LINDEX,
-            list_arg: list.clone(),
-            list_value: call
-                .words
-                .as_ref()
-                .and_then(|words| list_operand_value(list, *words.argv_kinds.get(1)?, config)),
-            index_arg: index.clone(),
-            is_lset: false,
-        }),
-        ("string", [sub, string, index]) if sub == "index" => Some(Candidate {
-            command: STRING_INDEX,
-            list_arg: string.clone(),
-            list_value: None,
-            index_arg: index.clone(),
-            is_lset: false,
-        }),
-        _ => None,
-    }
-}
-
-/// The index accesses in the command substitutions a statement's words
-/// perform, each with where its `[…]` starts: none in a braced word, which is
-/// never substituted, and nested ones included. `None` for a statement whose
-/// words are not recorded, which the caller reads whole-word.
-fn substitution_candidates(
+/// The whole-word `[lindex …]` / `[string index …]` substitutions among a
+/// command's argument words, each with where its word starts when the words
+/// are recorded: a braced word is literal text, never substituted.
+fn argument_candidates(
+    args: &[String],
     tokens: Option<&crate::ir::CommandTokens>,
     grammar: tcl_dialect::LexerGrammar,
-) -> Option<Vec<(Candidate, Option<u32>)>> {
-    let tokens = tokens.filter(|tokens| tokens.synthetic.is_none())?;
-    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
-    Some(
-        crate::word_subst::lifted_calls(Some(tokens), config)
-            .iter()
-            .filter_map(|call| Some((lifted_candidate(call, &config)?, Some(call.span.start()))))
-            .collect(),
-    )
+) -> Vec<(Candidate, Option<u32>)> {
+    args.iter()
+        .enumerate()
+        .filter(|&(index, _)| !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index)))
+        .filter_map(|(index, word)| {
+            let start = tokens
+                .and_then(|tokens| tokens.argv.get(index + 1))
+                .map(|span| span.start());
+            Some((parse_index_sub(word, grammar)?, start))
+        })
+        .collect()
 }
 
 /// Index accesses embedded as `[…]` command substitutions inside an expression,
@@ -601,18 +567,12 @@ fn walk_eager_at(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode), depth: u32)
     }
 }
 
-/// All index accesses a statement performs, each with where the substitution
-/// holding it starts (`None`: read at the statement's own versions).
+/// All index accesses a statement performs, each with where the word holding
+/// it starts (`None`: read at the statement's own versions).
 fn statement_candidates(
     stmt: &Statement,
     grammar: tcl_dialect::LexerGrammar,
 ) -> Vec<(Candidate, Option<u32>)> {
-    let whole_words = |words: &[String]| -> Vec<(Candidate, Option<u32>)> {
-        words
-            .iter()
-            .filter_map(|word| Some((parse_index_sub(word, grammar)?, None)))
-            .collect()
-    };
     let mut out = Vec::new();
     match stmt {
         Statement::Call {
@@ -648,28 +608,20 @@ fn statement_candidates(
                     None,
                 ));
             }
-            out.extend(
-                substitution_candidates(tokens.as_ref(), grammar)
-                    .unwrap_or_else(|| whole_words(args)),
-            );
+            out.extend(argument_candidates(args, tokens.as_ref(), grammar));
         }
-        Statement::AssignValue { value, tokens, .. } => {
-            out.extend(
-                substitution_candidates(tokens.as_ref(), grammar)
-                    .unwrap_or_else(|| whole_words(std::slice::from_ref(value))),
-            );
+        Statement::AssignValue { value, .. } => {
+            if let Some(c) = parse_index_sub(value, grammar) {
+                out.push((c, None));
+            }
         }
         Statement::Barrier { args, tokens, .. } => {
-            // A braced word is literal text, never a substitution.
-            out.extend(args.iter().enumerate().filter_map(|(index, word)| {
-                if tokens
-                    .as_ref()
-                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
-                {
-                    return None;
-                }
-                Some((parse_index_sub(word, grammar)?, None))
-            }));
+            // A barrier's reads are its own versions: no host reads its words.
+            out.extend(
+                argument_candidates(args, tokens.as_ref(), grammar)
+                    .into_iter()
+                    .map(|(candidate, _)| (candidate, None)),
+            );
         }
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             out.extend(
@@ -800,8 +752,9 @@ where
                 continue;
             };
             let candidates = statement_candidates(&s.statement, grammar);
-            // A substitution reads the statement's versions less the names an
-            // earlier substitution of the same command may have written.
+            // A word reads the statement's versions less the names a
+            // substitution in an earlier word of the same command may have
+            // written.
             let host = candidates
                 .iter()
                 .any(|(_, start)| start.is_some())
@@ -1468,9 +1421,12 @@ mod tests {
     /// write, so neither statement reads `$l` at index 5. A braced word
     /// performs no substitution, and a write in an earlier word of the same
     /// command lands before a later word's `[lindex]` runs. The whole-word
-    /// read and a write after it are the controls.
+    /// read, a write after it and a `foreach` list word are the controls; a
+    /// literal list in the substitution is read cooked (`b`, in range).
     #[test]
     fn a_braced_word_or_an_earlier_words_write_is_no_index_read_2954() {
+        let v = bounds("set i 1\nputs [lindex {a b c} $i]\nputs [lindex \"a b c\" $i]\n");
+        assert!(v.is_empty(), "{v:?}");
         for head in [
             "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n",
             "set l {a b c}\nset i 5\n",
@@ -1486,6 +1442,7 @@ mod tests {
             for tail in [
                 "puts [lindex $l $i]\n",
                 "lappend out [lindex $l $i] [set i 0]\n",
+                "foreach x [lindex $l $i] {puts $x}\n",
             ] {
                 let v = bounds(&format!("{head}{tail}"));
                 assert_eq!(v.len(), 1, "{tail}: {v:?}");
