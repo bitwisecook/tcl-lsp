@@ -1475,11 +1475,11 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus / session_017u5g3KqjkigMXESQfHDcey
 - State: active (gate lifted for #3174 only; every other chunk 17 issue stays gated until after 2.2.8)
-- Last check-in: 2026-12-18T10:38Z
+- Last check-in: 2026-12-18T10:59Z
 - Synced to rust at: 4409034e (#3150)
 - Claimed: #3174 (C337, (2.2.8))
 - Branches & PRs:
-  - #3174: `claude/trusting-gates-nmmbuc` from rust 4409034e, head 72c4f51f (fix 28bde74d, guards 4b3b76bc, docs and lint 72c4f51f). `make rust-check` passes; `make prep-pr` running. No PR yet.
+  - #3174: `claude/trusting-gates-nmmbuc` from rust 4409034e, head 72c4f51f. `make rust-check` and `make prep-pr` pass on the head, and `tcl-lexer` passes 732/0. **[PR #3185](https://github.com/bitwisecook/tcl-lsp/pull/3185)** opened 2026-12-18T10:59Z. Codex review requested on 72c4f51f. CI: cargo-deny fails on RUSTSEC-2026-0691/0692/0693 (Wasmtime 51.0.1). That is the same repository-wide block as Q07.5 and not from this diff, so I will resync once the Wasmtime PR merges. Other checks are running.
 - Touching: `tcl-lexer::ranges` (new `word_span_in` / `word_closer_offset_in`; `word_closer_offset` shares their body, same answer), `tcl-compiler::analyser::utils::full_word_span` (body only). Nothing in 01's Touching list. If a further step needs `object_types`, `analyser/oo.rs`, `commands.rs` or `handlers.rs` definer paths, I will ask @01 first.
 - Merged & replayed:
 - Questions:
