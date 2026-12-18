@@ -1,0 +1,14 @@
+a(z)
+a(z)
+a(z)
+xa(z)
+a(z)
+a
+1
+1
+1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q)
+1/can't read "n(z)": variable isn't array
+1/can't read "n(q)": variable isn't array
