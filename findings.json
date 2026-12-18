@@ -2892,5 +2892,12 @@
     "status": "reproduced",
     "title": "Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older)",
     "evidence": "notes/release-2.2.8/validation/chunk-03-3191/REPORT.md"
+  },
+  {
+    "key": "C352",
+    "github_issue": 3199,
+    "status": "reproduced",
+    "title": "Rename onto memory/registry/re_quote gives false E001/E002 (since #3120)",
+    "evidence": "notes/release-2.2.8/validation/chunk-01-3110/REPORT.md"
   }
 ]

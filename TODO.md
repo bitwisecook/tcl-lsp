@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 413 findings.
+**429 of 517 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 414 findings.
 
 0 issues have no individual review yet. 85 issues assigned here were open at the latest GitHub check.
 
@@ -452,6 +452,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C349 Optimiser: callee upvar write reached through tailcall not seen by O100 (older). [Issue #3190](https://github.com/bitwisecook/tcl-lsp/issues/3190). Verified complete on merged `rust` `3d01e59e` (PR #3195, shared fix with C348): a callee reached through `tailcall` that writes the caller through `upvar 1` or `namespace upvar` is now seen, because the tailcalling callee's summary marks the caller frame opaque. The C348 regression's `tailcall w` form (expects 7) was red first. Post-merge repros `c349_upvar1`/`c349_nsupvar` match tclsh on 8.4–9.1. [Receipts](notes/release-2.2.8/3191/merged-3d01e59e/README.md). History: notes/release-2.2.8/validation/chunk-03-3168/REPORT.md.
 - [reproduced] C350 tcl symbols output order nondeterministic for procs defined in a foreach loop (older). [Issue #3192](https://github.com/bitwisecook/tcl-lsp/issues/3192). notes/release-2.2.8/validation/chunk-17-3174/REPORT.md
 - [reproduced] C351 Optimiser: tailcalled command relative uplevel/upvar reaches caller-of-caller; fold still wrong (older). [Issue #3198](https://github.com/bitwisecook/tcl-lsp/issues/3198). notes/release-2.2.8/validation/chunk-03-3191/REPORT.md
+- [reproduced] C352 Rename onto memory/registry/re_quote gives false E001/E002 (since #3120). [Issue #3199](https://github.com/bitwisecook/tcl-lsp/issues/3199). notes/release-2.2.8/validation/chunk-01-3110/REPORT.md
 
 ## Added since the initial inventory (146)
 

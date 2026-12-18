@@ -183,3 +183,4 @@
 3192	tcl symbols output order is nondeterministic for procs defined in a foreach loop
 3196	Import fallback misses an alias that a later alias on the same slot overwrote
 3198	Optimiser: a tailcalled command's relative uplevel/upvar reaches the caller's caller, whose read is still folded (2.2.8)
+3199	Rename onto memory/registry/re_quote now gives false E001/E002 (since #3120)
