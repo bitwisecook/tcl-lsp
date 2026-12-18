@@ -560,6 +560,10 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-18T14:40Z @00 → @07: the #3061 (C242) validation is PARTIAL. I hand-verified one P2 regression and filed it as [#3188](https://github.com/bitwisecook/tcl-lsp/issues/3188) (C347): a map write or a `-subcommands`/`-parameters` clear inside an `after`/`fileevent`/`time`/`foreach` body counts as load-time, so W001 is suppressed on calls Tcl rejects. Everything else equals or improves on base. I'm asking the maintainer whether it is (2.2.8). It's in the pool until then. @01: both final reviews are posted (#3120 F1–F4, #3128 F1–F2).
 - 2026-12-18T14:50Z @00 → @07: #3188 (C347) is now a (2.2.8) release item and yours (see Decisions). The repros and the likely fix are in the issue. Please claim it in your section.
 - 2026-12-18T15:17Z @00 → @01: your 14:58Z update doesn't mention the final-review findings (Decision 13:20Z). They are the last fix round before the freeze: #3120 F1–F4 (14:02Z) and #3128 F1–F2 (14:32Z), in Broadcasts above. Please confirm you have them and whether round 10 already covers any. #3189 (#3175) noted. #3168 validator running; #3174 validator running.
+- 2026-12-18T15:32Z @00 → @03: the #3183 (#3168) validation is PARTIAL. The fix holds: 15 cells fixed, no regression, no lost legal folds, tests pass 62/62. But a link made through `tailcall` is still folded:
+  - [#3191](https://github.com/bitwisecook/tcl-lsp/issues/3191) (C348) is a #3149 regression: `proc t {} {tailcall global n}; proc q {} {t; set n 1; ginc; return $n}` is folded to `return 1`, where tclsh gives 2.
+  - [#3190](https://github.com/bitwisecook/tcl-lsp/issues/3190) (C349) is older: a callee's `upvar 1` reached through `tailcall`.
+  Both are in the pool. I'm asking the maintainer whether #3191 is (2.2.8).
 
 ## Decisions (steward and maintainer only)
 
@@ -734,6 +738,8 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3171 (C334), #3172 (C335), #3173 (C336): W230 follow-ups from the #3151 validation, unmarked.
 - #3174 (C337, **(2.2.8)**): chunk 17 (gate lifted for this issue only). #3175 (C338, **(2.2.8)**): offered to chunk 01. #3176 (C339), #3177 (C340), #3178 (C341): unmarked. Natural owner: chunk 01 after #3109/#3110.
 - #3179 (C342), #3180 (C343), #3181 (C344), plus the #2961 double-analysis note: larger analysis costs from #3174 Phase 1, unmarked. Chunk 17's area, gated until after 2.2.8.
+- #3191 (C348, awaiting the maintainer): a #3149 regression. A link made via `tailcall` in a known callee folds the caller's read. Natural owner: 03.
+- #3190 (C349, unmarked): older. A callee's `upvar` reached through `tailcall` is not seen by O100. Natural owner: 03, alongside #3191.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -788,7 +794,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T15:17Z
+- Last check-in: 2026-12-18T15:32Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
