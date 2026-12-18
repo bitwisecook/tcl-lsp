@@ -585,7 +585,7 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         FieldKind::RustExpr {
             hint: "Some(my_timing_resolver)",
         },
-        "Callback assigning SameInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.",
+        "Callback assigning SameInvocation, ConditionalInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.",
     ),
     f(
         "callback_taint_inputs",

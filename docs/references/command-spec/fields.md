@@ -862,9 +862,9 @@ The dynamic sibling of the command-prefix positions: a hook for when *which* wor
 
 ### `script_timing_resolver` — Script-timing resolver
 
-*command and subcommand* — Callback assigning SameInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.
+*command and subcommand* — Callback assigning SameInvocation, ConditionalInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.
 
-The dynamic sibling of per-option `script_timing`: use it when the same executable position runs now in one invocation shape but is stored in another, as with `send -async`. It emits an exact index plus `SameInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or command-level compatibility fallback in force. In SpecTcl the body calls `timing IDX SameInvocation|Deferred|ReferenceOnly`.
+The dynamic sibling of per-option `script_timing`: use it when the same executable position runs now in one invocation shape but is stored in another, as with `send -async`. It emits an exact index plus `SameInvocation`, `ConditionalInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or command-level compatibility fallback in force. In SpecTcl the body calls `timing IDX SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`.
 
 ### `command_forms` — Invocation refinements
 
@@ -1445,6 +1445,7 @@ When a script-valued option is evaluated relative to the command that receives i
 | Value | Meaning |
 |---|---|
 | `SameInvocation` | may run before the receiving invocation returns |
+| `ConditionalInvocation` | can run before the invocation returns, but may be skipped |
 | `Deferred` | stored by the receiving invocation for a later callback |
 | `ReferenceOnly` | identified for registration matching or lookup, but not invoked |
 

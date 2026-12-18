@@ -195,10 +195,10 @@ say). Code, carried by reference — describe the rule in the issue notes.",
         "The dynamic sibling of per-option `script_timing`: use it when the \
 same executable position runs now in one invocation shape but is stored in \
 another, as with `send -async`. It emits an exact index plus \
-`SameInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, \
+`SameInvocation`, `ConditionalInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, \
 `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or \
 command-level compatibility fallback in force. In SpecTcl the body calls \
-`timing IDX SameInvocation|Deferred|ReferenceOnly`.",
+`timing IDX SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`.",
     ),
     (
         "callback_taint_inputs",

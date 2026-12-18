@@ -2673,6 +2673,7 @@ const FORM_KINDS: &[FormKind] = &[FormKind::Default, FormKind::Getter, FormKind:
 const BODY_KINDS: &[BodyKind] = &[BodyKind::Plain, BodyKind::Structural];
 const SCRIPT_TIMINGS: &[ScriptTiming] = &[
     ScriptTiming::SameInvocation,
+    ScriptTiming::ConditionalInvocation,
     ScriptTiming::Deferred,
     ScriptTiming::ReferenceOnly,
 ];

@@ -4598,9 +4598,10 @@ impl Analyser {
         for (option, (value, tok, single)) in setters {
             match option {
                 ConfigOption::Subcommands | ConfigOption::Parameters => {
-                    let clears = self.interpreter_execution == InterpreterExecution::Definite
-                        && single
-                        && value.bytes().all(tcl_syntax::list::is_list_space);
+                    let clears = single && value.bytes().all(tcl_syntax::list::is_list_space);
+                    if clears && self.interpreter_execution != InterpreterExecution::Definite {
+                        continue;
+                    }
                     let map = self.load_time_ensemble_maps.entry(key.clone()).or_default();
                     if option == ConfigOption::Parameters {
                         map.possibly_parameterised = !clears;
@@ -4990,7 +4991,18 @@ impl Analyser {
         // defined inside the loop land in the enclosing scope.
         if let (Some(body_text), Some(body_tok)) = (args.last(), arg_tokens.last().copied()) {
             self.control_flow_body_depth += 1;
+            let enclosing = self.interpreter_execution;
+            let entry = if literal_binding
+                .as_ref()
+                .is_some_and(|(_, elements)| elements.is_empty())
+            {
+                InterpreterExecution::Skipped
+            } else {
+                InterpreterExecution::Possible
+            };
+            self.interpreter_execution = entry.within(enclosing);
             self.analyse_body(body_text, body_tok, scope_path);
+            self.interpreter_execution = enclosing;
             if let Some((var, elements)) = &literal_binding {
                 self.simulate_remaining_foreach_iterations(var, elements, body_tok, scope_path);
             }

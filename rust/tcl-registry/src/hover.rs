@@ -102,6 +102,8 @@ pub type OptionValueHook = fn(args: &[&str], start: usize) -> OptionValueOutcome
 pub enum ScriptTiming {
     /// The script may run before the receiving invocation returns.
     SameInvocation,
+    /// The script can run before the invocation returns, but may be skipped.
+    ConditionalInvocation,
     /// The receiving invocation stores the script for a later callback.
     Deferred,
     /// The invocation identifies executable text but neither evaluates nor

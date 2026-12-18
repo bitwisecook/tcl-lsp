@@ -496,6 +496,22 @@ fn body_depths(
     }
 }
 
+/// Refine the walk's control-flow result with timing for this body argument.
+fn script_entry_execution(
+    timing: Option<tcl_registry::ScriptTiming>,
+    execution: InterpreterExecution,
+) -> InterpreterExecution {
+    use tcl_registry::ScriptTiming;
+
+    match timing {
+        Some(ScriptTiming::ReferenceOnly) => InterpreterExecution::Skipped,
+        Some(ScriptTiming::Deferred | ScriptTiming::ConditionalInvocation) => {
+            InterpreterExecution::Possible.within(execution)
+        }
+        Some(ScriptTiming::SameInvocation) | None => execution,
+    }
+}
+
 /// Read execution order from registry clauses and any literal conditions.
 /// The result is only for interpreter state; the analyser still visits every
 /// written body for ordinary diagnostics and editor facts.
@@ -3403,7 +3419,14 @@ impl Analyser {
                         InterpreterExecution::Definite
                     }
                 });
-                self.interpreter_execution = entry.within(enclosing);
+                let timing = registry.script_timing_with_reachability(
+                    body_cmd,
+                    &body_args,
+                    idx,
+                    Some(self.analysis_context().context().authoring_query()),
+                );
+                self.interpreter_execution =
+                    script_entry_execution(timing, entry).within(enclosing);
                 self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
                 self.interpreter_execution = enclosing;
                 self.event_control_body = previous_control_body;
@@ -7484,11 +7507,14 @@ fn collect_nested_bodies(
                 }
             }
         } else {
-            let body = effects
-                .get(&index)
-                .copied()
-                .unwrap_or(default_execution)
-                .within(execution);
+            let entry = effects.get(&index).copied().unwrap_or(default_execution);
+            let timing = registry.script_timing_with_reachability(
+                name,
+                args,
+                index,
+                registry.own_surface_query(),
+            );
+            let body = script_entry_execution(timing, entry).within(execution);
             collect_nested_script(walk, token, out, depth, body);
         }
     }
