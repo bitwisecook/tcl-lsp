@@ -58,6 +58,9 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3146](https://github.com/bitwisecook/tcl-lsp/issues/3146) | C312 | W210: settled LSP reports cross-test reads inside a proc that the CLI clears |
 | [#3147](https://github.com/bitwisecook/tcl-lsp/issues/3147) | C313 | W210 false negative: glob-imported tcltest helpers silence later reads in tests (older) |
 | [#3148](https://github.com/bitwisecook/tcl-lsp/issues/3148) | C314 | W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply (older) |
+| [#3152](https://github.com/bitwisecook/tcl-lsp/issues/3152) | C315 | W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130) |
+| [#3153](https://github.com/bitwisecook/tcl-lsp/issues/3153) | C316 | W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130) |
+| [#3154](https://github.com/bitwisecook/tcl-lsp/issues/3154) | C317 | W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092) |
 | [#3083](https://github.com/bitwisecook/tcl-lsp/issues/3083) | C271 | W210 counts `info exists` as a read when it is nested inside another substitution |
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) | C272 | False W210 after a caller-binding `upvar` helper called inside `catch` (#3075 regression) |
 | [#3085](https://github.com/bitwisecook/tcl-lsp/issues/3085) | C273, C274 | The optimiser forwards a global past a callee that writes it through a forwarded or computed link name |

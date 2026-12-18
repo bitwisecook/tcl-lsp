@@ -1,0 +1,294 @@
+{
+ "diag": {
+  "A0001-set-set-puts": [],
+  "A0022-foreach-set-puts": [],
+  "A0043-lassign-set-puts": [],
+  "A0064-gets-set-puts": [],
+  "A0085-regexp-set-puts": [],
+  "A0106-scan-set-puts": [],
+  "A0127-upvar-set-puts": [],
+  "A0148-global-set-puts": [],
+  "A0169-param-set-puts": [],
+  "B0323-foreach-append-puts": [],
+  "B0341-lassign-append-puts": [],
+  "B0359-regexp-append-puts": [],
+  "B0377-scan-append-puts": [],
+  "B0395-bscan-append-puts": [],
+  "B0413-gets-append-puts": [],
+  "B0431-param-append-puts": [],
+  "C0509-set-chan-coro-while-eof": [],
+  "T0190-top-set-puts": [],
+  "T0199-top-incr-puts": [],
+  "T0208-top-append-puts": [],
+  "W0263-never-set-multi-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 11,
+    "file": "W0263-never-set-multi-puts.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "W0277-after-foreach-multi-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 11,
+    "file": "W0277-after-foreach-multi-puts.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "W0291-otherproc-lassign-multi-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 16,
+    "file": "W0291-otherproc-lassign-multi-puts.tcl",
+    "line0": 16,
+    "line1": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "W0305-unsetbefore-regexp-multi-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 14,
+    "file": "W0305-unsetbefore-regexp-multi-puts.tcl",
+    "line0": 14,
+    "line1": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "W0309-loopfirst-scan-set-puts": [],
+  "W0311-loopfirst-set-incr-puts": [],
+  "W0319-loopfirst-scan-multi-puts": [],
+  "X0459-never-foreach-incrarr-puts": [
+   {
+    "code": "W210",
+    "col0": 11,
+    "col1": 12,
+    "end_col0": 13,
+    "end_line0": 11,
+    "file": "X0459-never-foreach-incrarr-puts.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning",
+    "text": "$x"
+   }
+  ],
+  "X0471-after-lassign-incrarr-puts": [
+   {
+    "code": "W210",
+    "col0": 11,
+    "col1": 12,
+    "end_col0": 13,
+    "end_line0": 11,
+    "file": "X0471-after-lassign-incrarr-puts.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning",
+    "text": "$x"
+   }
+  ],
+  "X0483-otherproc-regexp-incrarr-puts": [
+   {
+    "code": "W210",
+    "col0": 11,
+    "col1": 12,
+    "end_col0": 13,
+    "end_line0": 16,
+    "file": "X0483-otherproc-regexp-incrarr-puts.tcl",
+    "line0": 16,
+    "line1": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning",
+    "text": "$x"
+   }
+  ],
+  "X0507-loopfirst-gets-incrarr-puts": [],
+  "Y0594-never-fileevent-incr": [
+   {
+    "code": "W210",
+    "col0": 10,
+    "col1": 11,
+    "end_col0": 12,
+    "end_line0": 11,
+    "file": "Y0594-never-fileevent-incr.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning",
+    "text": "$s"
+   }
+  ],
+  "Y0600-after-fileevent-incr": [
+   {
+    "code": "W210",
+    "col0": 10,
+    "col1": 11,
+    "end_col0": 12,
+    "end_line0": 11,
+    "file": "Y0600-after-fileevent-incr.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning",
+    "text": "$s"
+   }
+  ],
+  "Y0606-unsetbefore-fileevent-incr": [
+   {
+    "code": "W210",
+    "col0": 10,
+    "col1": 11,
+    "end_col0": 12,
+    "end_line0": 13,
+    "file": "Y0606-unsetbefore-fileevent-incr.tcl",
+    "line0": 13,
+    "line1": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning",
+    "text": "$s"
+   }
+  ],
+  "Y0612-otherproc-fileevent-incr": [
+   {
+    "code": "W210",
+    "col0": 10,
+    "col1": 11,
+    "end_col0": 12,
+    "end_line0": 14,
+    "file": "Y0612-otherproc-fileevent-incr.tcl",
+    "line0": 14,
+    "line1": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning",
+    "text": "$s"
+   }
+  ],
+  "l1-loop-first-idx": [],
+  "l2-loop-first-plain": [
+   {
+    "code": "W210",
+    "col0": 13,
+    "col1": 14,
+    "end_col0": 15,
+    "end_line0": 2,
+    "file": "l2-loop-first-plain.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "l3-loop-first-binder": [
+   {
+    "code": "W210",
+    "col0": 19,
+    "col1": 20,
+    "end_col0": 21,
+    "end_line0": 2,
+    "file": "l3-loop-first-binder.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning",
+    "text": "$x"
+   }
+  ],
+  "l4-loop-first-nested-set": [
+   {
+    "code": "W210",
+    "col0": 19,
+    "col1": 20,
+    "end_col0": 21,
+    "end_line0": 2,
+    "file": "l4-loop-first-nested-set.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "l5-loop-first-idx-set": [],
+  "n02a-foreach-var-incr": [],
+  "n02b-binaryscan-incr": [],
+  "n02e-scan-incr": [],
+  "n03-chan-event": [],
+  "r01-idx-set-puts": [],
+  "r01b-idx-incr-proc": []
+ },
+ "publish": {
+  "A0001-set-set-puts": "settled",
+  "A0022-foreach-set-puts": "settled",
+  "A0043-lassign-set-puts": "settled",
+  "A0064-gets-set-puts": "settled",
+  "A0085-regexp-set-puts": "settled",
+  "A0106-scan-set-puts": "settled",
+  "A0127-upvar-set-puts": "settled",
+  "A0148-global-set-puts": "settled",
+  "A0169-param-set-puts": "settled",
+  "B0323-foreach-append-puts": "settled",
+  "B0341-lassign-append-puts": "settled",
+  "B0359-regexp-append-puts": "settled",
+  "B0377-scan-append-puts": "settled",
+  "B0395-bscan-append-puts": "settled",
+  "B0413-gets-append-puts": "settled",
+  "B0431-param-append-puts": "settled",
+  "C0509-set-chan-coro-while-eof": "settled",
+  "T0190-top-set-puts": "settled",
+  "T0199-top-incr-puts": "settled",
+  "T0208-top-append-puts": "settled",
+  "W0263-never-set-multi-puts": "settled",
+  "W0277-after-foreach-multi-puts": "settled",
+  "W0291-otherproc-lassign-multi-puts": "settled",
+  "W0305-unsetbefore-regexp-multi-puts": "settled",
+  "W0309-loopfirst-scan-set-puts": "settled",
+  "W0311-loopfirst-set-incr-puts": "settled",
+  "W0319-loopfirst-scan-multi-puts": "settled",
+  "X0459-never-foreach-incrarr-puts": "settled",
+  "X0471-after-lassign-incrarr-puts": "settled",
+  "X0483-otherproc-regexp-incrarr-puts": "settled",
+  "X0507-loopfirst-gets-incrarr-puts": "settled",
+  "Y0594-never-fileevent-incr": "settled",
+  "Y0600-after-fileevent-incr": "settled",
+  "Y0606-unsetbefore-fileevent-incr": "settled",
+  "Y0612-otherproc-fileevent-incr": "settled",
+  "l1-loop-first-idx": "settled",
+  "l2-loop-first-plain": "settled",
+  "l3-loop-first-binder": "settled",
+  "l4-loop-first-nested-set": "settled",
+  "l5-loop-first-idx-set": "settled",
+  "n02a-foreach-var-incr": "settled",
+  "n02b-binaryscan-incr": "settled",
+  "n02e-scan-incr": "settled",
+  "n03-chan-event": "settled",
+  "r01-idx-set-puts": "settled",
+  "r01b-idx-incr-proc": "settled"
+ }
+}

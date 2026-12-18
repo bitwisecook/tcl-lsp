@@ -1,0 +1,66 @@
+{
+ "diag": {
+  "A0022-foreach-set-puts": [],
+  "A0043-lassign-set-puts": [],
+  "B0341-lassign-append-puts": [],
+  "B0395-bscan-append-puts": [],
+  "B0431-param-append-puts": [],
+  "C0509-set-chan-coro-while-eof": [],
+  "W0263-never-set-multi-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 11,
+    "file": "W0263-never-set-multi-puts.tcl",
+    "line0": 11,
+    "line1": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "W0291-otherproc-lassign-multi-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 16,
+    "file": "W0291-otherproc-lassign-multi-puts.tcl",
+    "line0": 16,
+    "line1": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "l3-loop-first-binder": [
+   {
+    "code": "W210",
+    "col0": 19,
+    "col1": 20,
+    "end_col0": 21,
+    "end_line0": 2,
+    "file": "l3-loop-first-binder.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning",
+    "text": "$x"
+   }
+  ]
+ },
+ "publish": {
+  "A0022-foreach-set-puts": "settled",
+  "A0043-lassign-set-puts": "settled",
+  "B0341-lassign-append-puts": "settled",
+  "B0395-bscan-append-puts": "settled",
+  "B0431-param-append-puts": "settled",
+  "C0509-set-chan-coro-while-eof": "settled",
+  "W0263-never-set-multi-puts": "settled",
+  "W0291-otherproc-lassign-multi-puts": "settled",
+  "l3-loop-first-binder": "settled"
+ }
+}

@@ -1,0 +1,2593 @@
+{
+"/home/user/rc/samples/for_screenshots/22-optimiser-before.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+12,
+1,
+"Variable 'request_count' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/for_screenshots/28-switch-to-dict-before.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+9,
+12,
+"Variable 'color' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/optimiser/input.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+52,
+1,
+"Variable 'request_count' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/optimiser/profile_aggressive.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+50,
+1,
+"Variable 'request_count' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/optimiser/profile_full.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+51,
+1,
+"Variable 'request_count' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/optimiser/profile_readability.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+52,
+1,
+"Variable 'request_count' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/optimiser/profile_standard.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+52,
+1,
+"Variable 'request_count' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/tcl/09_long_code.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+185,
+40,
+"Variable 'start' is read before it is set"
+],
+[
+185,
+50,
+"Variable 're' is read before it is set"
+]
+]
+},
+"/home/user/rc/samples/tcl/10_format_strings.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+8,
+66,
+"Variable 'name' is read before it is set"
+],
+[
+8,
+72,
+"Variable 'age' is read before it is set"
+],
+[
+8,
+77,
+"Variable 'score' is read before it is set"
+],
+[
+9,
+26,
+"Variable 'value' is read before it is set"
+],
+[
+10,
+32,
+"Variable 'label' is read before it is set"
+],
+[
+10,
+39,
+"Variable 'count' is read before it is set"
+],
+[
+11,
+26,
+"Variable 'measurement' is read before it is set"
+],
+[
+12,
+41,
+"Variable 'n' is read before it is set"
+],
+[
+12,
+44,
+"Variable 'who' is read before it is set"
+],
+[
+15,
+6,
+"Variable 'input' is read before it is set"
+],
+[
+29,
+33,
+"Variable 'a' is read before it is set"
+],
+[
+29,
+36,
+"Variable 'b' is read before it is set"
+],
+[
+29,
+39,
+"Variable 'c' is read before it is set"
+],
+[
+29,
+42,
+"Variable 'd' is read before it is set"
+],
+[
+29,
+45,
+"Variable 'e' is read before it is set"
+],
+[
+29,
+48,
+"Variable 'f' is read before it is set"
+],
+[
+29,
+51,
+"Variable 'g' is read before it is set"
+],
+[
+30,
+31,
+"Variable 'short_str' is read before it is set"
+],
+[
+30,
+42,
+"Variable 'padded_str' is read before it is set"
+],
+[
+31,
+36,
+"Variable 'x' is read before it is set"
+],
+[
+31,
+39,
+"Variable 'y' is read before it is set"
+],
+[
+31,
+42,
+"Variable 'z' is read before it is set"
+],
+[
+31,
+45,
+"Variable 'w1' is read before it is set; did you mean 'b1'?"
+],
+[
+31,
+49,
+"Variable 'w2' is read before it is set; did you mean 'b2'?"
+],
+[
+32,
+33,
+"Variable 'len' is read before it is set; did you mean 'len1'?"
+],
+[
+32,
+38,
+"Variable 'flags' is read before it is set"
+],
+[
+32,
+45,
+"Variable 'payload' is read before it is set"
+],
+[
+34,
+13,
+"Variable 'data' is read before it is set; did you mean 'date'?"
+],
+[
+35,
+13,
+"Variable 'packet' is read before it is set; did you mean 'packed'?"
+],
+[
+36,
+13,
+"Variable 'raw' is read before it is set"
+],
+[
+40,
+24,
+"Variable 'str' is read before it is set"
+],
+[
+41,
+23,
+"Variable 'html' is read before it is set"
+],
+[
+42,
+28,
+"Variable 'phone' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcl8.6.18/library/auto.tcl": {
+"chunk": 0,
+"chunk_wall": 462.2,
+"w210": [
+[
+270,
+13,
+"Variable 'info' is read before it is set"
+],
+[
+270,
+19,
+"Variable 'code' is read before it is set"
+],
+[
+550,
+1,
+"Variable 'name' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcl8.6.18/library/http1.0/http.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+140,
+8,
+"Variable 'phost' is read before it is set; did you mean 'host'?"
+],
+[
+142,
+23,
+"Variable 'pport' is read before it is set; did you mean 'port'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcl8.6.18/library/init.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+689,
+15,
+"Variable 'windir' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base32/base32_tcl.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+40,
+21,
+"Variable 'msg' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base32/base32hex_tcl.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+40,
+21,
+"Variable 'msg' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base64/ascii85.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+120,
+45,
+"Variable 'current' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base64/uuencode.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+313,
+66,
+"Variable 'r' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/base64/yencode.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+288,
+66,
+"Variable 'r' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bibtex/bibtex.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+177,
+5,
+"Variable 'arg' is read before it is set; did you mean 'argc'?"
+],
+[
+177,
+5,
+"Variable 'opt' is read before it is set; did you mean 'opts'?"
+],
+[
+365,
+11,
+"Variable 'istep' is read before it is set; did you mean 'step'?"
+],
+[
+366,
+6,
+"Variable 'step' is read before it is set; did you mean 'istep'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/dict.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+16,
+1,
+"Variable 'dictionary' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/list.tcl": {
+"chunk": 1,
+"chunk_wall": 674.9,
+"w210": [
+[
+16,
+1,
+"Variable 'args' is read before it is set"
+],
+[
+16,
+1,
+"Variable 'var' is read before it is set"
+],
+[
+16,
+1,
+"Variable 'varname' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coro_auto.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+351,
+30,
+"Variable 's' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coroutine.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+417,
+30,
+"Variable 's' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/cron/cron.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+18,
+3,
+"Variable 'now' is read before it is set"
+],
+[
+18,
+3,
+"Variable 'scheduled' is read before it is set"
+],
+[
+365,
+7,
+"Variable 'frequency' is read before it is set"
+],
+[
+427,
+9,
+"Variable 'errdat' is read before it is set"
+],
+[
+427,
+9,
+"Variable 'errtxt' is read before it is set; did you mean 'errdat'?"
+],
+[
+427,
+9,
+"Variable 'result' is read before it is set"
+],
+[
+556,
+6,
+"Variable 'cron_delay' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+195,
+11,
+"Variable 'chan' is read before it is set"
+],
+[
+209,
+32,
+"Variable 'm' is read before it is set"
+],
+[
+279,
+11,
+"Variable 'chan' is read before it is set"
+],
+[
+293,
+2,
+"Variable 'q' is read before it is set"
+],
+[
+529,
+24,
+"Variable 'start' is read before it is set"
+],
+[
+632,
+29,
+"Variable 'm' is read before it is set"
+],
+[
+632,
+32,
+"Variable 'line' is read before it is set"
+],
+[
+737,
+5,
+"Variable 'q' is read before it is set"
+],
+[
+737,
+30,
+"Variable 'line' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/debug/caller.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+77,
+18,
+"Variable 'primary' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/devtools/dialog.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+35,
+5,
+"Variable 'aid' is read before it is set; did you mean 'id'?"
+],
+[
+35,
+5,
+"Variable 'line' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'main' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'now' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'reason' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'script' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'sock' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'text' is read before it is set"
+],
+[
+35,
+5,
+"Variable 'vname' is read before it is set"
+],
+[
+206,
+2,
+"Variable 'conn' is read before it is set"
+],
+[
+206,
+2,
+"Variable 'devtools' is read before it is set"
+],
+[
+206,
+2,
+"Variable 'listener' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/devtools/testutilities.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+419,
+16,
+"Variable 'script' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dicttool/dicttool.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+123,
+7,
+"Variable 'k' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+527,
+40,
+"Variable 'hex' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dns/spf.tcl": {
+"chunk": 2,
+"chunk_wall": 1121.0,
+"w210": [
+[
+471,
+9,
+"Variable 'log' is read before it is set"
+],
+[
+471,
+51,
+"Variable 'r' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/docstrip/docstrip.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+41,
+13,
+"Variable 'endverbline' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/docstrip/docstrip_util.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+325,
+13,
+"Variable 'endverbline' is read before it is set"
+],
+[
+331,
+10,
+"Variable 'wacode' is read before it is set; did you mean 'wascode'?"
+],
+[
+381,
+13,
+"Variable 'endverbline' is read before it is set"
+],
+[
+415,
+35,
+"Variable 'E' is read before it is set; did you mean 'e'?"
+],
+[
+647,
+25,
+"Variable 'start1' is read before it is set; did you mean 'start2'?"
+],
+[
+647,
+33,
+"Variable 'end1' is read before it is set; did you mean 'end2'?"
+],
+[
+647,
+39,
+"Variable 'start2' is read before it is set; did you mean 'start1'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/checker.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+727,
+15,
+"Variable 'text' is read before it is set"
+],
+[
+731,
+15,
+"Variable 'text' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/cvs.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+48,
+2,
+"Variable 'filename' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_common.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+286,
+1,
+"Variable 'text' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_dlist.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+246,
+5,
+"Variable 'thebullet' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/html.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+82,
+27,
+"Variable 'tag' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2base/tcl_parse.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+339,
+25,
+"Variable 'range' is read before it is set"
+],
+[
+364,
+12,
+"Variable 'range' is read before it is set"
+],
+[
+378,
+12,
+"Variable 'range' is read before it is set"
+],
+[
+395,
+17,
+"Variable 'range' is read before it is set"
+],
+[
+424,
+22,
+"Variable 'range' is read before it is set"
+],
+[
+438,
+22,
+"Variable 'range' is read before it is set"
+],
+[
+487,
+17,
+"Variable 'range' is read before it is set"
+],
+[
+545,
+12,
+"Variable 'range' is read before it is set"
+],
+[
+557,
+13,
+"Variable 'range' is read before it is set"
+],
+[
+568,
+20,
+"Variable 'range' is read before it is set"
+],
+[
+582,
+14,
+"Variable 'range' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/export_html.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+312,
+5,
+"Variable 'c' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/export_wiki.tcl": {
+"chunk": 3,
+"chunk_wall": 885.5,
+"w210": [
+[
+124,
+38,
+"Variable 'style' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/structure.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+119,
+5,
+"Variable 'iscanonical' is read before it is set"
+],
+[
+128,
+5,
+"Variable 'iscanonical' is read before it is set"
+],
+[
+200,
+18,
+"Variable 'decl' is read before it is set; did you mean 'rdecl'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_doctoc.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+135,
+6,
+"Variable 'toc(desc)' is read before it is set"
+],
+[
+135,
+6,
+"Variable 'toc(id)' is read before it is set"
+],
+[
+135,
+6,
+"Variable 'toc(items)' is read before it is set"
+],
+[
+135,
+6,
+"Variable 'toc(label)' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_html.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+240,
+5,
+"Variable 'e(desc)' is read before it is set"
+],
+[
+240,
+5,
+"Variable 'e(id)' is read before it is set"
+],
+[
+240,
+5,
+"Variable 'e(items)' is read before it is set"
+],
+[
+240,
+5,
+"Variable 'e(label)' is read before it is set"
+],
+[
+240,
+5,
+"Variable 'edata' is read before it is set"
+],
+[
+240,
+5,
+"Variable 'element' is read before it is set"
+],
+[
+240,
+5,
+"Variable 'etype' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_wiki.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+93,
+2,
+"Variable 'toc(desc)' is read before it is set"
+],
+[
+93,
+2,
+"Variable 'toc(id)' is read before it is set"
+],
+[
+93,
+2,
+"Variable 'toc(items)' is read before it is set"
+],
+[
+93,
+2,
+"Variable 'toc(label)' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/structure.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+78,
+5,
+"Variable 'iscanonical' is read before it is set"
+],
+[
+86,
+5,
+"Variable 'iscanonical' is read before it is set"
+],
+[
+165,
+7,
+"Variable 'toc(id)' is read before it is set"
+],
+[
+165,
+7,
+"Variable 'toc(items)' is read before it is set"
+],
+[
+165,
+7,
+"Variable 'toc(label)' is read before it is set"
+],
+[
+234,
+6,
+"Variable 'toc(desc)' is read before it is set"
+],
+[
+234,
+6,
+"Variable 'toc(id)' is read before it is set"
+],
+[
+234,
+6,
+"Variable 'toc(items)' is read before it is set"
+],
+[
+234,
+6,
+"Variable 'toc(label)' is read before it is set"
+],
+[
+265,
+6,
+"Variable 'toc(desc)' is read before it is set"
+],
+[
+265,
+6,
+"Variable 'toc(id)' is read before it is set"
+],
+[
+265,
+6,
+"Variable 'toc(items)' is read before it is set"
+],
+[
+265,
+6,
+"Variable 'toc(label)' is read before it is set"
+],
+[
+291,
+6,
+"Variable 'toc(id)' is read before it is set"
+],
+[
+291,
+6,
+"Variable 'toc(items)' is read before it is set"
+],
+[
+291,
+6,
+"Variable 'toc(label)' is read before it is set"
+],
+[
+324,
+4,
+"Variable 'btoc(id)' is read before it is set"
+],
+[
+324,
+4,
+"Variable 'btoc(items)' is read before it is set"
+],
+[
+324,
+4,
+"Variable 'btoc(label)' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/multiop.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+172,
+2,
+"Variable 'mywip' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/traverse.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+107,
+2,
+"Variable 'f' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ftp/ftp_geturl.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+127,
+24,
+"Variable 'type' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fumagic/rtcore.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+336,
+12,
+"Variable 'script' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_me/me_cpucore.tcl": {
+"chunk": 4,
+"chunk_wall": 862.4,
+"w210": [
+[
+105,
+2,
+"Variable 'a' is read before it is set"
+],
+[
+105,
+2,
+"Variable 'b' is read before it is set"
+],
+[
+105,
+2,
+"Variable 'c' is read before it is set"
+],
+[
+524,
+27,
+"Variable 'a' is read before it is set"
+],
+[
+549,
+3,
+"Variable 'tm' is read before it is set; did you mean 'm'?"
+],
+[
+555,
+26,
+"Variable 'b' is read before it is set"
+],
+[
+580,
+26,
+"Variable 'c' is read before it is set"
+],
+[
+1054,
+2,
+"Variable 'a' is read before it is set"
+],
+[
+1054,
+2,
+"Variable 'b' is read before it is set"
+],
+[
+1054,
+2,
+"Variable 'c' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/demos/docserver.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+13,
+1,
+"Variable 'SCRIPT_NAME' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'cmd' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'dbfile' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'handle' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'info' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'line' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'module' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'port' is read before it is set"
+],
+[
+13,
+1,
+"Variable 'prefix' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/interp/deleg_method.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+24,
+1,
+"Variable 'args' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'arguments' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'body' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'comm' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'delegate' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'name' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'opt' is read before it is set"
+],
+[
+24,
+1,
+"Variable 'rid' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/json_write.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+110,
+20,
+"Variable 'max' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/log/loggerAppender.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+168,
+18,
+"Variable 'service' is read before it is set"
+],
+[
+169,
+18,
+"Variable 'level' is read before it is set"
+],
+[
+265,
+11,
+"Variable 'procNameVar' is read before it is set; did you mean 'myProcNameVar'?"
+],
+[
+276,
+18,
+"Variable 'service' is read before it is set"
+],
+[
+277,
+18,
+"Variable 'level' is read before it is set"
+],
+[
+383,
+18,
+"Variable 'service' is read before it is set"
+],
+[
+384,
+23,
+"Variable 'outputChannel' is read before it is set"
+],
+[
+385,
+18,
+"Variable 'level' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/log/loggerUtils.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+305,
+20,
+"Variable 'text' is read before it is set"
+],
+[
+521,
+26,
+"Variable 'usage' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/map_slippy_cache.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+45,
+25,
+"Variable 'msg' is read before it is set"
+],
+[
+53,
+25,
+"Variable 'msg' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/map_slippy_fetcher.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+42,
+25,
+"Variable 'msg' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/map/map_slippy_tcl.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+328,
+2,
+"Variable 'first' is read before it is set"
+],
+[
+528,
+2,
+"Variable 'first' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/bessel.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+173,
+5,
+"Variable 'result' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/bignum.tcl": {
+"chunk": 5,
+"chunk_wall": 754.6,
+"w210": [
+[
+295,
+12,
+"Variable 'r' is read before it is set"
+],
+[
+326,
+12,
+"Variable 'r' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/combinatorics.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+108,
+6,
+"Variable 'l' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/combinatoricsExt.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+636,
+15,
+"Variable 'aj' is read before it is set; did you mean 'al'?"
+],
+[
+780,
+16,
+"Variable 'c' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/constants.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+111,
+9,
+"Variable 'prev_result' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/exponential.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+147,
+9,
+"Variable 'eps' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/fourier.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+347,
+29,
+"Variable 'out_dataL' is read before it is set; did you mean 'in_dataL'?"
+],
+[
+350,
+13,
+"Variable 'i' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/interpolate.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+232,
+7,
+"Variable 'row' is read before it is set; did you mean 'row2'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/mvlinreg.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+148,
+16,
+"Variable 'k' is read before it is set"
+],
+[
+196,
+29,
+"Variable 'I_x' is read before it is set; did you mean 'I_y'?"
+],
+[
+207,
+39,
+"Variable 'I_y' is read before it is set; did you mean 'I_x'?"
+],
+[
+214,
+24,
+"Variable 'w' is read before it is set; did you mean 'W'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/pca.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+262,
+17,
+"Variable 'number' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/probopt_diffev.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+166,
+36,
+"Variable 'bestIndex' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/trig.tcl": {
+"chunk": 6,
+"chunk_wall": 917.2,
+"w210": [
+[
+154,
+5,
+"Variable 'angle' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/md5/md5.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+354,
+3,
+"Variable 'Ri' is read before it is set"
+],
+[
+354,
+3,
+"Variable 'Si' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix_linux.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+1,
+4,
+"Variable 'genus' is read before it is set"
+],
+[
+174,
+10,
+"Variable 'result' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nettool/build/platform_unix_macosx.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+1,
+4,
+"Variable 'genus' is read before it is set"
+],
+[
+203,
+10,
+"Variable 'result' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nns/nns_auto.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+236,
+9,
+"Variable 'current' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oometa/oometa.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+85,
+3,
+"Variable 'element' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_canon.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+76,
+5,
+"Variable 'n' is read before it is set"
+],
+[
+417,
+21,
+"Variable 'wlast' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_me.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+102,
+5,
+"Variable 'n' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_ser.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+52,
+12,
+"Variable 'res' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_tree_text.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+27,
+5,
+"Variable 'a' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/pluginmgr.tcl": {
+"chunk": 7,
+"chunk_wall": 711.5,
+"w210": [
+[
+531,
+39,
+"Variable 'fail' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/reader_lemon.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+113,
+8,
+"Variable 'ok' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/reader_peg.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+112,
+8,
+"Variable 'ok' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/reader_treeser.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+103,
+24,
+"Variable 'data' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_norm_lemon.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+217,
+5,
+"Variable 'n' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_norm_peg.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+118,
+5,
+"Variable 'n' is read before it is set"
+],
+[
+131,
+23,
+"Variable 'sexpr' is read before it is set"
+],
+[
+335,
+2,
+"Variable 'n' is read before it is set"
+],
+[
+353,
+2,
+"Variable 'n' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/util_peg.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+90,
+2,
+"Variable 'n' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pluginmgr/pluginmgr.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+91,
+55,
+"Variable 'missing' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/png/png.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+173,
+62,
+"Variable 'fh' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pop3/pop3.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+543,
+17,
+"Variable 'msgBuffer' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/buildutil.tcl": {
+"chunk": 8,
+"chunk_wall": 653.5,
+"w210": [
+[
+589,
+5,
+"Variable 'local' is read before it is set"
+],
+[
+656,
+8,
+"Variable 'field' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/dynamic.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+87,
+56,
+"Variable 'headers' is read before it is set; did you mean 'header'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+118,
+50,
+"Variable 'header' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/fileutil.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+162,
+21,
+"Variable 'queue' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/profiler/profiler.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+555,
+28,
+"Variable 'data' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_to_container.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+150,
+5,
+"Variable 'selfns' is read before it is set"
+],
+[
+201,
+25,
+"Variable 'rhs' is read before it is set"
+],
+[
+211,
+5,
+"Variable 'myg' is read before it is set"
+],
+[
+211,
+41,
+"Variable 'symbols' is read before it is set; did you mean 'symbol'?"
+],
+[
+236,
+2,
+"Variable 'myg' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_pegrammar.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+332,
+5,
+"Variable 'canon' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_tclparam_config_snit.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+46,
+5,
+"Variable 'myparser' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+356,
+32,
+"Variable 'bin' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/sha1/sha1.tcl": {
+"chunk": 9,
+"chunk_wall": 700.5,
+"w210": [
+[
+79,
+53,
+"Variable 'key' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/sha1/sha256.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+92,
+53,
+"Variable 'key' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+115,
+48,
+"Variable 'test1' is read before it is set; did you mean 'test'?"
+],
+[
+115,
+55,
+"Variable 'i' is read before it is set"
+],
+[
+119,
+47,
+"Variable 'test' is read before it is set; did you mean 'test1'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/prioqueue.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+106,
+8,
+"Variable 'sorting' is read before it is set"
+],
+[
+108,
+12,
+"Variable 'name' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/sets_tcl.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+152,
+5,
+"Variable '(x)' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/skiplist.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+270,
+2,
+"Variable 'update' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tar/tar.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+440,
+33,
+"Variable 'prefix' is read before it is set"
+],
+[
+579,
+20,
+"Variable 'tar' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/adjust.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+363,
+6,
+"Variable 'wLen' is read before it is set"
+],
+[
+364,
+19,
+"Variable 'w' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/quartiles.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+15,
+37,
+"Variable 'tl' is read before it is set; did you mean 't'?"
+],
+[
+16,
+37,
+"Variable 'wl' is read before it is set; did you mean 'tl'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/stats-tables.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+26,
+5,
+"Variable 'fsize' is read before it is set; did you mean 'lsize'?"
+],
+[
+27,
+5,
+"Variable 'lsize' is read before it is set; did you mean 'fsize'?"
+],
+[
+28,
+5,
+"Variable 'fpointss' is read before it is set; did you mean 'lpointss'?"
+],
+[
+29,
+5,
+"Variable 'lpointss' is read before it is set; did you mean 'fpointss'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/stats.tcl": {
+"chunk": 10,
+"chunk_wall": 656.7,
+"w210": [
+[
+21,
+37,
+"Variable 'tl' is read before it is set; did you mean 't'?"
+],
+[
+22,
+37,
+"Variable 'wl' is read before it is set; did you mean 'tl'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.2map/build.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+164,
+5,
+"Variable 'ctype' is read before it is set"
+],
+[
+165,
+5,
+"Variable 'cwidth' is read before it is set; did you mean 'width'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.binary/build.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+299,
+5,
+"Variable 'ctype' is read before it is set"
+],
+[
+300,
+5,
+"Variable 'cwidth' is read before it is set; did you mean 'width'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.map/build.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+54,
+15,
+"Variable 'lines' is read before it is set"
+],
+[
+136,
+5,
+"Variable 'ctype' is read before it is set"
+],
+[
+137,
+5,
+"Variable 'cwidth' is read before it is set; did you mean 'width'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/i.ternary/build.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+283,
+5,
+"Variable 'ctype' is read before it is set"
+],
+[
+284,
+5,
+"Variable 'cwidth' is read before it is set; did you mean 'width'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/build.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+299,
+5,
+"Variable 'ctype' is read before it is set"
+],
+[
+300,
+5,
+"Variable 'cwidth' is read before it is set; did you mean 'width'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/expander.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+532,
+8,
+"Variable 'Var data-[Get level]-$varname' is read before it is set"
+],
+[
+553,
+8,
+"Variable 'Var data-[Get level]-$varname' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/patch.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+132,
+50,
+"Variable 'lindeidx' is read before it is set; did you mean 'lineidx'?"
+],
+[
+164,
+5,
+"Variable 'newlen' is read before it is set"
+],
+[
+164,
+5,
+"Variable 'oldlen' is read before it is set"
+],
+[
+168,
+15,
+"Variable 'oldstart' is read before it is set"
+],
+[
+169,
+15,
+"Variable 'newstart' is read before it is set"
+],
+[
+172,
+29,
+"Variable 'fntopatch' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/repeat.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+43,
+9,
+"Variable 'str' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/split.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+76,
+13,
+"Variable 'subStart' is read before it is set"
+],
+[
+77,
+55,
+"Variable 'subEnd' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie.tcl": {
+"chunk": 11,
+"chunk_wall": 590.8,
+"w210": [
+[
+223,
+5,
+"Variable 'arg' is read before it is set; did you mean 'argc'?"
+],
+[
+223,
+5,
+"Variable 'opt' is read before it is set; did you mean 'opts'?"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/coroutine.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+8,
+3,
+"Variable 'coroutine' is read before it is set"
+],
+[
+11,
+3,
+"Variable 'coro' is read before it is set"
+],
+[
+11,
+3,
+"Variable 'coroname' is read before it is set"
+],
+[
+34,
+3,
+"Variable 'args' is read before it is set"
+],
+[
+34,
+3,
+"Variable 'coro_queue' is read before it is set"
+],
+[
+59,
+3,
+"Variable 'info' is read before it is set"
+],
+[
+87,
+3,
+"Variable 'method' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/organ.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+6,
+1,
+"Variable 'final_class' is read before it is set"
+],
+[
+6,
+1,
+"Variable 'master' is read before it is set"
+],
+[
+6,
+1,
+"Variable 'methodname' is read before it is set"
+],
+[
+6,
+1,
+"Variable 'organ' is read before it is set"
+],
+[
+6,
+1,
+"Variable 'stub' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/udpcluster/udpcluster.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+219,
+26,
+"Variable 'messageinfo' is read before it is set"
+],
+[
+393,
+10,
+"Variable 'now' is read before it is set"
+],
+[
+531,
+10,
+"Variable 'stderr' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/uev/uevent.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+200,
+8,
+"Variable 'new' is read before it is set"
+],
+[
+255,
+8,
+"Variable 'new' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/units/units.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+427,
+8,
+"Variable 'prefix' is read before it is set"
+],
+[
+452,
+31,
+"Variable 'matchsubunit' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/isbn.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+118,
+9,
+"Variable 'c' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/wip/wip.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+103,
+17,
+"Variable 'name' is read before it is set"
+],
+[
+412,
+1,
+"Variable 'method' is read before it is set"
+],
+[
+412,
+1,
+"Variable 'suffix' is read before it is set"
+],
+[
+412,
+1,
+"Variable 'var' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/wip/wip2.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+110,
+17,
+"Variable 'name' is read before it is set"
+],
+[
+413,
+1,
+"Variable 'method' is read before it is set"
+],
+[
+413,
+1,
+"Variable 'suffix' is read before it is set"
+],
+[
+413,
+1,
+"Variable 'var' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/zip/encode.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+297,
+45,
+"Variable 'sock' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/comdlg.tcl": {
+"chunk": 12,
+"chunk_wall": 420.4,
+"w210": [
+[
+296,
+14,
+"Variable 'fileTypes' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/iconlist.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+31,
+1,
+"Variable 'args' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/megawidget.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+245,
+1,
+"Variable 'args' is read before it is set"
+],
+[
+245,
+1,
+"Variable 'hull' is read before it is set"
+],
+[
+245,
+1,
+"Variable 'options(-cursor)' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/mkpsenc.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+23,
+6,
+"Variable 'hexcode' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/palette.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+175,
+9,
+"Variable 'prototype' is read before it is set"
+],
+[
+228,
+34,
+"Variable 'r' is read before it is set"
+],
+[
+228,
+37,
+"Variable 'g' is read before it is set"
+],
+[
+228,
+40,
+"Variable 'b' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/tk.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+179,
+18,
+"Variable 'oldFocus' is read before it is set"
+],
+[
+192,
+5,
+"Variable 'oldStatus' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/combobox.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+223,
+8,
+"Variable 'newFocus' is read before it is set"
+]
+]
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/ttk.tcl": {
+"chunk": 13,
+"chunk_wall": 305.4,
+"w210": [
+[
+61,
+21,
+"Variable 'Q' is read before it is set"
+]
+]
+}
+}

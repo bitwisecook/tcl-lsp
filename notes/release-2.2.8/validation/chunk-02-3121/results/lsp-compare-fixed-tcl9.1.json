@@ -1,0 +1,278 @@
+[
+ [
+  "A0001-set-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0022-foreach-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0043-lassign-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0064-gets-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0085-regexp-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0106-scan-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0127-upvar-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0148-global-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "A0169-param-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0323-foreach-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0341-lassign-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0359-regexp-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0377-scan-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0395-bscan-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0413-gets-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "B0431-param-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "C0509-set-chan-coro-while-eof",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "T0190-top-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "T0199-top-incr-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "T0208-top-append-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "W0263-never-set-multi-puts",
+  "agree",
+  "[(11, 12, 'k')]",
+  "[(11, 12, 'k')]"
+ ],
+ [
+  "W0277-after-foreach-multi-puts",
+  "agree",
+  "[(11, 12, 'k')]",
+  "[(11, 12, 'k')]"
+ ],
+ [
+  "W0291-otherproc-lassign-multi-puts",
+  "agree",
+  "[(16, 12, 'k')]",
+  "[(16, 12, 'k')]"
+ ],
+ [
+  "W0305-unsetbefore-regexp-multi-puts",
+  "agree",
+  "[(14, 12, 'k')]",
+  "[(14, 12, 'k')]"
+ ],
+ [
+  "W0309-loopfirst-scan-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "W0311-loopfirst-set-incr-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "W0319-loopfirst-scan-multi-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "X0459-never-foreach-incrarr-puts",
+  "agree",
+  "[(11, 11, 'x')]",
+  "[(11, 11, 'x')]"
+ ],
+ [
+  "X0471-after-lassign-incrarr-puts",
+  "agree",
+  "[(11, 11, 'x')]",
+  "[(11, 11, 'x')]"
+ ],
+ [
+  "X0483-otherproc-regexp-incrarr-puts",
+  "agree",
+  "[(16, 11, 'x')]",
+  "[(16, 11, 'x')]"
+ ],
+ [
+  "X0507-loopfirst-gets-incrarr-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "Y0594-never-fileevent-incr",
+  "agree",
+  "[(11, 10, 's')]",
+  "[(11, 10, 's')]"
+ ],
+ [
+  "Y0600-after-fileevent-incr",
+  "agree",
+  "[(11, 10, 's')]",
+  "[(11, 10, 's')]"
+ ],
+ [
+  "Y0606-unsetbefore-fileevent-incr",
+  "agree",
+  "[(13, 10, 's')]",
+  "[(13, 10, 's')]"
+ ],
+ [
+  "Y0612-otherproc-fileevent-incr",
+  "agree",
+  "[(14, 10, 's')]",
+  "[(14, 10, 's')]"
+ ],
+ [
+  "l1-loop-first-idx",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "l2-loop-first-plain",
+  "agree",
+  "[(2, 13, 'k')]",
+  "[(2, 13, 'k')]"
+ ],
+ [
+  "l3-loop-first-binder",
+  "agree",
+  "[(2, 19, 'x')]",
+  "[(2, 19, 'x')]"
+ ],
+ [
+  "l4-loop-first-nested-set",
+  "agree",
+  "[(2, 19, 'k')]",
+  "[(2, 19, 'k')]"
+ ],
+ [
+  "l5-loop-first-idx-set",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "n02a-foreach-var-incr",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "n02b-binaryscan-incr",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "n02e-scan-incr",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "n03-chan-event",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "r01-idx-set-puts",
+  "agree",
+  "[]",
+  "[]"
+ ],
+ [
+  "r01b-idx-incr-proc",
+  "agree",
+  "[]",
+  "[]"
+ ]
+]

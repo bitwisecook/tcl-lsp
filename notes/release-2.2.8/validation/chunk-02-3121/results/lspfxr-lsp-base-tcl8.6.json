@@ -1,0 +1,22 @@
+{
+ "diag": {
+  "A0106-scan-set-puts": [
+   {
+    "code": "W210",
+    "col0": 12,
+    "col1": 13,
+    "end_col0": 14,
+    "end_line0": 13,
+    "file": "A0106-scan-set-puts.tcl",
+    "line0": 13,
+    "line1": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ]
+ },
+ "publish": {
+  "A0106-scan-set-puts": "settled"
+ }
+}

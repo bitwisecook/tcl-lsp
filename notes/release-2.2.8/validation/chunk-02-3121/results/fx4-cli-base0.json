@@ -1,0 +1,138 @@
+{
+ "tcl8.6": {
+  "001": [],
+  "002": [],
+  "003": [],
+  "004": [],
+  "005": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 11,
+    "message": "Variable 'a' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "006": [
+   {
+    "code": "W210",
+    "column": 26,
+    "line": 11,
+    "message": "Variable 'a' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "007": [],
+  "008": [],
+  "009": [],
+  "010": [],
+  "011": [],
+  "012": [],
+  "013": [],
+  "014": [],
+  "015": [],
+  "016": [],
+  "017": [],
+  "018": [],
+  "019": [],
+  "020": [],
+  "021": [],
+  "022": [],
+  "023": [],
+  "024": [],
+  "025": [],
+  "026": [],
+  "027": [],
+  "028": [],
+  "029": [],
+  "030": [
+   {
+    "code": "W210",
+    "column": 34,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "031": [
+   {
+    "code": "W210",
+    "column": 44,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "032": [],
+  "033": [
+   {
+    "code": "W210",
+    "column": 37,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "034": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "035": [],
+  "036": [],
+  "037": [],
+  "038": [],
+  "039": [],
+  "040": [],
+  "041": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "042": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "043": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "044": [
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "045": [],
+  "046": [
+   {
+    "code": "W210",
+    "column": 47,
+    "line": 11,
+    "message": "Variable 'a' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ }
+}

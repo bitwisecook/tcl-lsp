@@ -1,0 +1,302 @@
+{
+ "tcl8.6": {
+  "001": [],
+  "002": [],
+  "003": [],
+  "004": [
+   {
+    "code": "W210",
+    "column": 24,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "005": [
+   {
+    "code": "W210",
+    "column": 15,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "006": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "007": [],
+  "008": [
+   {
+    "code": "W210",
+    "column": 34,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "009": [
+   {
+    "code": "W210",
+    "column": 34,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "010": [],
+  "011": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "012": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "013": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "014": [],
+  "015": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "016": [
+   {
+    "code": "W210",
+    "column": 21,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "017": [],
+  "018": [
+   {
+    "code": "W210",
+    "column": 32,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "019": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "020": [],
+  "021": [],
+  "022": [],
+  "023": [
+   {
+    "code": "W210",
+    "column": 32,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 35,
+    "line": 11,
+    "message": "Variable 'y' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "024": [],
+  "025": [],
+  "026": [],
+  "027": [],
+  "028": [
+   {
+    "code": "W210",
+    "column": 41,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "029": [
+   {
+    "code": "W210",
+    "column": 51,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "030": [
+   {
+    "code": "W210",
+    "column": 34,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "031": [
+   {
+    "code": "W210",
+    "column": 44,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "032": [],
+  "033": [
+   {
+    "code": "W210",
+    "column": 37,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "034": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 11,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "035": [],
+  "036": [
+   {
+    "code": "W210",
+    "column": 44,
+    "line": 11,
+    "message": "Variable 'line' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "037": [
+   {
+    "code": "W210",
+    "column": 47,
+    "line": 11,
+    "message": "Variable 'line' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "038": [],
+  "039": [
+   {
+    "code": "W210",
+    "column": 39,
+    "line": 11,
+    "message": "Variable 'ch' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "040": [],
+  "041": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 23,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "042": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "043": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "044": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "045": [
+   {
+    "code": "W210",
+    "column": 31,
+    "line": 11,
+    "message": "Variable 'q' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "046": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 11,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 47,
+    "line": 11,
+    "message": "Variable 'a' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ }
+}

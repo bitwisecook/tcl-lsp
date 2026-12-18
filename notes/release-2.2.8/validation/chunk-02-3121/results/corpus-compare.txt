@@ -1,0 +1,48 @@
+files run on fixed: 297 (S1 137 , sample 160 ); base: 137
+fixed vs base0 (e8bf0787): new 3 lost 4  totals on files run: base0 344 fixed 343
+  NEW  rc/samples/tcl/09_long_code.tcl (186, 21, 'g1')
+  NEW  tcl-lsp/tmp/tcllib-2.0/modules/textutil/split.tcl (76, 13, 'subStart')
+  NEW  tcl-lsp/tmp/tcllib-2.0/modules/textutil/split.tcl (77, 55, 'subEnd')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_common.tcl (292, 1, 'args')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl (112, 1, 'err')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl (128, 1, 'pid')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl (128, 1, 'thispid')
+
+prev 14 new (#3092 era, 899dcbed vs e8bf0787):
+   GONE   rc/samples/tcl/09_long_code.tcl (185, 40, 'start') | base(504254ba): present
+   GONE   rc/samples/tcl/09_long_code.tcl (185, 50, 're') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coro_auto.tcl (351, 30, 's') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coroutine.tcl (417, 30, 's') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl (529, 24, 'start') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/devtools/testutilities.tcl (419, 16, 'script') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl (527, 40, 'hex') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl (118, 50, 'header') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/fileutil.tcl (162, 21, 'queue') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl (356, 32, 'bin') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl (115, 55, 'i') | base(504254ba): present
+   STILL  tcl-lsp/tmp/tcllib-2.0/modules/textutil/split.tcl (76, 13, 'subStart') | base(504254ba): present
+   STILL  tcl-lsp/tmp/tcllib-2.0/modules/textutil/split.tcl (77, 55, 'subEnd') | base(504254ba): present
+   GONE   tcl-lsp/tmp/tk8.6.18/library/ttk/ttk.tcl (61, 21, 'Q') | base(504254ba): present
+  still present on fixed: 2 of 14
+prev 4 gone (899dcbed vs e8bf0787):
+   still gone tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_common.tcl (292, 1, 'args')
+   still gone tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl (112, 1, 'err')
+   still gone tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl (128, 1, 'pid')
+   still gone tcl-lsp/tmp/tcllib-2.0/modules/processman/processman.tcl (128, 1, 'thispid')
+
+fixed vs base (504254ba) on 137 files: new 1 lost 12
+  NEW  rc/samples/tcl/09_long_code.tcl (186, 21, 'g1')
+  LOST rc/samples/tcl/09_long_code.tcl (185, 40, 'start')
+  LOST rc/samples/tcl/09_long_code.tcl (185, 50, 're')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coro_auto.tcl (351, 30, 's')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/coroutine/coroutine.tcl (417, 30, 's')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/csv/csv.tcl (529, 24, 'start')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/devtools/testutilities.tcl (419, 16, 'script')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/dns/ip.tcl (527, 40, 'hex')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/project/library.tcl (118, 50, 'header')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/fileutil.tcl (162, 21, 'queue')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/sasl/ntlm.tcl (356, 32, 'bin')
+  LOST tcl-lsp/tmp/tcllib-2.0/modules/stringprep/tools/gen_unicode_test.tcl (115, 55, 'i')
+  LOST tcl-lsp/tmp/tk8.6.18/library/ttk/ttk.tcl (61, 21, 'Q')
+
+fixed vs 899dcbed (previous validation head): new 1 lost 12

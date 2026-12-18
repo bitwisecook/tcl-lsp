@@ -2633,5 +2633,26 @@
     "status": "reproduced",
     "title": "W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply (older)",
     "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `proc Make {} {uplevel 1 {set absent 1}}; catch {Make}; puts $absent`: W210 3:6 on all builds; tclsh clean."
+  },
+  {
+    "key": "C315",
+    "github_issue": 3152,
+    "status": "reproduced",
+    "title": "W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130)",
+    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). Loop `puts [incr a($k)]; set k 1`: e8bf0787 and 504254ba W210 k 3:22; ed81f841 silent; tclsh cannot read k."
+  },
+  {
+    "key": "C316",
+    "github_issue": 3153,
+    "status": "reproduced",
+    "title": "W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130)",
+    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `while {[regexp {(a)} $s m g1]} {puts $g1; break}` plus `interp alias`: ed81f841 W210 g1 3:14; e8bf0787 and 504254ba clean; with `trace add variable` 504254ba also warns; tclsh prints a."
+  },
+  {
+    "key": "C317",
+    "github_issue": 3154,
+    "status": "reproduced",
+    "title": "W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092)",
+    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). `foreach {subStart subEnd} $submatch break` in a regexp while body: 504254ba and ed81f841 W210 5:20/5:30; e8bf0787 clean; tclsh prints 1 1. tcllib textutil/split.tcl:76-77."
   }
 ]

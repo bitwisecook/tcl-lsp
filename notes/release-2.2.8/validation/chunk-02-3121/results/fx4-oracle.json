@@ -1,0 +1,913 @@
+{
+ "001": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "002": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "003": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "004": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "005": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "006": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "007": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "008": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "009": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "010": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "011": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "012": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "013": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "014": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "015": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "016": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "017": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "018": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "019": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "020": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"g(1)\": no such variable",
+   "var": "g"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "021": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"g(1)\": no such variable",
+   "var": "g"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "022": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "023": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "024": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "025": {
+  "8.4": {
+   "kind": "ERR",
+   "msg": "invalid command name \"lassign\""
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "026": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "027": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "028": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "029": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "030": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  }
+ },
+ "031": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  }
+ },
+ "032": {
+  "8.4": {
+   "kind": "ERR",
+   "msg": "bad option \"-matchvar\": must be -exact, -glob, -regexp, or --"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "033": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  }
+ },
+ "034": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"x\": no such variable",
+   "var": "x"
+  }
+ },
+ "035": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "036": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "037": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "038": {
+  "8.4": {
+   "kind": "ERR",
+   "msg": "invalid command name \"chan\""
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "039": {
+  "8.4": {
+   "kind": "OK"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "040": {
+  "8.4": {
+   "kind": "ERR",
+   "msg": "invalid command name \"coroutine\""
+  },
+  "8.5": {
+   "kind": "ERR",
+   "msg": "invalid command name \"coroutine\""
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "041": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  }
+ },
+ "042": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  }
+ },
+ "043": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  }
+ },
+ "044": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(1)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"q\": no such variable",
+   "var": "q"
+  }
+ },
+ "045": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(b)\": no such variable",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "OK"
+  },
+  "8.6": {
+   "kind": "OK"
+  },
+  "9.0": {
+   "kind": "OK"
+  },
+  "9.1": {
+   "kind": "OK"
+  }
+ },
+ "046": {
+  "8.4": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(2)\": no such element in array",
+   "var": "a"
+  },
+  "8.5": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(2)\": no such element in array",
+   "var": "a"
+  },
+  "8.6": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(2)\": no such element in array",
+   "var": "a"
+  },
+  "9.0": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(2)\": no such element in array",
+   "var": "a"
+  },
+  "9.1": {
+   "kind": "FAIL",
+   "msg": "can't read \"a(2)\": no such element in array",
+   "var": "a"
+  }
+ }
+}

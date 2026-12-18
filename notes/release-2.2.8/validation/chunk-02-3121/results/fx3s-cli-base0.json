@@ -1,0 +1,1868 @@
+{
+ "tcl8.5": {
+  "A0003-set-set-list": [],
+  "A0006-set-incr-lappend": [],
+  "A0009-set-append-return": [],
+  "A0012-set-lappend-expr": [],
+  "A0015-set-dictset-if": [],
+  "A0018-set-multi-while": [],
+  "A0021-set-expr-switch": [],
+  "A0024-foreach-set-lappend": [],
+  "A0027-foreach-incr-return": [],
+  "A0030-foreach-append-expr": [],
+  "A0033-foreach-lappend-if": [],
+  "A0036-foreach-dictset-while": [],
+  "A0039-foreach-multi-switch": [],
+  "A0042-foreach-expr-list": [],
+  "A0045-lassign-set-return": [],
+  "A0048-lassign-incr-expr": [],
+  "A0051-lassign-append-if": [],
+  "A0054-lassign-lappend-while": [],
+  "A0057-lassign-dictset-switch": [],
+  "A0060-lassign-multi-list": [],
+  "A0063-lassign-expr-lappend": [],
+  "A0066-gets-set-expr": [],
+  "A0069-gets-incr-if": [],
+  "A0072-gets-append-while": [],
+  "A0075-gets-lappend-switch": [],
+  "A0078-gets-dictset-list": [],
+  "A0081-gets-multi-lappend": [],
+  "A0084-gets-expr-return": [],
+  "A0087-regexp-set-if": [],
+  "A0090-regexp-incr-while": [],
+  "A0093-regexp-append-switch": [],
+  "A0096-regexp-lappend-list": [],
+  "A0099-regexp-dictset-lappend": [],
+  "A0102-regexp-multi-return": [],
+  "A0105-regexp-expr-expr": [],
+  "A0108-scan-set-while": [],
+  "A0111-scan-incr-switch": [],
+  "A0114-scan-append-list": [],
+  "A0117-scan-lappend-lappend": [],
+  "A0120-scan-dictset-return": [],
+  "A0123-scan-multi-expr": [],
+  "A0126-scan-expr-if": [],
+  "A0129-upvar-set-switch": [],
+  "A0132-upvar-incr-list": [],
+  "A0135-upvar-append-lappend": [],
+  "A0138-upvar-lappend-return": [],
+  "A0141-upvar-dictset-expr": [],
+  "A0144-upvar-multi-if": [],
+  "A0147-upvar-expr-while": [],
+  "A0150-global-set-list": [],
+  "A0153-global-incr-lappend": [],
+  "A0156-global-append-return": [],
+  "A0159-global-lappend-expr": [],
+  "A0162-global-dictset-if": [],
+  "A0165-global-multi-while": [],
+  "A0168-global-expr-switch": [],
+  "A0171-param-set-lappend": [],
+  "A0174-param-incr-return": [],
+  "A0177-param-append-expr": [],
+  "A0180-param-lappend-if": [],
+  "A0183-param-dictset-while": [],
+  "A0186-param-multi-switch": [],
+  "A0189-param-expr-list": [],
+  "B0325-foreach-append-lappend": [],
+  "B0328-foreach-lappend-return": [],
+  "B0331-foreach-dictset-expr": [],
+  "B0334-foreach-set-if": [],
+  "B0337-foreach-gets-while": [],
+  "B0340-foreach-incrarr-switch": [],
+  "B0343-lassign-append-return": [],
+  "B0346-lassign-lappend-expr": [],
+  "B0349-lassign-dictset-if": [],
+  "B0352-lassign-set-while": [],
+  "B0355-lassign-gets-switch": [],
+  "B0358-lassign-incrarr-rev": [],
+  "B0361-regexp-append-expr": [],
+  "B0364-regexp-lappend-if": [],
+  "B0367-regexp-dictset-while": [],
+  "B0370-regexp-set-switch": [],
+  "B0373-regexp-gets-rev": [],
+  "B0376-regexp-incrarr-lappend": [],
+  "B0379-scan-append-if": [],
+  "B0382-scan-lappend-while": [],
+  "B0385-scan-dictset-switch": [],
+  "B0388-scan-set-rev": [],
+  "B0391-scan-gets-lappend": [],
+  "B0394-scan-incrarr-return": [],
+  "B0397-bscan-append-while": [],
+  "B0400-bscan-lappend-switch": [],
+  "B0403-bscan-dictset-rev": [],
+  "B0406-bscan-set-lappend": [],
+  "B0409-bscan-gets-return": [],
+  "B0412-bscan-incrarr-expr": [],
+  "B0415-gets-append-switch": [],
+  "B0418-gets-lappend-rev": [],
+  "B0421-gets-dictset-lappend": [],
+  "B0424-gets-set-return": [],
+  "B0427-gets-gets-expr": [],
+  "B0430-gets-incrarr-if": [],
+  "B0433-param-append-rev": [],
+  "B0436-param-lappend-lappend": [],
+  "B0439-param-dictset-return": [],
+  "B0442-param-set-expr": [],
+  "B0445-param-gets-if": [],
+  "B0448-param-incrarr-while": [],
+  "C0511-set-chan-coro-while-ne": [],
+  "C0514-set-chan-nscode-for-eof": [],
+  "C0517-set-chan-trim-while-eof": [],
+  "C0520-set-fileevent-coro-for-eof": [],
+  "C0523-set-fileevent-list-while-ne": [],
+  "C0526-set-fileevent-incr-for-eof": [],
+  "C0529-lassign-chan-coro-while-eof": [],
+  "C0532-lassign-chan-coro-if-eof": [],
+  "C0535-lassign-chan-brace-while-ne": [],
+  "C0538-lassign-chan-join-for-eof": [],
+  "C0541-lassign-fileevent-coro-while-ne": [],
+  "C0544-lassign-fileevent-nscode-if-eof": [],
+  "C0547-lassign-fileevent-trim-while-ne": [],
+  "C0550-foreach-chan-coro-for-eof": [],
+  "C0553-foreach-chan-list-while-eof": [],
+  "C0556-foreach-chan-incr-if-eof": [],
+  "C0559-foreach-fileevent-coro-while-eof": [],
+  "C0562-foreach-fileevent-coro-if-eof": [],
+  "C0565-foreach-fileevent-brace-while-eof": [],
+  "C0568-foreach-fileevent-join-if-eof": [],
+  "C0571-param-chan-coro-while-ne": [],
+  "C0574-param-chan-nscode-for-eof": [],
+  "C0577-param-chan-trim-while-eof": [],
+  "C0580-param-fileevent-coro-for-eof": [],
+  "C0583-param-fileevent-list-while-ne": [],
+  "C0586-param-fileevent-incr-for-eof": [],
+  "T0190-top-set-puts": [],
+  "T0193-top-set-lappend": [],
+  "T0196-top-set-if": [],
+  "T0199-top-incr-puts": [],
+  "T0202-top-incr-lappend": [],
+  "T0205-top-incr-if": [],
+  "T0208-top-append-puts": [],
+  "T0211-top-append-lappend": [],
+  "T0214-top-append-if": [],
+  "T0217-top-lappend-puts": [],
+  "T0220-top-lappend-lappend": [],
+  "T0223-top-lappend-if": [],
+  "T0226-top-dictset-puts": [],
+  "T0229-top-dictset-lappend": [],
+  "T0232-top-dictset-if": [],
+  "T0235-top-multi-puts": [],
+  "T0238-top-multi-lappend": [],
+  "T0241-top-multi-if": [],
+  "T0244-top-expr-puts": [],
+  "T0247-top-expr-lappend": [],
+  "T0250-top-expr-if": [],
+  "W0253-never-set-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0256-never-set-incr-lappend": [
+   {
+    "code": "W210",
+    "column": 21,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0259-never-set-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 17,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0262-never-set-dictset-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0265-never-set-expr-puts": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0268-after-foreach-set-lappend": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0271-after-regexp-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0274-after-scan-lappend-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0277-after-foreach-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0280-after-lassign-expr-list": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0283-otherproc-regexp-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0286-otherproc-scan-append-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0289-otherproc-foreach-dictset-puts": [
+   {
+    "code": "W210",
+    "column": 18,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0292-otherproc-lassign-multi-list": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0295-unsetbefore-regexp-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0298-unsetbefore-scan-incr-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0301-unsetbefore-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 17,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0304-unsetbefore-lassign-dictset-list": [
+   {
+    "code": "W210",
+    "column": 24,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0307-unsetbefore-scan-expr-puts": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0310-loopfirst-scan-set-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0313-loopfirst-foreach-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0316-loopfirst-lassign-lappend-list": [
+   {
+    "code": "W210",
+    "column": 23,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0319-loopfirst-scan-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0322-loopfirst-set-expr-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0451-never-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0454-never-foreach-dictset-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0457-never-foreach-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0460-never-foreach-incrarr-switch": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0463-after-regexp-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0466-after-scan-dictset-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0469-after-foreach-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0472-after-lassign-incrarr-rev": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0475-otherproc-scan-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0478-otherproc-gets-dictset-while": [
+   {
+    "code": "W210",
+    "column": 7,
+    "line": 19,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0481-otherproc-lassign-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0484-otherproc-regexp-incrarr-lappend": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0487-unsetbefore-gets-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0490-unsetbefore-foreach-dictset-switch": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0493-unsetbefore-regexp-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0496-unsetbefore-scan-incrarr-return": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0499-loopfirst-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0502-loopfirst-lassign-dictset-rev": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0505-loopfirst-scan-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0508-loopfirst-gets-incrarr-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0591-never-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0594-never-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0597-after-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0600-after-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0603-unsetbefore-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0606-unsetbefore-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0609-otherproc-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0612-otherproc-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ },
+ "tcl9.0": {
+  "A0003-set-set-list": [],
+  "A0006-set-incr-lappend": [],
+  "A0009-set-append-return": [],
+  "A0012-set-lappend-expr": [],
+  "A0015-set-dictset-if": [],
+  "A0018-set-multi-while": [],
+  "A0021-set-expr-switch": [],
+  "A0024-foreach-set-lappend": [],
+  "A0027-foreach-incr-return": [],
+  "A0030-foreach-append-expr": [],
+  "A0033-foreach-lappend-if": [],
+  "A0036-foreach-dictset-while": [],
+  "A0039-foreach-multi-switch": [],
+  "A0042-foreach-expr-list": [],
+  "A0045-lassign-set-return": [],
+  "A0048-lassign-incr-expr": [],
+  "A0051-lassign-append-if": [],
+  "A0054-lassign-lappend-while": [],
+  "A0057-lassign-dictset-switch": [],
+  "A0060-lassign-multi-list": [],
+  "A0063-lassign-expr-lappend": [],
+  "A0066-gets-set-expr": [],
+  "A0069-gets-incr-if": [],
+  "A0072-gets-append-while": [],
+  "A0075-gets-lappend-switch": [],
+  "A0078-gets-dictset-list": [],
+  "A0081-gets-multi-lappend": [],
+  "A0084-gets-expr-return": [],
+  "A0087-regexp-set-if": [],
+  "A0090-regexp-incr-while": [],
+  "A0093-regexp-append-switch": [],
+  "A0096-regexp-lappend-list": [],
+  "A0099-regexp-dictset-lappend": [],
+  "A0102-regexp-multi-return": [],
+  "A0105-regexp-expr-expr": [],
+  "A0108-scan-set-while": [],
+  "A0111-scan-incr-switch": [],
+  "A0114-scan-append-list": [],
+  "A0117-scan-lappend-lappend": [],
+  "A0120-scan-dictset-return": [],
+  "A0123-scan-multi-expr": [],
+  "A0126-scan-expr-if": [],
+  "A0129-upvar-set-switch": [],
+  "A0132-upvar-incr-list": [],
+  "A0135-upvar-append-lappend": [],
+  "A0138-upvar-lappend-return": [],
+  "A0141-upvar-dictset-expr": [],
+  "A0144-upvar-multi-if": [],
+  "A0147-upvar-expr-while": [],
+  "A0150-global-set-list": [],
+  "A0153-global-incr-lappend": [],
+  "A0156-global-append-return": [],
+  "A0159-global-lappend-expr": [],
+  "A0162-global-dictset-if": [],
+  "A0165-global-multi-while": [],
+  "A0168-global-expr-switch": [],
+  "A0171-param-set-lappend": [],
+  "A0174-param-incr-return": [],
+  "A0177-param-append-expr": [],
+  "A0180-param-lappend-if": [],
+  "A0183-param-dictset-while": [],
+  "A0186-param-multi-switch": [],
+  "A0189-param-expr-list": [],
+  "B0325-foreach-append-lappend": [],
+  "B0328-foreach-lappend-return": [],
+  "B0331-foreach-dictset-expr": [],
+  "B0334-foreach-set-if": [],
+  "B0337-foreach-gets-while": [],
+  "B0340-foreach-incrarr-switch": [],
+  "B0343-lassign-append-return": [],
+  "B0346-lassign-lappend-expr": [],
+  "B0349-lassign-dictset-if": [],
+  "B0352-lassign-set-while": [],
+  "B0355-lassign-gets-switch": [],
+  "B0358-lassign-incrarr-rev": [],
+  "B0361-regexp-append-expr": [],
+  "B0364-regexp-lappend-if": [],
+  "B0367-regexp-dictset-while": [],
+  "B0370-regexp-set-switch": [],
+  "B0373-regexp-gets-rev": [],
+  "B0376-regexp-incrarr-lappend": [],
+  "B0379-scan-append-if": [],
+  "B0382-scan-lappend-while": [],
+  "B0385-scan-dictset-switch": [],
+  "B0388-scan-set-rev": [],
+  "B0391-scan-gets-lappend": [],
+  "B0394-scan-incrarr-return": [],
+  "B0397-bscan-append-while": [],
+  "B0400-bscan-lappend-switch": [],
+  "B0403-bscan-dictset-rev": [],
+  "B0406-bscan-set-lappend": [],
+  "B0409-bscan-gets-return": [],
+  "B0412-bscan-incrarr-expr": [],
+  "B0415-gets-append-switch": [],
+  "B0418-gets-lappend-rev": [],
+  "B0421-gets-dictset-lappend": [],
+  "B0424-gets-set-return": [],
+  "B0427-gets-gets-expr": [],
+  "B0430-gets-incrarr-if": [],
+  "B0433-param-append-rev": [],
+  "B0436-param-lappend-lappend": [],
+  "B0439-param-dictset-return": [],
+  "B0442-param-set-expr": [],
+  "B0445-param-gets-if": [],
+  "B0448-param-incrarr-while": [],
+  "C0511-set-chan-coro-while-ne": [],
+  "C0514-set-chan-nscode-for-eof": [],
+  "C0517-set-chan-trim-while-eof": [],
+  "C0520-set-fileevent-coro-for-eof": [],
+  "C0523-set-fileevent-list-while-ne": [],
+  "C0526-set-fileevent-incr-for-eof": [],
+  "C0529-lassign-chan-coro-while-eof": [],
+  "C0532-lassign-chan-coro-if-eof": [],
+  "C0535-lassign-chan-brace-while-ne": [],
+  "C0538-lassign-chan-join-for-eof": [],
+  "C0541-lassign-fileevent-coro-while-ne": [],
+  "C0544-lassign-fileevent-nscode-if-eof": [],
+  "C0547-lassign-fileevent-trim-while-ne": [],
+  "C0550-foreach-chan-coro-for-eof": [],
+  "C0553-foreach-chan-list-while-eof": [],
+  "C0556-foreach-chan-incr-if-eof": [],
+  "C0559-foreach-fileevent-coro-while-eof": [],
+  "C0562-foreach-fileevent-coro-if-eof": [],
+  "C0565-foreach-fileevent-brace-while-eof": [],
+  "C0568-foreach-fileevent-join-if-eof": [],
+  "C0571-param-chan-coro-while-ne": [],
+  "C0574-param-chan-nscode-for-eof": [],
+  "C0577-param-chan-trim-while-eof": [],
+  "C0580-param-fileevent-coro-for-eof": [],
+  "C0583-param-fileevent-list-while-ne": [],
+  "C0586-param-fileevent-incr-for-eof": [],
+  "T0190-top-set-puts": [],
+  "T0193-top-set-lappend": [],
+  "T0196-top-set-if": [],
+  "T0199-top-incr-puts": [],
+  "T0202-top-incr-lappend": [],
+  "T0205-top-incr-if": [],
+  "T0208-top-append-puts": [],
+  "T0211-top-append-lappend": [],
+  "T0214-top-append-if": [],
+  "T0217-top-lappend-puts": [],
+  "T0220-top-lappend-lappend": [],
+  "T0223-top-lappend-if": [],
+  "T0226-top-dictset-puts": [],
+  "T0229-top-dictset-lappend": [],
+  "T0232-top-dictset-if": [],
+  "T0235-top-multi-puts": [],
+  "T0238-top-multi-lappend": [],
+  "T0241-top-multi-if": [],
+  "T0244-top-expr-puts": [],
+  "T0247-top-expr-lappend": [],
+  "T0250-top-expr-if": [],
+  "W0253-never-set-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0256-never-set-incr-lappend": [
+   {
+    "code": "W210",
+    "column": 21,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0259-never-set-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 17,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0262-never-set-dictset-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0265-never-set-expr-puts": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0268-after-foreach-set-lappend": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0271-after-regexp-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0274-after-scan-lappend-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0277-after-foreach-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0280-after-lassign-expr-list": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0283-otherproc-regexp-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0286-otherproc-scan-append-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0289-otherproc-foreach-dictset-puts": [
+   {
+    "code": "W210",
+    "column": 18,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0292-otherproc-lassign-multi-list": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0295-unsetbefore-regexp-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0298-unsetbefore-scan-incr-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0301-unsetbefore-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 17,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0304-unsetbefore-lassign-dictset-list": [
+   {
+    "code": "W210",
+    "column": 24,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0307-unsetbefore-scan-expr-puts": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0310-loopfirst-scan-set-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0313-loopfirst-foreach-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0316-loopfirst-lassign-lappend-list": [
+   {
+    "code": "W210",
+    "column": 23,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0319-loopfirst-scan-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0322-loopfirst-set-expr-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0451-never-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0454-never-foreach-dictset-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0457-never-foreach-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0460-never-foreach-incrarr-switch": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0463-after-regexp-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0466-after-scan-dictset-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0469-after-foreach-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0472-after-lassign-incrarr-rev": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0475-otherproc-scan-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0478-otherproc-gets-dictset-while": [
+   {
+    "code": "W210",
+    "column": 7,
+    "line": 19,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0481-otherproc-lassign-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0484-otherproc-regexp-incrarr-lappend": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0487-unsetbefore-gets-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0490-unsetbefore-foreach-dictset-switch": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0493-unsetbefore-regexp-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0496-unsetbefore-scan-incrarr-return": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0499-loopfirst-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0502-loopfirst-lassign-dictset-rev": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0505-loopfirst-scan-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0508-loopfirst-gets-incrarr-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0591-never-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0594-never-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0597-after-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0600-after-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0603-unsetbefore-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0606-unsetbefore-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0609-otherproc-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0612-otherproc-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ },
+ "tcl9.1": {
+  "A0003-set-set-list": [],
+  "A0006-set-incr-lappend": [],
+  "A0009-set-append-return": [],
+  "A0012-set-lappend-expr": [],
+  "A0015-set-dictset-if": [],
+  "A0018-set-multi-while": [],
+  "A0021-set-expr-switch": [],
+  "A0024-foreach-set-lappend": [],
+  "A0027-foreach-incr-return": [],
+  "A0030-foreach-append-expr": [],
+  "A0033-foreach-lappend-if": [],
+  "A0036-foreach-dictset-while": [],
+  "A0039-foreach-multi-switch": [],
+  "A0042-foreach-expr-list": [],
+  "A0045-lassign-set-return": [],
+  "A0048-lassign-incr-expr": [],
+  "A0051-lassign-append-if": [],
+  "A0054-lassign-lappend-while": [],
+  "A0057-lassign-dictset-switch": [],
+  "A0060-lassign-multi-list": [],
+  "A0063-lassign-expr-lappend": [],
+  "A0066-gets-set-expr": [],
+  "A0069-gets-incr-if": [],
+  "A0072-gets-append-while": [],
+  "A0075-gets-lappend-switch": [],
+  "A0078-gets-dictset-list": [],
+  "A0081-gets-multi-lappend": [],
+  "A0084-gets-expr-return": [],
+  "A0087-regexp-set-if": [],
+  "A0090-regexp-incr-while": [],
+  "A0093-regexp-append-switch": [],
+  "A0096-regexp-lappend-list": [],
+  "A0099-regexp-dictset-lappend": [],
+  "A0102-regexp-multi-return": [],
+  "A0105-regexp-expr-expr": [],
+  "A0108-scan-set-while": [],
+  "A0111-scan-incr-switch": [],
+  "A0114-scan-append-list": [],
+  "A0117-scan-lappend-lappend": [],
+  "A0120-scan-dictset-return": [],
+  "A0123-scan-multi-expr": [],
+  "A0126-scan-expr-if": [],
+  "A0129-upvar-set-switch": [],
+  "A0132-upvar-incr-list": [],
+  "A0135-upvar-append-lappend": [],
+  "A0138-upvar-lappend-return": [],
+  "A0141-upvar-dictset-expr": [],
+  "A0144-upvar-multi-if": [],
+  "A0147-upvar-expr-while": [],
+  "A0150-global-set-list": [],
+  "A0153-global-incr-lappend": [],
+  "A0156-global-append-return": [],
+  "A0159-global-lappend-expr": [],
+  "A0162-global-dictset-if": [],
+  "A0165-global-multi-while": [],
+  "A0168-global-expr-switch": [],
+  "A0171-param-set-lappend": [],
+  "A0174-param-incr-return": [],
+  "A0177-param-append-expr": [],
+  "A0180-param-lappend-if": [],
+  "A0183-param-dictset-while": [],
+  "A0186-param-multi-switch": [],
+  "A0189-param-expr-list": [],
+  "B0325-foreach-append-lappend": [],
+  "B0328-foreach-lappend-return": [],
+  "B0331-foreach-dictset-expr": [],
+  "B0334-foreach-set-if": [],
+  "B0337-foreach-gets-while": [],
+  "B0340-foreach-incrarr-switch": [],
+  "B0343-lassign-append-return": [],
+  "B0346-lassign-lappend-expr": [],
+  "B0349-lassign-dictset-if": [],
+  "B0352-lassign-set-while": [],
+  "B0355-lassign-gets-switch": [],
+  "B0358-lassign-incrarr-rev": [],
+  "B0361-regexp-append-expr": [],
+  "B0364-regexp-lappend-if": [],
+  "B0367-regexp-dictset-while": [],
+  "B0370-regexp-set-switch": [],
+  "B0373-regexp-gets-rev": [],
+  "B0376-regexp-incrarr-lappend": [],
+  "B0379-scan-append-if": [],
+  "B0382-scan-lappend-while": [],
+  "B0385-scan-dictset-switch": [],
+  "B0388-scan-set-rev": [],
+  "B0391-scan-gets-lappend": [],
+  "B0394-scan-incrarr-return": [],
+  "B0397-bscan-append-while": [],
+  "B0400-bscan-lappend-switch": [],
+  "B0403-bscan-dictset-rev": [],
+  "B0406-bscan-set-lappend": [],
+  "B0409-bscan-gets-return": [],
+  "B0412-bscan-incrarr-expr": [],
+  "B0415-gets-append-switch": [],
+  "B0418-gets-lappend-rev": [],
+  "B0421-gets-dictset-lappend": [],
+  "B0424-gets-set-return": [],
+  "B0427-gets-gets-expr": [],
+  "B0430-gets-incrarr-if": [],
+  "B0433-param-append-rev": [],
+  "B0436-param-lappend-lappend": [],
+  "B0439-param-dictset-return": [],
+  "B0442-param-set-expr": [],
+  "B0445-param-gets-if": [],
+  "B0448-param-incrarr-while": [],
+  "C0511-set-chan-coro-while-ne": [],
+  "C0514-set-chan-nscode-for-eof": [],
+  "C0517-set-chan-trim-while-eof": [],
+  "C0520-set-fileevent-coro-for-eof": [],
+  "C0523-set-fileevent-list-while-ne": [],
+  "C0526-set-fileevent-incr-for-eof": [],
+  "C0529-lassign-chan-coro-while-eof": [],
+  "C0532-lassign-chan-coro-if-eof": [],
+  "C0535-lassign-chan-brace-while-ne": [],
+  "C0538-lassign-chan-join-for-eof": [],
+  "C0541-lassign-fileevent-coro-while-ne": [],
+  "C0544-lassign-fileevent-nscode-if-eof": [],
+  "C0547-lassign-fileevent-trim-while-ne": [],
+  "C0550-foreach-chan-coro-for-eof": [],
+  "C0553-foreach-chan-list-while-eof": [],
+  "C0556-foreach-chan-incr-if-eof": [],
+  "C0559-foreach-fileevent-coro-while-eof": [],
+  "C0562-foreach-fileevent-coro-if-eof": [],
+  "C0565-foreach-fileevent-brace-while-eof": [],
+  "C0568-foreach-fileevent-join-if-eof": [],
+  "C0571-param-chan-coro-while-ne": [],
+  "C0574-param-chan-nscode-for-eof": [],
+  "C0577-param-chan-trim-while-eof": [],
+  "C0580-param-fileevent-coro-for-eof": [],
+  "C0583-param-fileevent-list-while-ne": [],
+  "C0586-param-fileevent-incr-for-eof": [],
+  "T0190-top-set-puts": [],
+  "T0193-top-set-lappend": [],
+  "T0196-top-set-if": [],
+  "T0199-top-incr-puts": [],
+  "T0202-top-incr-lappend": [],
+  "T0205-top-incr-if": [],
+  "T0208-top-append-puts": [],
+  "T0211-top-append-lappend": [],
+  "T0214-top-append-if": [],
+  "T0217-top-lappend-puts": [],
+  "T0220-top-lappend-lappend": [],
+  "T0223-top-lappend-if": [],
+  "T0226-top-dictset-puts": [],
+  "T0229-top-dictset-lappend": [],
+  "T0232-top-dictset-if": [],
+  "T0235-top-multi-puts": [],
+  "T0238-top-multi-lappend": [],
+  "T0241-top-multi-if": [],
+  "T0244-top-expr-puts": [],
+  "T0247-top-expr-lappend": [],
+  "T0250-top-expr-if": [],
+  "W0253-never-set-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0256-never-set-incr-lappend": [
+   {
+    "code": "W210",
+    "column": 21,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0259-never-set-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 17,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0262-never-set-dictset-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0265-never-set-expr-puts": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0268-after-foreach-set-lappend": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0271-after-regexp-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0274-after-scan-lappend-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0277-after-foreach-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0280-after-lassign-expr-list": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0283-otherproc-regexp-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0286-otherproc-scan-append-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0289-otherproc-foreach-dictset-puts": [
+   {
+    "code": "W210",
+    "column": 18,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0292-otherproc-lassign-multi-list": [
+   {
+    "code": "W210",
+    "column": 19,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0295-unsetbefore-regexp-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0298-unsetbefore-scan-incr-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0301-unsetbefore-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 17,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0304-unsetbefore-lassign-dictset-list": [
+   {
+    "code": "W210",
+    "column": 24,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0307-unsetbefore-scan-expr-puts": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0310-loopfirst-scan-set-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0313-loopfirst-foreach-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0316-loopfirst-lassign-lappend-list": [
+   {
+    "code": "W210",
+    "column": 23,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0319-loopfirst-scan-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0322-loopfirst-set-expr-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0451-never-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0454-never-foreach-dictset-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0457-never-foreach-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0460-never-foreach-incrarr-switch": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0463-after-regexp-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0466-after-scan-dictset-if": [
+   {
+    "code": "W210",
+    "column": 4,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0469-after-foreach-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0472-after-lassign-incrarr-rev": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0475-otherproc-scan-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0478-otherproc-gets-dictset-while": [
+   {
+    "code": "W210",
+    "column": 7,
+    "line": 19,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0481-otherproc-lassign-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0484-otherproc-regexp-incrarr-lappend": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0487-unsetbefore-gets-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0490-unsetbefore-foreach-dictset-switch": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0493-unsetbefore-regexp-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0496-unsetbefore-scan-incrarr-return": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 15,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0499-loopfirst-foreach-lappend-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0502-loopfirst-lassign-dictset-rev": [
+   {
+    "code": "W210",
+    "column": 29,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0505-loopfirst-scan-gets-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0508-loopfirst-gets-incrarr-expr": [
+   {
+    "code": "W210",
+    "column": 1,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0591-never-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0594-never-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0597-after-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0600-after-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0603-unsetbefore-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0606-unsetbefore-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0609-otherproc-chan-incr": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0612-otherproc-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ }
+}

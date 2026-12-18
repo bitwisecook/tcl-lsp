@@ -10,6 +10,7 @@ BINS = {'fixed': '/home/user/rc2/target/debug/tcl', 'base': '/home/user/rc/targe
         'base0': '/tmp/claude-0/s/252694261972/scratchpad/keep/base0/tcl'}
 DIAL = ['tcl8.4', 'tcl8.5', 'tcl8.6', 'tcl9.0', 'tcl9.1']
 VERS = ['8.4', '8.5', '8.6', '9.0', '9.1']
+if '--dialects' in sys.argv: DIAL = sys.argv[sys.argv.index('--dialects') + 1].split(',')
 fx = Path(sys.argv[1]).resolve(); name = sys.argv[2]
 sel = BINS if '--bins' not in sys.argv else {b: BINS[b] for b in sys.argv[sys.argv.index('--bins') + 1].split(',')}
 files = sorted(fx.glob('*.tcl'))
@@ -37,17 +38,33 @@ def cli(b, d):
     chunks = [files[i:i + 100] for i in range(0, len(files), 100)]
     out = {}
     for ch in chunks:
-        p = subprocess.run([BINS[b], 'diag', '--dialect', d, '--json'] + [str(f) for f in ch], capture_output=True, timeout=1800)
-        if p.returncode not in (0, 1): print('ERR', b, d, p.returncode, p.stderr[:200], flush=True); continue
-        for ent in json.loads(p.stdout):
+        for attempt in range(4):   # other agents on this host have SIGTERMed diag runs (rc -15): retry the chunk
+            p = subprocess.run([BINS[b], 'diag', '--dialect', d, '--json'] + [str(f) for f in ch], capture_output=True, timeout=1800)
+            if p.returncode in (0, 1):
+                try:
+                    ents = json.loads(p.stdout)
+                except Exception:
+                    continue
+                if len(ents) == len(ch): break
+            print('RETRY', b, d, p.returncode, flush=True)
+        else:
+            print('FAILED chunk', b, d, flush=True); return b, d, None, 0
+        for ent in ents:
             out[Path(ent['file']).stem] = [x for x in ent['diagnostics'] if x['code'] == 'W210']
     return b, d, out, time.time() - t
-for b in sel:
-    pass
+import threading
+lock = threading.Lock()
+def have(b):
+    f = res / f'{name}-cli-{b}.json'
+    return json.load(open(f)) if f.exists() else {}
+allr = {b: have(b) for b in sel}
+def job(b, d):
+    if d in allr[b]: return
+    b_, d_, out, dt = cli(b, d)
+    if out is None or len(out) != len(files): print('INCOMPLETE', b, d, flush=True); return
+    with lock:
+        allr[b][d] = out
+        (res / f'{name}-cli-{b}.json').write_text(json.dumps(allr[b], indent=1, sort_keys=True))
+        print(name, b, d, len(out), f'{dt:.0f}s', flush=True)
 with ThreadPoolExecutor(3) as ex:
-    futs = [ex.submit(cli, b, d) for b in sel for d in DIAL]
-    allr = {}
-    for fu in futs:
-        b, d, out, dt = fu.result(); allr.setdefault(b, {})[d] = out; print(name, b, d, len(out), f'{dt:.0f}s', flush=True)
-for b, r in allr.items():
-    (res / f'{name}-cli-{b}.json').write_text(json.dumps(r, indent=1, sort_keys=True))
+    list(ex.map(lambda a: job(*a), [(b, d) for d in DIAL for b in sel]))

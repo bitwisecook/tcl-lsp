@@ -1,0 +1,151 @@
+{
+ "diag": {
+  "e3-switch-plain": [],
+  "g21-while-regexp-with-interp-alias": [],
+  "g22-while-regexp-with-trace-add": [
+   {
+    "code": "W210",
+    "col0": 13,
+    "col1": 14,
+    "end_col0": 16,
+    "end_line0": 2,
+    "file": "g22-while-regexp-with-trace-add.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'g1' is read before it is set",
+    "severity": "warning",
+    "text": "$g1"
+   }
+  ],
+  "g23-while-regexp-with-ensemble": [
+   {
+    "code": "W210",
+    "col0": 13,
+    "col1": 14,
+    "end_col0": 16,
+    "end_line0": 2,
+    "file": "g23-while-regexp-with-ensemble.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'g1' is read before it is set",
+    "severity": "warning",
+    "text": "$g1"
+   }
+  ],
+  "l1-loop-first-idx": [
+   {
+    "code": "W210",
+    "col0": 21,
+    "col1": 22,
+    "end_col0": 23,
+    "end_line0": 2,
+    "file": "l1-loop-first-idx.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "l11-second-iter-only-read": [
+   {
+    "code": "W210",
+    "col0": 35,
+    "col1": 36,
+    "end_col0": 37,
+    "end_line0": 2,
+    "file": "l11-second-iter-only-read.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "l5-loop-first-idx-set": [
+   {
+    "code": "W210",
+    "col0": 20,
+    "col1": 21,
+    "end_col0": 22,
+    "end_line0": 3,
+    "file": "l5-loop-first-idx-set.tcl",
+    "line0": 3,
+    "line1": 4,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "l6-loop-first-binder-incrarr": [
+   {
+    "code": "W210",
+    "col0": 19,
+    "col1": 20,
+    "end_col0": 21,
+    "end_line0": 3,
+    "file": "l6-loop-first-binder-incrarr.tcl",
+    "line0": 3,
+    "line1": 4,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning",
+    "text": "$x"
+   },
+   {
+    "code": "W210",
+    "col0": 32,
+    "col1": 33,
+    "end_col0": 36,
+    "end_line0": 3,
+    "file": "l6-loop-first-binder-incrarr.tcl",
+    "line0": 3,
+    "line1": 4,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning",
+    "text": "$key"
+   }
+  ],
+  "l9-foreach-loop-first": [
+   {
+    "code": "W210",
+    "col0": 21,
+    "col1": 22,
+    "end_col0": 23,
+    "end_line0": 2,
+    "file": "l9-foreach-loop-first.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning",
+    "text": "$k"
+   }
+  ],
+  "r1-rev-never": [
+   {
+    "code": "W210",
+    "col0": 25,
+    "col1": 26,
+    "end_col0": 29,
+    "end_line0": 2,
+    "file": "r1-rev-never.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning",
+    "text": "$key"
+   }
+  ]
+ },
+ "publish": {
+  "e3-switch-plain": "settled",
+  "g21-while-regexp-with-interp-alias": "settled",
+  "g22-while-regexp-with-trace-add": "settled",
+  "g23-while-regexp-with-ensemble": "settled",
+  "l1-loop-first-idx": "settled",
+  "l11-second-iter-only-read": "settled",
+  "l5-loop-first-idx-set": "settled",
+  "l6-loop-first-binder-incrarr": "settled",
+  "l9-foreach-loop-first": "settled",
+  "r1-rev-never": "settled"
+ }
+}

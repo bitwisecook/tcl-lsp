@@ -1,0 +1,9 @@
+fx3 base0 tcl8.4 612 1119s
+fx3 base tcl8.4 612 1121s
+fx3 fixed tcl8.4 612 1123s
+ERR base0 tcl8.5 -15 b''
+ERR fixed tcl8.5 -15 b''
+ERR base tcl8.5 -15 b''
+fx3 fixed tcl8.5 512 1165s
+fx3 base tcl8.5 512 1164s
+fx3 base0 tcl8.5 512 1163s

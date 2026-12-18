@@ -1,0 +1,784 @@
+{
+ "tcl8.6": {
+  "A0001-set-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0022-foreach-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0043-lassign-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0064-gets-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 16,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0085-regexp-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0106-scan-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0127-upvar-set-puts": [],
+  "A0148-global-set-puts": [],
+  "A0169-param-set-puts": [],
+  "B0323-foreach-append-puts": [],
+  "B0341-lassign-append-puts": [],
+  "B0359-regexp-append-puts": [],
+  "B0377-scan-append-puts": [],
+  "B0395-bscan-append-puts": [],
+  "B0413-gets-append-puts": [],
+  "B0431-param-append-puts": [],
+  "C0509-set-chan-coro-while-eof": [],
+  "T0190-top-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "T0199-top-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "T0208-top-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0263-never-set-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0277-after-foreach-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0291-otherproc-lassign-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 17,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0305-unsetbefore-regexp-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 15,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0309-loopfirst-scan-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0311-loopfirst-set-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0319-loopfirst-scan-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0459-never-foreach-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 12,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0471-after-lassign-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 12,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0483-otherproc-regexp-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 17,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0507-loopfirst-gets-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 13,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0594-never-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0600-after-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0606-unsetbefore-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0612-otherproc-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l1-loop-first-idx": [
+   {
+    "code": "W210",
+    "column": 22,
+    "line": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l2-loop-first-plain": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l3-loop-first-binder": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l4-loop-first-nested-set": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l5-loop-first-idx-set": [
+   {
+    "code": "W210",
+    "column": 21,
+    "line": 4,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n02a-foreach-var-incr": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'a' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n02b-binaryscan-incr": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 3,
+    "message": "Variable 'hex' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n02e-scan-incr": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 3,
+    "message": "Variable 'hex' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n03-chan-event": [
+   {
+    "code": "W210",
+    "column": 28,
+    "line": 4,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "r01-idx-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 2,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "r01b-idx-incr-proc": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ },
+ "tcl9.1": {
+  "A0001-set-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0022-foreach-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0043-lassign-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0064-gets-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 16,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0085-regexp-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0106-scan-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 14,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "A0127-upvar-set-puts": [],
+  "A0148-global-set-puts": [],
+  "A0169-param-set-puts": [],
+  "B0323-foreach-append-puts": [],
+  "B0341-lassign-append-puts": [],
+  "B0359-regexp-append-puts": [],
+  "B0377-scan-append-puts": [],
+  "B0395-bscan-append-puts": [],
+  "B0413-gets-append-puts": [],
+  "B0431-param-append-puts": [],
+  "C0509-set-chan-coro-while-eof": [],
+  "T0190-top-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "T0199-top-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "T0208-top-append-puts": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0263-never-set-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0277-after-foreach-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 12,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 12,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0291-otherproc-lassign-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 17,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 17,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0305-unsetbefore-regexp-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 15,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 15,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0309-loopfirst-scan-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0311-loopfirst-set-incr-puts": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "W0319-loopfirst-scan-multi-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 13,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 13,
+    "message": "Variable 'j' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0459-never-foreach-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 12,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0471-after-lassign-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 12,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 12,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0483-otherproc-regexp-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 17,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 17,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "X0507-loopfirst-gets-incrarr-puts": [
+   {
+    "code": "W210",
+    "column": 12,
+    "line": 13,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   },
+   {
+    "code": "W210",
+    "column": 25,
+    "line": 13,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0594-never-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0600-after-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 12,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0606-unsetbefore-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 14,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "Y0612-otherproc-fileevent-incr": [
+   {
+    "code": "W210",
+    "column": 11,
+    "line": 15,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l1-loop-first-idx": [
+   {
+    "code": "W210",
+    "column": 22,
+    "line": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l2-loop-first-plain": [
+   {
+    "code": "W210",
+    "column": 14,
+    "line": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l3-loop-first-binder": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'x' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l4-loop-first-nested-set": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "l5-loop-first-idx-set": [
+   {
+    "code": "W210",
+    "column": 21,
+    "line": 4,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n02a-foreach-var-incr": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'a' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n02b-binaryscan-incr": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 3,
+    "message": "Variable 'hex' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n02e-scan-incr": [
+   {
+    "code": "W210",
+    "column": 16,
+    "line": 3,
+    "message": "Variable 'hex' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "n03-chan-event": [
+   {
+    "code": "W210",
+    "column": 28,
+    "line": 4,
+    "message": "Variable 's' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "r01-idx-set-puts": [
+   {
+    "code": "W210",
+    "column": 13,
+    "line": 2,
+    "message": "Variable 'k' is read before it is set",
+    "severity": "warning"
+   }
+  ],
+  "r01b-idx-incr-proc": [
+   {
+    "code": "W210",
+    "column": 20,
+    "line": 3,
+    "message": "Variable 'key' is read before it is set",
+    "severity": "warning"
+   }
+  ]
+ }
+}

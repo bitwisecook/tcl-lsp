@@ -1,0 +1,802 @@
+{
+"/home/user/rc/samples/diagnostics/S102_type_thunking/example.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/diagnostics/W111_long_line/example.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/diagnostics/W220_assignment_never_read/example.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/diagnostics/W301_uplevel_unbraced/example.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/for_screenshots/25-extract-variable-after.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/for_screenshots/26-inline-variable-before.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/for_screenshots/30-case-mismatch-suggestion.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/for_screenshots/32-document-links.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/optimiser/deep_pipeline.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/tcl/02_control_flow_braced.tcl": {
+"chunk": 0,
+"chunk_wall": 69.5,
+"w210": []
+},
+"/home/user/rc/samples/tcl/03_procs_and_namespaces.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/tcl/06_security_smells.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/tcl9_smoke/linsert_multi/01_numeric.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t0-straight-line/01_string_interp.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t1-expr-control/12_for_loop.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t1-expr-control/13_expr_ops.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t2-values/21_foreach.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t2-values/22_strings.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t3-procs/34_apply_lambda.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t3-procs/35_native_dispatch_matrix.tcl": {
+"chunk": 1,
+"chunk_wall": 91.4,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t3-procs/37_return_state.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t6-tcloo/60_class_basic.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t7-dynamic/70_var_traces.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/rc/samples/wasm/t7-dynamic/72_uplevel_eval.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcl8.6.18/library/opt/pkgIndex.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcl8.6.18/library/platform/platform.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcl8.6.18/library/reg/pkgIndex.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/0compatibility/pkgIndex.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bench/bench.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bench/bench_wcsv.tcl": {
+"chunk": 2,
+"chunk_wall": 214.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/bench/bench_wtext.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/calendar/pkgIndex.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/build.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/ensemble.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/procs.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clay/build/uuid.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/clock/pkgIndex.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/control/ascaller.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/coroutine/pkgIndex.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/debug/heartbeat.tcl": {
+"chunk": 3,
+"chunk_wall": 205.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dicttool/pkgIndex.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dns/ipMoreC.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/changelog.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_idx_common.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_markdown.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_nroff.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools/mpformats/_text_utils.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/import_docidx.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/msgcat_c.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2idx/msgcat_en.tcl": {
+"chunk": 4,
+"chunk_wall": 213.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_nroff.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/export_text.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/doctools2toc/msgcat_c.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/dtplite/pkgIndex.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fileutil/paths.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/fumagic/pkgIndex.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/generator/generator.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/grammar_aycock/aycock-build.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/hook/hook.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpd/build/scgi.tcl": {
+"chunk": 5,
+"chunk_wall": 339.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/httpwget/pkgIndex.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/inifile/ini.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/json/pkgIndex.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/lambda/lambda.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/lazyset/lazyset.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/lazyset/pkgIndex.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/markdown/markdown.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/geometry_circle.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/misc.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/numtheory.tcl": {
+"chunk": 6,
+"chunk_wall": 393.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/pkgIndex.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/rational_funcs.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/stat_kernel.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/math/stat_logit.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/md5/md5c.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/md5/md5x.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/md5/pkgIndex.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/nns/nns.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/ntp/pkgIndex.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oauth/pkgIndex.tcl": {
+"chunk": 7,
+"chunk_wall": 326.6,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oometa/oooption.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/oometa/pkgIndex.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/otp/pkgIndex.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_cpkg.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/gen_peg_mecpu.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/pkgIndex.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/reader_hb.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/page/plugins/writer_ser.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pluginmgr/pkgIndex.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pop3/pkgIndex.tcl": {
+"chunk": 8,
+"chunk_wall": 240.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pop3d/pop3d_udb.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/build.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/distro/fossil.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/metaclass.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/module.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/practcl/build/class/toolset/msvc.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_parse_peg.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_from_json.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_import.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_op.tcl": {
+"chunk": 9,
+"chunk_wall": 199.9,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_peg_to_json.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/pt_rdengine.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/pt/tools/regenerate_parsers.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rc4/pkgIndex.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rc4/rc4.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rc4/rc4c.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/report/pkgIndex.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/rest/pkgIndex.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/simulation/annealing.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/simulation/montecarlo.tcl": {
+"chunk": 10,
+"chunk_wall": 270.2,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/simulation/pkgIndex.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/smtpd/smtpd.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/soundex/soundex.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/stooop/switched.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/map.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/pkgIndex.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/queue_tcl.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/stack_oo.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/term/imenu.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/build/alternates/bench/bench.tcl": {
+"chunk": 11,
+"chunk_wall": 289.1,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/textutil/tabify.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tie/tie_dsource.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/build.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/event.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/metaclass.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/tool/build/script.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/transfer/tqueue.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/treeql/pkgIndex.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/try/try.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/imei.tcl": {
+"chunk": 12,
+"chunk_wall": 213.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/pkgIndex.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/valtype/valtype.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/facade.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/fifo.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/fifo2.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_base/variable.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/virtchannel_transform/spacer.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/yaml/pkgIndex.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/zip/decode.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/button.tcl": {
+"chunk": 13,
+"chunk_wall": 243.5,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/bitmap.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/combo.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/entry3.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/icon.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/items.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/label.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/mclist.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/ruler.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/spin.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/demos/ttkprogress.tcl": {
+"chunk": 14,
+"chunk_wall": 92.3,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/entry.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/fontchooser.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/optMenu.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/scale.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/aquaTheme.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/button.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/cursors.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/notebook.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/panedwindow.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+},
+"/home/user/tcl-lsp/tmp/tk8.6.18/library/ttk/winTheme.tcl": {
+"chunk": 15,
+"chunk_wall": 116.8,
+"w210": []
+}
+}

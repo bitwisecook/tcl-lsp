@@ -2537,5 +2537,20 @@
     "status": "reproduced",
     "owner": "unassigned",
     "note": "Filed or triaged by the steward. C314. Predates #3112; may share #3118's mechanism."
+  },
+  "3152": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3130. C315. Regression vs 2.2.7 (false negative); maintainer asked."
+  },
+  "3153": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3130. C316. Regression vs 2.2.7 (false positive); maintainer asked."
+  },
+  "3154": {
+    "status": "reproduced",
+    "owner": "unassigned",
+    "note": "Filed by the steward from the independent validation of #3130. C317. Regression vs 2.2.7 (false positive); maintainer asked."
   }
 }

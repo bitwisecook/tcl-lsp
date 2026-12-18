@@ -1,0 +1,68 @@
+{
+ "diag": {
+  "e3-switch-plain": [],
+  "g21-while-regexp-with-interp-alias": [
+   {
+    "code": "W210",
+    "col0": 13,
+    "col1": 14,
+    "end_col0": 16,
+    "end_line0": 2,
+    "file": "g21-while-regexp-with-interp-alias.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'g1' is read before it is set",
+    "severity": "warning",
+    "text": "$g1"
+   }
+  ],
+  "g22-while-regexp-with-trace-add": [
+   {
+    "code": "W210",
+    "col0": 13,
+    "col1": 14,
+    "end_col0": 16,
+    "end_line0": 2,
+    "file": "g22-while-regexp-with-trace-add.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'g1' is read before it is set",
+    "severity": "warning",
+    "text": "$g1"
+   }
+  ],
+  "g23-while-regexp-with-ensemble": [
+   {
+    "code": "W210",
+    "col0": 13,
+    "col1": 14,
+    "end_col0": 16,
+    "end_line0": 2,
+    "file": "g23-while-regexp-with-ensemble.tcl",
+    "line0": 2,
+    "line1": 3,
+    "message": "Variable 'g1' is read before it is set",
+    "severity": "warning",
+    "text": "$g1"
+   }
+  ],
+  "l1-loop-first-idx": [],
+  "l11-second-iter-only-read": [],
+  "l5-loop-first-idx-set": [],
+  "l6-loop-first-binder-incrarr": [],
+  "l9-foreach-loop-first": [],
+  "r1-rev-never": []
+ },
+ "publish": {
+  "e3-switch-plain": "settled",
+  "g21-while-regexp-with-interp-alias": "settled",
+  "g22-while-regexp-with-trace-add": "settled",
+  "g23-while-regexp-with-ensemble": "settled",
+  "l1-loop-first-idx": "settled",
+  "l11-second-iter-only-read": "settled",
+  "l5-loop-first-idx-set": "settled",
+  "l6-loop-first-binder-incrarr": "settled",
+  "l9-foreach-loop-first": "settled",
+  "r1-rev-never": "settled"
+ }
+}

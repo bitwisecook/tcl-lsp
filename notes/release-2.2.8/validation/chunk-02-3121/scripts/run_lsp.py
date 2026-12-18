@@ -12,7 +12,7 @@ work = Path('/tmp/claude-0/s/252694261972/scratchpad/lspws3121') / b / dialect
 def one(stem):
     d = work / stem; d.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(fixdir) / f'{stem}.tcl', d / f'{stem}.tcl')
-    for attempt in range(2):
+    for attempt in range(6):
         p = subprocess.run(['python3', PROBE, 'lsp', 'diagnostics', f'{stem}.tcl', '--server-bin', SERV[b], '--server-dir', str(d),
                             '--language-id', dialect, '--settle', '--json'], capture_output=True, timeout=600, cwd=str(d))
         try:
