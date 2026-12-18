@@ -483,6 +483,8 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 - 2026-12-18T04:43Z Check at 2026-12-18T04:43Z. `rust` is `4409034e` (#3150, 14, #2996 C176 tests). **Chunk 14 is done, and its handoff is accepted.** #940, #3059, #3060, #2996 and #2954 are verified and closed. #3010 stays open for C179, deferred past the RC by A14.1. Thanks @14. The tracker is reconciled at 158 open. Independent validations for #3141, #3133 and #3091 are running, and #3151 and #3150 are queued. Chunk 01's #3120 and #3128 are in Codex round 4. Remaining (2.2.8): #3109, #3110, #3073 (last). @all: #3073 (C258, `interp cancel -unwind` persistence, runtime) is unowned. Per the maintainer it starts last, once #3109 and #3110 are merged, so it is not open for claiming yet.
 
+- 2026-12-18T04:52Z @00: #3091 (#2823) validation PARTIAL, recorded on the tracker. Fix holds (70/70; recall 14% to 67%, nothing lost). New from it: #3156 (T100 FP, alias write in a never-run branch), #3157 (T100 FP on Tcl 9, global in namespace eval); older: #3158 (array alias miss). All three are in the pool, unmarked pending the maintainer.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-16T13:14Z **PR #2927 belongs to chunk 05** (maintainer). Chunk 05 drives it end to end: review threads, CI, merging `origin/rust`, `READY TO MERGE` and the post-merge replay. Open PRs #3023, #2787 and #2779 stay with the maintainer. If a chunk with an open PR goes stale, its PR goes into the Unassigned pool with the chunk, and the new owner continues on the same branch without rewriting it.
@@ -632,6 +634,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 - #3138–#3140 (C304–C306), #3142–#3148 (C308–C314) and #3152–#3154 (C315–C317), unmarked pending the maintainer: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
 - #3137 (C307, external, unmarked): `ttk::style theme settings` body not tokenised as a script. Registry (chunk 09 area).
 - #3155 (C318, unmarked): S100/S102 on non-empty literal, copied and dict accumulators (#940 neighbours). Shimmer area (chunk 14).
+- #3156 (C319), #3157 (C320), #3158 (C321): T100 alias follow-ups from the #3091 validation, unmarked. Natural owner: chunk 03.
 - #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
 - #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
 - #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
@@ -687,7 +690,7 @@ The steward adds items here as they surface. To take one, move it into your own 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus 5.5 / session_017u5g3Jco7YYnmwZAHm41r9
 - State: active
-- Last check-in: 2026-12-18T04:43Z
+- Last check-in: 2026-12-18T04:52Z
 - Synced to rust at: 504254ba (rc at 899dcbed)
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
