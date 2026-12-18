@@ -179,3 +179,6 @@
 3176	Replaced or shadowed clay::define inside a proc still declares a class (since #3078)
 3177	False W210 on a method parameter when the class definition is inside catch
 3178	CLI and LSP disagree on W120 for clay::define after package require TclOO
+3179	LSP runs several full analyses per document open before diagnostics settle
+3180	Registry surface admission costs about 15% of analysis CPU
+3181	TclOO and Clay class-body analysis cost: per-method-unit CU, CFG/SSA and command analysis

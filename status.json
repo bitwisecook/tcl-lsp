@@ -1971,7 +1971,7 @@
   },
   "2961": {
     "status": "performance test",
-    "note": "Tracks P1, P5, P10, P14. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks P1, P5, P10, P14. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18: #3174 Phase 1 found `tcl diag` analyses a single file twice; recorded on the issue. Chunk 17, gated until after 2.2.8."
   },
   "2962": {
     "status": "performance test",
@@ -2651,7 +2651,7 @@
   "3174": {
     "status": "reproduced",
     "owner": "2.2.8 chunk 17",
-    "note": "New with #3078 (#1956), found by its independent validation (C337). 2026-12-18: (2.2.8) by the maintainer; offered to chunk 01. Moved to chunk 17 (maintainer); steward lifted the chunk 17 gate for this issue only. 2026-12-18: scope agreed by the maintainer (Q17.1): close with the per-word line-index fix, its guard and the Phase 1 evidence; Phase 1 shows #3078 brings Clay files to the cost of equivalent plain TclOO. Remaining whole-analysis costs stay gated until after 2.2.8."
+    "note": "New with #3078 (#1956), found by its independent validation (C337). 2026-12-18: (2.2.8) by the maintainer; offered to chunk 01. Moved to chunk 17 (maintainer); steward lifted the chunk 17 gate for this issue only. 2026-12-18: scope agreed by the maintainer (Q17.1): close with the per-word line-index fix, its guard and the Phase 1 evidence; Phase 1 shows #3078 brings Clay files to the cost of equivalent plain TclOO. Remaining whole-analysis costs stay gated until after 2.2.8. Larger costs recorded for after 2.2.8: #2961 (CLI double analysis), #3179, #3180, #3181."
   },
   "3175": {
     "status": "reproduced",
@@ -2672,5 +2672,20 @@
     "status": "reproduced",
     "note": "Filed from 2.2.8 independent validation; see findings.json.",
     "owner": "unassigned"
+  },
+  "3179": {
+    "status": "reproduced",
+    "owner": "chunk 17 (gated until after 2.2.8)",
+    "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
+  },
+  "3180": {
+    "status": "reproduced",
+    "owner": "chunk 17 (gated until after 2.2.8)",
+    "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
+  },
+  "3181": {
+    "status": "reproduced",
+    "owner": "chunk 17 (gated until after 2.2.8)",
+    "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
   }
 }

@@ -2822,5 +2822,26 @@
     "status": "reproduced",
     "title": "CLI and LSP disagree on W120 for clay::define after package require TclOO",
     "evidence": "notes/release-2.2.8/validation/chunk-01-1956/REPORT.md F"
+  },
+  {
+    "key": "C342",
+    "github_issue": 3179,
+    "status": "reproduced",
+    "title": "LSP runs several full analyses per document open",
+    "evidence": "Chunk 17 #3174 Phase 1 (board ### 17, 2026-12-18T09:51Z); out of #3174 scope by Q17.1"
+  },
+  {
+    "key": "C343",
+    "github_issue": 3180,
+    "status": "reproduced",
+    "title": "Registry surface admission ~15% of analysis CPU",
+    "evidence": "Chunk 17 #3174 Phase 1 (board ### 17, 2026-12-18T09:51Z); out of #3174 scope by Q17.1"
+  },
+  {
+    "key": "C344",
+    "github_issue": 3181,
+    "status": "reproduced",
+    "title": "TclOO/Clay class-body per-method-unit analysis cost",
+    "evidence": "Chunk 17 #3174 Phase 1 (board ### 17, 2026-12-18T09:51Z); out of #3174 scope by Q17.1"
   }
 ]
