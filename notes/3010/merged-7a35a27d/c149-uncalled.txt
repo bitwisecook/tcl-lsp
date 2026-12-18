@@ -1,0 +1,30 @@
+######## c149-uncalled.irul
+proc echo {a} { return $a }
+when HTTP_REQUEST {
+    log local0. [HTTP::uri]
+}
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-18T02:23:45Z  fresh (newest source rust/tcl-compiler/src/connection_scope.rs 2026-12-18T02:20:39Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect f5-irules notes/3010/merged-7a35a27d/witnesses/c149-uncalled.irul  -> exit 0
+
+FILE                                                             DIALECT    LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+notes/3010/merged-7a35a27d/witnesses/c149-uncalled.irul  f5-irules  3:5         2:4         hint      IRULE5001  'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+
+FILE                                                             DIALECT    RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/3010/merged-7a35a27d/witnesses/c149-uncalled.irul  f5-irules  0         1            0           1
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-18T02:23:45Z  fresh (newest source rust/tcl-compiler/src/connection_scope.rs 2026-12-18T02:20:39Z)
+file     c149-uncalled.irul  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE                LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+c149-uncalled.irul  3:5         2:4         hint      IRULE5001  'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+c149-uncalled.irul  3:18        2:17        hint      IRULE1001  'HTTP::uri' assumes profile FASTHTTP or HTTP or HTTP_PROXY_CONNECT on the virtual server.
+--- tcl opt --profile full --dialect f5-irules
+# [O124] Unused proc — 'echo' is not called from any event
+# proc echo {a} { return $a }
+when HTTP_REQUEST {
+    log local0. [HTTP::uri]
+}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O124  Proc 'echo' is not called from any event and can be removed

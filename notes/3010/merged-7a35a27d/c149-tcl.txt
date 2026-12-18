@@ -1,0 +1,11 @@
+proc helper {} { return 1 }
+proc a {} { puts [helper] }
+a
+proc helper {} { return 1 }
+proc a {} { puts 1 }
+a
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::helper' to its constant return

@@ -1,0 +1,29 @@
+######## c141-control.irul
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    log local0. "mode $mode"
+    set mode 2
+}
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-18T02:23:45Z  fresh (newest source rust/tcl-compiler/src/connection_scope.rs 2026-12-18T02:20:39Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect f5-irules notes/3010/merged-7a35a27d/witnesses/c141-control.irul  -> exit 0
+
+FILE                                                            DIALECT    LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+notes/3010/merged-7a35a27d/witnesses/c141-control.irul  f5-irules  5:5         4:4         hint      IRULE5001  'log' in SERVER_CONNECTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+
+FILE                                                            DIALECT    RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/3010/merged-7a35a27d/witnesses/c141-control.irul  f5-irules  0         1            0           1
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-18T02:23:45Z  fresh (newest source rust/tcl-compiler/src/connection_scope.rs 2026-12-18T02:20:39Z)
+file     c141-control.irul  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE               LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+c141-control.irul  5:5         4:4         hint      IRULE5001  'log' in SERVER_CONNECTED fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+--- tcl opt --profile full --dialect f5-irules
+when CLIENT_ACCEPTED {
+    set mode 1
+}
+when SERVER_CONNECTED {
+    log local0. "mode $mode"
+    set mode 2
+}

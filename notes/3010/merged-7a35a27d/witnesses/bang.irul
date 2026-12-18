@@ -1,0 +1,7 @@
+when HTTP_REQUEST {
+    set a [expr {! "abc"}]
+    if {! [HTTP::uri]} { log local0. x }
+    if {! [HTTP::uri] contains "/admin"} { log local0. y }
+    if {not [HTTP::host] starts_with "a"} { log local0. z }
+    if {! [HTTP::uri] eq "/"} { log local0. w }
+}

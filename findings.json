@@ -1410,9 +1410,9 @@
   {
     "key": "C141",
     "github_issue": 3010,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "iRules cross-event flow misses reads in a branch condition",
-    "evidence": "Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md."
+    "evidence": "Found by group 15 while checking #2413. Fresh rust 79857da2: a value CLIENT_ACCEPTED writes and SERVER_CONNECTED reads only in `if {$mode == 1}` draws W211, W210 and W220, and `tcl opt --profile full --dialect f5-irules` deletes both writes (O126, O109). The same program reading `$mode` in a `log` statement keeps both writes and reports none of them. `connection_scope::build_connection_scope` documents that it skips branch-condition reads. Owner: connection_scope event summaries. See notes/2413/README.md. 2026-12-18 chunk 14: PR #3141 merged at `rust` `7a35a27d`: each branch condition's variables count as reads before a local definition when the block's exit version is 0. On a clean merged build the repro draws no W210/W211/W220 in `tcl diag --dialect f5-irules` or settled LSP, and `tcl opt --profile full` keeps both writes; the `log` control is unchanged. [Merged replay](notes/3010/merged-7a35a27d/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7828160005)."
   },
   {
     "key": "C142",
@@ -1452,9 +1452,9 @@
   {
     "key": "C149",
     "github_issue": 3010,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O124 removes an iRules proc still reached by `call` inside a command substitution",
-    "evidence": "Found by group 15 while checking #2356. Fresh rust 79857da2 (+ unrelated #2413 trait): `proc echo {a} { return $a }` with `log local0. [call echo [HTTP::uri]]` in HTTP_REQUEST; `tcl opt --profile full --dialect f5-irules` comments the proc out as O124 'not called from any event' and keeps the call. The same call in a `set v [call echo ...]` statement keeps the proc. Owner: O124's call-site inventory. See notes/2356/README.md and repro/d2, d4."
+    "evidence": "Found by group 15 while checking #2356. Fresh rust 79857da2 (+ unrelated #2413 trait): `proc echo {a} { return $a }` with `log local0. [call echo [HTTP::uri]]` in HTTP_REQUEST; `tcl opt --profile full --dialect f5-irules` comments the proc out as O124 'not called from any event' and keeps the call. The same call in a `set v [call echo ...]` statement keeps the proc. Owner: O124's call-site inventory. See notes/2356/README.md and repro/d2, d4. 2026-12-18 chunk 14: PR #3141 merged at `rust` `7a35a27d`: `scan_call_statement` records the call edges of every non-braced argument's substitutions (effects stay out, as the design test pins). On a clean merged build `tcl opt` keeps `proc echo` for `log local0. [call echo [HTTP::uri]]` and the assigned form; O124 still fires for an uncalled proc. [Merged replay](notes/3010/merged-7a35a27d/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7828160005)."
   },
   {
     "key": "C150",
@@ -1670,7 +1670,7 @@
     "github_issue": 3010,
     "status": "reproduced",
     "title": "`! [HTTP::uri] contains \"/admin\"` is not flagged although TMM negates the URI first and raises",
-    "evidence": "Found by group 15 on #2165. BIG-IP 21.1 TMM groups a prefix `!`/`not` tighter than a word comparison: `! \"abc\" contains \"z\"` raises `can't use non-numeric string as operand of \"!\"` (bigip-21-question-answers `evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`). So `if {! [HTTP::uri] contains \"/admin\"} {...}`, a common shape, errors at run time for every non-numeric URI. Fresh `tcl diag --dialect f5-irules` (wt-2151 build of rust 0f9271d8) on group 15's `notes/2165/prefix.irul` reports only IRULE3102 and IRULE5001 for it; no diagnostic says the `!` applies to the URI string. The compiler's grouping is right (it folds `! 1 starts_with \"\"` to 1); what is missing is a warning that a boolean prefix operator's operand is a string-valued getter. Owner: unassigned (2026-12-08)."
+    "evidence": "Found by group 15 on #2165. BIG-IP 21.1 TMM groups a prefix `!`/`not` tighter than a word comparison: `! \"abc\" contains \"z\"` raises `can't use non-numeric string as operand of \"!\"` (bigip-21-question-answers `evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`). So `if {! [HTTP::uri] contains \"/admin\"} {...}`, a common shape, errors at run time for every non-numeric URI. Fresh `tcl diag --dialect f5-irules` (wt-2151 build of rust 0f9271d8) on group 15's `notes/2165/prefix.irul` reports only IRULE3102 and IRULE5001 for it; no diagnostic says the `!` applies to the URI string. The compiler's grouping is right (it folds `! 1 starts_with \"\"` to 1); what is missing is a warning that a boolean prefix operator's operand is a string-valued getter. Owner: unassigned (2026-12-08). 2026-12-18 chunk 14: handed off. TMM groups `! [HTTP::uri] contains …` as `(! uri) contains …` and raises (bigip-21-question-answers `evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`). Closing it needs a new diagnostic code; the steward's A14.1 defers it past the 2.2.8 RC and endorses a Tcl-wide warning for a non-numeric literal or declared string-shaped operand of `!`/`not`/`-`/`~`/`+`, with the iRules precedence hint as the dialect message. [Proposal](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7826710506)."
   },
   {
     "key": "C180",

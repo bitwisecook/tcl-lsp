@@ -2167,8 +2167,9 @@
     "note": "Tracks C126, C127, C129, C130, C131, C133, C166, C26. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 13 clean baseline at 3cc1251de verifies C26 and C131 and the original C166 foreach; the inline while variant still reproduces. C126, C127 and C130 fail their new CLI regressions. C129 and C133 reproduce against pinned Tcl. See [baseline and controls](notes/3009/chunk13/README.md). PR #3064 at 45d5b5afe passed both local gates under Q05.5. GitHub CI, review and the clean merged replay are pending."
   },
   "3010": {
-    "status": "investigating",
-    "note": "Tracks C141, C149, C179. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Tracks C141, C149, C179. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-18 chunk 14: PR #3141 merged at `rust` `7a35a27d`; C141 and C149 verified complete on a clean merged build ([merged replay](notes/3010/merged-7a35a27d/README.md), [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7828160005)). C179 remains, deferred past the 2.2.8 RC per A14.1 ([proposal](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7826710506)).",
+    "owner": "2.2.8 chunk 14"
   },
   "3011": {
     "status": "investigating",

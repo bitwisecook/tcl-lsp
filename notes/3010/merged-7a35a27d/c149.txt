@@ -1,0 +1,26 @@
+######## c149.irul
+proc echo {a} { return $a }
+when HTTP_REQUEST {
+    log local0. [call echo [HTTP::uri]]
+}
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-18T02:23:45Z  fresh (newest source rust/tcl-compiler/src/connection_scope.rs 2026-12-18T02:20:39Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect f5-irules notes/3010/merged-7a35a27d/witnesses/c149.irul  -> exit 1
+
+FILE                                                    DIALECT    LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+notes/3010/merged-7a35a27d/witnesses/c149.irul  f5-irules  3:5         2:4         hint      IRULE5001  'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+notes/3010/merged-7a35a27d/witnesses/c149.irul  f5-irules  3:29        2:28        warning   IRULE3102  'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.
+
+FILE                                                    DIALECT    RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+notes/3010/merged-7a35a27d/witnesses/c149.irul  f5-irules  1         2            0           2
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-18T02:23:45Z  fresh (newest source rust/tcl-compiler/src/connection_scope.rs 2026-12-18T02:20:39Z)
+file     c149.irul  (positionEncoding utf-16)
+3 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE       MESSAGE
+c149.irul  3:5         2:4         hint      IRULE5001  'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+c149.irul  3:29        2:28        hint      IRULE1001  'HTTP::uri' assumes profile FASTHTTP or HTTP or HTTP_PROXY_CONNECT on the virtual server.
+c149.irul  3:29        2:28        warning   IRULE3102  'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.
+--- tcl opt --profile full --dialect f5-irules
+proc echo {a} { return $a }
+when HTTP_REQUEST {
+    log local0. [call echo [HTTP::uri]]
+}
