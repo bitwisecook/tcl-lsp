@@ -2878,5 +2878,12 @@
     "status": "reproduced",
     "title": "Optimiser: callee upvar write reached through tailcall not seen by O100 (older)",
     "evidence": "notes/release-2.2.8/validation/chunk-03-3168/REPORT.md"
+  },
+  {
+    "key": "C350",
+    "github_issue": 3192,
+    "status": "reproduced",
+    "title": "tcl symbols output order nondeterministic for procs defined in a foreach loop (older)",
+    "evidence": "notes/release-2.2.8/validation/chunk-17-3174/REPORT.md"
   }
 ]
