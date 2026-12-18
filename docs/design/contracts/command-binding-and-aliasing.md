@@ -128,7 +128,8 @@ A load-level `rename OLD NEW` whose `NEW` already names a command fails
 neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
 when it is `OLD` itself, a procedure (not a class, whose destruction the walk
 does not model) declared earlier in straight-line
-code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof) and
+code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof, and
+not after another command of a `catch` body, which may have stopped it) and
 still live, or a builtin a fresh interpreter holds that nothing has retired.
 No library procedure counts (an autoloaded one such as `parray`, an
 application-defined callback such as `bgerror`, or even `unknown`, since the

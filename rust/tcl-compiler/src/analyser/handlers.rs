@@ -5693,9 +5693,11 @@ impl Analyser {
     }
 
     /// Record a declaration at `name_off` as straight-line when it is not
-    /// inside a control-flow body: `if {0} {proc b {} {}}` may never run.
+    /// inside a control-flow body (`if {0} {proc b {} {}}` may never run) and
+    /// no earlier command of a protected body may have stopped it
+    /// (`catch {error stop; proc b {} {}}`).
     fn note_straight_line_definition(&mut self, name_off: u32) {
-        if self.control_flow_body_depth == 0 {
+        if self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite() {
             self.straight_line_definitions.insert(name_off);
         }
     }

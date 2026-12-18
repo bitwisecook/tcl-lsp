@@ -17523,6 +17523,19 @@ fn w123_fires_after_a_rename_onto_an_application_defined_callback_issue_3110() {
 }
 
 #[test]
+fn w123_fires_after_a_rename_onto_a_declaration_a_catch_skipped_issue_3110() {
+    // tclsh 8.4.20, 8.6.18 and 9.1.0: the error stops the `catch` body before
+    // `proc b`, so the rename succeeds. The control declares `b` as the body's
+    // first command, which runs, so that rename fails and `a` stays.
+    let src =
+        "proc a {} {return 1}\ncatch {error stop; proc b {} {}}\nrename a b\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+    let control =
+        "proc a {} {return 1}\ncatch {proc b {} {}}\ncatch {rename a b}\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(control), Vec::<String>::new());
+}
+
+#[test]
 fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
     // Calling the destination is no hint that it went away: tclsh 8.4.20 to
     // 9.1.0 refuse both renames and `a` stays.  A word the walk cannot resolve,
