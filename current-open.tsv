@@ -174,8 +174,8 @@
 3171	W230 misses an out-of-range read after an earlier word's write, and in subst (since #3151)
 3172	W230 false positive on a braced return or tailcall argument
 3173	W230 false positive when an earlier word writes the index through eval, if, uplevel, subst, upvar or foreach
-3174	Clay and Tool files take about 3x the analysis CPU since #3078
-3175	False W120 on option in a tool::define body (since #3078)
+3174	Clay and Tool files take about 3x the analysis CPU since #3078 (2.2.8)
+3175	False W120 on option in a tool::define body (since #3078) (2.2.8)
 3176	Replaced or shadowed clay::define inside a proc still declares a class (since #3078)
 3177	False W210 on a method parameter when the class definition is inside catch
 3178	CLI and LSP disagree on W120 for clay::define after package require TclOO
