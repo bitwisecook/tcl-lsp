@@ -1799,6 +1799,11 @@ impl Analyser {
             let Some(tok) = arg_tokens.get(idx).copied() else {
                 continue;
             };
+            // A word outside the walked source (a synthesised call) has no
+            // spelling to read.
+            if tok.span.end() as usize > self.source.len() {
+                continue;
+            }
             let at = tok.span.start();
             let value = if words.expanded.get(idx).copied().unwrap_or(false) {
                 None
