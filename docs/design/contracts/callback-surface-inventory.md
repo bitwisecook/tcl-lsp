@@ -116,8 +116,10 @@ which is the moment to decide whether it deserves a documented requirement).
 1. Put the executable role on `CommandSpec`, `SubCommand`, `OptionSpec`, or the
    object class's `instance_methods`. Use `CommandPrefix` only when Tcl invokes
    the referenced Tcl command; use `Body`/`LambdaLiteral` for executable Tcl.
-2. Declare `ScriptTiming`. Use `SameInvocation`, `Deferred`, or
-   `ReferenceOnly`; do not infer timing in a compiler or LSP consumer.
+2. Declare `ScriptTiming` in the registry. Use `ConditionalInvocation` when
+   the body may be skipped but can only run during the call, such as a script
+   passed to `time` with an unknown count. Use `Deferred` for a stored callback
+   and `ReferenceOnly` when the invocation does not run or store the script.
 3. For `CommandPrefix`, declare the appended arity. Use `Unknown` explicitly
    only when the host's appended argument count cannot be established.
 4. Declare only genuinely external callback substitutions in
