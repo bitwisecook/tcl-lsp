@@ -17497,6 +17497,16 @@ fn w123_fires_after_a_rename_onto_a_name_spelled_with_an_escape_issue_3110() {
 }
 
 #[test]
+fn w123_fires_after_a_rename_onto_a_name_a_substitution_took_issue_3110() {
+    // tclsh 8.6.18 to 9.1.0: the coroutine made inside the condition's
+    // command substitution replaces `close` and finishes, freeing the name.
+    let src = "proc a {} {return 1}\n\
+               if {[coroutine close apply {{} {}}] eq {}} {}\n\
+               rename a close\nputs [catch {a}]\n";
+    assert_eq!(w123_codes(src), vec!["W123".to_owned()]);
+}
+
+#[test]
 fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
     // Calling the destination is no hint that it went away: tclsh 8.4.20 to
     // 9.1.0 refuse both renames and `a` stays.  A word the walk cannot resolve,

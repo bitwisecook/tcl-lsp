@@ -5223,6 +5223,19 @@ impl Analyser {
         }
         let args = seg.texts.get(1..).unwrap_or(&[]);
         let arg_tokens = seg.argv.get(1..).unwrap_or(&[]);
+        self.note_data_words(
+            args,
+            arg_tokens,
+            WordFacts {
+                single: seg.single_token_word.get(1..).unwrap_or(&[]),
+                expanded: seg
+                    .expand_word
+                    .as_deref()
+                    .and_then(|expand| expand.get(1..))
+                    .unwrap_or(&[]),
+            },
+            scope_path,
+        );
         // A tracked `namespace ensemble ... -map` redirect to a hidden
         // command: `cmd_name` isn't itself a hidden
         // registry name, but its resolved dispatch target might be — see
