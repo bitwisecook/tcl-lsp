@@ -83,7 +83,6 @@
 2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order
 2993	[audit C7/C201] Identify the actual TclOO configure override in property diagnostics
 2994	[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation
-2996	[audit C23/C135/C136/C176] Keep bare and braced variable scanning consistent across parser consumers
 2997	[audit C28/C94/C183/C205/C207] Complete runtime encoding names, source text and channel input parity
 2998	[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release
 2999	[audit C35] Complete release-sensitive binary format behaviour
